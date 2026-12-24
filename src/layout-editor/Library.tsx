@@ -111,7 +111,7 @@ export function LibraryPart(props: LibraryProps) {
           <PalettesPanel editor={editor} />
         </>
       ) : null}
-      {tab === 'effects' ? <EffectsPanel editor={editor} /> : null}
+      {tab === 'effects' ? <EffectsPanel editor={editor} playhead={props.playhead} /> : null}
       {tab === 'paper' ? (
         <>
           {finished ? <SheetsPanel editor={editor} onAdded={onSelect} /> : null}

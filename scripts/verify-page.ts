@@ -11,7 +11,7 @@ import { zh } from '../src/i18n/messages/zh'
 import { foldedPage, type FoldedWords } from '../src/layout-editor/foldedPage'
 import { samplePage } from '../src/layout-editor/document'
 import { backPass, effectPass, lyingPass } from '../src/page/effects'
-import { dropLostTracks, lightAt, setTimeline, sweepLight } from '../src/page/motion'
+import { dropLostTracks, effectsAt, lightAt, setTimeline, sweepLight } from '../src/page/motion'
 import { LETTER_MOVES } from '../src/motion/letters'
 import { PAPER_KINDS } from '../src/paper/paper'
 import { FILM_KINDS } from '../src/surface/surface'
@@ -231,6 +231,30 @@ await check('effects are read, with a warning for each number they cannot use', 
   assert.deepEqual(issues.map(({ level, path }) => `${level} ${path}`), ['warning effects.halftone.cell', 'warning effects.halftone.dots', 'warning effects.ripple.waves', 'warning effects.blur'])
   assert.equal(effectPass(resolved(page())), undefined)
   assert.equal(effectPass(resolved(page({ effects: { grain: { amount: 0 } } }))), undefined)
+})
+await check('the strength of an effect goes along a track of its own, and the track goes with the effect', () => {
+  const timeline = { seconds: 2, fps: 30, ease: 'linear', tracks: [{ target: 'effects.bulge.amount', keys: [{ t: 0, value: 0 }, { t: 0.5, value: 1 }] }, { target: 'effects.grain.amount', keys: [{ t: 0, value: 1 }] }] }
+  const raw = page({ effects: { bulge: { shake: 0, breath: 0, amount: 0 } }, timeline } as never) as AxisPage
+  const read = resolved(raw)
+  assert.deepEqual(read.issues.map(({ path }) => path), ['timeline.tracks.1'], 'an effect that is off is keyed')
+  assert.deepEqual([0, 0.25, 0.5].map((t) => effectsAt(read, t).bulge!.amount), [0, 0.5, 1])
+  assert.ok(effectPass(read, 0) && effectPass(read, 0.5)!.steps[0].uniforms.uBulge[3] === 1, 'an effect that starts at nothing is not drawn')
+  assert.equal(dropLostTracks({ ...raw, effects: {} }).timeline?.tracks.length, 0)
+})
+await check('what stays with the print is given the bulge: the paper around a sheet that lies on it, and a finish', () => {
+  const { steps } = effectPass(resolved(page({ paper: { kind: 'riso' }, finish: { kind: 'holo-film' }, effects: { bulge: { amount: 1 } } } as never)), 0.05)!
+  assert.equal(steps.length, 3)
+  for (const { fragment, uniforms } of steps) assert.ok(fragment.includes('unbulged(') && uniforms.uBulge[3] === 1 && uniforms.uJelly[2] > 0, 'a layer lies where the page was flat')
+})
+await check('the split follows the shake: strong at its hardest, gone at rest, and as it was where nothing moves', () => {
+  const split = (t: number, bulge: object | undefined, follow = 1) => effectPass(resolved(page({ effects: { ...(bulge ? { bulge } : {}), chromatic: { amount: 40, follow } } } as never)), t)!.steps[0].uniforms.uChromatic[0]
+  const over = Array.from({ length: 120 }, (_, i) => split(i / 120, {}))
+  assert.ok(over[0] === 0 && over[119] < 0.01 && Math.max(...over) > 20, `it goes from ${over[0]} to ${Math.max(...over)} and ends at ${over[119]}`)
+  assert.equal(split(0, {}, 0.5), 20)
+  assert.deepEqual([split(0, undefined), split(0, { shake: 0, breath: 0 })], [40, 40])
+  const hardest = (bulge: object) => Math.max(...Array.from({ length: 120 }, (_, i) => split(i / 120, bulge)))
+  assert.ok(hardest({ shake: 0.01, breath: 0 }) < 2 && hardest({ amount: 0.01 }) < 2, 'a movement too small to see splits the colours')
+  assert.ok(split(0, { shake: 0 }) < 0.01 && hardest({ shake: 0, breath: 1 }) > 10, 'the split does not follow the breath')
 })
 
 await check('defaults', () => {
@@ -728,6 +752,21 @@ try {
     const speckled = new Set(Array.from({ length: 400 }, (_, i) => at(rough, 20 + (i % 20) * 3, 20 + Math.floor(i / 20) * 3)[0]))
     assert.ok(speckled.size > 10, 'the grain lies on the paper')
     assert.deepEqual(rough.data, (await through({ grain: { amount: 0.5 } })).data, 'the same page has the same grain')
+    // A square 420 px from the middle of a ball of 800 goes out along the sine of its share of the way, and its foil goes with it.
+    const square = (finish?: object) => ({ id: 'square', shape: [{ d: 'M0 0H100V100H0Z' }], frame: { x: 1200, y: 980, w: 40, h: 40 }, ...(finish ? { finish } : {}) })
+    const ball = { bulge: { amount: 1, radius: 800, shake: 0, breath: 0 } }
+    const [bare, foiled] = await renderLooks([{ elements: [square()], effects: ball }, { elements: [square({ kind: 'foil' })], effects: ball }] as never, 'ball')
+    const [out, shiny] = [await pngPixels(bare), await pngPixels(foiled)]
+    const gone = dark(out)
+    const want = 800 + 800 * Math.sin((420 / 800) * (Math.PI / 2))
+    assert.ok(Math.abs((gone.x0 + gone.x1) / 2 - want) < 4 && Math.abs((gone.y0 + gone.y1) / 2 - 1000) < 3, `the square went to ${gone.x0}-${gone.x1}, not to ${want}`)
+    let beside = 0
+    let on = 0
+    for (let y = 900; y < 1100; y += 1) for (let x = 1100; x < 1500; x += 1) if (Math.max(...at(out, x, y).map((value, channel) => Math.abs(value - at(shiny, x, y)[channel]))) > 60) {
+      if (x < gone.x0 - 4 || x > gone.x1 + 4 || y < gone.y0 - 4 || y > gone.y1 + 4) beside += 1
+      else on += 1
+    }
+    assert.ok(on > gone.count * 0.3 && beside < gone.count * 0.05, `the foil is on ${on} px of ${gone.count}, and ${beside} beside them`)
     const sheets = new Set<string>()
     const papers = await renderLooks(PAPER_KINDS.map((kind) => ({ paper: { kind } })), 'paper')
     for (const [index, kind] of PAPER_KINDS.entries()) {
@@ -920,9 +959,9 @@ try {
     const unpacked = JSON.parse(await readFile(join(dir, 'away', 'packed.axis.json'), 'utf8')) as AxisPage
     assert.equal(unpacked.photos, undefined)
     assert.equal(await readFile(join(dir, 'away', 'photo.jpg'), 'utf8'), 'something else', 'unpacking wrote over a file')
-    const beside = pagePhotos(unpacked).map((ref) => (ref as { file: string }).file)
-    assert.equal(new Set(beside).size, 2)
-    assert.deepEqual(await Promise.all(beside.map((file) => readFile(join(dir, 'away', file)))), [await readFile(join(dir, 'photo.jpg')), await readFile(join(dir, 'sub', 'photo.jpg'))])
+    const unpackedFiles = pagePhotos(unpacked).map((ref) => (ref as { file: string }).file)
+    assert.equal(new Set(unpackedFiles).size, 2)
+    assert.deepEqual(await Promise.all(unpackedFiles.map((file) => readFile(join(dir, 'away', file)))), [await readFile(join(dir, 'photo.jpg')), await readFile(join(dir, 'sub', 'photo.jpg'))])
     assert.deepEqual(paths(page({ photos: { a: 'data:text/html;base64,AAAA', b: 'data:image/png;base64,A_==' } }), 'warning'), ['photos.a', 'photos.b'])
     console.log('   photos carried in the page file, packed and unpacked')
     // The loop: arrangements beside the page, what a hand changed since, and what is wrong with a page.

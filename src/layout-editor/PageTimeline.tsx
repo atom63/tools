@@ -15,7 +15,7 @@ import { applyEase, type Ease } from '../motion/curves'
 import { letterStyle, presetOf, type LetterMove, type LetterStyle } from '../motion/letters'
 import { pageMoves } from '../page/effects'
 import { frameRect } from '../page/grid'
-import { enterInTurn, FOLD_TARGET, foldAmountAt, innerAt, innerParameters, cornersAt, formatCorners, isPageTarget, lettersAt, lettersTarget, LIGHT_TARGET, lightAt, PAGE_TARGETS, parseCorners, parseCornersValue, parseInner, parseLetters, parseShift, parseTarget, setLetters, setTimeline, type Entrance, type PageTarget } from '../page/motion'
+import { effectsAt, enterInTurn, FOLD_TARGET, foldAmountAt, innerAt, innerParameters, cornersAt, formatCorners, isPageTarget, lettersAt, lettersTarget, lightAt, PAGE_TARGETS, parseCorners, parseCornersValue, parseEffect, parseInner, parseLetters, parseShift, parseTarget, setLetters, setTimeline, type Entrance, type PageTarget } from '../page/motion'
 import {
   changeSegments,
   cornersHome,
@@ -57,6 +57,7 @@ import { LetterChooser } from './LetterChooser'
 import { poseAt, swingInner } from './moves'
 import { useFrame, type Playhead } from './playhead'
 import { useElementName } from './useElementName'
+import { EFFECTS } from '../effects/effects'
 import type { LayoutEditor } from './useLayoutEditor'
 
 interface PageTimelineProps {
@@ -72,7 +73,11 @@ interface PageTimelineProps {
 const PAGE = Symbol('page')
 type Row = string | typeof PAGE
 /** What the page's own tracks key, in words. */
-const PAGE_TRACKS = { [FOLD_TARGET]: 'page.fold.amount', [LIGHT_TARGET]: 'page.light' } as const satisfies Record<PageTarget, MessageKey>
+const pageTrack = (target: PageTarget): MessageKey => {
+  const effect = parseEffect(target)
+  if (effect) return `page.effect.${effect}`
+  return target === FOLD_TARGET ? 'page.fold.amount' : 'page.light'
+}
 
 /** Screen px a press may move and still be a click, and that an end of a bar takes. */
 const SLOP = 3
@@ -227,7 +232,7 @@ export function PageTimeline({ editor, playhead, playing, onPlayingChange, selec
 
   const nameOf = (of: Row) => {
     if (of === PAGE) return t('page.motion.page')
-    if (isPageTarget(of)) return t(PAGE_TRACKS[of])
+    if (isPageTarget(of)) return t(pageTrack(of))
     const within = innerRowOf(of)
     const element = source.elements.find(({ id }) => id === (within ?? of))
     const name = element ? elementName(element, source.sheets) : of
@@ -240,7 +245,7 @@ export function PageTimeline({ editor, playhead, playing, onPlayingChange, selec
     if (parseLetters(target)) return t('page.letters')
     if (parseCorners(target)) return t('page.corners')
     const within = parseInner(target)
-    if (!within) return t(PAGE_TRACKS[target as PageTarget])
+    if (!within) return t(pageTrack(target as PageTarget))
     const element = elements.find(({ id }) => id === within.id)
     const definition = element?.kind === 'graphic' ? localize(element.config.tool).parameters.find(({ id }) => id === within.parameter) : undefined
     return definition?.label ?? t('common.seed')
@@ -399,6 +404,8 @@ export function PageTimeline({ editor, playhead, playing, onPlayingChange, selec
     const corners = parseCorners(target)
     if (corners) return formatCorners(cornersAt(timeline, corners, frame / count) ?? FLAT)
     const of = parseTarget(target)
+    const effect = parseEffect(target)
+    if (effect) return effectsAt(page, frame / count)[effect]?.amount ?? 0
     if (!of) return (target === FOLD_TARGET ? foldAmountAt : lightAt)(page, frame / count)
     const value = poseAt(page, of.id, frame / count)[of.move]
     return typeof value === 'number' ? value : `${value.x}|${value.y}`
@@ -420,6 +427,8 @@ export function PageTimeline({ editor, playhead, playing, onPlayingChange, selec
       const corners = parseCornersValue(value)
       return t(isClosed(corners) ? 'page.corners.closed' : formatCorners(corners) === formatCorners(FLAT) ? 'page.corners.flat' : 'page.corners.pulled')
     }
+    const effect = parseEffect(target)
+    if (effect && EFFECTS[effect][0].unit === 'px') return `${Math.round(Number(value))} px`
     const move = parseTarget(target)?.move
     if (move === 'position') {
       const { x, y } = parseShift(value)

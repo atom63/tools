@@ -98,12 +98,12 @@ export interface FinishScene {
   light: number
   /** How rough the paper is, 0 to 1. */
   tooth: number
-  /** The page's ripple, which bends the print and so the plate that has to register with it. */
-  ripple: number[]
+  /** The page's ripple and its bulge, which bend the print and so the plate that has to register with it. */
+  bend: Record<'uRipple' | 'uBulge' | 'uJelly' | 'uBreath', number[]>
 }
 
 /** What the shader is given. `plate` is absent where nothing on the sheet is spared. */
-export function finishUniforms(finish: Finish | SheetFinish, { page, light, tooth, ripple }: FinishScene, plate?: Pick<FinishPlate, 'channel' | 'box'>): Record<string, number[]> {
+export function finishUniforms(finish: Finish | SheetFinish, { page, light, tooth, bend }: FinishScene, plate?: Pick<FinishPlate, 'channel' | 'box'>): Record<string, number[]> {
   const { kind, tint = 'silver', pattern = 'rainbow', relief } = finish
   const whole = kind in SHEET_FINISHES
   const { x, y, w, h } = (!whole && plate?.box) || { x: 0, y: 0, w: page.width, h: page.height }
@@ -117,6 +117,6 @@ export function finishUniforms(finish: Finish | SheetFinish, { page, light, toot
     uTilt: [0.34 * light, 0.1 * light - 0.08 * light * light],
     uLight: [Math.cos(LIGHT), Math.sin(LIGHT)],
     uCentre: [x + w / 2, y + h / 2, Math.max(1, Math.min(w, h) / 2), 0],
-    uRipple: ripple,
+    ...bend,
   }
 }

@@ -164,7 +164,7 @@ A page file has `"format": "axis/2"`. It lists elements from back to front: pict
 - `overrides`, by element id, holds what was set by hand: `frame`, `rotate`, `opacity`, `hidden`, `locked`.
 - `timeline` makes the page a loop: `seconds`, `fps`, one `ease` for everything on it (`smooth`, `in`, `out`, each also
   harder or softer: `quad-in-out`, `expo-out`, `sine-in`; `linear`, `bounce`, `spring`, `step`; an opacity never swings
-  back) and `tracks`. A track's `target` is `<element id>.position`, `.scale`, `.rotate` or `.opacity`, `fold.amount` or `light.sweep`;
+  back) and `tracks`. A track's `target` is `<element id>.position`, `.scale`, `.rotate` or `.opacity`, `fold.amount`, `light.sweep` or `effects.<effect>.amount`;
   inside a picture `<element id>.parameters.<parameter id>` (its numbers, not its choices) or `<element id>.seed`;
   or `<text id>.letters`, how much of a text has come in piece by piece, 0 none to 1 all. Beside its keys that track says
   how the text comes (`in`, where the value goes up) and leaves (`out`, where it goes down):
@@ -186,11 +186,15 @@ A page file has `"format": "axis/2"`. It lists elements from back to front: pict
   `axis/1` file. Every picture is then drawn in the page's palette, its own one too, and photos are mapped to it. The
   plates (`<name>.plate-<role>.png`) are of the flat page; `effects`, `paper`, `finish` and `fold` lie over the preview only. The
   SVG stays the unseparated page.
-- `effects` go over the finished page, always in this order: `ripple` (`amount` px, `length` px between waves, `angle`,
-  `waves` that pass in one loop), `chromatic` (`amount` px, `angle`), `halftone` (`amount` 0 to 1, `cell` px between dots,
+- `effects` go over the finished page, always in this order: `bulge` (the page swells over a ball: `amount` 0 to 1 is the strength of all of it, `radius` px,
+  its middle `x` and `y` as shares of the page; `shake` 0 to 1 jolts it `shakes` times like a laughing belly, then `breath` 0 to 1
+  swells it once more; type, pictures, dots and finishes bend together), `ripple` (`amount` px, `length` px between waves, `angle`,
+  `waves` that pass in one loop), `chromatic` (`amount` px, `angle`, `follow` 0 to 1: the share
+  of the split that is there only while the bulge moves), `halftone` (`amount` 0 to 1, `cell` px between dots,
   `angle`) and `grain` (`amount` 0 to 1, `size` px). One that is named is on, `{}` with its defaults; `axis describe page`
-  prints them and the ranges. They are pixels: the PNG and the MP4 have them, the SVG does not. The ripple and the grain
-  move by themselves, so a page with one of them renders to MP4 without a track. Halftone breaks up type smaller than
+  prints them and the ranges. They are pixels: the PNG and the MP4 have them, the SVG does not. The ripple, the grain
+  and a bulge with `shake` or `breath` move by themselves, so a page with one of them renders to MP4 without a track. The strength of any
+  effect that is on can also be keyed: `{ "target": "effects.bulge.amount", "keys": [{ "t": 0, "value": 0 }, { "t": 0.3, "value": 1 }] }`. Halftone breaks up type smaller than
   a few dots, so keep `cell` small where there is small text.
 - `paper` is the sheet the page is printed on, drawn over the effects: `{ "kind", "amount", "seed" }`. `kind` is
   `riso` (one drum, an unprinted edge, specks), `xuan` (long fibres, ink that bleeds), `map` (folded in twelve, worn at

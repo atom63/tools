@@ -1,5 +1,6 @@
 import { isRecord } from '../config/resolve'
 import type { ConfigIssue } from '../config/types'
+import { EFFECT_IDS, EFFECTS, type EffectId, type EffectValues } from '../effects/effects'
 import { LIGHT_AT } from '../finish/finish'
 import { FOLD_AMOUNT } from '../fold/fold'
 import type { ParameterValue } from '../engine/parameterSchema'
@@ -27,13 +28,17 @@ export type Move = (typeof MOVES)[number]
 /** The accepted numbers, ends included: canvas px, a multiple, degrees clockwise, 0 to 1. */
 export const MOVE_RANGES = { position: [-20000, 20000], scale: [0, 50], rotate: [-3600, 3600], opacity: [0, 1] } as const
 
-/** One of the two tracks that belong to no element: how far the page is folded, 0 open to 1 closed. No move is called `amount`, so an element with the id `fold` has targets of its own. */
+/** One of the tracks that belong to no element: how far the page is folded, 0 open to 1 closed. No move is called `amount`, so an element with the id `fold` has targets of its own. */
 export const FOLD_TARGET = 'fold.amount'
 
-/** The other: where the light on the page's finishes stands. */
+/** Another: where the light on the page's finishes stands. */
 export const LIGHT_TARGET = 'light.sweep'
+/** And how strong an effect is. */
+type EffectTarget = `effects.${EffectId}.amount`
+export const effectTarget = (id: EffectId): EffectTarget => `effects.${id}.amount`
+export const parseEffect = (target: string): EffectId | undefined => EFFECT_IDS.find((id) => effectTarget(id) === target)
 /** The tracks of the page itself. */
-export const PAGE_TARGETS = [FOLD_TARGET, LIGHT_TARGET] as const
+export const PAGE_TARGETS = [FOLD_TARGET, LIGHT_TARGET, ...EFFECT_IDS.map(effectTarget)] as const
 export type PageTarget = (typeof PAGE_TARGETS)[number]
 export const isPageTarget = (target: unknown): target is PageTarget => PAGE_TARGETS.includes(target as PageTarget)
 
@@ -144,8 +149,8 @@ function readStyle(raw: unknown, way: Way, path: string, warn: (path: string, me
   return { move: usual.move, by: pick('by', LETTER_UNITS, usual.by), order: pick('order', LETTER_ORDERS, usual.order), stagger: fits ? stagger : usual.stagger }
 }
 
-/** Reads a page's timeline; what it cannot use is dropped with a warning. `drawn` holds the tools of its pictures by element id, `texts` the ids of its texts, `shapes` those of its shapes. */
-export function readTimeline(raw: unknown, ids: Set<string>, issues: ConfigIssue[], folds = false, drawn: Map<string, ToolDefinition> = new Map(), texts: Set<string> = new Set(), shapes: Set<string> = new Set()): Timeline {
+/** Reads a page's timeline; what it cannot use is dropped with a warning. `drawn` holds the tools of its pictures by element id, `texts` the ids of its texts, `shapes` those of its shapes, `effects` the effects that are on. */
+export function readTimeline(raw: unknown, ids: Set<string>, issues: ConfigIssue[], folds = false, drawn: Map<string, ToolDefinition> = new Map(), texts: Set<string> = new Set(), shapes: Set<string> = new Set(), effects: EffectValues = {}): Timeline {
   if (raw === undefined) return emptyTimeline()
   const warn = (path: string, message: string) => issues.push({ level: 'warning', path: path ? `timeline.${path}` : 'timeline', message })
   if (!isRecord(raw) || !(Number(raw.seconds) > 0) || !(Number(raw.fps) > 0) || !Array.isArray(raw.tracks)) {
@@ -165,9 +170,10 @@ export function readTimeline(raw: unknown, ids: Set<string>, issues: ConfigIssue
     const tool = inner && drawn.get(inner.id)
     const lettered = isRecord(track) && typeof track.target === 'string' && texts.has(parseLetters(track.target) ?? '')
     const pulled = isRecord(track) && typeof track.target === 'string' && shapes.has(parseCorners(track.target) ?? '')
-    const range = pulled ? CORNER_RANGE : folding ? FOLD_KEYS : isRecord(track) && track.target === LIGHT_TARGET ? LIGHT_KEYS : lettered ? LETTER_KEYS : target ? (ids.has(target.id) ? MOVE_RANGES[target.move] : undefined) : inner && tool && innerRange(inner, tool)
+    const effect = isRecord(track) && typeof track.target === 'string' ? parseEffect(track.target) : undefined
+    const range = effect ? effects[effect] && EFFECT_KEYS[effect] : pulled ? CORNER_RANGE : folding ? FOLD_KEYS : isRecord(track) && track.target === LIGHT_TARGET ? LIGHT_KEYS : lettered ? LETTER_KEYS : target ? (ids.has(target.id) ? MOVE_RANGES[target.move] : undefined) : inner && tool && innerRange(inner, tool)
     if (!isRecord(track) || !range || !Array.isArray(track.keys)) {
-      warn(at, `needs keys and a target: the id of an element, a dot and one of ${MOVES.join(', ')}; the id of a text and .letters; the id of a shape and .corners; the id of a picture and .seed or .parameters.<a number of its tool>; ${LIGHT_TARGET}; or ${FOLD_TARGET} on a page with a fold; dropped`)
+      warn(at, `needs keys and a target: the id of an element, a dot and one of ${MOVES.join(', ')}; the id of a text and .letters; the id of a shape and .corners; the id of a picture and .seed or .parameters.<a number of its tool>; ${LIGHT_TARGET}; effects.<an effect that is on>.amount; or ${FOLD_TARGET} on a page with a fold; dropped`)
       continue
     }
     if (findTrack(timeline, track.target as string)) {
@@ -184,6 +190,10 @@ export function readTimeline(raw: unknown, ids: Set<string>, issues: ConfigIssue
 
 const FOLD_KEYS = [FOLD_AMOUNT.min, FOLD_AMOUNT.max] as const
 const LIGHT_KEYS = [LIGHT_AT.min, LIGHT_AT.max] as const
+const EFFECT_KEYS = Object.fromEntries(EFFECT_IDS.map((id) => {
+  const { min, max } = EFFECTS[id].find((parameter) => parameter.id === 'amount')!
+  return [id, [min, max]]
+})) as unknown as Record<EffectId, readonly [number, number]>
 
 /** What a key holds, in words. */
 const VALUES = { number: 'a number', whole: 'a whole number', pair: '[x, y], each', corners: 'four corners as [x, y], each' } as const
@@ -305,6 +315,23 @@ export const foldAmountAt = ({ fold, timeline }: Pick<ResolvedPage, 'fold' | 'ti
 /** Where the light stands at t, the same way. */
 export const lightAt = ({ light, timeline }: Pick<ResolvedPage, 'light' | 'timeline'>, t: number): number => pageValueAt(timeline, LIGHT_TARGET, t) ?? light
 
+/** The effects whose strength has a track that plays. */
+export const effectTracks = ({ effects, timeline }: Pick<ResolvedPage, 'effects' | 'timeline'>): EffectId[] =>
+  timeline.tracks.flatMap(({ target, muted }) => {
+    const id = parseEffect(target)
+    return id && !muted && effects[id] ? [id] : []
+  })
+
+/** The effects at t. A spring may carry a bend or a split past its end; a share of dots or grain stays a share. */
+export function effectsAt(page: Pick<ResolvedPage, 'effects' | 'timeline'>, t: number): EffectValues {
+  const now = { ...page.effects }
+  for (const id of effectTracks(page)) {
+    const amount = pageValueAt(page.timeline, effectTarget(id), t)
+    if (amount !== undefined) now[id] = { ...now[id], amount: id === 'halftone' || id === 'grain' ? Math.min(1, Math.max(0, amount)) : amount }
+  }
+  return now
+}
+
 /** Whether anything on the page takes the light. White ink does nothing by itself: it is there for a board under it. */
 export const shines = ({ finish, elements }: { finish?: object; elements: { finish?: { kind: string } }[] }) => !!finish || elements.some((element) => element.finish && element.finish.kind !== 'white')
 
@@ -339,11 +366,17 @@ export function setTimeline(page: AxisPage, timeline: Timeline): AxisPage {
   return next
 }
 
-/** The page without the tracks of elements, of a fold or of finishes it no longer has. */
+/** The page without the tracks of elements, of a fold, of effects or of finishes it no longer has. */
 export function dropLostTracks(page: AxisPage): AxisPage {
   if (!page.timeline) return page
   const ids = new Set(page.elements.map(({ id }) => id))
-  const tracks = page.timeline.tracks.filter(({ target }) => (target === FOLD_TARGET ? !!page.fold : target === LIGHT_TARGET ? shines(page) : ids.has(elementOf(target) ?? '')))
+  const stays = (target: string) => {
+    const effect = parseEffect(target)
+    if (effect) return !!page.effects?.[effect]
+    if (target === FOLD_TARGET) return !!page.fold
+    return target === LIGHT_TARGET ? shines(page) : ids.has(elementOf(target) ?? '')
+  }
+  const tracks = page.timeline.tracks.filter(({ target }) => stays(target))
   return tracks.length === page.timeline.tracks.length ? page : { ...page, timeline: { ...page.timeline, tracks } }
 }
 

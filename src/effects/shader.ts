@@ -1,3 +1,5 @@
+import { BULGE_GLSL } from './bulge'
+
 /** One triangle over the whole target. */
 export const VERTEX = `#version 300 es
 void main() {
@@ -5,7 +7,7 @@ void main() {
   gl_Position = vec4(at * 2.0 - 1.0, 0.0, 1.0);
 }`
 
-/** All four effects in one pass. Positions are canvas px from the page's top left. */
+/** All the effects in one pass. Positions are canvas px from the page's top left. */
 export const FRAGMENT = `#version 300 es
 precision highp float;
 precision highp int;
@@ -21,6 +23,10 @@ uniform vec3 uGrain;
 out vec4 color;
 
 const float TAU = 6.283185307179586;
+
+${BULGE_GLSL}
+/** Page px that one px of the drawing shows here: fewer where the bulge magnifies, more at its rim. */
+float dense;
 
 vec2 along(float angle) { return vec2(cos(angle), sin(angle)); }
 
@@ -60,7 +66,7 @@ float dotted(vec2 at, float angle, int channel, bool dark, float blur) {
   float cell = uHalftone.y;
   vec2 local = vec2(dot(at, x), dot(at, y)) / cell;
   vec2 home = floor(local) + 0.5;
-  float px = uPage.x / uSize.x / cell;
+  float px = dense / cell;
   float cover = 0.0;
   // A dot larger than its cell reaches into the next ones.
   for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
@@ -76,7 +82,7 @@ float dotted(vec2 at, float angle, int channel, bool dark, float blur) {
 }
 
 vec3 printed(vec2 at) {
-  vec3 plain = split(at, 0.0);
+  vec3 plain = split(at, max(0.0, log2(dense * uSize.x / uPage.x)));
   if (uHalftone.x == 0.0) return plain;
   bool dark = dot(uGround, vec3(0.299, 0.587, 0.114)) < 0.5;
   // The mip level whose pixel is about half a cell.
@@ -103,7 +109,15 @@ float noise(uvec3 v) {
 void main() {
   float y = uUp.x > 0.5 ? gl_FragCoord.y : uSize.y - gl_FragCoord.y;
   vec2 at = vec2(gl_FragCoord.x, y) * uPage / uSize;
-  vec3 seen = printed(at);
+  vec2 under = unbulged(at);
+  dense = uPage.x / uSize.x;
+  if (uBulge.w != 0.0 || uJelly.x + uJelly.y > 0.0) {
+    // The share of the area, so a rim that is squeezed one way only stays readable the other way.
+    vec2 across = dFdx(under);
+    vec2 down = dFdy(under);
+    dense = max(sqrt(abs(across.x * down.y - across.y * down.x)), dense * 0.25);
+  }
+  vec3 seen = printed(under);
   if (uGrain.x > 0.0) {
     uvec2 speck = uvec2(floor(at / uGrain.y));
     // Two throws make most specks faint and few strong.

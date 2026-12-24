@@ -1,3 +1,5 @@
+import { BENT } from '../effects/bulge'
+
 /**
  * One paper in one pass over the page; all of them are written here, and `KIND` says which is drawn. `q` is a place on the sheet in units (1200 across the short side).
  *
@@ -31,7 +33,7 @@ uniform vec2 uLies2;
 uniform vec2 uLies3;
 uniform vec2 uLies4;
 uniform vec2 uLies5;
-out vec4 color;
+${BENT}out vec4 color;
 
 const int RISO = 0, XUAN = 1, MAP = 2, NEWSPRINT = 3, COPIER = 4, COTTON = 5, PASTE = 6, SCREEN = 7, BOARD = 8, BLACK = 9, LAID = 10,
   CORRUGATED = 11, THERMAL = 12, CARBON = 13, BLUEPRINT = 14, FORM = 15, GOLD = 16, PEARL = 17;
@@ -203,6 +205,8 @@ float lies(vec2 at, vec4 box, vec2 how, float round_) {
   return (round_ > 0.0 ? 1.0 - smoothstep(0.0, round_, away) : clamp(0.5 - away * uSize.x / uPage.x, 0.0, 1.0)) * how.y;
 }
 float covered(vec2 at, float round_) {
+  if (uLies0.y + uLies1.y + uLies2.y + uLies3.y + uLies4.y + uLies5.y <= 0.0) return 0.0;
+  at = bent(at);
   float most_ = lies(at, uSheet0, uLies0, round_);
   most_ = max(most_, lies(at, uSheet1, uLies1, round_));
   most_ = max(most_, lies(at, uSheet2, uLies2, round_));

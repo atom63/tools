@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs'
+import { stirredAt, type BulgeValues } from '../../src/effects/bulge'
 import { effectDefaults, EFFECT_IDS, EFFECTS, effectsMove, type EffectId } from '../../src/effects/effects'
 import { FOLD_LINES, fitFolds, foldPanels, foldProblem, foldRanges, nextFold, sheetPoint, splitOf, type FoldLine } from '../../src/fold/fold'
 import { FINISHES, PATTERNS, SHEET_FINISHES, TINTS } from '../../src/finish/finish'
@@ -25,6 +26,19 @@ function read(effects: unknown, more: object = {}): ResolvedPage {
 }
 
 export const properties: Property[] = [
+  {
+    name: 'page bulge: however short the loop, it rests at both ends and its breath is over',
+    fix: 'no past bug: written with the bulge',
+    check: () =>
+      holds(fc.record({ shake: fc.double({ min: 0.01, max: 1, noNaN: true }), shakes: fc.integer({ min: 1, max: 6 }), breath: fc.constantFrom(0, 0.5, 1), seconds: fc.double({ min: 0.5, max: 12, noNaN: true }) }), 300, ({ seconds, ...given }) => {
+        const page = read({ bulge: { amount: 1, ...given } }, { timeline: { seconds, fps: 30, tracks: [] } })
+        const bulge = page.effects.bulge as unknown as BulgeValues
+        assert(stirredAt(bulge, seconds, 0) === 0 && stirredAt(bulge, seconds, 1)! < 0.002, `it still moves by ${stirredAt(bulge, seconds, 1)}`)
+        assert(Math.max(...Array.from({ length: 200 }, (_, i) => stirredAt(bulge, seconds, i / 200)!)) > given.shake * 0.3, 'it does not shake')
+        const { uJelly, uBreath } = effectPass(page, 1)!.steps[0].uniforms
+        assert(!given.breath || uJelly[2] >= uBreath[0] + uBreath[1], 'the breath is cut off')
+      }),
+  },
   {
     name: 'page effects: whatever is asked for, what is drawn is in range, reads back the same, and the loop closes',
     fix: 'no past bug: written with the page effects',

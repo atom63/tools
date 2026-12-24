@@ -1,11 +1,4 @@
-const RIPPLED = `
-/** The plate, bent as the ripple bends the print. */
-vec2 bent(vec2 at) {
-  if (uRipple.x == 0.0) return at;
-  vec2 run = vec2(cos(uRipple.z), sin(uRipple.z));
-  return at + vec2(-run.y, run.x) * sin(6.2831853 * (dot(at, run) / uRipple.y - uRipple.w)) * uRipple.x;
-}
-`
+import { BENT } from '../effects/bulge'
 
 /** The plate blurred at four widths, along one side of the page and then the other: every pressed or raised edge is shaped from it. */
 export const PLATE_BLUR = `#version 300 es
@@ -15,9 +8,8 @@ uniform vec2 uSize;
 uniform vec2 uPage;
 /** Which way it runs, and the channel of the plate it reads; below 0 it goes on from the first run. */
 uniform vec3 uRun;
-uniform vec4 uRipple;
 out vec4 color;
-${RIPPLED}
+${BENT}
 const vec4 WIDE = vec4(1.6, 7.0, 22.0, 60.0);
 void main() {
   vec2 at = gl_FragCoord.xy * uPage / uSize;
@@ -67,7 +59,6 @@ uniform vec2 uTilt;
 uniform vec2 uLight;
 /** The middle of what the finish covers and half its short side, canvas px. */
 uniform vec4 uCentre;
-uniform vec4 uRipple;
 out vec4 color;
 const float TAU = 6.2831853;
 float unit;
@@ -75,7 +66,7 @@ vec2 sheet;
 int kind;
 int pattern;
 bool whole;
-${RIPPLED}
+${BENT}
 /** Whole-number hash (pcg3d, Jarzynski and Olano 2020): the same sheet on every machine. */
 vec3 hash(ivec2 cell, int salt) {
   uvec3 v = uvec3(uint(cell.x), uint(cell.y), uint(salt) * 131u + 7u);

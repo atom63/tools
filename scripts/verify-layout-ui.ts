@@ -868,6 +868,11 @@ try {
     context.drawImage(node as HTMLCanvasElement, 0, 0, 80, 100)
     return [...context.getImageData(0, 0, 80, 100).data].join()
   })
+  // The bulge: how strong it is can be keyed, and has a row on the timeline.
+  await effects.getByRole('switch', { name: 'Bulge' }).click()
+  await effects.getByRole('button', { name: /Bulge Amount/ }).click()
+  await timeline.getByRole('button', { name: 'Bulge', exact: true }).waitFor()
+  assert.deepEqual((await kept()).timeline?.tracks.map(({ target, keys }) => [target, keys.map(({ value }) => value)]), [['effects.bulge.amount', [0.6]]])
   if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, 'effects.png') })
   assert.ok(new Set((await drawnNow()).split(',')).size > 10, 'nothing is drawn through the effects')
   await timeline.getByRole('button', { name: 'Play', exact: true }).click()
@@ -880,8 +885,10 @@ try {
   await timeline.getByRole('button', { name: 'Pause' }).click()
   await effects.getByRole('switch', { name: 'Halftone' }).click()
   await effects.getByRole('switch', { name: 'Ripple' }).click()
+  await effects.getByRole('switch', { name: 'Bulge' }).click()
   await page.waitForFunction(() => !document.querySelector('.layout-canvas__effects') && !document.querySelector('.layout-canvas__art[data-covered]'))
   assert.equal((await kept()).effects, undefined)
+  assert.ok(!(await kept()).timeline?.tracks.length, 'the track of an effect stays when the effect is gone')
   ok('effects are drawn over the page, the ripple runs without a track, and switched off they leave nothing')
 
   // The paper: this page small on each, the chosen one over the canvas, and gone again.

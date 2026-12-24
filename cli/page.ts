@@ -5,7 +5,7 @@ import { EFFECTS } from '../src/effects/effects'
 import { FOLD_AMOUNT, FOLD_DEPTH, FOLD_GROUND, FOLD_LINES, FOLD_THICKNESS } from '../src/fold/fold'
 import { FINISHES, LIGHT_AT, PATTERNS, reliefRange, SHEET_FINISHES, TINTS } from '../src/finish/finish'
 import { PAPER_AMOUNT, PAPER_KINDS, PAPER_SEED } from '../src/paper/paper'
-import { CORNER_RANGE, FOLD_TARGET, LIGHT_TARGET, MOVE_RANGES, MOVES } from '../src/page/motion'
+import { CORNER_RANGE, MOVE_RANGES, MOVES, PAGE_TARGETS } from '../src/page/motion'
 import { freePhotoName, mapPhotos, pagePhotos, photoDataUrl, photoType, readPhoto } from '../src/page/photos'
 import { GRID_DEFAULTS, GRID_RANGES, pageGrid } from '../src/page/grid'
 import { drawFrames, drawPictures, framedPictures, inkBounds, lyingPicture, pageDrawer, preparePage, sideOf, type Notice, type PageOutput, type Picture } from '../src/page/render'
@@ -175,7 +175,7 @@ export function describePage() {
     frame: { ranges: FRAME_RANGES, aligns: ALIGNS, fits: FITS },
     text: { defaults: TEXT_DEFAULTS, faces: FACE_NAMES, colors: TEXT_COLORS, ranges: TEXT_RANGES },
     overrides: { ranges: OVERRIDE_RANGES, flags: ['hidden', 'locked'] },
-    timeline: { targets: MOVES.map((move) => `<element id>.${move}`).concat('<text id>.letters', '<shape id>.corners', '<element id>.seed', '<element id>.parameters.<a number of its tool>', FOLD_TARGET, LIGHT_TARGET), ranges: { ...MOVE_RANGES, corners: CORNER_RANGE }, letters: { moves: LETTER_MOVES, by: LETTER_UNITS, orders: LETTER_ORDERS, stagger: [0, 1] }, eases: CURVES, maxFrames: MAX_TIMELINE_FRAMES },
+    timeline: { targets: MOVES.map((move) => `<element id>.${move}`).concat('<text id>.letters', '<shape id>.corners', '<element id>.seed', '<element id>.parameters.<a number of its tool>', ...PAGE_TARGETS), ranges: { ...MOVE_RANGES, corners: CORNER_RANGE }, letters: { moves: LETTER_MOVES, by: LETTER_UNITS, orders: LETTER_ORDERS, stagger: [0, 1] }, eases: CURVES, maxFrames: MAX_TIMELINE_FRAMES },
     effects: EFFECTS,
     separation: { inks: ['palette', ...RISO_INKS.map(({ id }) => id)], defaults: DEFAULT_SEPARATION, ranges: SEPARATION_LIMITS },
     paper: { kinds: PAPER_KINDS, amount: PAPER_AMOUNT, seed: PAPER_SEED },

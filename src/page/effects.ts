@@ -4,7 +4,7 @@ import { effectDefaults, EFFECT_IDS, EFFECTS, effectsMove, effectsShow, effectUn
 import { FRAGMENT, VERTEX, type EffectPass } from '../effects/shader'
 import { FOLD_AMOUNT, FOLD_DEPTH, FOLD_GROUND, FOLD_LINES, FOLD_THICKNESS, foldProblem, foldUniforms, lyingBox, type FoldLine, type FoldValues } from '../fold/fold'
 import { FOLD_FRAGMENT } from '../fold/shader'
-import { FINISHES, finishDefaults, finishUniforms, LIGHT_AT, reliefRange, SHEET_FINISHES, sheetFinishDefaults, TINTS, PATTERNS, type Finish, type FinishKind, type FinishPlate, type SheetFinish, type SheetFinishKind } from '../finish/finish'
+import { FINISHES, finishDefaults, finishUniforms, LIGHT_AT, reliefRange, SHEET_FINISHES, sheetFinishDefaults, TINTS, PATTERNS, type Finish, type FinishKind, type FinishPlate, type FinishScene, type SheetFinish, type SheetFinishKind } from '../finish/finish'
 import { FINISH_FRAGMENT, PLATE_BLUR } from '../finish/shader'
 import { PAPER_AMOUNT, PAPER_KINDS, PAPER_SEED, paperUniforms, type PaperValues } from '../paper/paper'
 import { paperFragment } from '../paper/shader'
@@ -13,7 +13,7 @@ import { FILM, FILM_KINDS, filmDefaults, filmPlate, filmUniforms, WEAR, wearDefa
 import { RATIO_SIZES, toolCanvas } from '../tools/ratios'
 import { frameCount } from '../tools/timeline'
 import { frameRect } from './grid'
-import { foldAmountAt, lightAt, movesAt, shines } from './motion'
+import { effectsAt, effectTracks, foldAmountAt, lightAt, movesAt, shines } from './motion'
 import { sheetColour } from './plates'
 import { SHARE, sideOf } from './render'
 import type { ResolvedElement, ResolvedPage } from './types'
@@ -37,8 +37,8 @@ export function readEffects(raw: unknown, issues: ConfigIssue[]): EffectValues {
     for (const [name, value] of Object.entries(given)) {
       const parameter = EFFECTS[id].find((item) => item.id === name)
       if (!parameter) warn(`.${id}.${name}`, `not one of ${Object.keys(values).join(', ')}; ignored`)
-      else if (typeof value !== 'number' || !(value >= parameter.min && value <= parameter.max) || (name === 'waves' && !Number.isInteger(value)))
-        warn(`.${id}.${name}`, `must be a ${name === 'waves' ? 'whole ' : ''}number from ${parameter.min} to ${parameter.max}; the default stays`)
+      else if (typeof value !== 'number' || !(value >= parameter.min && value <= parameter.max) || ('whole' in parameter && !Number.isInteger(value)))
+        warn(`.${id}.${name}`, `must be a ${'whole' in parameter ? 'whole ' : ''}number from ${parameter.min} to ${parameter.max}; the default stays`)
       else values[name] = value
     }
     effects[id as EffectId] = values
@@ -165,18 +165,18 @@ export function readFold(raw: unknown, height: number, issues: ConfigIssue[]): F
 }
 
 /** Whether anything is drawn over the finished page: an effect, the paper under all of it, a finish, its wear, its folds, or a film. */
-export const pageShaded = (page: Pick<ResolvedPage, 'effects' | 'paper' | 'finish' | 'elements' | 'overrides' | 'wear' | 'fold' | 'film'>) =>
-  !!page.paper || !!page.wear || !!page.fold || !!page.film || effectsShow(page.effects) || shines({ finish: page.finish, elements: page.elements.filter(({ id }) => !page.overrides[id]?.hidden) })
+export const pageShaded = (page: Pick<ResolvedPage, 'effects' | 'timeline' | 'paper' | 'finish' | 'elements' | 'overrides' | 'wear' | 'fold' | 'film'>) =>
+  !!page.paper || !!page.wear || !!page.fold || !!page.film || effectsShow(page.effects) || effectTracks(page).length > 0 || shines({ finish: page.finish, elements: page.elements.filter(({ id }) => !page.overrides[id]?.hidden) })
 
 /** The papers whose tooth foil shows. */
 const ROUGH_PAPERS = ['cotton', 'xuan', 'board', 'black', 'laid', 'corrugated', 'gold']
 
 /** What draws the page's finishes: the board it is printed on, each element's in turn, and a film over them all. */
-function finishSteps(page: ResolvedPage, plates: FinishPlate[], t: number, ripple: number[]): EffectPass['steps'] {
+function finishSteps(page: ResolvedPage, plates: FinishPlate[], t: number, bend: FinishScene['bend']): EffectPass['steps'] {
   const { width, height } = RATIO_SIZES[page.canvas]
-  const scene = { page: { width, height }, light: lightAt(page, t), tooth: !page.paper ? 0.15 : ROUGH_PAPERS.includes(page.paper.kind) ? 1 : 0.4, ripple }
+  const scene = { page: { width, height }, light: lightAt(page, t), tooth: !page.paper ? 0.15 : ROUGH_PAPERS.includes(page.paper.kind) ? 1 : 0.4, bend }
   const step = (finish: Finish | SheetFinish, plate?: FinishPlate): EffectPass['steps'][number] => {
-    const run = (x: number, y: number, channel: number) => ({ fragment: PLATE_BLUR, uniforms: { uPage: [width, height], uRun: [x, y, channel], uRipple: ripple } })
+    const run = (x: number, y: number, channel: number) => ({ fragment: PLATE_BLUR, uniforms: { uPage: [width, height], uRun: [x, y, channel], ...bend } })
     return { fragment: FINISH_FRAGMENT, uniforms: finishUniforms(finish, scene, plate), ...(plate ? { mask: { svg: plate.svg, blur: [run(1, 0, plate.channel), run(0, 1, -1)] } } : {}) }
   }
   const over = page.finish?.kind === 'holo-film'
@@ -258,10 +258,12 @@ export function effectPass(page: ResolvedPage, t = page.t, finishes: FinishPlate
   if (!pageShaded(page)) return undefined
   const size = { ...RATIO_SIZES[page.canvas], background: sheetColour(page), ink: page.palette.roles.ink }
   const steps: EffectPass['steps'] = []
-  const effects = effectUniforms(page.effects, size, t, Math.round(t * frameCount(page.timeline)))
-  if (effectsShow(page.effects)) steps.push({ fragment: FRAGMENT, uniforms: effects })
-  if (page.paper) steps.push({ fragment: paperFragment(PAPER_KINDS.indexOf(page.paper.kind)), uniforms: { ...paperUniforms(page.paper, size, trim), ...sheetUniforms(sideOf(page, 'front'), t) } })
-  steps.push(...finishSteps(page, finishes, t, effects.uRipple))
+  const now = effectsAt(page, t)
+  const effects = effectUniforms(now, size, { t, frame: Math.round(t * frameCount(page.timeline)), seconds: page.timeline.seconds })
+  const bend = { uRipple: effects.uRipple, uBulge: effects.uBulge, uJelly: effects.uJelly, uBreath: effects.uBreath }
+  if (effectsShow(now)) steps.push({ fragment: FRAGMENT, uniforms: effects })
+  if (page.paper) steps.push({ fragment: paperFragment(PAPER_KINDS.indexOf(page.paper.kind)), uniforms: { ...paperUniforms(page.paper, size, trim), ...sheetUniforms(sideOf(page, 'front'), t), ...bend } })
+  steps.push(...finishSteps(page, finishes, t, bend))
   if (page.wear) steps.push({ fragment: WEAR_FRAGMENT, uniforms: wearUniforms(page.wear, size), plate: wearPlate(page.wear) })
   if (page.fold) {
     const sheet = page.paper ? hex(paperUniforms(page.paper, size).uStock) : size.background

@@ -1,56 +1,70 @@
 import { SliderField, SwitchField } from '../components/fields'
+import { KeyButton } from '../components/KeyButton'
 import { effectsSupported } from '../effects/browser'
 import { effectDefaults, EFFECT_IDS, EFFECTS, type EffectId, type EffectParameter } from '../effects/effects'
 import { useI18n } from '../i18n/context'
+import type { MessageKey } from '../i18n/messages/zh'
+import { dropLostTracks, effectsAt, effectTarget, setTimeline } from '../page/motion'
+import { findTrack, frameCount, setKey, snapTime } from '../tools/timeline'
 import { without } from './document'
+import { useFrame, type Playhead } from './playhead'
 import { Section } from './rows'
+import { isFinished } from './sheets'
 import type { LayoutEditor } from './useLayoutEditor'
 
 function shown(value: number, unit: EffectParameter['unit']) {
   if (unit === '%') return `${Math.round(value * 100)}%`
-  return unit === 'px' ? `${value} px` : `${value}${unit ?? ''}`
+  return unit === 'px' ? `${Math.round(value * 10) / 10} px` : `${value}${unit ?? ''}`
 }
 
-/** The effects over the whole page: a switch for each, in the order they are applied, and its numbers while it is on. */
-export function EffectsPanel({ editor: { resolved, edit } }: { editor: LayoutEditor }) {
+/** The effects over the whole page: a switch for each, in the order they are applied, and its numbers while it is on. How strong one is can be keyed. */
+export function EffectsPanel({ editor: { resolved, edit, inside }, playhead }: { editor: LayoutEditor; playhead: Playhead }) {
   const { t } = useI18n()
+  const frame = useFrame(playhead)
   if (!resolved) return null
-  const { effects } = resolved
+  const { effects, timeline } = resolved
+  const loops = isFinished(inside)
+  const at = snapTime(timeline, Math.min(frame, frameCount(timeline) - 1) / frameCount(timeline))
+  const now = effectsAt(resolved, at)
   const set = (id: EffectId, values: Record<string, number> | undefined, touched?: string) =>
-    edit((now) => {
-      const next = without({ ...now.effects, [id]: values })
-      return without({ ...now, effects: Object.keys(next).length ? next : undefined })
+    edit((page) => {
+      const next = without({ ...page.effects, [id]: values })
+      return dropLostTracks(without({ ...page, effects: Object.keys(next).length ? next : undefined }))
     }, touched)
+  const row = (id: EffectId, values: Record<string, number>, parameter: EffectParameter) => {
+    const label = t(`page.effect.${parameter.id}` as MessageKey)
+    const keyed = parameter.id === 'amount'
+    const track = keyed ? findTrack(timeline, effectTarget(id)) : undefined
+    const value = keyed ? Math.min(parameter.max, Math.max(parameter.min, now[id]!.amount)) : values[parameter.id]
+    const key = (next: number) => edit((page) => setTimeline(page, setKey(timeline, effectTarget(id), at, next)), `effect:${id}:key:${at}`)
+    return (
+      <SliderField
+        key={parameter.id}
+        id={`layout-effect-${id}-${parameter.id}`}
+        label={label}
+        name={label}
+        value={value}
+        min={parameter.min}
+        max={parameter.max}
+        step={parameter.step}
+        format={(next) => shown(next, parameter.unit)}
+        action={keyed && loops ? <KeyButton label={`${t(`page.effect.${id}`)} ${label}`} state={!track ? 'none' : track.keys.some((item) => Math.abs(item.t - at) < 1e-6) ? 'keyed' : 'animated'} onClick={() => key(value)} /> : undefined}
+        onChange={(next) => (track && !track.muted ? key(next) : set(id, { ...values, [parameter.id]: next }, `effect:${id}:${parameter.id}`))}
+      />
+    )
+  }
   return (
     <Section title={t('page.effects')}>
       {EFFECT_IDS.map((id) => {
-          const values = effects[id]
-          return (
-            <div key={id} className="layout-effect" role="group" aria-label={t(`page.effect.${id}`)}>
-              <SwitchField id={`layout-effect-${id}`} label={t(`page.effect.${id}`)} checked={!!values} onChange={(on) => set(id, on ? effectDefaults(id) : undefined)} />
-              {values
-                ? EFFECTS[id].map((parameter: EffectParameter) => {
-                    const label = t(`page.effect.${parameter.id as 'amount' | 'length' | 'angle' | 'waves' | 'cell' | 'size'}`)
-                    return (
-                      <SliderField
-                        key={parameter.id}
-                        id={`layout-effect-${id}-${parameter.id}`}
-                        label={label}
-                        name={label}
-                        value={values[parameter.id]}
-                        min={parameter.min}
-                        max={parameter.max}
-                        step={parameter.step}
-                        format={(value) => shown(value, parameter.unit)}
-                        onChange={(value) => set(id, { ...values, [parameter.id]: value }, `effect:${id}:${parameter.id}`)}
-                      />
-                    )
-                  })
-                : null}
-            </div>
-          )
-        })}
-        {Object.keys(effects).length ? <p className="layout-generate__note" data-problem={!effectsSupported() || undefined}>{effectsSupported() ? t('page.effects.svg') : t('page.effects.unsupported')}</p> : null}
+        const values = effects[id]
+        return (
+          <div key={id} className="layout-effect" role="group" aria-label={t(`page.effect.${id}`)}>
+            <SwitchField id={`layout-effect-${id}`} label={t(`page.effect.${id}`)} checked={!!values} onChange={(on) => set(id, on ? effectDefaults(id) : undefined)} />
+            {values ? EFFECTS[id].map((parameter) => row(id, values, parameter)) : null}
+          </div>
+        )
+      })}
+      {Object.keys(effects).length ? <p className="layout-generate__note" data-problem={!effectsSupported() || undefined}>{effectsSupported() ? t('page.effects.svg') : t('page.effects.unsupported')}</p> : null}
     </Section>
   )
 }

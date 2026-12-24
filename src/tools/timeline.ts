@@ -256,16 +256,18 @@ export function moveKey(timeline: Timeline, target: string, fromT: number, toT: 
 
 /**
  * A new length for the loop. Keys keep their place in the loop and land on the new length's frames, so every key
- * is still hit by a frame; two keys that fall on one frame become one (the first in the loop stays).
+ * is still hit by a frame; two keys that fall on one frame become one (the first in the loop stays). A key on the last
+ * frame stays there: past it the loop goes back to its start.
  */
 export function setSeconds(timeline: Timeline, seconds: number): Timeline {
   const next = { ...timeline, seconds }
+  const [last, end] = [timeline, next].map((item) => frameTime(item, frameCount(item) - 1))
   return {
     ...next,
     tracks: next.tracks.map((track) => {
       const byFrame = new Map<number, Keyframe>()
       for (const key of sortedKeys(track)) {
-        const t = snapTime(next, key.t)
+        const t = Math.abs(key.t - last) < 1e-6 ? end : snapTime(next, key.t)
         if (!byFrame.has(t)) byFrame.set(t, { ...key, t })
       }
       return { ...track, keys: [...byFrame.values()].sort((a, b) => a.t - b.t) }
@@ -295,6 +297,21 @@ export function emptyTimeline(): Timeline {
   return { seconds: 4, fps: TIMELINE_FPS, tracks: [] }
 }
 
+/** The keys of a tool's own loop (`loopDefault.keys`) from a value on; the last frame keeps the far end, so nothing eases back. */
+export function loopKeys(timeline: Timeline, tool: ToolDefinition, from: number, [min, max]: [min: number, max: number], ease: Ease): Keyframe[] | undefined {
+  const run = tool.loopDefault?.keys
+  if (!run) return undefined
+  const far = run[run.length - 1][1]
+  // A whole run back it is the same picture, with room to go.
+  const start = from + far > max && from - far >= min ? from - far : from
+  const end = frameCount(timeline) - 1
+  const byFrame = new Map<number, number>()
+  // Two on one frame of a short loop: the later one.
+  for (const [t, by] of run) byFrame.set(Math.min(end, Math.round(t * (end + 1))), clamp(start + by, min, max))
+  byFrame.set(0, start).set(end, clamp(start + far, min, max))
+  return [...byFrame].sort(([a], [b]) => a - b).map(([frame, value]) => ({ t: frameTime(timeline, frame), value, ease }))
+}
+
 /** The example animation, offered in the timeline's add menu: one range parameter swinging out and back. */
 export function defaultTimeline(tool: ToolDefinition, parameters: Record<string, ParameterValue>): Timeline {
   const ranges = tool.parameters.filter((parameter) => parameter.kind === 'range')
@@ -302,6 +319,8 @@ export function defaultTimeline(tool: ToolDefinition, parameters: Record<string,
   const base: Timeline = { seconds: 4, fps: TIMELINE_FPS, tracks: [] }
   if (!definition || definition.kind !== 'range') return base
   const current = clamp(Number(parameters[definition.id] ?? definition.defaultValue), definition.min, definition.max)
+  const run = definition.id === tool.loopDefault?.parameterId ? loopKeys(base, tool, current, [definition.min, definition.max], tool.loopDefault.ease ?? 'smooth') : undefined
+  if (run) return { ...base, tracks: [{ target: definition.id, keys: run }] }
   const to = tool.loopDefault?.parameterId === definition.id ? tool.loopDefault.to : current - definition.min > definition.max - current ? definition.min : definition.max
   return {
     ...base,

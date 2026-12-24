@@ -379,8 +379,10 @@ function computeGlyphCells(svg: string) {
     if (track) {
       const definition = tool.parameters.find((item) => item.id === track.target)
       if (!definition || definition.kind !== 'range') throw new Error(`${tool.id}: default timeline animates a non-range parameter`)
-      const mid = Number(evaluateTimeline(tool, spec, base, 0.5).parameters[track.target])
-      if (Math.abs(mid - Number(track.keys[1].value)) > 1e-6) throw new Error(`${tool.id}: midpoint ${mid} should reach the second key`)
+      for (const { t, value } of track.keys) {
+        const met = Number(evaluateTimeline(tool, spec, base, t).parameters[track.target])
+        if (Math.abs(met - Number(value)) > 1e-6) throw new Error(`${tool.id}: ${met} at ${t} should be the key's ${value}`)
+      }
       for (const index of [1, Math.floor(count / 3), count - 1]) {
         const frame = evaluateTimeline(tool, spec, base, frameTime(spec, index))
         const value = Number(frame.parameters[track.target])

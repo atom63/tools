@@ -23,6 +23,9 @@ export const TOOL_CATALOG: ToolCatalogEntry[] = [
   { toolId: 'sticker', number: 12, preview: { parameterId: 'sticker.peel', to: 0 } },
   { toolId: 'overlay-sheet', number: 13, preview: { parameterId: 'sheet.cover', to: 0.3 } },
   { toolId: 'object', number: 14 },
+  { toolId: 'type-rings', number: 15, preview: { parameterId: 'rings.push', to: 2 } },
+  { toolId: 'type-cone', number: 16, preview: { parameterId: 'cone.turn', to: 1 } },
+  { toolId: 'type-flake', number: 17, preview: { parameterId: 'flake.turn', to: 3 } },
 ]
 
 export function catalogEntry(toolId: string) {

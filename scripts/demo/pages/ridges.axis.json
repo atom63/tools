@@ -1,0 +1,182 @@
+{
+ "format": "axis/2",
+ "canvas": "4:5",
+ "palette": "ref-green-black",
+ "elements": [
+  {
+   "id": "shape-1",
+   "shape": [
+    {
+     "d": "M1330 -60L2700 2132L-40 2132Z",
+     "fill": "secondary"
+    }
+   ]
+  },
+  {
+   "id": "shape-2",
+   "shape": [
+    {
+     "d": "M-800 2764L200 1164L1200 2764ZM-520 2654L480 1054L1480 2654ZM-240 2903L760 1303L1760 2903Z",
+     "fill": "ink"
+    }
+   ],
+   "textOver": "secondary"
+  },
+  {
+   "id": "title",
+   "text": "五座山\n一个人",
+   "frame": {
+    "columns": [
+     1,
+     9
+    ],
+    "rows": [
+     1,
+     6
+    ]
+   },
+   "size": 340,
+   "face": "hanSans",
+   "leading": 1.05
+  },
+  {
+   "id": "h5",
+   "text": "五号\n没有测",
+   "frame": {
+    "x": 1230,
+    "y": 219,
+    "w": 200,
+    "h": 125
+   },
+   "size": 44,
+   "face": "hanText",
+   "leading": 1.4,
+   "align": "center"
+  },
+  {
+   "id": "middle",
+   "text": "第五座山\n没有名字",
+   "frame": {
+    "x": 1140,
+    "y": 464,
+    "w": 380,
+    "h": 214
+   },
+   "size": 84,
+   "face": "hanTextBold",
+   "leading": 1.22,
+   "align": "center"
+  },
+  {
+   "id": "h1",
+   "text": "一号\n1,204 m",
+   "frame": {
+    "x": 100,
+    "y": 1015,
+    "w": 200,
+    "h": 125
+   },
+   "size": 44,
+   "face": "hanText",
+   "leading": 1.4,
+   "align": "center",
+   "anchor": "end"
+  },
+  {
+   "id": "h2",
+   "text": "二号\n1,377 m",
+   "frame": {
+    "x": 380,
+    "y": 905,
+    "w": 200,
+    "h": 125
+   },
+   "size": 44,
+   "face": "hanText",
+   "leading": 1.4,
+   "align": "center",
+   "anchor": "end"
+  },
+  {
+   "id": "h3",
+   "text": "三号\n988 m",
+   "frame": {
+    "x": 660,
+    "y": 1140,
+    "w": 200,
+    "h": 125
+   },
+   "size": 44,
+   "face": "hanText",
+   "leading": 1.4,
+   "align": "center",
+   "anchor": "end"
+  },
+  {
+   "id": "h4",
+   "text": "四号\n1,512 m",
+   "frame": {
+    "x": 940,
+    "y": 818,
+    "w": 200,
+    "h": 125
+   },
+   "size": 44,
+   "face": "hanText",
+   "leading": 1.4,
+   "align": "center",
+   "anchor": "end"
+  },
+  {
+   "id": "second",
+   "text": "Five Hills,\nOne Walker",
+   "frame": {
+    "x": 96,
+    "y": 1330,
+    "w": 1408,
+    "h": 408
+   },
+   "size": 190,
+   "face": "hostMedium",
+   "leading": 0.98,
+   "anchor": "end"
+  },
+  {
+   "id": "foot",
+   "text": "半山邮局\n9:30 到 17:00",
+   "frame": {
+    "columns": [
+     1,
+     6
+    ],
+    "rows": [
+     14,
+     15
+    ]
+   },
+   "size": 44,
+   "face": "hanText",
+   "leading": 1.4,
+   "anchor": "end"
+  },
+  {
+   "id": "corner",
+   "text": "2027.10.01 到 11.14\n雾天延长一小时",
+   "frame": {
+    "columns": [
+     8,
+     12
+    ],
+    "rows": [
+     14,
+     15
+    ]
+   },
+   "size": 44,
+   "face": "hanText",
+   "leading": 1.4,
+   "align": "end",
+   "anchor": "end"
+  }
+ ]
+}

@@ -1,0 +1,36 @@
+@import 'tailwindcss';
+
+/*
+ * The studio's one stylesheet entry, in the shape of the Atom63 app starter (`@atom63/create`).
+ * The Atom63 token stack comes first: --a63-* tokens are the source of truth, and the Tailwind
+ * theme maps utilities and theme functions onto them, so `p-2`, `text-xs`, `rounded-md` and, in
+ * CSS, `--spacing(2)`, `--theme(--text-xs)` and `--theme(--radius-md)` resolve to the design
+ * system's space, type and radius scales (which follow density and the radius setting).
+ */
+@import '@atom63/styles';
+@import '@atom63/styles/tailwind';
+
+/* Component recipes. */
+@import '@atom63/ui-react/reset.css';
+@import '@atom63/ui-react/recipes.css';
+
+/* Generate the utilities the Atom63 components use. */
+@source '../node_modules/@atom63/ui-react/dist';
+
+/* The studio's own styles, unlayered so they sit above the recipes as before. */
+@import './index.css';
+/* By area, in cascade order. */
+@import './styles/shell.css';
+@import './styles/control-row.css';
+@import './styles/tool-studio.css';
+@import './styles/timeline.css';
+@import './styles/seed-axis.css';
+@import './styles/photo-input.css';
+@import './styles/index-page.css';
+@import './styles/editor.css';
+@import './styles/timeline-bar.css';
+@import './styles/top-bar.css';
+@import './styles/workspace.css';
+@import './styles/layout-editor.css';
+@import './styles/page-timeline.css';
+@import './components/phone/phone.css';

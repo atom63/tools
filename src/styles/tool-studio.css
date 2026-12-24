@@ -1,0 +1,236 @@
+/* Tool studio: presets, the photo picker and its crop and mask, the stage header and the export popover. */
+
+/* Tool studio */
+
+
+
+.tool-description {
+  margin: 0;
+  color: var(--studio-text-faint);
+  font-size: --theme(--text-xs);
+  line-height: 1.5;
+}
+
+.tool-text-input {
+  font-size: --theme(--text-xl);
+  font-weight: 700;
+}
+
+.tool-warning {
+  margin: calc(--spacing(3) * -1) 0 --spacing(5);
+  color: var(--a63-text-warning);
+  font-size: --theme(--text-xs);
+  line-height: 1.5;
+}
+
+
+/* Preset swatches show the artwork palette itself, so they paint with its colours (custom properties set from the snapshot). */
+.preset-card {
+  position: relative;
+  display: block;
+  border: 0;
+  border-radius: --theme(--radius-sm);
+  padding: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.preset-card__picture {
+  display: block;
+  position: relative;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: --theme(--radius-sm);
+  background: var(--a63-surface-muted);
+}
+
+.preset-card__picture > img,
+.preset-card__waiting {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.preset-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--a63-spacing-tight);
+}
+
+.preset-grid__name {
+  margin: 0;
+  min-block-size: --spacing(4);
+  overflow: hidden;
+  color: var(--a63-text-secondary);
+  font-size: --theme(--text-xs);
+  line-height: --spacing(4);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.preset-card:hover .preset-card__picture {
+  outline: 1px solid var(--a63-text-secondary);
+  outline-offset: 1px;
+}
+
+/* The preset the picture still matches: a ring in the text colour, outside the picture. */
+.preset-card[data-status='current'] .preset-card__picture {
+  outline: 2px solid var(--a63-text-primary);
+  outline-offset: 1px;
+}
+
+.preset-card[data-status='edited'] .preset-card__picture {
+  outline: 2px dashed var(--a63-text-secondary);
+  outline-offset: 1px;
+}
+
+.preset-card__edited {
+  position: absolute;
+  inset-block-end: --spacing(1);
+  inset-inline-start: --spacing(1);
+  border-radius: --theme(--radius-xs);
+  padding-inline: --spacing(1);
+  background: var(--a63-surface-panel);
+  color: var(--a63-text-primary);
+  font-size: --theme(--text-2xs);
+}
+
+.image-input {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: --spacing(2);
+  margin-block-end: --spacing(5);
+}
+
+.image-input > label {
+  color: var(--a63-text-primary);
+  font-size: --theme(--text-sm);
+  font-weight: 500;
+}
+
+.image-input__choices {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  /* Rows keep their height and scroll; auto rows would be squeezed into the limit below. */
+  grid-auto-rows: max-content;
+  gap: --spacing(2);
+  /* Uploads and 25 samples: about three rows show, the rest scroll. The padding keeps the selection outline inside the scroller. */
+  max-block-size: 15rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 3px;
+}
+
+.image-input__thumb {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border: 0;
+  border-radius: --theme(--radius-xs);
+  padding: 0;
+  background: var(--a63-surface-muted);
+  cursor: pointer;
+}
+
+.image-input__thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.image-input__thumb[aria-selected='true'] {
+  outline: 2px solid var(--a63-text-primary);
+  outline-offset: 1px;
+}
+
+.loop-export {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: --spacing(2);
+}
+
+.loop-export .meta-label {
+  margin: 0;
+}
+
+/* Crop and mask fine-tuning, folded under the photo picker */
+.image-input__advanced-trigger {
+  inline-size: 100%;
+  min-inline-size: 0;
+  justify-content: flex-start;
+  gap: --spacing(2);
+  padding-inline: 0;
+}
+
+.image-input__advanced-summary {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--studio-text-faint);
+  font-family: --theme(--font-mono);
+  font-size: --theme(--text-2xs);
+  text-align: end;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.image-input__advanced-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: --spacing(2);
+  padding-block-start: --spacing(2);
+}
+
+/* Export: one trigger in the stage header, still and loop in its popover */
+.stage__stats {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* The view tabs and the stats + export row wrap instead of pushing the stage wider than its column. */
+.stage__header {
+  flex-wrap: wrap;
+}
+
+.tool-export {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: --spacing(3);
+  inline-size: min(340px, calc(100vw - 32px));
+  max-block-size: calc(100svh - 120px);
+  overflow-y: auto;
+}
+
+/* On the phone the export opens in a bottom sheet, whose panel sets the width and scrolls. */
+.tool-export--sheet {
+  inline-size: auto;
+  max-block-size: none;
+  overflow-y: visible;
+}
+
+/*
+ * The export popover holds Selects, whose popups sit on the DS menu layer (960), below the popover
+ * layer (970): put this popover under them, on the public chrome layer (900, above modal). Drop this
+ * rule once a Select inside a Popover stacks above it in the DS.
+ */
+.a63-Popover-positioner:has(.tool-export) {
+  z-index: var(--a63-layer-chrome);
+}
+
+.tool-export > .studio-field {
+  margin: 0;
+}
+
+.loop-export__actions {
+  margin: --spacing(1) 0;
+}
+
+.loop-export__progress {
+  width: 100%;
+}
+
+.loop-export__message {
+  word-break: break-word;
+}

@@ -1,0 +1,111 @@
+{
+ "format": "axis/2",
+ "canvas": "4:5",
+ "palette": "signal-blue",
+ "elements": [
+  {
+   "id": "rope",
+   "text": "━●━●━●━●━●━●━●━●━●━●━●━●━●━",
+   "face": "hanSans",
+   "size": 208,
+   "frame": {
+    "x": -2200,
+    "y": 940,
+    "w": 6000,
+    "h": 160
+   },
+   "align": "center",
+   "anchor": "center",
+   "leading": 1,
+   "tracking": -60
+  },
+  {
+   "id": "title",
+   "text": "五十米",
+   "frame": {
+    "columns": [
+     1,
+     9
+    ],
+    "rows": [
+     1,
+     3
+    ]
+   },
+   "size": 348,
+   "face": "hanSans"
+  },
+  {
+   "id": "middle",
+   "text": "不排名次\n只报时间",
+   "frame": {
+    "columns": [
+     1,
+     5
+    ],
+    "rows": [
+     4,
+     5
+    ]
+   },
+   "size": 84,
+   "face": "hanTextBold",
+   "leading": 1.22
+  },
+  {
+   "id": "programme",
+   "text": "7:30 蛙泳\n8:20 仰泳\n9:10 自由泳\n10:00 随便游",
+   "frame": {
+    "columns": [
+     9,
+     12
+    ],
+    "rows": [
+     9,
+     11
+    ]
+   },
+   "size": 44,
+   "face": "hanText",
+   "leading": 1.4,
+   "align": "end"
+  },
+  {
+   "id": "second",
+   "text": "Fifty\nMetres",
+   "frame": {
+    "columns": [
+     4,
+     12
+    ],
+    "rows": [
+     12,
+     15
+    ]
+   },
+   "size": 280,
+   "face": "hostMedium",
+   "leading": 0.88,
+   "align": "end",
+   "anchor": "end"
+  },
+  {
+   "id": "foot",
+   "text": "第 14 届业余游泳赛\n28 岁以上",
+   "frame": {
+    "columns": [
+     1,
+     4
+    ],
+    "rows": [
+     14,
+     15
+    ]
+   },
+   "size": 44,
+   "face": "hanText",
+   "leading": 1.4,
+   "anchor": "end"
+  }
+ ]
+}

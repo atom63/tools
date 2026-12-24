@@ -1,0 +1,17 @@
+{
+  "format": "axis/2",
+  "canvas": "4:5",
+  "palette": "ref-violet-white",
+  "paper": {"kind": "xuan"},
+  "elements": [
+    {"id": "shape-1", "shape": [{"d": "M690 330C720 170 900 110 1030 210C1160 310 1480 400 1640 640L1640 800C1420 1010 1260 1390 1000 1390C780 1390 640 1200 640 900C640 740 690 600 752 482L250 800L684 345Z", "fill": "ink"}, {"d": "M985 1380L1025 1380L1025 2000L985 2000Z", "fill": "ink"}], "textOver": "background"},
+    {"id": "shape-2", "shape": [{"d": "M790 320C820 346.67 850 346.67 880 320", "stroke": "background", "width": 16, "round": true}]},
+    {"id": "title", "text": "站\n着\n睡", "frame": {"x": 850, "y": 400, "w": 320, "h": 930}, "size": 300, "face": "hanSans", "leading": 1, "align": "center", "anchor": "center"},
+    {"id": "middle", "text": "限十二人，\n不要穿红色", "frame": {"columns": [1, 5], "rows": [1, 2]}, "size": 84, "face": "hanTextBold", "leading": 1.22},
+    {"id": "line", "text": "苍鹭单脚站着睡觉，\n另一只脚收在\n肚子的羽毛里取暖。", "frame": {"columns": [1, 4], "rows": [8, 9]}, "size": 44, "face": "hanText", "leading": 1.4},
+    {"id": "second", "text": "Sleeping", "frame": {"x": 96, "y": 1300, "w": 830, "h": 290}, "size": 204, "face": "hostMedium", "anchor": "end"},
+    {"id": "second-2", "text": "Upright", "frame": {"columns": [11, 12], "rows": [9, 15]}, "size": 204, "face": "hostMedium", "vertical": true, "align": "end", "anchor": "end"},
+    {"id": "programme", "text": "5:30 集合\n5:50 进栈道\n6:21 日出\n7:40 对记录", "frame": {"columns": [5, 7], "rows": [13, 15]}, "size": 44, "face": "hanText", "leading": 1.4, "anchor": "end", "align": "end"},
+    {"id": "foot", "text": "11.7 周日\n芦苇荡西口，\n公交末站下车", "frame": {"columns": [1, 4], "rows": [14, 15]}, "size": 44, "face": "hanText", "leading": 1.4, "anchor": "end"}
+  ]
+}

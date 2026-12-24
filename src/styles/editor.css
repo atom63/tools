@@ -1,0 +1,238 @@
+/* Navigation and the editor frame: breadcrumb, steps, seed bar, stats, resizable panels. */
+
+/*
+ * Navigation (two levels: the index is home, a tool sits under it).
+ * The brand row is a breadcrumb on a tool page; a tool page's rail opens with its four steps.
+ */
+.visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.brand--crumbs {
+  margin-block-end: --spacing(4);
+}
+
+.brand__crumbs {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+/* The tool switcher reads as the page title: the ghost Select trigger (no field box) in the title's type. */
+.tool-crumb {
+  min-inline-size: 0;
+  padding-inline: --spacing(1);
+  color: var(--a63-text-primary);
+  font-size: --theme(--text-base);
+  font-weight: 700;
+}
+
+.step-pane > .parameter-panel:first-child {
+  border-block-start: 0;
+}
+
+.step-pane__presets {
+  padding-block: --spacing(5) 0;
+}
+
+.step-pane__presets + .parameter-panel {
+  margin-block-start: var(--a63-spacing-section);
+}
+
+
+/* Presets: the pictures they make, four to a row in an inspector. */
+.preset-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: --spacing(3);
+  margin: 0;
+}
+
+.preset-list__cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--a63-spacing-item);
+}
+
+/* The seed bar: in the Output bar on the desktop, in the dock on the phone. */
+
+.seed-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--a63-spacing-item) var(--a63-spacing-group);
+  min-inline-size: 0;
+}
+
+.seed-bar__seed,
+.seed-bar__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--a63-spacing-tight);
+}
+
+.seed-bar__actions {
+  gap: var(--a63-spacing-item);
+}
+
+/* The first icon button outdents by its padding so its stroke, not its box, meets the canvas inset. */
+.seed-bar__field {
+  inline-size: 8.5rem;
+}
+
+/*
+ * Editor layout (desktop tool page): a DS AppView window frame (chrome="flush"). The outline is its
+ * panel, the picture its main region, the inspector its aside (lg up) and the timeline its docked
+ * bottom bar, on every step. Each column scrolls on its own, so the picture never moves while the
+ * controls do.
+ */
+
+/* A tooltip's label and its shortcut key. */
+.hint {
+  display: inline-flex;
+  align-items: center;
+  gap: --spacing(2);
+}
+
+/* Each side column scrolls on its own in a DS ScrollArea; the AppView panel and aside give it its edge and fill. */
+.editor-column {
+  flex: 1 1 auto;
+  block-size: 100%;
+  min-block-size: 0;
+}
+
+/* The main region: the picture on the dotted canvas (a dot at every grid point, like a design editor). */
+.editor-canvas {
+  block-size: 100%;
+  background:
+    radial-gradient(circle at 1px 1px, var(--studio-grid-dot) 1px, transparent 1.5px),
+    var(--a63-surface-page);
+  background-size: var(--studio-grid-step) var(--studio-grid-step);
+}
+
+.editor-scroll {
+  block-size: 100%;
+}
+
+.editor-canvas .stage {
+  block-size: 100%;
+  /* The canvas is one section: a section step to its edges; the picture frame adds a section above and below. */
+  padding: var(--a63-spacing-section);
+}
+
+.editor-canvas .stage__header {
+  min-block-size: 0;
+}
+
+/* The picture is as large as the canvas has room for, whatever the bars around it take: the bottom bar grows
+   with the timeline and the window comes in any size, so nothing here is measured from the viewport. */
+.editor-canvas .stage {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.editor-canvas .poster-frame {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.editor-canvas .poster-frame :is(img, canvas) {
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 0;
+  max-block-size: none;
+}
+
+/* Below lg: Input over Procedure in the panel. */
+.editor-side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  flex: 1 1 auto;
+  block-size: 100%;
+  min-block-size: 0;
+}
+
+.editor-side > .editor-column:first-child {
+  max-block-size: 40svh;
+  border-block-end: 1px solid var(--a63-border-subtle);
+}
+
+/* Output along the bottom: the stage's name, the canvas ratio and the seed on one row, the timeline under it. */
+.output-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
+}
+
+.output-bar__row {
+  display: flex;
+  align-items: center;
+  gap: var(--a63-spacing-group);
+  /* The bottom bar's own inset leaves 11px over the seed field; up a step so it sits an item (8) under
+     the hairline above and an item over its own. */
+  margin-block-start: calc(-1 * --spacing(1));
+  border-block-end: 1px solid var(--a63-border-subtle);
+  padding-block-end: var(--a63-spacing-item);
+}
+
+.output-bar__title {
+  margin: 0;
+  font-size: --theme(--text-sm);
+  font-weight: 600;
+}
+
+.output-bar .ratio-field {
+  flex: none;
+  inline-size: auto;
+  margin: 0;
+}
+
+.output-bar .seed-bar {
+  flex: 1 1 auto;
+}
+
+/* Spot separation: its settings in one row under the Output row while it is on. */
+.output-bar__separation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--a63-spacing-item) var(--a63-spacing-group);
+  border-block-end: 1px solid var(--a63-border-subtle);
+  padding-block: var(--a63-spacing-item);
+}
+
+.output-bar__separation > * {
+  inline-size: --spacing(40);
+  margin-block-end: 0;
+}
+
+/* The separation switch keeps its own width at the end of the Output row. */
+.output-bar__row > .studio-switch {
+  flex: none;
+  inline-size: auto;
+  gap: var(--a63-spacing-item);
+  margin-block-end: 0;
+}
+
+/* The timeline inside the Output bar: no edge or room of its own, and it scrolls when tracks fill it. */
+.editor-timeline {
+  min-width: 0;
+  max-block-size: 40svh;
+  overflow: auto;
+}
+
+.editor-timeline .timeline {
+  border-block-start: 0;
+  padding-block-start: 0;
+}
+
+.editor-timeline .timeline__tracks {
+  max-height: none;
+}
+
+.editor-column .step-pane > .parameter-panel:first-child {
+  border-block-start: 0;
+}

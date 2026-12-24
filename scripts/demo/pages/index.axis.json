@@ -1,0 +1,88 @@
+{
+ "format": "axis/2",
+ "canvas": "4:5",
+ "palette": "studio-white",
+ "elements": [
+  {
+   "id": "title",
+   "text": "Index",
+   "face": "italic",
+   "size": 730,
+   "leading": 1,
+   "tracking": -20,
+   "frame": {
+    "x": 56,
+    "y": 60,
+    "w": 1490,
+    "h": 720
+   },
+   "anchor": "center",
+   "split": true
+  },
+  {
+   "id": "inside",
+   "text": "48 tables",
+   "face": "hostBold",
+   "size": 320,
+   "leading": 1,
+   "tracking": -35,
+   "frame": {
+    "x": 64,
+    "y": 520,
+    "w": 1472,
+    "h": 400
+   },
+   "anchor": "center"
+  },
+  {
+   "id": "list",
+   "text": "Small press, zines,\nmaps and riso prints",
+   "face": "hostMedium",
+   "size": 104,
+   "leading": 1.12,
+   "frame": {
+    "x": 72,
+    "y": 1440,
+    "w": 1456,
+    "h": 260
+   }
+  },
+  {
+   "id": "what",
+   "text": "One room\nFree entry",
+   "face": "grotesk",
+   "size": 34,
+   "leading": 1.35,
+   "frame": {
+    "x": 72,
+    "y": 1800,
+    "w": 480,
+    "h": 128
+   },
+   "anchor": "end"
+  },
+  {
+   "id": "when",
+   "text": "May 6 to 8, 2028\n11AM to 7PM",
+   "face": "grotesk",
+   "size": 34,
+   "leading": 1.35,
+   "frame": {
+    "x": 1128,
+    "y": 1800,
+    "w": 400,
+    "h": 128
+   },
+   "anchor": "end"
+  }
+ ],
+ "fold": {
+  "lines": [
+   {
+    "at": 420,
+    "depth": 300
+   }
+  ],
+  "amount": 0
+ }
+}

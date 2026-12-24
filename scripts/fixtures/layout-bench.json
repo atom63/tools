@@ -1,0 +1,40 @@
+{
+  "stack": {
+    "ali": 0.0058,
+    "uti": 0.3685,
+    "balance": 0.1031,
+    "white": 0.3257,
+    "scale": 21.2728,
+    "edges": 2.0364,
+    "ladder": 0.5323,
+    "wordcut": 0.9364,
+    "art": 0.4536
+  },
+  "crop": {
+    "ali": 0.0108,
+    "uti": 0.2271,
+    "balance": 0.1404,
+    "white": 0.3123,
+    "scale": 10.2542,
+    "edges": 2.0273,
+    "ladder": 0.8891,
+    "wordcut": 0.9636,
+    "art": 0.5786
+  },
+  "all": {
+    "ali": 0.0083,
+    "uti": 0.2978,
+    "balance": 0.1217,
+    "white": 0.319,
+    "scale": 15.7635,
+    "edges": 2.0318,
+    "ladder": 0.7107,
+    "wordcut": 0.95,
+    "art": 0.5161
+  },
+  "render": {
+    "occ": 0.042,
+    "artShare": 0.4351,
+    "artOnPage": 0.8744
+  }
+}

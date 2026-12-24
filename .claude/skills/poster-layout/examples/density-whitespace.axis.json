@@ -1,0 +1,11 @@
+{
+  "format": "axis/2",
+  "canvas": "4:5",
+  "palette": "studio-white",
+  "elements": [
+    {"id": "picture", "tool": "subject-mask", "preset": "cutout", "inputs": {"subject": {"sample": "onigiri"}}, "fit": "contain", "frame": {"columns": [8, 11], "rows": [2, 5]}},
+    {"id": "title", "text": "一粒米", "frame": {"columns": [1, 6], "rows": [13, 14]}, "size": 200, "face": "hanSongLight", "leading": 1, "anchor": "end"},
+    {"id": "info", "text": "ATOM63 工作室", "frame": {"columns": [1, 6], "rows": [15, 15]}, "size": 36, "face": "hanText", "anchor": "end"},
+    {"id": "date", "text": "2026.12.23", "frame": {"columns": [7, 12], "rows": [15, 15]}, "size": 36, "face": "hostMedium", "align": "end", "anchor": "end"}
+  ]
+}

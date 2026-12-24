@@ -1,0 +1,44 @@
+{
+  "free set": {
+    "overlap": 1,
+    "occlusion": 1,
+    "utilisation": 0.818,
+    "rectangularity": 0.523,
+    "typeScale": 5.848
+  },
+  "free top": {
+    "overlap": 1,
+    "occlusion": 1,
+    "utilisation": 0.869,
+    "rectangularity": 0.554,
+    "typeScale": 7.039
+  },
+  "grid set": {
+    "overlap": 1,
+    "occlusion": 1,
+    "utilisation": 0.774,
+    "rectangularity": 0.553,
+    "typeScale": 6.129
+  },
+  "grid top": {
+    "overlap": 1,
+    "occlusion": 1,
+    "utilisation": 0.877,
+    "rectangularity": 0.595,
+    "typeScale": 7.477
+  },
+  "split set": {
+    "overlap": 1,
+    "occlusion": 1,
+    "utilisation": 0.678,
+    "rectangularity": 0.588,
+    "typeScale": 6.608
+  },
+  "split top": {
+    "overlap": 1,
+    "occlusion": 1,
+    "utilisation": 0.867,
+    "rectangularity": 0.576,
+    "typeScale": 7.328
+  }
+}

@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: ${{ matrix.name }}
+    # GitHub's own runners only: anyone can open a pull request here, so never a self-hosted one.
+    # Pinned to 24.04: the lockfile's Playwright cannot install Chromium on ubuntu-latest (26.04).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: engine
+            run: lint verify:leaks verify:craft build verify:i18n verify:determinism verify:tools
+          - name: layout
+            run: >-
+              verify:layout-solver verify:layout-bench verify:layout-optical verify:type-posters verify:picture-posters
+              verify:cut-posters verify:over-posters verify:bleed-posters verify:turn-posters verify:corner-posters
+              verify:surround-posters verify:properties
+          - name: files
+            run: >-
+              verify:config verify:page verify:invariants verify:separation verify:cli build verify:workspace-server
+              verify:demo-camera
+          - name: editor
+            run: verify:ds-tokens verify:layout-ui verify:stale-chunk
+          - name: studio
+            run: verify:tool-ui verify:render-worker verify:phone-ui verify:workspace
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Run the ${{ matrix.name }} checks
+        env:
+          SCRIPTS: ${{ matrix.run }}
+        run: |
+          failed=()
+          for script in $SCRIPTS; do
+            echo "::group::$script"
+            npm run "$script" || failed+=("$script")
+            echo "::endgroup::"
+          done
+          if [ ${#failed[@]} -gt 0 ]; then echo "::error::Failed: ${failed[*]}"; exit 1; fi

@@ -1,0 +1,19 @@
+{
+  "format": "axis/2",
+  "canvas": "4:5",
+  "palette": "paper-moss",
+  "paper": {"kind": "map"},
+  "elements": [
+    {"id": "shape-1", "shape": [{"d": "M-40 555L1640 555L1640 860C1640 987.3 1551.5 1109.39 1393.97 1199.41C1236.44 1289.43 1022.78 1340 800 1340C577.22 1340 363.56 1289.43 206.03 1199.41C48.5 1109.39 -40 987.3 -40 860Z", "fill": "ink"}, {"d": "M96 1000L304 1000L304 2000L96 2000ZM696 1100L904 1100L904 2000L696 2000ZM1296 1000L1504 1000L1504 2000L1296 2000Z", "fill": "ink"}], "textOver": "accent"},
+    {"id": "shape-2", "shape": [{"d": "M251 560L251 424C251 408.09 257.32 392.83 268.57 381.57C279.83 370.32 295.09 364 311 364L329 364C344.91 364 360.17 370.32 371.43 381.57C382.68 392.83 389 408.09 389 424L389 560M1211 560L1211 424C1211 408.09 1217.32 392.83 1228.57 381.57C1239.83 370.32 1255.09 364 1271 364L1289 364C1304.91 364 1320.17 370.32 1331.43 381.57C1342.68 392.83 1349 408.09 1349 424L1349 560", "stroke": "ink", "width": 70}]},
+    {"id": "dates", "text": "12.3 到 2028.3.5\n9:00 到 17:00", "frame": {"columns": [1, 5], "rows": [1, 2]}, "size": 44, "face": "hanText", "leading": 1.4},
+    {"id": "place", "text": "城东文物库房\n首次开放", "frame": {"columns": [8, 12], "rows": [1, 2]}, "size": 44, "face": "hanText", "leading": 1.4, "align": "end"},
+    {"id": "middle", "text": "放在哪里\n都不晃", "frame": {"columns": [5, 8], "rows": [3, 4]}, "size": 84, "face": "hanTextBold", "leading": 1.22, "align": "center"},
+    {"id": "title", "text": "三足", "frame": {"columns": [3, 10], "rows": [6, 9]}, "size": 440, "face": "hanSans", "align": "center", "anchor": "center", "color": "background"},
+    {"id": "second", "text": "Why", "frame": {"columns": [1, 2], "rows": [11, 15]}, "size": 190, "face": "hostMedium", "vertical": true, "align": "center", "anchor": "center", "color": "background"},
+    {"id": "second-2", "text": "Three", "frame": {"columns": [6, 7], "rows": [11, 15]}, "size": 190, "face": "hostMedium", "vertical": true, "align": "center", "anchor": "center", "color": "background"},
+    {"id": "second-3", "text": "Legs", "frame": {"columns": [11, 12], "rows": [11, 15]}, "size": 190, "face": "hostMedium", "vertical": true, "align": "center", "anchor": "center", "color": "background"},
+    {"id": "rooms", "text": "第一室 煮\n第二室 盛\n第三室 埋", "frame": {"columns": [3, 5], "rows": [14, 15]}, "size": 44, "face": "hanText", "leading": 1.4, "align": "center", "anchor": "end"},
+    {"id": "count", "text": "展出 61 件\n其中 4 件\n是残的", "frame": {"columns": [8, 10], "rows": [14, 15]}, "size": 44, "face": "hanText", "leading": 1.4, "align": "center", "anchor": "end"}
+  ]
+}

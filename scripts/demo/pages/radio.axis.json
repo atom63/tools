@@ -1,0 +1,76 @@
+{
+ "format": "axis/2",
+ "canvas": "4:5",
+ "palette": "studio-white",
+ "elements": [
+  {
+   "id": "title",
+   "text": "Title",
+   "face": "hostBold",
+   "size": 610,
+   "leading": 0.84,
+   "tracking": -45,
+   "frame": {
+    "x": 56,
+    "y": 90,
+    "w": 1490,
+    "h": 1100
+   }
+  },
+  {
+   "id": "line",
+   "text": "Three hours, no talking",
+   "face": "italic",
+   "size": 150,
+   "leading": 1,
+   "frame": {
+    "x": 72,
+    "y": 1330,
+    "w": 1456,
+    "h": 180
+   }
+  },
+  {
+   "id": "who",
+   "text": "Varga, Okafor, Brandt\nplay whole records",
+   "face": "grotesk",
+   "size": 34,
+   "leading": 1.35,
+   "frame": {
+    "x": 72,
+    "y": 1800,
+    "w": 480,
+    "h": 128
+   },
+   "anchor": "end"
+  },
+  {
+   "id": "where",
+   "text": "Studio 4\n2nd floor",
+   "face": "grotesk",
+   "size": 34,
+   "leading": 1.35,
+   "frame": {
+    "x": 620,
+    "y": 1800,
+    "w": 400,
+    "h": 128
+   },
+   "anchor": "end"
+  },
+  {
+   "id": "when",
+   "text": "Sundays\n9PM to midnight",
+   "face": "grotesk",
+   "size": 34,
+   "leading": 1.35,
+   "frame": {
+    "x": 1128,
+    "y": 1800,
+    "w": 400,
+    "h": 128
+   },
+   "anchor": "end"
+  }
+ ]
+}

@@ -1,0 +1,112 @@
+{
+ "format": "axis/2",
+ "canvas": "4:5",
+ "palette": "tide-signal",
+ "elements": [
+  {
+   "id": "middle",
+   "text": "五晚五部，\n船上放映，\n放完靠岸",
+   "frame": {
+    "columns": [
+     1,
+     5
+    ],
+    "rows": [
+     1,
+     3
+    ]
+   },
+   "size": 84,
+   "face": "hanTextBold",
+   "leading": 1.22
+  },
+  {
+   "id": "programme",
+   "text": "5.14 灯塔管理员的假期\n5.15 退潮\n5.16 收音机里的岛\n5.17 二副\n5.18 没有港口",
+   "frame": {
+    "columns": [
+     7,
+     12
+    ],
+    "rows": [
+     1,
+     3
+    ]
+   },
+   "size": 44,
+   "face": "hanText",
+   "leading": 1.4,
+   "align": "end"
+  },
+  {
+   "id": "title",
+   "text": "末班船",
+   "frame": {
+    "columns": [
+     1,
+     12
+    ],
+    "rows": [
+     5,
+     8
+    ]
+   },
+   "size": 464,
+   "face": "hanSans"
+  },
+  {
+   "id": "second",
+   "text": "Last\nBoat Out",
+   "frame": {
+    "columns": [
+     1,
+     12
+    ],
+    "rows": [
+     10,
+     13
+    ]
+   },
+   "size": 290,
+   "face": "hostMedium",
+   "leading": 0.88
+  },
+  {
+   "id": "foot",
+   "text": "每晚 20:40，下雨照开\n七号码头，防波堤尽头",
+   "frame": {
+    "columns": [
+     1,
+     6
+    ],
+    "rows": [
+     14,
+     15
+    ]
+   },
+   "size": 44,
+   "face": "hanText",
+   "leading": 1.4,
+   "anchor": "end"
+  },
+  {
+   "id": "corner",
+   "text": "晚到的人\n只能在岸上看。",
+   "frame": {
+    "columns": [
+     8,
+     12
+    ],
+    "rows": [
+     14,
+     15
+    ]
+   },
+   "size": 44,
+   "face": "hanText",
+   "leading": 1.4,
+   "align": "end",
+   "anchor": "end"
+  }
+ ]
+}

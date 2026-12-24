@@ -1,0 +1,160 @@
+{
+ "format": "axis/2",
+ "canvas": "4:5",
+ "palette": "studio-white",
+ "elements": [
+  {
+   "id": "title",
+   "text": "末班船",
+   "face": "hanSans",
+   "size": 497,
+   "leading": 1,
+   "frame": {
+    "x": 64,
+    "y": 0,
+    "w": 1472,
+    "h": 584
+   },
+   "anchor": "center",
+   "split": true
+  },
+  {
+   "id": "latin",
+   "text": "Last Boat",
+   "face": "hostMedium",
+   "size": 340,
+   "leading": 1,
+   "frame": {
+    "x": 64,
+    "y": 1100,
+    "w": 1472,
+    "h": 400
+   },
+   "anchor": "center",
+   "split": true
+  },
+  {
+   "id": "dates",
+   "text": "5.14–18",
+   "face": "hostMedium",
+   "size": 364,
+   "leading": 1,
+   "frame": {
+    "x": 64,
+    "y": 384,
+    "w": 1472,
+    "h": 400
+   },
+   "anchor": "center"
+  },
+  {
+   "id": "time",
+   "text": "20:40",
+   "face": "hostMedium",
+   "size": 320,
+   "leading": 1,
+   "frame": {
+    "x": 64,
+    "y": 1290,
+    "w": 1472,
+    "h": 400
+   },
+   "align": "center",
+   "anchor": "center"
+  },
+  {
+   "id": "kind",
+   "text": "露天放映\n5 月 14 日（周五）起",
+   "face": "grotesk",
+   "size": 32,
+   "leading": 1.4,
+   "frame": {
+    "x": 64,
+    "y": 320,
+    "w": 720,
+    "h": 90
+   }
+  },
+  {
+   "id": "programme",
+   "text": "5.14 灯塔管理员的假期\n5.15 退潮",
+   "face": "grotesk",
+   "size": 32,
+   "leading": 1.4,
+   "frame": {
+    "x": 816,
+    "y": 320,
+    "w": 720,
+    "h": 90
+   }
+  },
+  {
+   "id": "line",
+   "text": "晚到的人\n只能在岸上看。",
+   "face": "grotesk",
+   "size": 32,
+   "leading": 1.4,
+   "frame": {
+    "x": 64,
+    "y": 764,
+    "w": 720,
+    "h": 90
+   }
+  },
+  {
+   "id": "more",
+   "text": "5.16 收音机里的岛\n5.17 二副",
+   "face": "grotesk",
+   "size": 32,
+   "leading": 1.4,
+   "frame": {
+    "x": 816,
+    "y": 764,
+    "w": 720,
+    "h": 90
+   }
+  },
+  {
+   "id": "place",
+   "text": "七号码头，防波堤尽头",
+   "face": "grotesk",
+   "size": 32,
+   "leading": 1.4,
+   "frame": {
+    "x": 64,
+    "y": 1846,
+    "w": 720,
+    "h": 90
+   },
+   "anchor": "end"
+  },
+  {
+   "id": "when",
+   "text": "每晚 20:40，放完靠岸",
+   "face": "grotesk",
+   "size": 32,
+   "leading": 1.4,
+   "frame": {
+    "x": 816,
+    "y": 1846,
+    "w": 720,
+    "h": 90
+   },
+   "anchor": "end",
+   "align": "end"
+  }
+ ],
+ "fold": {
+  "lines": [
+   {
+    "at": 292,
+    "depth": 292
+   },
+   {
+    "at": 1300,
+    "depth": 190
+   }
+  ],
+  "amount": 0
+ }
+}

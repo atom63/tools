@@ -1,0 +1,201 @@
+<html><head><style>
+@font-face{font-family:SerifH;src:url(../../public/fonts/NotoSerifSC-Black-subset.woff)}
+@font-face{font-family:SansH;src:url(../../public/fonts/NotoSansSC-Black-subset.woff)}
+@font-face{font-family:Small;src:url(../../public/fonts/NotoSansSC-Regular-subset.woff)}
+@font-face{font-family:Ital;src:url(../../public/fonts/InstrumentSerif-Italic.woff)}
+@font-face{font-family:Mono;src:url(../../public/fonts/MPLUS1Code-Regular.woff)}
+body{margin:0}
+</style></head><body><script>
+// ---------- constants: poster ladder = DS spacing ladder x2 at 800px wide ----------
+const PW=800, PH=1000, STEP={tight:8,item:16,group:32,section:48}, TOL=2
+const CJK=/[　-鿿＀-￯]/
+function rngOf(seed){let s=seed>>>0||1;return()=>{s^=s<<13;s^=s>>>17;s^=s<<5;return((s>>>0)%1e6)/1e6}}
+function setFont(c,e){c.font=`${e.size}px ${e.font}`; c.letterSpacing=(e.ls||0)+'px'}
+const mc=document.createElement('canvas'), mx=mc.getContext('2d',{willReadFrequently:true})
+function adv(e){setFont(mx,e); if(!e.v) return mx.measureText(e.text).width
+  let L=0; for(const run of e.text.match(/[　-鿿＀-￯]|[^　-鿿＀-￯]+/g)) L+=CJK.test(run)?e.size:mx.measureText(run).width+e.size*0.15; return L}
+// origin: horizontal = (x, alphabetic baseline); vertical = (column left, column top)
+function drawEl(c,e,ox,oy,fill){
+  c.save(); setFont(c,e); c.textBaseline='alphabetic'
+  if(!e.v){ if(e.outline){c.lineWidth=Math.max(1.5,e.size*0.02);c.strokeStyle=fill;c.lineJoin='round';c.strokeText(e.text,e.x+ox,e.y+oy)} else {c.fillStyle=fill;c.fillText(e.text,e.x+ox,e.y+oy)} }
+  else { let y=e.y+oy; const x=e.x+ox, s=e.size; c.fillStyle=fill
+    for(const run of e.text.match(/[　-鿿＀-￯]|[^　-鿿＀-￯]+/g)){
+      if(CJK.test(run)){const w=c.measureText(run).width; c.fillText(run,x+(s-w)/2,y+s*0.88); y+=s}
+      else {const w=c.measureText(run).width; c.save(); c.translate(x+s*0.5,y); c.rotate(Math.PI/2); c.fillText(run,0,s*0.35); c.restore(); y+=w+s*0.15}
+    } }
+  c.restore()
+}
+function scan(c,W,H){const d=c.getImageData(0,0,W,H).data; let l=1e9,r=-1,t=1e9,b=-1,sx=0,sy=0,n=0
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const a=d[(y*W+x)*4+3]; if(a>96){if(x<l)l=x;if(x>r)r=x;if(y<t)t=y;if(y>b)b=y;sx+=x;sy+=y;n++}}
+  return n?{l,r:r+1,t,b:b+1,cx:sx/n,cy:sy/n,n}:null}
+const cache=new Map()
+// measured ink of one element, relative to its origin
+function inkOf(e){const key=[e.text,e.font,e.size,e.v,e.outline,e.ls].join('|'); if(cache.has(key))return cache.get(key)
+  const A=adv(e), pad=Math.ceil(e.size*0.7)+6, W=Math.ceil((e.v?e.size:A)+2*pad), H=Math.ceil((e.v?A:e.size*1.4)+2*pad)
+  mc.width=W; mc.height=H; const ox=pad, oy=e.v?pad:pad+e.size
+  drawEl(mx,{...e,x:0,y:0},ox,oy,'#000'); const s=scan(mx,W,H)
+  const m=s?{l:s.l-ox,r:s.r-ox,t:s.t-oy,b:s.b-oy,cx:s.cx-ox,cy:s.cy-oy,n:s.n}:{l:0,r:0,t:0,b:0,cx:0,cy:0,n:0}
+  cache.set(key,m); return m}
+// em box (what a box-based layout sees)
+function boxOf(e){const A=adv(e); if(e.v) return {l:0,r:e.size,t:0,b:A,cx:e.size/2,cy:A/2,n:e.size*A}
+  return {l:0,r:A,t:-0.88*e.size,b:0.12*e.size,cx:A/2,cy:-0.38*e.size,n:A*e.size}}
+const baseText=e=>({...e,text:e.text.replace(/[gjpqyQ,()]/g,' ')})
+
+// ---------- 1. plan: the mathematical decomposition (interlock profile) ----------
+function plan(copy,seed,face){
+  const r=rngOf(seed), pick=a=>a[Math.floor(r()*a.length)], U=(a,b)=>a+(b-a)*r()
+  let w=[...copy.words]; const target=Math.min(w.length, w.join('').length<=2?2:pick([2,3,3,4]))
+  let guard=0; while(w.length>target&&guard++<50){const i=Math.floor(r()*(w.length-1)); if(w[i].length+w[i+1].length>4&&guard<40) continue; w.splice(i,2,w[i]+w[i+1])}
+  const mainI=Math.floor(r()*w.length), rel=w.map((p,i)=>i===mainI?1:pick([1,0.8,0.8,0.62]))
+  const rows=[]; w.forEach((p,i)=>{ if(rows.length&&p.length<=2&&rows[rows.length-1].items.length===1&&r()<0.4) rows[rows.length-1].items.push(i); else rows.push({items:[i]}) })
+  rows.forEach((row,ri)=>{ if(!ri) return; const prevPieces=rows.slice(0,ri).flatMap(x=>x.items); const ref=pick(prevPieces); row.hang={ref,side:pick(['L','R']),k:Math.floor(r()*w[ref].length)} })
+  const half=Math.ceil(copy.latin.split(' ').length/2), lw=copy.latin.split(' ')
+  return {face,w,rel,rows,accent:Math.floor(r()*w.length),style:pick(['outline','accent','none','accent']),
+    latin:{row:Math.floor(r()*rows.length),side:pick(['after','before']),va:pick(['bottom','top']),rel:U(0.26,0.38),lines:copy.latin.length>18?[lw.slice(0,half).join(' '),lw.slice(half).join(' ')]:[copy.latin]},
+    info:{mode:pick(['vR','vL','h']),rel:U(0.11,0.14),anchor:Math.floor(r()*rows.length)},
+    date:{mode:pick(['centre','left','anchor']),rel:U(0.1,0.12),anchor:Math.floor(r()*rows.length)},
+    sig:`${w.length}-${rows.map(x=>x.items.length).join('')}`}
+}
+
+// ---------- 2. solve: place every element by its ink (mode 'ink') or by its em box (mode 'box') ----------
+function layout(p,copy,S,mode){
+  const H=p.face==='serif'?'SerifH':'SansH', I=e=>mode==='ink'?inkOf(e):boxOf(e)
+  const base=e=>mode==='ink'?inkOf(baseText(e)).b:0
+  const els=[], rels=[]
+  const A=i=>{const e=els[i],k=I(e);return{l:e.x+k.l,r:e.x+k.r,t:e.y+k.t,b:e.y+k.b}}
+  const Un=ids=>ids.map(A).reduce((u,b)=>({l:Math.min(u.l,b.l),r:Math.max(u.r,b.r),t:Math.min(u.t,b.t),b:Math.max(u.b,b.b)}))
+  const charLine=(i,k,side)=>{const e=els[i], ch={...e,text:e.text[k]}, off=adv({...e,text:e.text.slice(0,k)}), m=I(ch); return e.x+off+(side==='L'?m.l:m.r)}
+  const pieceEl={}, rowIds=[]; let bottom=0
+  for(const [ri,row] of p.rows.entries()){
+    const ids=[]
+    for(const [k,pi] of row.items.entries()){
+      const e={role:'title',text:p.w[pi],font:H,size:Math.round(S*p.rel[pi]),x:0,y:0,outline:p.accent===pi&&p.style==='outline',accent:p.accent===pi&&p.style==='accent'}
+      els.push(e); const i=els.length-1; ids.push(i); pieceEl[pi]=i
+      if(k>0){e.x=A(i-1).r+STEP.tight-I(e).l; rels.push({kind:'gap',axis:'x',a:{els:[i-1],edge:'r'},b:{els:[i],edge:'l'},step:STEP.tight})}
+    }
+    const rowGap=S>=150?STEP.item:STEP.tight
+    const rb= ri===0?0: bottom+rowGap-Math.min(...ids.map(i=>I(els[i]).t-I(els[i]).b))
+    ids.forEach(i=>{els[i].y=rb-I(els[i]).b})
+    ids.slice(1).forEach(i=>rels.push({kind:'align',axis:'y',a:{els:[i],edge:'b'},b:{els:[ids[0]],edge:'b'}}))
+    if(ri>0){
+      rels.push({kind:'gap',axis:'y',a:{els:rowIds.flat(),edge:'b'},b:{els:ids,edge:'t'},step:rowGap})
+      const h=row.hang, refI=pieceEl[h.ref], line=charLine(refI,h.k,h.side), u=Un(ids), dx=h.side==='L'?line-u.l:line-u.r
+      ids.forEach(i=>els[i].x+=dx)
+      rels.push({kind:'align',axis:'x',a:{els:ids,edge:h.side==='L'?'l':'r'},b:{els:[refI],edge:h.side==='L'?'l':'r',k:h.k}})
+      const pu=Un(rowIds.flat()), u2=Un(ids), ov=Math.min(pu.r,u2.r)-Math.max(pu.l,u2.l)
+      if(ov<0.3*Math.min(pu.r-pu.l,u2.r-u2.l)) return null
+      if(Math.abs(u2.l-pu.l)<4&&Math.abs(u2.r-pu.r)<4) return null
+    }
+    bottom=Un(ids).b; rowIds.push(ids)
+  }
+  const titleIds=rowIds.flat()
+  // Latin subtitle beside one row
+  const L=p.latin, ls=Math.max(18,Math.round(S*L.rel)), lead=Math.round(ls*1.1), rU=Un(rowIds[L.row]), latIds=[]
+  L.lines.forEach(t=>{els.push({role:'latin',text:t,font:'Ital',size:ls,x:0,y:0}); latIds.push(els.length-1)})
+  latIds.forEach((i,k)=>{const e=els[i]
+    if(L.va==='bottom') e.y=rU.b-base(e)-(latIds.length-1-k)*lead
+    else e.y=(k===0?rU.t-I(els[latIds[0]]).t:els[latIds[0]].y+k*lead)
+    if(L.side==='after'){e.x=rU.r+STEP.item-I(e).l; rels.push({kind:'gap',axis:'x',a:{els:rowIds[L.row],edge:'r'},b:{els:[i],edge:'l'},step:STEP.item})}
+    else {e.x=rU.l-STEP.item-I(e).r; rels.push({kind:'gap',axis:'x',a:{els:[i],edge:'r'},b:{els:rowIds[L.row],edge:'l'},step:STEP.item})}
+  })
+  if(L.va==='bottom') rels.push({kind:'align',axis:'y',a:{els:[latIds[latIds.length-1]],edge:'base'},b:{els:rowIds[L.row],edge:'b'}})
+  else rels.push({kind:'align',axis:'y',a:{els:[latIds[0]],edge:'t'},b:{els:rowIds[L.row],edge:'t'}})
+  // info
+  const is=Math.max(13,Math.round(S*p.info.rel)), info={role:'info',text:copy.meta.join('　'),font:'Small',size:is,x:0,y:0,v:p.info.mode!=='h'}
+  els.push(info); const ii=els.length-1
+  if(info.v){const tU=Un(rowIds[0]); info.y=tU.t-I(info).t; rels.push({kind:'align',axis:'y',a:{els:[ii],edge:'t'},b:{els:rowIds[0],edge:'t'}})
+    if(p.info.mode==='vR'){info.x=tU.r+STEP.item-I(info).l; rels.push({kind:'gap',axis:'x',a:{els:rowIds[0],edge:'r'},b:{els:[ii],edge:'l'},step:STEP.item})}
+    else {info.x=tU.l-STEP.item-I(info).r; rels.push({kind:'gap',axis:'x',a:{els:[ii],edge:'r'},b:{els:rowIds[0],edge:'l'},step:STEP.item})}}
+  else {const cu=Un([...titleIds,...latIds]); info.y=cu.b+STEP.item-I(info).t; rels.push({kind:'gap',axis:'y',a:{els:[...titleIds,...latIds],edge:'b'},b:{els:[ii],edge:'t'},step:STEP.item})
+    const aI=rowIds[p.info.anchor]; info.x=Un(aI).l-I(info).l; rels.push({kind:'align',axis:'x',a:{els:[ii],edge:'l'},b:{els:aI,edge:'l'}})}
+  // date, one section step below the group
+  const ds=Math.max(13,Math.round(S*p.date.rel)), date={role:'date',text:copy.date,font:'Mono',size:ds,ls:Math.round(ds*0.12),x:0,y:0}
+  els.push(date); const di=els.length-1, grp=els.slice(0,di).map((_,i)=>i), gU=Un(grp)
+  date.y=gU.b+STEP.section-I(date).t; rels.push({kind:'gap',axis:'y',a:{els:grp,edge:'b'},b:{els:[di],edge:'t'},step:STEP.section})
+  if(p.date.mode==='centre'){date.x=(gU.l+gU.r)/2-(I(date).l+I(date).r)/2; rels.push({kind:'align',axis:'x',a:{els:[di],edge:'cx'},b:{els:grp,edge:'cx'}})}
+  else if(p.date.mode==='left'){date.x=gU.l-I(date).l; rels.push({kind:'align',axis:'x',a:{els:[di],edge:'l'},b:{els:grp,edge:'l'}})}
+  else {const aI=rowIds[p.date.anchor]; date.x=Un(aI).l-I(date).l; rels.push({kind:'align',axis:'x',a:{els:[di],edge:'l'},b:{els:aI,edge:'l'}})}
+  // quick clearance on boxes: every pair at least one tight step apart (minus tolerance)
+  for(let a=0;a<els.length;a++)for(let b=a+1;b<els.length;b++){if(els[a].role==='latin'&&els[b].role==='latin')continue; const x=A(a),y=A(b); const sep=Math.max(y.l-x.r,x.l-y.r,y.t-x.b,x.t-y.b); if(sep<STEP.tight-TOL) return null}
+  return {els,rels,S,titleIds,mode}
+}
+function lockupBox(sol,I,skipDate){const ids=sol.els.map((_,i)=>i).filter(i=>!(skipDate&&sol.els[i].role==='date'))
+  let u={l:1e9,r:-1e9,t:1e9,b:-1e9},mx2=0,my=0,n=0
+  ids.forEach(i=>{const e=sol.els[i],k=I(e); u.l=Math.min(u.l,e.x+k.l);u.r=Math.max(u.r,e.x+k.r);u.t=Math.min(u.t,e.y+k.t);u.b=Math.max(u.b,e.y+k.b); mx2+=(e.x+k.cx)*k.n; my+=(e.y+k.cy)*k.n; n+=k.n})
+  return {...u,mx:mx2/n,my:my/n}}
+function solve(p,copy,mode,wT){
+  const I=e=>mode==='ink'?inkOf(e):boxOf(e)
+  let S=110, sol=null
+  for(let it=0;it<4;it++){sol=layout(p,copy,S,mode); if(!sol) return null; const u=lockupBox(sol,I,true); S=Math.round(S*wT/(u.r-u.l))}
+  sol=layout(p,copy,S,mode); if(!sol) return null
+  // optical centre = half ink-box centre, half ink mass centre; target sits slightly above the page centre
+  const u=lockupBox(sol,I,false), ocx=((u.l+u.r)/2+u.mx)/2, ocy=((u.t+u.b)/2+u.my)/2
+  const dx=Math.round(PW/2-ocx), dy=Math.round(0.45*PH-ocy)
+  sol.els.forEach(e=>{e.x+=dx;e.y+=dy})
+  const v=lockupBox(sol,I,false); if(v.l<56||v.r>PW-56||v.t<56||v.b>PH-56) return null
+  sol.plan=p; return sol
+}
+
+// ---------- 3. verify on rendered pixels (independent of the solver's metric) ----------
+const vc=document.createElement('canvas'); vc.width=PW; vc.height=PH; const vx=vc.getContext('2d',{willReadFrequently:true})
+function layerBox(e){vx.clearRect(0,0,PW,PH); drawEl(vx,e,0,0,'#000'); return scan(vx,PW,PH)}
+function verify(sol){
+  const lab=new Int16Array(PW*PH).fill(-1); let overlapPx=0; const boxes=[]
+  const firstLat=sol.els.findIndex(e=>e.role==='latin')
+  sol.els.forEach((e,i0)=>{const i=e.role==='latin'?firstLat:i0; vx.clearRect(0,0,PW,PH); drawEl(vx,e,0,0,'#000'); const d=vx.getImageData(0,0,PW,PH).data
+    for(let p=0;p<PW*PH;p++) if(d[p*4+3]>96){ if(lab[p]>=0&&lab[p]!==i) overlapPx++; lab[p]=i }
+    boxes.push(scan(vx,PW,PH))})
+  // min ink-to-ink distance between different elements (radius 7)
+  let minClear=99; const R=7
+  for(let y=0;y<PH;y++)for(let x=0;x<PW;x++){const a=lab[y*PW+x]; if(a<0)continue
+    for(let dy=-R;dy<=R;dy++){const yy=y+dy; if(yy<0||yy>=PH)continue; for(let dx=-R;dx<=R;dx++){const xx=x+dx; if(xx<0||xx>=PW)continue; const b=lab[yy*PW+xx]; if(b>=0&&b!==a){const dd=Math.sqrt(dx*dx+dy*dy)-1; if(dd<minClear)minClear=dd}}}}
+  const val=ref=>{ if(ref.k!==undefined){const e=sol.els[ref.els[0]]; const off=adv({...e,text:e.text.slice(0,ref.k)}); const b=layerBox({...e,text:e.text[ref.k],x:e.x+off}); return ref.edge==='l'?b.l:b.r}
+    if(ref.edge==='base'){const b=layerBox(baseText(sol.els[ref.els[0]])); return b.b}
+    const bs=ref.els.map(i=>boxes[i]); const u={l:Math.min(...bs.map(b=>b.l)),r:Math.max(...bs.map(b=>b.r)),t:Math.min(...bs.map(b=>b.t)),b:Math.max(...bs.map(b=>b.b))}
+    return ref.edge==='cx'?(u.l+u.r)/2:u[ref.edge]}
+  const res=sol.rels.map(r=>{const a=val(r.a), b=val(r.b); return r.kind==='align'?{...r,va:a,vb:b,err:Math.abs(a-b)}:{...r,va:a,vb:b,meas:b-a,err:Math.abs(b-a-r.step)}})
+  // optical centre from pixels
+  let u={l:1e9,r:-1,t:1e9,b:-1},sx=0,sy=0,n=0; boxes.forEach(b=>{u.l=Math.min(u.l,b.l);u.r=Math.max(u.r,b.r);u.t=Math.min(u.t,b.t);u.b=Math.max(u.b,b.b);sx+=b.cx*b.n;sy+=b.cy*b.n;n+=b.n})
+  const ocx=((u.l+u.r)/2+sx/n)/2, ocy=((u.t+u.b)/2+sy/n)/2
+  const alignErr=Math.max(0,...res.filter(r=>r.kind==='align').map(r=>r.err)), gapErr=Math.max(0,...res.filter(r=>r.kind==='gap').map(r=>r.err))
+  const centreErr=Math.hypot(ocx-PW/2,ocy-0.45*PH)
+  // smallest text: cap/x height in px of info + date
+  const small=Math.min(...sol.els.filter(e=>e.role==='info'||e.role==='date').map(e=>e.size))
+  // fullness: share of the lockup box covered by element ink boxes (interlock profile ~0.75)
+  const g=new Uint8Array(PW*PH); let cov=0; const W=u.r-u.l, Hh=boxes.filter((b,i)=>sol.els[i].role!=='date').reduce((m,b)=>Math.max(m,b.b),0)-u.t
+  boxes.forEach((b,i)=>{if(sol.els[i].role==='date')return; for(let y=b.t;y<b.b;y+=2)for(let x=b.l;x<b.r;x+=2){const k=y*PW+x; if(!g[k]){g[k]=1;cov++}}})
+  const full=cov*4/(W*Hh)
+  const pass=overlapPx===0&&minClear>=STEP.tight-TOL&&alignErr<=TOL&&gapErr<=TOL&&centreErr<=TOL
+  return {res,boxes,alignErr,gapErr,centreErr,minClear,overlapPx,small,full,u,ocx,ocy,pass}
+}
+// profile score (interlock): fullness ~0.75, lockup aspect ~1.05, 2–7 shared ink lines
+function score(sol,v){let s=-Math.abs(v.full-0.75)*4; const asp=(v.u.b-v.u.t)/(v.u.r-v.u.l); s-=Math.abs(Math.log(asp/1.05))*0.8
+  const lines=sol.rels.filter(r=>r.kind==='align'&&r.axis==='x').length; s-=Math.max(0,2-lines)*0.5+Math.max(0,lines-7)*0.3; return s}
+
+// ---------- 4. draw poster + verification overlay ----------
+const pc=document.createElement('canvas'); pc.width=PW*2; pc.height=PH; const px=pc.getContext('2d')
+function drawPoster(c,ox,sol,pal){c.fillStyle=pal.bg; c.fillRect(ox,0,PW,PH); sol.els.forEach(e=>drawEl(c,e,ox,0,e.accent?pal.ac:pal.ink))}
+function drawOverlay(c,ox,sol,v,pal){
+  drawPoster(c,ox,sol,pal); c.fillStyle=pal.bg==='#0E0E0E'?'rgba(14,14,14,.55)':'rgba(242,240,234,.6)'; c.fillRect(ox,0,PW,PH)
+  c.save(); c.translate(ox,0); c.lineWidth=1; c.font='12px Mono'; c.textBaseline='middle'
+  v.boxes.forEach(b=>{c.strokeStyle='rgba(0,170,220,.9)'; c.strokeRect(b.l+.5,b.t+.5,b.r-b.l-1,b.b-b.t-1)})
+  v.res.forEach(r=>{const bad=r.err>TOL, col=bad?'#E0002A':'#C2189B'; c.strokeStyle=col; c.fillStyle=col
+    if(r.kind==='align'){c.setLineDash([4,3]); c.beginPath(); if(r.axis==='x'){c.moveTo(r.vb+.5,40);c.lineTo(r.vb+.5,PH-40)} else {c.moveTo(40,r.vb+.5);c.lineTo(PW-40,r.vb+.5)} c.stroke(); c.setLineDash([])
+      if(bad) c.fillText(`Δ${r.err.toFixed(1)}`, r.axis==='x'?r.vb+4:44, r.axis==='x'?48:r.vb-8)}
+    else {const ra=r.a.els.map(i=>v.boxes[i]), rb=r.b.els.map(i=>v.boxes[i])
+      if(r.axis==='y'){const x=Math.round((Math.max(...rb.map(b=>b.l))+Math.min(...rb.map(b=>b.r)))/2); c.beginPath(); c.moveTo(x+.5,r.va); c.lineTo(x+.5,r.vb); c.moveTo(x-4,r.va+.5);c.lineTo(x+5,r.va+.5); c.moveTo(x-4,r.vb-.5);c.lineTo(x+5,r.vb-.5); c.stroke(); c.fillText(`${Math.round(r.meas)}`,x+7,(r.va+r.vb)/2)}
+      else {const y=Math.round((Math.max(...rb.map(b=>b.t))+Math.min(...rb.map(b=>b.b)))/2); c.beginPath(); c.moveTo(r.va,y+.5); c.lineTo(r.vb,y+.5); c.moveTo(r.va+.5,y-4);c.lineTo(r.va+.5,y+5); c.moveTo(r.vb-.5,y-4);c.lineTo(r.vb-.5,y+5); c.stroke(); c.fillText(`${Math.round(r.meas)}`,(r.va+r.vb)/2-6,y-10)}}})
+  // optical centre cross
+  c.strokeStyle='#C2189B'; c.beginPath(); c.moveTo(PW/2-10,0.45*PH+.5);c.lineTo(PW/2+10,0.45*PH+.5);c.moveTo(PW/2+.5,0.45*PH-10);c.lineTo(PW/2+.5,0.45*PH+10); c.stroke()
+  c.fillStyle=v.pass?'#1E7F4F':'#E0002A'; c.font='13px Mono'; c.textBaseline='alphabetic'
+  c.fillText(`${v.pass?'PASS':'FAIL'}  align Δ${v.alignErr.toFixed(1)}  gap Δ${v.gapErr.toFixed(1)}  centre Δ${v.centreErr.toFixed(1)}  clear ${Math.min(v.minClear,7)>=7?'≥7':v.minClear.toFixed(1)}  overlap ${v.overlapPx}px`,24,PH-24)
+  c.restore()
+}
+function pair(sol,v,pal){px.clearRect(0,0,PW*2,PH); drawPoster(px,0,sol,pal); drawOverlay(px,PW,sol,v,pal); return pc.toDataURL('image/jpeg',0.86)}
+
+function run(copy,seed,face,mode,wT,n){ // returns n verified candidates (plans + numbers)
+  const out=[]; for(let k=0;k<n;k++){const p=plan(copy,seed*1000+k,face); const sol=solve(p,copy,mode,wT); if(!sol) continue; out.push({k,p,sol})}
+  return out}
+window.API={inkOf,plan,solve,verify,score,pair,run,STEP,
+  ready:document.fonts.ready.then(()=>Promise.all(['SerifH','SansH','Small','Ital','Mono'].map(f=>document.fonts.load(`40px ${f}`,'城市更新计划夜读一把椅子在时间里慢慢变长书店二楼每周五ATOM63系列图像拉伸AbcReading0123456789.—:　'))))}
+</script></body></html>

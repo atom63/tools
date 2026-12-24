@@ -1,0 +1,12 @@
+{
+  "format": "axis/2",
+  "canvas": "4:5",
+  "palette": "studio-white",
+  "elements": [
+    {"id": "picture", "tool": "subject-mask", "preset": "cutout", "inputs": {"subject": {"sample": "pendant"}}, "fit": "contain", "frame": {"columns": [1, 6], "rows": [1, 8]}},
+    {"id": "title", "text": "灯下\n看物", "frame": {"columns": [7, 12], "rows": [8, 13]}, "size": 340, "face": "hanSans", "leading": 1, "align": "end"},
+    {"id": "subtitle", "text": "Light & Matter", "frame": {"columns": [7, 12], "rows": [14, 14]}, "size": 84, "face": "hostMedium", "align": "end"},
+    {"id": "date", "text": "2026.12.23", "frame": {"columns": [9, 12], "rows": [1, 1]}, "size": 60, "face": "hostMedium", "align": "end"},
+    {"id": "info", "text": "ATOM63 工作室", "frame": {"columns": [1, 6], "rows": [15, 15]}, "size": 48, "face": "hanText", "anchor": "end"}
+  ]
+}

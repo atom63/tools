@@ -1,0 +1,31 @@
+/**
+ * The tools in order: a number and the parameter swing its preview loop plays. Order is shipping order, so numbers never change when tools are added.
+ */
+export interface ToolCatalogEntry {
+  toolId: string
+  number: number
+  /** Preview loop: swing this range parameter to `to` and back. Absent = a still. */
+  preview?: { parameterId: string; to: number }
+}
+
+export const TOOL_CATALOG: ToolCatalogEntry[] = [
+  { toolId: 'glyph-fill', number: 1, preview: { parameterId: 'glyph.detail', to: 16 } },
+  { toolId: 'subject-mask', number: 2 },
+  { toolId: 'image-stretch', number: 3, preview: { parameterId: 'stretch.reach', to: 0.1 } },
+  { toolId: 'photo-glyph', number: 4, preview: { parameterId: 'photo.detail', to: 16 } },
+  { toolId: 'photo-slice', number: 5, preview: { parameterId: 'slice.shift', to: 0 } },
+  { toolId: 'contour', number: 6, preview: { parameterId: 'contour.relief', to: 0.9 } },
+  { toolId: 'sign-wall', number: 7, preview: { parameterId: 'sign.skew', to: 0.1 } },
+  { toolId: 'region-pattern', number: 8, preview: { parameterId: 'region.flow', to: 1 } },
+  { toolId: 'micrographics', number: 9, preview: { parameterId: 'micro.boot', to: 0 } },
+  { toolId: 'photo-print', number: 10, preview: { parameterId: 'print.tone', to: -0.6 } },
+  { toolId: 'tape', number: 11, preview: { parameterId: 'tape.length', to: 6 } },
+  { toolId: 'sticker', number: 12, preview: { parameterId: 'sticker.peel', to: 0 } },
+  { toolId: 'overlay-sheet', number: 13, preview: { parameterId: 'sheet.cover', to: 0.3 } },
+  { toolId: 'object', number: 14 },
+]
+
+export function catalogEntry(toolId: string) {
+  return TOOL_CATALOG.find((entry) => entry.toolId === toolId)
+}
+

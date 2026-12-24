@@ -1,0 +1,169 @@
+/* Home of the local workspace: the folder's configurations as a grid of stills. */
+
+.workspace__content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: --spacing(6);
+  min-height: 0;
+  overflow: auto;
+  padding: var(--a63-spacing-section);
+}
+
+.workspace__header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: --spacing(2);
+}
+
+.workspace__title {
+  margin: 0;
+  font-size: --theme(--text-3xl);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.workspace__error {
+  margin: 0;
+  color: var(--a63-text-danger);
+}
+
+.workspace__empty {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: --spacing(2);
+  color: var(--a63-text-secondary);
+}
+
+.workspace__empty p {
+  margin: 0;
+}
+
+.workspace__empty code {
+  font-family: --theme(--font-mono);
+  font-size: --theme(--text-sm);
+  color: var(--a63-text-primary);
+}
+
+.workspace__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: var(--a63-spacing-section) var(--a63-spacing-group);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.workspace-tile__card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+  text-decoration: none;
+  color: inherit;
+}
+
+.workspace-tile__picture {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  background: var(--a63-surface-page);
+}
+
+.workspace-tile__picture img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+}
+
+.workspace-tile__error {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: --spacing(1);
+  padding: --spacing(4);
+  font-size: --theme(--text-sm);
+  color: var(--a63-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.workspace-tile__error strong {
+  color: var(--a63-text-primary);
+}
+
+.workspace-tile__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: --spacing(1);
+  padding: --spacing(3) --spacing(4) --spacing(4);
+}
+
+.workspace-tile__name {
+  font-weight: 600;
+  color: var(--a63-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.workspace-tile__meta {
+  font-size: --theme(--text-sm);
+  color: var(--a63-text-secondary);
+}
+
+.workspace-tile__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: --spacing(1);
+}
+
+.workspace-tile__badges:empty {
+  display: none;
+}
+
+.workspace__shown {
+  justify-self: start;
+}
+
+/* One version's yes or no under its picture; a no opens its reasons. */
+.verdict {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: var(--a63-spacing-item);
+  padding-block-start: var(--a63-spacing-item);
+}
+
+.verdict__reasons {
+  flex-wrap: wrap;
+}
+
+/* The crumb while editing a workspace file: the file's name, then its tool. */
+.workspace-crumb {
+  display: inline-flex;
+  align-items: baseline;
+  gap: --spacing(2);
+  font-size: --theme(--text-sm);
+}
+
+.workspace-crumb__name {
+  font-weight: 600;
+  color: var(--a63-text-primary);
+}
+
+.workspace-crumb__tool {
+  color: var(--a63-text-secondary);
+}
+
+/* A workspace file that cannot open: the reason, where the editor would be. */
+.workspace-open-error {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-inline-size: 40rem;
+  color: var(--a63-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.workspace-open-error p {
+  margin: 0;
+}

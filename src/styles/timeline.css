@@ -1,0 +1,198 @@
+/* Animation axis: the timeline under the stage, its lanes, keys and camera track. */
+
+.stage__header > div:first-child {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: --spacing(2);
+}
+
+.key-button[data-state='none'] {
+  opacity: 0.55;
+}
+
+.key-button[data-state='keyed'] {
+  color: var(--a63-text-primary);
+}
+
+.timeline {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--a63-spacing-item);
+  border-block-start: 1px solid var(--a63-border-subtle);
+  padding-block-start: --spacing(3);
+}
+
+.timeline__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--a63-spacing-item);
+}
+
+.timeline__scrub {
+  flex: 1 1 auto;
+  min-width: 80px;
+}
+
+.timeline__readout {
+  color: var(--a63-text-secondary);
+  font-family: --theme(--font-mono);
+  font-size: --theme(--text-2xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Compact selects in the bar: the label is for assistive tech, the trigger shows the value. */
+.timeline__bar .studio-field {
+  margin: 0;
+}
+
+.timeline__bar .studio-field label,
+.timeline__inspector .studio-field label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.timeline__bar .studio-field,
+.timeline__inspector .studio-field {
+  flex: none;
+  width: auto;
+}
+
+.timeline__seconds [data-slot='select-trigger'] {
+  min-width: 76px;
+}
+
+.timeline__add [data-slot='select-trigger'],
+.timeline__ease [data-slot='select-trigger'] {
+  min-width: 150px;
+}
+
+.timeline__tracks {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr) auto;
+  gap: var(--a63-spacing-tight) var(--a63-spacing-item);
+  max-height: 140px;
+  overflow: auto;
+}
+
+/* Rows share the columns, so the ruler lines up with lanes that have a key button and lanes that do not. */
+.timeline__track {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+
+.timeline__label {
+  display: inline-flex;
+  align-items: center;
+  gap: --spacing(1);
+  min-width: 0;
+  color: var(--a63-text-primary);
+  font-size: --theme(--text-xs);
+}
+
+.timeline__label > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.timeline__lane {
+  position: relative;
+  height: 28px;
+  border-radius: --theme(--radius-xs);
+  background: var(--a63-surface-muted);
+  cursor: pointer;
+}
+
+.timeline__key {
+  position: absolute;
+  inset-inline-start: var(--at);
+  inset-block-start: 50%;
+  width: 12px;
+  height: 12px;
+  border: 0;
+  padding: 0;
+  color: var(--a63-text-primary);
+  background: currentColor;
+  transform: translate(-50%, -50%) rotate(45deg);
+  cursor: pointer;
+}
+
+[dir='rtl'] .timeline__key {
+  transform: translate(50%, -50%) rotate(45deg);
+}
+
+.timeline__key[aria-pressed='true'] {
+  outline: 2px solid var(--a63-text-primary);
+  outline-offset: 2px;
+  background: var(--a63-surface-panel);
+}
+
+.timeline__key:focus-visible {
+  outline: 2px solid var(--a63-focus-ring);
+  outline-offset: 2px;
+}
+
+.timeline__key-label {
+  position: absolute;
+  inset-block-start: -15px;
+  inset-inline-start: 10px;
+  color: var(--a63-text-secondary);
+  font-family: --theme(--font-mono);
+  font-size: --theme(--text-2xs);
+  transform: rotate(-45deg);
+  pointer-events: none;
+}
+
+.timeline__track[data-seed] .timeline__key {
+  color: var(--a63-text-secondary);
+  background: currentColor;
+}
+
+.timeline__head {
+  position: absolute;
+  inset-inline-start: var(--at);
+  inset-block: -3px;
+  width: 2px;
+  margin-inline-start: -1px;
+  color: var(--a63-text-accent);
+  background: currentColor;
+  pointer-events: none;
+}
+
+.timeline__inspector {
+  display: flex;
+  align-items: center;
+  gap: var(--a63-spacing-item);
+  color: var(--a63-text-secondary);
+  font-size: --theme(--text-xs);
+}
+
+.timeline__inspector strong {
+  color: var(--a63-text-primary);
+  font-family: --theme(--font-mono);
+}
+
+.timeline__inspector .studio-field {
+  margin: 0;
+}
+
+/* Camera track: the whole picture with the view on it, beside its zoom */
+.camera-control {
+  display: grid;
+  grid-template-columns: minmax(0, 132px) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--a63-spacing-group);
+}
+
+.camera-control__preview {
+  inline-size: 100%;
+  max-block-size: 132px;
+  margin-inline: 0;
+}

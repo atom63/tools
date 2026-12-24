@@ -1,0 +1,15 @@
+{
+  "format": "axis/2",
+  "canvas": "4:5",
+  "palette": "clay-ink",
+  "paper": {"kind": "cotton"},
+  "elements": [
+    {"id": "shape", "shape": [{"d": "M-40 560L775 560L745 690L775 860L745 1030L790 1180L720 1400L720 1560L540 1560L540 1400C240 1350 -40 1100 -40 560Z", "fill": "accent"}, {"d": "M855 683L1640 683C1640 1223 1340 1473 1040 1523L1040 1683L800 1683L800 1523L870 1303L825 1153L855 983L825 813Z", "fill": "accent"}], "textOver": "background"},
+    {"id": "second", "text": "Break It,\nMake It Again", "frame": {"columns": [1, 12], "rows": [1, 4]}, "size": 212, "face": "hostMedium", "leading": 0.92},
+    {"id": "title", "text": "坏了", "frame": {"columns": [1, 6], "rows": [6, 8]}, "size": 318, "face": "hanSans", "color": "accent"},
+    {"id": "title-2", "text": "再做", "frame": {"columns": [7, 12], "rows": [7, 9]}, "size": 318, "face": "hanSans", "color": "accent", "align": "end"},
+    {"id": "middle", "text": "第一只碗\n不许带走", "frame": {"columns": [1, 4], "rows": [12, 13]}, "size": 84, "face": "hanTextBold", "leading": 1.22},
+    {"id": "foot", "text": "3.6 到 4.24\n每周六 14:00 到 17:30\n北仓 3 号库二楼", "frame": {"columns": [1, 6], "rows": [14, 15]}, "size": 44, "face": "hanText", "leading": 1.4, "anchor": "end"},
+    {"id": "programme", "text": "第 1 周 揉泥\n第 3 周 拉坯\n第 5 周 修底\n第 8 周 开窑", "frame": {"columns": [10, 12], "rows": [13, 15]}, "size": 44, "face": "hanText", "leading": 1.4, "align": "end", "anchor": "end"}
+  ]
+}

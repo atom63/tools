@@ -1,0 +1,120 @@
+{
+ "format": "axis/2",
+ "canvas": "4:5",
+ "palette": "ref-grey-red",
+ "elements": [
+  {
+   "id": "title",
+   "text": "今天\n没有人来",
+   "frame": {
+    "columns": [
+     1,
+     12
+    ],
+    "rows": [
+     2,
+     7
+    ]
+   },
+   "size": 345,
+   "face": "hanSans",
+   "leading": 1.05,
+   "color": "accent"
+  },
+  {
+   "id": "second",
+   "text": "Nobody\nCame\nToday",
+   "frame": {
+    "columns": [
+     1,
+     7
+    ],
+    "rows": [
+     10,
+     14
+    ]
+   },
+   "size": 215,
+   "face": "hostMedium",
+   "leading": 0.88,
+   "color": "accent"
+  },
+  {
+   "id": "middle",
+   "text": "读四篇，\n站着听",
+   "frame": {
+    "columns": [
+     9,
+     12
+    ],
+    "rows": [
+     10,
+     11
+    ]
+   },
+   "size": 84,
+   "face": "hanTextBold",
+   "leading": 1.22,
+   "color": "accent",
+   "align": "end"
+  },
+  {
+   "id": "programme",
+   "text": "《伞》\n《除雪车司机》\n《两点一刻》\n《今天没有人来》",
+   "frame": {
+    "columns": [
+     9,
+     12
+    ],
+    "rows": [
+     12,
+     14
+    ]
+   },
+   "size": 44,
+   "face": "hanText",
+   "leading": 1.4,
+   "color": "accent",
+   "align": "end"
+  },
+  {
+   "id": "foot",
+   "text": "12.22 冬至，周三 19:00\n广场北侧书报亭",
+   "frame": {
+    "columns": [
+     1,
+     6
+    ],
+    "rows": [
+     14,
+     15
+    ]
+   },
+   "size": 44,
+   "face": "hanText",
+   "leading": 1.4,
+   "color": "accent",
+   "anchor": "end"
+  },
+  {
+   "id": "corner",
+   "text": "如果真的没有人来，\n也会读完。",
+   "frame": {
+    "columns": [
+     8,
+     12
+    ],
+    "rows": [
+     14,
+     15
+    ]
+   },
+   "size": 44,
+   "face": "hanText",
+   "leading": 1.4,
+   "color": "accent",
+   "align": "end",
+   "anchor": "end"
+  }
+ ]
+}

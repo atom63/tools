@@ -1,0 +1,14 @@
+{
+  "format": "axis/2",
+  "canvas": "4:5",
+  "palette": "ref-forest-lemon",
+  "elements": [
+    {"id": "picture", "tool": "subject-mask", "preset": "cutout", "inputs": {"subject": {"sample": "monstera"}}, "fit": "contain", "frame": {"columns": [4, 9], "rows": [4, 12]}},
+    {"id": "nw", "text": "光", "frame": {"columns": [1, 4], "rows": [1, 4]}, "size": 420, "face": "hanSans", "leading": 1, "anchor": "center"},
+    {"id": "ne", "text": "与", "frame": {"columns": [9, 12], "rows": [1, 4]}, "size": 420, "face": "hanSans", "leading": 1, "align": "end", "anchor": "center"},
+    {"id": "sw", "text": "物", "frame": {"columns": [1, 4], "rows": [12, 15]}, "size": 420, "face": "hanSans", "leading": 1, "anchor": "end"},
+    {"id": "se", "text": "展", "frame": {"columns": [9, 12], "rows": [12, 15]}, "size": 420, "face": "hanSans", "leading": 1, "align": "end", "anchor": "end"},
+    {"id": "date", "text": "2026.12.23", "frame": {"columns": [5, 8], "rows": [1, 1]}, "size": 48, "face": "hostMedium", "align": "center"},
+    {"id": "info", "text": "ATOM63 工作室", "frame": {"columns": [5, 8], "rows": [15, 15]}, "size": 48, "face": "hanText", "align": "center", "anchor": "end"}
+  ]
+}

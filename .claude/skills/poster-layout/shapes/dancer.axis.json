@@ -1,0 +1,17 @@
+{
+  "format": "axis/2",
+  "canvas": "4:5",
+  "palette": "ref-pink-black",
+  "paper": {"kind": "screen"},
+  "elements": [
+    {"id": "shape", "shape": [{"d": "M428 1056C428 869.29 502.17 690.22 634.2 558.2C766.22 426.17 945.29 352 1132 352C1318.71 352 1497.78 426.17 1629.8 558.2C1761.83 690.22 1836 869.29 1836 1056C1836 1242.71 1761.83 1421.78 1629.8 1553.8C1497.78 1685.83 1318.71 1760 1132 1760C945.29 1760 766.22 1685.83 634.2 1553.8C502.17 1421.78 428 1242.71 428 1056Z", "fill": "ink"}, {"d": "M0 1776L1600 1776L1600 2000L0 2000Z", "fill": "ink"}], "textOver": "background"},
+    {"id": "title", "text": "落地", "frame": {"columns": [1, 7], "rows": [1, 4]}, "size": 404, "face": "hanSans"},
+    {"id": "title-2", "text": "之前", "frame": {"columns": [6, 12], "rows": [5, 8]}, "size": 404, "face": "hanSans", "align": "end"},
+    {"id": "second", "text": "Before\nLanding", "frame": {"columns": [3, 12], "rows": [9, 12]}, "size": 240, "face": "hostMedium", "leading": 0.88, "align": "end"},
+    {"id": "middle", "text": "五位舞者，\n地板会响", "frame": {"columns": [1, 4], "rows": [5, 6]}, "size": 84, "face": "hanTextBold", "leading": 1.22},
+    {"id": "cast", "text": "编舞 林又\n声音 何以安\n灯光 陈拾", "frame": {"columns": [1, 3], "rows": [8, 9]}, "size": 44, "face": "hanText", "leading": 1.4},
+    {"id": "line", "text": "全场只有一次\n真正落地。", "frame": {"columns": [1, 4], "rows": [12, 13]}, "size": 44, "face": "hanText", "leading": 1.4},
+    {"id": "foot", "text": "9.10 到 9.12，19:45 开演\n南站旧候车厅", "frame": {"columns": [1, 6], "rows": [14, 15]}, "size": 44, "face": "hanText", "leading": 1.4, "anchor": "end"},
+    {"id": "corner", "text": "55 分钟，无中场\n迟到不能入场", "frame": {"columns": [8, 12], "rows": [14, 15]}, "size": 44, "face": "hanText", "leading": 1.4, "align": "end", "anchor": "end"}
+  ]
+}

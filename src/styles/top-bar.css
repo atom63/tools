@@ -1,0 +1,188 @@
+/* Top bar, the editor columns' presets and bars, and the command palette. */
+
+/* Presets fold above the parameters in the Procedure column. */
+.inspector-presets {
+  /* The first section: inset from the bar, half a section to the hairline under it. */
+  /* The trigger's 28px box carries its own whitespace: trim it so its label sits an inset below the bar. */
+  padding: calc(var(--a63-spacing-inset) - var(--studio-optical-trim)) var(--a63-spacing-inset) var(--a63-spacing-group);
+}
+
+/* `edge="both"` outdents the trigger by its padding, so its label meets the inset; stretched in
+   the column it then spans it plus both outdents, the chevron at the end. */
+.inspector-presets {
+  display: flex;
+  flex-direction: column;
+}
+
+.inspector-presets__trigger {
+  max-inline-size: none;
+  justify-content: space-between;
+}
+
+/* The chevron's glyph carries its own whitespace inside its box: trim it so its ink meets the inset too. */
+.inspector-presets__indicator {
+  margin-inline-end: calc(-1 * --spacing(1));
+}
+
+.editor-column .parameter-panel {
+  gap: var(--a63-spacing-group);
+  margin: 0 var(--a63-spacing-inset) var(--a63-spacing-section);
+  padding-block-start: var(--a63-spacing-group);
+}
+
+/*
+ * Measured ink to ink the inspector reads: label → control 8, heading → first field 16,
+ * field → field 24, and 24 on each side of a section's hairline. The rows' boxes carry whitespace
+ * around their ink (a 28px heading row, a 24px label row, a slider's 24px hit area), so these
+ * box offsets are what land the ink on those steps.
+ */
+.editor-column .parameter-panel__header {
+  margin-block-end: calc(-1 * var(--a63-spacing-group));
+}
+
+/* The first section under the bar has no hairline above it: it starts at the inset. */
+.editor-column .step-pane > .parameter-panel:first-child {
+  padding-block-start: var(--a63-spacing-inset);
+}
+
+.editor-column .control-rail {
+  padding: var(--a63-spacing-inset) var(--a63-spacing-inset) var(--a63-spacing-section);
+}
+
+.inspector-presets .step-pane__presets {
+  /* With the trigger's own whitespace this lands the cards a group step (16) under its label, as under the parameters' heading. */
+  padding: var(--a63-spacing-item) 0 0;
+}
+
+.inspector-presets .preset-list {
+  gap: var(--a63-spacing-item);
+}
+
+/* Top bar, after the design system's site header: logo, breadcrumb and sections on the start
+   side; search, previous / next, language and appearance on the end side. It fills the AppView
+   top bar, which gives it its height, inset and edge. */
+.top-bar {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: --spacing(4);
+  min-inline-size: 0;
+}
+
+.top-bar__crumbs {
+  min-inline-size: 0;
+}
+
+.top-bar__home {
+  display: inline-flex;
+  align-items: center;
+}
+
+.top-bar__mark {
+  flex: none;
+  color: var(--a63-text-primary);
+}
+
+.top-bar__name {
+  margin: 0;
+  margin-inline-start: calc(-1 * --spacing(1));
+  font-size: --theme(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.top-bar__sections {
+  display: flex;
+  flex: none;
+  gap: --spacing(1);
+}
+
+.top-bar__end {
+  display: flex;
+  align-items: center;
+  gap: --spacing(2);
+  margin-inline-start: auto;
+}
+
+/* The palette: each result's place under its name, a short mark for its kind. */
+.command-palette__text {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.command-palette__path {
+  color: var(--studio-text-faint);
+  font-size: --theme(--text-xs);
+}
+
+.command-palette__hint {
+  display: inline-flex;
+  align-items: center;
+  gap: --spacing(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:root {
+    --motion-ui-fast: 0ms;
+    --motion-ui-panel: 0ms;
+  }
+}
+
+.top-bar .tool-crumb {
+  flex: none;
+  inline-size: auto;
+}
+
+/* Each editor column opens with a bar naming its stage. Parameter descriptions fold: a control
+   shows its own while it is hovered or has focus, so nothing is lost, only folded. */
+.inspector-bar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--a63-spacing-item);
+  box-sizing: border-box;
+  min-block-size: var(--studio-bar);
+  border-block-end: 1px solid var(--a63-border-subtle);
+  padding-inline: var(--a63-spacing-inset) --spacing(3);
+  background: var(--a63-surface-panel);
+}
+
+.inspector-bar__title {
+  margin: 0;
+  overflow: hidden;
+  font-size: --theme(--text-sm);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* An inspector of rows: a group is one block, an item step under its heading, a group step around a section's hairline. */
+:is(.layout-editor, .procedure-column) .parameter-list {
+  gap: 1px;
+}
+
+:is(.layout-editor, .procedure-column) .parameter-list > :not(.control-row) {
+  margin-block-start: var(--a63-spacing-item);
+}
+
+:is(.layout-editor, .procedure-column) .parameter-panel {
+  gap: var(--a63-spacing-item);
+  margin-block-end: var(--a63-spacing-group);
+}
+
+:is(.layout-editor, .procedure-column) .parameter-panel__header {
+  min-block-size: --spacing(6);
+  margin-block-end: 0;
+}
+
+/* A row says it can be keyed when the pointer or the focus is on it; a key that is set stays. */
+:is(.layout-editor, .procedure-column) :is(.studio-field, .control-row):not(:hover, :focus-within) .key-button[data-state='none'] {
+  opacity: 0;
+}
+
+

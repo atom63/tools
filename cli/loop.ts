@@ -1,0 +1,202 @@
+import { createHash } from 'node:crypto'
+import { access, readFile, stat, writeFile } from 'node:fs/promises'
+import { basename, dirname, join } from 'node:path'
+import { GENERATE_FACES, generateLayout, readLayoutFrom, type Refusal } from '../src/layout-editor/generate'
+import { isGraphic } from '../src/layout-editor/document'
+import { changeText, diffPages, fields, type PageChange } from '../src/page/diff'
+import { hasBack } from '../src/page/effects'
+import type { Rect } from '../src/page/grid'
+import { composePage, sideOf, type Layer } from '../src/page/render'
+import { resolvePage } from '../src/page/resolve'
+import type { AxisPage, ResolvedPage } from '../src/page/types'
+import { readToolAsset } from '../scripts/toolAssets'
+import { tools } from '../src/tools'
+import { loadFaces } from '../src/tools/layout/face'
+import { contrastRatio } from '../src/tools/layout/layer'
+import { loadPhrases } from '../src/tools/layout/phrases'
+import { RATIO_SIZES } from '../src/tools/ratios'
+import type { RenderSession } from './browser'
+import { formatIssues } from './load'
+import { drawnPictures, noticeText, readPageFile } from './page'
+import { configNames, ORIGINALS, verdictOf } from './workspace'
+
+/*
+ * The agent's side of the loop: what a hand changed in a page (`axis diff`), other arrangements of it
+ * (`axis generate`) and what is wrong with one before anybody is shown it (`axis inspect`).
+ */
+
+interface ReadPage {
+  page: AxisPage
+  resolved: ResolvedPage
+}
+
+async function read(path: string): Promise<ReadPage> {
+  const page = await readPageFile(path)
+  const resolved = resolvePage(page, tools)
+  if (!('elements' in resolved)) throw new Error(formatIssues(basename(path), resolved.issues).trimEnd())
+  return { page, resolved }
+}
+
+/** What differs between two files of one kind: pages, or configurations of a tool field by field. */
+async function compare(from: string, to: string): Promise<PageChange[]> {
+  const [a, b] = (await Promise.all([from, to].map((path) => readFile(path, 'utf8')))).map((text) => JSON.parse(text) as { format?: unknown })
+  if (a.format === 'axis/1' && b.format === 'axis/1') return fields(a, b)
+  return diffPages(await read(from), await read(to))
+}
+
+export interface HandChanges {
+  /** `studio`: the last version was saved in the studio, over an agent's. `none`: no hand has saved over it. `file`: compared with a file that was named. */
+  by: 'studio' | 'none' | 'file'
+  changes: PageChange[]
+}
+
+/** What the studio's saves changed in the file at `path` since an agent wrote it; or what differs from the file `than`. */
+export async function pageChanges(path: string, than?: string): Promise<HandChanges> {
+  if (than) return { by: 'file', changes: await compare(than, path) }
+  const beside = join(dirname(path), ORIGINALS)
+  const name = basename(path)
+  const saved = await readFile(join(beside, name.replace(/\.axis\.json$/, '.saved')), 'utf8').catch(() => undefined)
+  const text = await readFile(path, 'utf8')
+  // Written by someone else since the studio's last save: this version has not been in a hand.
+  if (saved !== createHash('sha256').update(text).digest('hex')) {
+    await compare(path, path)
+    return { by: 'none', changes: [] }
+  }
+  return { by: 'studio', changes: await compare(join(beside, name), path) }
+}
+
+export function changesText(file: string, { by, changes }: HandChanges, than?: string): string {
+  if (by === 'none') return `${file}: not changed by hand (the studio has not saved over this version)\n`
+  const since = by === 'studio' ? 'by hand' : `from ${than}`
+  if (!changes.length) return `${file}: saved, with nothing changed ${since}\n`
+  return `${file}: ${changes.length} ${changes.length === 1 ? 'change' : 'changes'} ${since}\n${changes.map((change) => `  ${changeText(change)}\n`).join('')}`
+}
+
+const REFUSED: Record<Refusal, string> = {
+  title: 'it has no title: write one as a text element or in "layout": { "title": … }',
+  lockedTitle: 'its title is locked; unlock it to arrange the page again',
+  missing: 'the faces have no',
+  room: 'nothing fits; shorten the words, or unlock or move what stays',
+}
+
+export interface Arranged {
+  path: string
+  pick: number
+}
+
+/**
+ * Writes arrangements of the page at `path` by the layout engine, each as `<name>-<pick>.axis.json` beside it.
+ * Locked elements, and those the layout does not name, stay where they are. `of` is how many there are.
+ */
+export async function generatePages(path: string, options: { pick?: number; count?: number; force?: boolean }, session: () => Promise<RenderSession>): Promise<{ written: Arranged[]; of: number }> {
+  const { page, resolved } = await read(path)
+  const drawn = await drawnPictures(sideOf(resolved, 'front'), path, session, resolved.photos)
+  const front = sideOf(resolved, 'front')
+  const { layers } = composePage(front, drawn.pictures)
+  const layout = resolved.layout ?? readLayoutFrom(front, layers)
+  const graphic = page.elements.find((element) => element.id === layout.picture && isGraphic(element)) && layout.picture !== undefined ? drawn.pictures[layout.picture] : undefined
+  const pixels = graphic && { ...(await (await session()).pixels(graphic.svg, graphic.width, graphic.height)), background: graphic.background }
+  await loadFaces(GENERATE_FACES, readToolAsset, Object.values(layout).filter((value) => typeof value === 'string').join(''))
+  await loadPhrases()
+  const source = { ...page, layout }
+  const arrange = (pick: number) => {
+    const made = generateLayout(source, { ...resolved, layout }, layers, pick, pixels)
+    if ('refused' in made) throw new Error(`${basename(path)}: ${REFUSED[made.refused]}${made.missing ? ` ${made.missing}` : ''}`)
+    return made
+  }
+  const first = arrange(options.pick ?? 1)
+  if (options.pick !== undefined && options.pick > first.count) throw new Error(`${basename(path)}: there are ${first.count} arrangements, no ${options.pick}`)
+  const from = options.pick ?? 1
+  const all = Array.from({ length: Math.min(options.count ?? 1, first.count - from + 1) }, (_, i) => (i ? arrange(from + i) : first))
+  const targets = all.map(({ pick }) => path.replace(/(\.axis)?\.json$/, `-${pick}.axis.json`))
+  // All or nothing: half a round is no round.
+  for (const target of targets) if (!options.force && (await access(target).then(() => true, () => false))) throw new Error(`${basename(target)} exists; add --force to replace it`)
+  for (const [i, made] of all.entries()) await writeFile(targets[i], `${JSON.stringify(made.page, null, 2)}\n`)
+  return { written: all.map(({ pick }, i) => ({ path: targets[i], pick })), of: first.count }
+}
+
+export interface Inspection {
+  /** What has to be put right before the page is shown. */
+  problems: string[]
+  /** What was measured, for a judgement that is not a rule. */
+  facts: string[]
+}
+
+const right = ({ x, w }: Rect) => x + w
+const bottom = ({ y, h }: Rect) => y + h
+const across = (a: Rect, b: Rect) => Math.max(b.x - right(a), a.x - right(b))
+const along = (a: Rect, b: Rect) => Math.max(b.y - bottom(a), a.y - bottom(b))
+/** Px between two boxes, along the axis they are apart on; negative by how far one is in the other. */
+const gap = (a: Rect, b: Rect) => Math.max(across(a, b), along(a, b))
+
+/** A layer's ink box as it lies: turned about its frame's centre. */
+function lying({ box, frame, rotate, clipped }: Layer): Rect {
+  const seen = clipped ? { x: Math.max(box.x, frame.x), y: Math.max(box.y, frame.y), w: Math.min(right(box), right(frame)) - Math.max(box.x, frame.x), h: Math.min(bottom(box), bottom(frame)) - Math.max(box.y, frame.y) } : box
+  if (!rotate) return seen
+  const [cx, cy, turn] = [frame.x + frame.w / 2, frame.y + frame.h / 2, (rotate * Math.PI) / 180]
+  const corners = [seen.x, right(seen)].flatMap((x) => [seen.y, bottom(seen)].map((y) => [cx + (x - cx) * Math.cos(turn) - (y - cy) * Math.sin(turn), cy + (x - cx) * Math.sin(turn) + (y - cy) * Math.cos(turn)]))
+  const [xs, ys] = [corners.map(([x]) => x), corners.map(([, y]) => y)]
+  return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) }
+}
+
+/** Measures the open page at rest: its text as it is set, its pictures by the box of their ink. */
+export async function inspectPage(path: string, session: () => Promise<RenderSession>): Promise<Inspection> {
+  const { resolved } = await read(path)
+  const front = await inspectSide(resolved, 'front', path, session)
+  front.problems.unshift(...resolved.issues.map((issue) => `${issue.path || '(file)'}: ${issue.message}`))
+  if (!hasBack(resolved)) return front
+  const back = await inspectSide(resolved, 'back', path, session)
+  return { problems: [...front.problems, ...back.problems], facts: [...front.facts, ...back.facts.map((fact) => `back, ${fact}`)] }
+}
+
+async function inspectSide(resolved: ResolvedPage, side: 'front' | 'back', path: string, session: () => Promise<RenderSession>): Promise<Inspection> {
+  const page = sideOf(resolved, side)
+  const { pictures, warnings } = await drawnPictures(page, path, session, resolved.photos)
+  const { layers, notices } = composePage(page, pictures)
+  const { width, height } = RATIO_SIZES[page.canvas]
+  const { roles } = page.palette
+  const problems = [...warnings.split('\n').filter(Boolean).map((line) => line.replace(/^.*?: warning /, '')), ...notices.map((notice) => `${notice.id}: ${noticeText(notice)}`)]
+  const facts: string[] = []
+  const placed = layers.map((layer) => ({ layer, ink: lying(layer) }))
+  const sheet = { x: 0, y: 0, w: width, h: height }
+  for (const [i, { layer, ink }] of placed.entries()) {
+    const { id } = layer
+    const off = Math.round(Math.max(-ink.x, -ink.y, right(ink) - width, bottom(ink) - height))
+    const outside = gap(ink, sheet) >= 0
+    if (outside) problems.push(`${id}: is off the page`)
+    else if (off > 0 && layer.kind === 'text') problems.push(`${id}: runs ${off} px off the page`)
+    if (layer.kind !== 'text') continue
+    for (const { layer: other, ink: at } of placed.slice(i + 1)) if (other.kind === 'text' && gap(ink, at) < 0) problems.push(`${id}: lies on ${other.id} (${Math.round(-gap(ink, at))} px)`)
+    // Over a picture or a shape its ground is not the page's: that is for the eye.
+    const over = placed.slice(0, i).some(({ layer: under, ink: at }) => under.kind !== 'text' && gap(ink, at) < 0)
+    const contrast = contrastRatio(layer.color, roles.background)
+    if (!over && contrast !== undefined && contrast < 3) problems.push(`${id}: contrast ${contrast.toFixed(1)} on the page, under 3`)
+  }
+  const seen = placed.filter(({ ink }) => gap(ink, sheet) < 0)
+  const share = ({ ink }: (typeof placed)[number]) => ((Math.min(right(ink), width) - Math.max(ink.x, 0)) * (Math.min(bottom(ink), height) - Math.max(ink.y, 0))) / (width * height)
+  const [largest] = [...seen].sort((a, b) => share(b) - share(a))
+  if (largest) facts.push(`largest: ${largest.layer.id}, ${Math.round(share(largest) * 100)}% of the page (the box of its ink)`)
+  const sizes = page.elements.flatMap((element) => (element.kind === 'text' && placed.some(({ layer }) => layer.id === element.id) ? [element.text.size] : []))
+  if (sizes.length) facts.push(`text sizes: ${[...new Set(sizes)].sort((a, b) => b - a).join(', ')} px`)
+  for (const { layer, ink } of seen) {
+    const covers = layer.kind === 'text' ? seen.slice(seen.findIndex((item) => item.layer === layer) + 1).filter((item) => item.layer.kind !== 'text' && gap(ink, item.ink) < 0) : []
+    const sides = { left: ink.x, right: width - right(ink), top: ink.y, bottom: height - bottom(ink) }
+    const near = seen.filter((item) => item.layer !== layer).map((item) => ({ id: item.layer.id, px: Math.round(gap(ink, item.ink)) })).sort((a, b) => a.px - b.px)[0]
+    facts.push(`${layer.id}: ${Object.entries(sides).map(([side, px]) => `${side} ${Math.round(px)}`).join(', ')}${near ? `; ${near.px < 0 ? `overlaps ${near.id}` : `${near.px} px to ${near.id}`}` : ''}${covers.length ? `; behind ${covers.map((item) => item.layer.id).join(', ')}: look whether it can be read` : ''}`)
+  }
+  return { problems, facts }
+}
+
+/** What was said of each version, one line each. A folder stands for all the studio lists when it is opened on it. */
+export async function verdictLines(path: string, shown: string): Promise<string> {
+  const folder = (await stat(path)).isDirectory()
+  const files = folder ? (await configNames(path)).sort(new Intl.Collator('en', { numeric: true }).compare) : ['']
+  const lines = await Promise.all(files.map(async (name) => {
+    const at = join(path, name)
+    const said = await verdictOf(at, await readFile(at, 'utf8'))
+    const { verdict, reasons } = said?.verdict ?? {}
+    const answer = verdict ? `${verdict}${reasons ? ` (${reasons.join(', ')})` : ''}` : undefined
+    return `${folder ? join(shown, name) : shown}: ${said?.current ? answer : answer ? `not judged; the version before it: ${answer}` : 'not judged'}\n`
+  }))
+  return lines.join('') || `${shown}: no .axis.json files\n`
+}

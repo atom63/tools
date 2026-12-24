@@ -1,0 +1,86 @@
+[
+  {
+    "id": "night-boat",
+    "file": "night-boat.jpg",
+    "prompt": "Portrait 4:5 framing. One small fishing boat with a single warm lamp, far away, low in the frame on a flat black-blue sea at night. The upper two thirds of the frame is almost empty dark sky. Real photograph, editorial art direction, fine film grain, natural imperfect detail. No text, no letters, no logos, no watermark, no border. No recognisable real people, brands or artworks.",
+    "width": 1122,
+    "height": 1402
+  },
+  {
+    "id": "swimmer",
+    "file": "swimmer.jpg",
+    "prompt": "Portrait 4:5 framing. Straight-down aerial view of a lone swimmer cutting diagonally across a deep turquoise pool from lower left to upper right, long white wake behind, hard noon sun. The swimmer is seen only from above. Real photograph, editorial art direction, fine film grain, natural imperfect detail. No text, no letters, no logos, no watermark, no border. No recognisable real people, brands or artworks.",
+    "width": 1122,
+    "height": 1402
+  },
+  {
+    "id": "clay-hands",
+    "file": "clay-hands.jpg",
+    "prompt": "Portrait 4:5 framing. Two clay-covered forearms and hands reaching in from the right edge of the frame, pressing a lump of wet red clay. Plain chalk-white wall behind, hard side light, the arms cropped by the frame edge. Only the hands and forearms are visible, no face or body. Real photograph, editorial art direction, fine film grain, natural imperfect detail. No text, no letters, no logos, no watermark, no border. No recognisable real people, brands or artworks.",
+    "width": 1122,
+    "height": 1402
+  },
+  {
+    "id": "dancer",
+    "file": "dancer.jpg",
+    "prompt": "Portrait 4:5 framing. A dancer seen from behind in mid leap, fully clothed in loose black clothes, body on a strong diagonal, loose black cloth trailing. The whole figure is in frame with clear space all round, against a plain pale bone-coloured wall, clean silhouette that can be cut out easily. The face is not visible. Real photograph, editorial art direction, fine film grain, natural imperfect detail. No text, no letters, no logos, no watermark, no border. No recognisable real people, brands or artworks.",
+    "width": 1122,
+    "height": 1402
+  },
+  {
+    "id": "heron",
+    "file": "heron.jpg",
+    "prompt": "Tall portrait 2:3 framing. A grey heron standing on one leg in profile, very tall and narrow, the whole bird in frame from crown to foot, against a plain warm white background, clean silhouette. Real photograph, editorial art direction, fine film grain, natural imperfect detail. No text, no letters, no logos, no watermark, no border. No recognisable real people, brands or artworks.",
+    "width": 1024,
+    "height": 1536
+  },
+  {
+    "id": "koi",
+    "file": "koi.jpg",
+    "prompt": "Portrait 4:5 framing. One red-and-white koi seen straight from above, body bent in an S curve, on plain white shallow water with almost no ripples, the whole fish in frame. Real photograph, editorial art direction, fine film grain, natural imperfect detail. No text, no letters, no logos, no watermark, no border. No recognisable real people, brands or artworks.",
+    "width": 1122,
+    "height": 1402
+  },
+  {
+    "id": "ridges",
+    "file": "ridges.jpg",
+    "prompt": "Portrait 4:5 framing. Five layers of mountain ridges in morning fog, each paler than the one before it, only the lowest quarter of the frame dark, the top half pale empty sky. Real photograph, editorial art direction, fine film grain, natural imperfect detail. No text, no letters, no logos, no watermark, no border. No recognisable real people, brands or artworks.",
+    "width": 1122,
+    "height": 1402
+  },
+  {
+    "id": "stair",
+    "file": "stair.jpg",
+    "prompt": "Tall portrait 2:3 framing. A raw concrete stair turning upward, one hard diagonal shadow, a thin strip of saturated blue sky, no people. Real photograph, editorial art direction, fine film grain, natural imperfect detail. No text, no letters, no logos, no watermark, no border. No recognisable real people, brands or artworks.",
+    "width": 1024,
+    "height": 1536
+  },
+  {
+    "id": "bronze",
+    "file": "bronze.jpg",
+    "prompt": "Portrait 4:5 framing. One weathered green bronze three-legged vessel of invented design, perfectly frontal and symmetric, lit from above against pure black. Real photograph, editorial art direction, fine film grain, natural imperfect detail. No text, no letters, no logos, no watermark, no border. No recognisable real people, brands or artworks.",
+    "width": 1122,
+    "height": 1402
+  },
+  {
+    "id": "cloth",
+    "file": "cloth.jpg",
+    "prompt": "Portrait 4:5 framing. Extreme close-up of heavy vermilion silk in deep folds filling the whole frame edge to edge, raking light. Real photograph, editorial art direction, fine film grain, natural imperfect detail. No text, no letters, no logos, no watermark, no border. No recognisable real people, brands or artworks.",
+    "width": 1122,
+    "height": 1402
+  },
+  {
+    "id": "pebbles",
+    "file": "pebbles.jpg",
+    "prompt": "Portrait 4:5 framing. Exactly nine river stones of clearly different sizes and greys, from one as large as a fist down to several as small as a fingernail, fallen in a loose irregular asymmetric scatter: a few drift close together in the upper left, the largest sits low and off-centre, two tiny ones are far out alone, with one large area of empty paper. Not a grid, not in rows or columns, not evenly spaced. The stones are seen straight from above on plain white paper, soft short shadows, none touching. Real photograph, editorial art direction, fine film grain, natural imperfect detail. No text, no letters, no logos, no watermark, no border. No recognisable real people, brands or artworks.",
+    "width": 1122,
+    "height": 1402
+  },
+  {
+    "id": "snow-umbrella",
+    "file": "snow-umbrella.jpg",
+    "prompt": "Portrait 4:5 framing. High view of one person under a red umbrella walking across an empty snow-covered square, tiny, in the lower right of the frame. Everything else is untouched snow with one single line of footprints behind the person. Real photograph, editorial art direction, fine film grain, natural imperfect detail. No text, no letters, no logos, no watermark, no border. No recognisable real people, brands or artworks.",
+    "width": 1122,
+    "height": 1402
+  }
+]

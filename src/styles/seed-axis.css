@@ -1,0 +1,11 @@
+/* Narrow windows: the timeline bar wraps and the picture leaves room for the seed bar. */
+
+@media (max-width: 760px) {
+  .timeline__bar {
+    flex-wrap: wrap;
+  }
+
+  .timeline__tracks {
+    grid-template-columns: 110px minmax(0, 1fr) auto;
+  }
+}

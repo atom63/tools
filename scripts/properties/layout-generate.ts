@@ -1,0 +1,118 @@
+import { BODY_GAP, GENERATE_FACES, generateLayout, pixelOccupancy, readLayoutFrom, type Pixels } from '../../src/layout-editor/generate'
+import { composePage, inkBounds, type Layer, type Picture } from '../../src/page/render'
+import { resolvePage } from '../../src/page/resolve'
+import type { AxisPage, ResolvedPage } from '../../src/page/types'
+import { tools } from '../../src/tools'
+import { loadFaces } from '../../src/tools/layout/face'
+import { loadPhrases } from '../../src/tools/layout/phrases'
+import { readToolAsset } from '../toolAssets'
+import { assert, fc, holds, type Property } from './harness'
+
+/*
+ * "Generate" in the layout editor, over generated words, pictures and locks. The picture is a synthetic one: a
+ * box of ink with a stem, so its place on the page is known to the pixel.
+ */
+
+const GROUND = '#ffffff'
+const TITLES = ['一盏灯\n的重量', '夜读', '睡不着的城市', '城市里的无名灯火', 'The Weight\nof a Lamp', 'Echo']
+const BODY = '灯不只照亮房间，也决定房间从哪里开始变暗。这次展出十二盏灯，每一盏都由字组成。'
+
+const share = fc.double({ min: 0, max: 1, noNaN: true })
+const input = fc.record({
+  title: fc.constantFrom(...TITLES),
+  subtitle: fc.constantFrom('', 'Lights of the City', '十二盏灯'),
+  meta: fc.constantFrom('', '上海 · 2026.12.24'),
+  body: fc.constantFrom('', BODY),
+  canvas: fc.constantFrom('4:5' as const, '3:4' as const, '1:1' as const, '9:16' as const),
+  margin: fc.constantFrom(64, 96, 128),
+  /** The picture's ink: left, top, width and height as shares. */
+  ink: fc.tuple(share, share, share, share),
+  picture: fc.boolean(),
+  lock: fc.constantFrom('none', 'picture', 'note'),
+  pick: fc.integer({ min: 1, max: 30 }),
+})
+
+function picture([x, y, w, h]: [number, number, number, number]): { picture: Picture; pixels: Pixels } {
+  const [width, height] = [400, 500]
+  const data = new Uint8ClampedArray(width * height * 4).fill(255)
+  const [iw, ih] = [60 + Math.round(w * 300), 80 + Math.round(h * 380)]
+  const [left, top] = [Math.round(x * (width - iw)), Math.round(y * (height - ih))]
+  for (let r = top; r < top + ih; r += 1) {
+    // The lower half is a stem, a third as wide.
+    const inset = r > top + ih / 2 ? Math.round(iw / 3) : 0
+    for (let c = left + inset; c < left + iw - inset; c += 1) data.set([20, 20, 20, 255], (r * width + c) * 4)
+  }
+  return { picture: { svg: '', width, height, background: GROUND, ink: inkBounds(data, width, height, GROUND)! }, pixels: { data, width, height, background: GROUND } }
+}
+
+const read = (page: AxisPage): ResolvedPage => {
+  const result = resolvePage(page, tools)
+  assert('elements' in result && !result.issues.length, `the page has issues: ${JSON.stringify(result.issues)}`)
+  return result as ResolvedPage
+}
+const apart = (a: Layer['box'], b: Layer['box'], gap: number) => a.x >= b.x + b.w + gap || b.x >= a.x + a.w + gap || a.y >= b.y + b.h + gap || b.y >= a.y + a.h + gap
+
+export const properties: Property[] = [
+  {
+    name: 'layout generate: every arrangement is a page that opens clean, with its type whole and inside the margins, clear of what stays, the locked elements untouched, and the same again when asked again',
+    fix: 'no past bug: written with "generate" in the layout editor',
+    async check() {
+      await Promise.all([loadFaces(GENERATE_FACES, readToolAsset, TITLES.join('')), loadPhrases(readToolAsset)])
+      let made = 0
+      holds(input, 24, ({ title, subtitle, meta, body, canvas, margin, ink, picture: with_, lock, pick }) => {
+        const drawn = picture(ink)
+        const pictures = with_ ? { art: drawn.picture } : {}
+        const start: AxisPage = {
+          format: 'axis/2',
+          canvas,
+          grid: { margin },
+          elements: [
+            ...(with_ ? [{ id: 'art', tool: 'contour', frame: { columns: [2, 8], rows: [3, 9] } } as const] : []),
+            { id: 'words', text: title, size: 300 },
+            ...(lock === 'note' ? [{ id: 'note', text: 'Axis', size: 60, frame: { columns: [1, 3], rows: [1, 1] } } as const] : []),
+          ],
+          ...(lock === 'none' || (lock === 'picture' && !with_) ? {} : { overrides: { [lock === 'note' ? 'note' : 'art']: { locked: true } } }),
+        }
+        const own = readLayoutFrom(read(start), composePage(read(start), pictures).layers)
+        assert(own.title === title && own.picture === (with_ ? 'art' : undefined), `the page was read as ${JSON.stringify(own)}`)
+        const source: AxisPage = { ...start, layout: { ...own, subtitle, meta, body } }
+        const run = (from: AxisPage, at: number) => generateLayout(from, read(from), composePage(read(from), pictures).layers, at, with_ ? drawn.pixels : undefined)
+        const got = run(source, pick)
+        if ('refused' in got) {
+          assert(got.refused === 'room', `refused: ${got.refused}`)
+          return
+        }
+        made += 1
+        assert(got.pick >= 1 && got.pick <= got.count, `pick ${got.pick} of ${got.count}`)
+        const page = read(got.page)
+        const { layers, notices } = composePage(page, pictures)
+        assert(!notices.length, `the type does not fit its frames: ${JSON.stringify(notices)}`)
+        const words = layers.filter(({ id }) => page.layout?.made?.[id])
+        const area = page.grid.area
+        for (const { id, box } of words) {
+          // A descender may hang under the last line.
+          assert(box.x >= area.x - 6 && box.x + box.w <= area.x + area.w + 6 && box.y >= area.y - 6 && box.y + box.h <= area.y + area.h + 40, `${id} leaves the margins: ${JSON.stringify({ box, area })}`)
+        }
+        const set = (part: string) => words.filter(({ id }) => page.layout!.made![id] === part)
+        assert(set('title').length > 0 && (!subtitle || set(subtitle === '十二盏灯' ? 'meta' : 'subtitle').length > 0) && (!meta || set('meta').length > 0) && set('body').length === (body ? 1 : 0), `words are missing: ${JSON.stringify(page.layout)}`)
+        for (const copy of set('body')) for (const other of words) assert(other === copy || apart(copy.box, other.box, BODY_GAP - 16), `the running text stands on ${other.id}`)
+        for (const id of Object.keys(start.overrides ?? {})) {
+          assert(JSON.stringify(got.page.elements.find((element) => element.id === id)) === JSON.stringify(start.elements.find((element) => element.id === id)), `${id} is locked and changed`)
+        }
+        const note = layers.find(({ id }) => id === 'note')
+        if (note) for (const other of layers) assert(other === note || (other.id === 'art' && other.kind === 'graphic') || apart(note.box, other.box, 60), `${other.id} stands on the locked note`)
+        const still = layers.find(({ id }) => id === 'art')
+        if (lock === 'picture' && still?.kind === 'graphic') {
+          const { fine } = pixelOccupancy(drawn.pixels)
+          for (const { id, box } of words) {
+            const at = [box.x - still.x, box.y - still.y, box.x + box.w - still.x, box.y + box.h - still.y].map((value) => value / still.scale) as [number, number, number, number]
+            assert(!fine!(...at), `${id} stands on the locked picture`)
+          }
+        }
+        const again = run(got.page, got.pick)
+        assert('page' in again && JSON.stringify(again.page) === JSON.stringify(got.page), 'asked again, the same arrangement differs')
+      })
+      assert(made > 0, 'no page was arranged')
+    },
+  },
+]

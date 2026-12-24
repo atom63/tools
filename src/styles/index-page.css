@@ -1,0 +1,232 @@
+/* Home: the pages kept in this browser, then what a new one can start from, as pictures. */
+.home__content {
+  container: home / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: --spacing(12);
+  max-inline-size: 100rem;
+  margin-inline: auto;
+  padding: var(--a63-spacing-section) var(--a63-spacing-section) --spacing(16);
+}
+
+.home__section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--a63-spacing-group);
+}
+
+.home__section {
+  scroll-margin-block-start: var(--a63-spacing-section);
+}
+
+.home__heading {
+  display: flex;
+  align-items: center;
+  gap: var(--a63-spacing-item);
+  min-block-size: --spacing(8);
+}
+
+.home__heading h2 {
+  margin: 0;
+  font-size: --theme(--text-lg);
+  font-weight: 600;
+}
+
+.home__count {
+  color: var(--a63-text-secondary);
+  font-size: --theme(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.home__actions {
+  display: flex;
+  gap: var(--a63-spacing-item);
+  margin-inline-start: auto;
+}
+
+/* Two, three, four or six across: twelve places are whole rows of each. */
+.home__tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--a63-spacing-section) var(--a63-spacing-group);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@container home (min-width: 40rem) {
+  .home__tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container home (min-width: 54rem) {
+  .home__tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@container home (min-width: 72rem) {
+  .home__tiles {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+.home-tile {
+  position: relative;
+  min-inline-size: 0;
+}
+
+/* The card's wash on hover and the focus ring both reach past the picture, so the link must not clip them. */
+.home-tile__link {
+  gap: var(--a63-spacing-item);
+  overflow: visible;
+  color: inherit;
+}
+
+.home-tile__link:focus-visible {
+  outline: none;
+}
+
+.home-tile__picture {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  overflow: hidden;
+  aspect-ratio: 4 / 5;
+  border-radius: --theme(--radius-lg);
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  background: var(--a63-surface-panel);
+  color: var(--a63-text-secondary);
+}
+
+/* A hairline over the picture: a white page has an edge on a light ground, and a black one on a dark ground. */
+.home-tile__picture:not([data-blank])::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--a63-border-subtle);
+  border-radius: inherit;
+}
+
+.home-tile__picture[data-blank] {
+  border: 1px dashed var(--a63-border-input);
+  background: none;
+}
+
+.home-tile__link:focus-visible .home-tile__picture {
+  outline-color: var(--a63-focus-ring);
+}
+
+.home-tile__picture :is(img, canvas) {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+}
+
+.loop-canvas {
+  background: var(--loop-ground);
+}
+
+.tool-preview {
+  display: block;
+  position: relative;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.home-tile__text {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  font-size: --theme(--text-sm);
+  line-height: 1.45;
+}
+
+.home-tile__text[data-menu] {
+  padding-inline-end: --spacing(8);
+}
+
+.home-tile__name,
+.home-tile__note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-tile__name {
+  color: var(--a63-text-primary);
+}
+
+.home-tile__note {
+  color: var(--a63-text-secondary);
+}
+
+/* On the text's two lines, at the end; out of the way until the tile is pointed at. */
+.home-tile__menu {
+  position: absolute;
+  inset-block-end: --spacing(4);
+  inset-inline-end: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .home-tile:not(:hover, :focus-within) .home-tile__menu:not([data-popup-open]) {
+    opacity: 0;
+  }
+}
+
+/* A phone: the same parts, two tiles across; the pages are a strip that scrolls sideways. */
+.home__header {
+  display: flex;
+  align-items: center;
+  gap: var(--a63-spacing-tight);
+  padding: calc(--spacing(5) + env(safe-area-inset-top, 0px)) var(--a63-spacing-inset) 0;
+}
+
+.home__header .brand {
+  flex: 1;
+  min-inline-size: 0;
+  margin: 0;
+}
+
+.home--phone .home__content {
+  gap: --spacing(8);
+  padding: var(--a63-spacing-section) var(--a63-spacing-inset) --spacing(8);
+}
+
+.home--phone .home__pages {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: --spacing(33);
+  gap: var(--a63-spacing-item);
+  overflow-x: auto;
+  margin-inline: calc(-1 * var(--a63-spacing-inset));
+  /* Room for a tile's focus ring, which the scroller would cut. */
+  padding: var(--a63-spacing-tight) var(--a63-spacing-inset);
+  scroll-padding-inline: var(--a63-spacing-inset);
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+
+.home--phone .home__pages > * {
+  scroll-snap-align: start;
+}
+
+/* A name with no second line. */
+.home-tile:not(:has(.home-tile__note)) .home-tile__menu {
+  inset-block-end: calc(-1 * --spacing(0.5));
+}
+
+.home__header .brand > * {
+  align-self: center;
+}
+
+.home--phone :is(.home__heading h2, .brand h1) {
+  font-size: --theme(--text-2xl);
+}
+
+.home--phone .home-tile__note {
+  font-size: --theme(--text-xs);
+}

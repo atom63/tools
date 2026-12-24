@@ -1,0 +1,100 @@
+/*
+ * Phone shell (max-width 760px): AppView layout="phone" frames each screen, so the DS sets
+ * phone type, 44px controls and the safe-area insets. These rules only place the studio's own
+ * pieces inside it. Public `--a63-*` tokens for colour; studio spacing scale; logical properties.
+ */
+
+/* Top bar: back, title, export. */
+.phone-bar {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: --spacing(1);
+  inline-size: 100%;
+  min-block-size: 52px;
+  padding-inline: --spacing(1);
+}
+
+.phone-bar__title {
+  display: flex;
+  justify-content: center;
+  min-inline-size: 0;
+}
+
+.phone-bar__actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* The layout editor: the page, a sheet of settings under it, the parts of the library along the bottom. */
+.phone-bar--page {
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+}
+
+.phone-bar--page .phone-bar__title {
+  justify-content: flex-start;
+}
+
+.phone-editor [data-slot='app-view-main'] {
+  overflow: hidden;
+}
+
+.phone-editor__body {
+  display: grid;
+  grid-template: repeat(2, minmax(0, 1fr)) / minmax(0, 1fr);
+  block-size: 100%;
+}
+
+.phone-editor__stage {
+  block-size: auto;
+}
+
+.phone-sheet {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  border-block-start: 1px solid var(--a63-border-subtle);
+  background: var(--a63-surface-panel);
+}
+
+.phone-sheet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--a63-spacing-item);
+  padding: var(--a63-spacing-item) var(--a63-spacing-inset);
+}
+
+.phone-sheet__actions {
+  display: flex;
+  gap: var(--a63-spacing-tight);
+}
+
+.phone-sheet__scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.phone-sheet__words {
+  padding: var(--a63-spacing-item) var(--a63-spacing-inset) var(--a63-spacing-inset);
+}
+
+/* Groups are named by their weight; the rows under them are as large. */
+.phone-sheet .library-section__header > h2 {
+  font-weight: 600;
+}
+
+.phone-sheet .parameter-panel__header,
+.phone-sheet .library-section__header {
+  min-block-size: --spacing(10);
+}
+
+/* The head above has room of its own. */
+.phone-sheet__head + .phone-sheet__scroll :is(.parameter-panel, .library-panel):first-child {
+  padding-block-start: 0;
+}
+
+/* The design system's tab as a button, which does not fill its place by itself as a link does. */
+.phone-tab {
+  inline-size: 100%;
+}

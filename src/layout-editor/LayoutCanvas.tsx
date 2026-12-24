@@ -1,0 +1,572 @@
+import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@atom63/ui-react'
+import { ChevronDown } from 'lucide-react'
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { foldsOn, sheetPoint } from '../fold/fold'
+import { useI18n } from '../i18n/context'
+import { pageShaded } from '../page/effects'
+import { frameRect, type PageGrid, type Rect } from '../page/grid'
+import { Letters, pageWithin } from '../page/letters'
+import { foldAmountAt, lettersTarget, moveLayers, scrambles, type Shift } from '../page/motion'
+import { backdropSvg, layerTransform, shapeSvg, splitClips, textTurns, type Layer } from '../page/render'
+import type { AxisPage, Frame } from '../page/types'
+import { boxLength, CORNERS, FLAT, type Corners } from '../shape/warp'
+import { TypeDrawer } from '../tools/layout/type/setter'
+import { RATIO_SIZES } from '../tools/ratios'
+import { findTrack, frameCount, type Timeline } from '../tools/timeline'
+import { setFrame } from './document'
+import { EffectsCanvas } from './EffectsCanvas'
+import { drawFrame, freeFrame, HANDLES, hits, moveFrame, onGrid, ownFrame, resizeFrame, scaleBy, shiftBy, turnBack, turnBy, type Handle, type Point } from './frames'
+import { canPull, isMoving, setCorners, setMove } from './moves'
+import { useFrame, type Playhead } from './playhead'
+import type { LayoutEditor } from './useLayoutEditor'
+import { useFramePictures } from './usePagePictures'
+
+interface LayoutCanvasProps {
+  editor: LayoutEditor
+  playhead: Playhead
+  /** The page alone, without the hand's marks. */
+  playing: boolean
+  /** A hand on the page stops the timeline. */
+  onPause: () => void
+  selected?: string
+  onSelect: (id: string | undefined) => void
+  /** The grid's columns and rows over the page. */
+  guides: boolean
+  /** The next press draws a frame instead of selecting. */
+  drawing: boolean
+  /** The chosen shape is pulled by its corners instead of being stretched by its frame. */
+  pulling?: boolean
+  /** A frame was drawn; `clicked` = the hand did not move, so it is only the cell under it. */
+  onDraw: (frame: Frame, clicked: boolean) => void
+  /** Double click on an element. */
+  onOpen: (id: string) => void
+  /** Shown over an empty page. */
+  empty?: ReactNode
+  /** Where the zoom menu goes: the top bar. */
+  zoomSlot?: HTMLElement | null
+  /** A press only selects: nothing is moved, stretched or turned by hand. For a phone. */
+  tapOnly?: boolean
+}
+
+/** What is on the canvas at a time: the page at `zoom` screen px per canvas px, with this canvas point at the top left. */
+interface View {
+  zoom: number
+  x: number
+  y: number
+}
+
+/** An element as the hand meets it. */
+interface Target {
+  id: string
+  /** Undefined = a picture lying on the whole page: it is selected, not moved. */
+  frame?: Frame
+  rect: Rect
+  /** What a press lands on: the ink, or the frame while the picture is on its way. */
+  touch: Rect
+  /** Where its movement has it at the playhead, about the frame's centre. */
+  rotate: number
+  shift: Shift
+  zoom: number
+  /** Cut at a fold: its lower part lies this much further down. */
+  split?: Layer['split']
+  locked: boolean
+  /** A shape's own box at rest, how far one box length goes on the page, and where its corners are pulled to. */
+  pull?: { box: Rect; reach: { x: number; y: number }; corners: Corners }
+}
+
+type Gesture = { from: Point; screen: Point; moved: boolean; base: AxisPage; outside: number; timeline: Timeline; next?: AxisPage } & (
+  | { kind: 'move'; target: Target }
+  | { kind: 'turn'; target: Target }
+  | { kind: 'resize'; target: Target; handle: Handle }
+  | { kind: 'pull'; target: Target; corner: number }
+  | { kind: 'draw'; frame: Frame }
+  | { kind: 'pan'; view: View }
+  | { kind: 'press' }
+)
+
+/** Screen px between the page and the canvas's edges when the page is fitted. */
+const ROOM = 48
+const TAP_ROOM = 16
+const ZOOM = { min: 0.05, max: 8, step: 1.25 }
+/** Screen px the hand moves before a press is a drag. */
+const SLOP = 3
+/** Screen px: a handle's side, the area that takes the pointer, and how far the turning handle stands off. */
+const HANDLE = { size: 8, touch: 18, turn: 24 }
+
+/** A share as a file keeps it. */
+const thousandth = (value: number) => Math.round(value * 1000) / 1000
+
+const centreOf = ({ x, y, w, h }: Rect): Point => ({ x: x + w / 2, y: y + h / 2 })
+
+/** `layers` as the timeline has them at the playhead. */
+function targetsOf({ resolved, layers }: Pick<LayoutEditor, 'resolved' | 'layers'>, resting: Layer[]): Target[] {
+  if (!resolved) return []
+  const { grid, overrides } = resolved
+  const page = RATIO_SIZES[resolved.canvas]
+  return resolved.elements.flatMap((element) => {
+    const { id } = element
+    const set = overrides[id] ?? {}
+    if (set.hidden) return []
+    // Text and sheets without a frame have the type area.
+    const inArea = element.kind === 'text' || element.kind === 'sheet'
+    const frame = set.frame ?? ownFrame(element) ?? (inArea ? wholeGrid(grid) : undefined)
+    const rect = frame ? frameRect(grid, frame) : { x: 0, y: 0, w: page.width, h: page.height }
+    const layer = layers.find((item) => item.id === id)
+    const own = element.kind === 'shape' && canPull(resolved.timeline, id) ? resting.find((item) => item.id === id) : undefined
+    const pull = own?.kind === 'shape' && layer?.kind === 'shape' ? { box: own.box, reach: { x: boxLength(own.shape.box.w) * own.scale.x, y: boxLength(own.shape.box.h) * own.scale.y }, corners: layer.corners ?? FLAT } : undefined
+    return [{ id, frame, rect, touch: !layer || layer.clipped ? rect : layer.box, rotate: layer?.rotate ?? set.rotate ?? 0, shift: layer?.shift ?? { x: 0, y: 0 }, zoom: layer?.zoom ?? 1, split: layer?.split, locked: !!set.locked, pull }]
+  })
+}
+
+const spanOf = ([from, to]: [number, number]) => to - from + 1
+
+/** A point of the page as the target sees it at rest, its turn left on. */
+function atRest({ rect, shift, zoom }: Target, { x, y }: Point): Point {
+  const centre = centreOf(rect)
+  // Scaled to nothing, it is nowhere under the hand.
+  if (!zoom) return { x: Infinity, y: Infinity }
+  return { x: centre.x + (x - shift.x - centre.x) / zoom, y: centre.y + (y - shift.y - centre.y) / zoom }
+}
+
+/** Whether a point of the page is on the target; one cut at a fold is also met where its lower part lies, and not in between. */
+function onTarget(target: Target, box: Rect, point: Point) {
+  const { split } = target
+  if (split && point.y > split.at && point.y < split.at + split.gap) return false
+  const met = split && point.y >= split.at + split.gap ? { x: point.x, y: point.y - split.gap } : point
+  return hits(box, centreOf(target.rect), target.rotate, atRest(target, met))
+}
+
+const wholeGrid = (grid: PageGrid): Frame => ({ columns: [1, grid.columns], rows: [1, grid.rows] })
+
+/** The page as it will be exported, with the hand on it: frames are drawn, moved, stretched and turned here. */
+export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onSelect, guides, drawing, pulling, onDraw, onOpen, empty, zoomSlot, tapOnly }: LayoutCanvasProps) {
+  const { t } = useI18n()
+  const { page, resolved, whole, inside, layers: resting, pictures, setDraft, edit, outside } = editor
+  const frame = useFrame(playhead)
+  const at = resolved ? Math.min(frame, frameCount(resolved.timeline) - 1) / frameCount(resolved.timeline) : 0
+  const layers = useMemo(() => (resolved ? moveLayers(resting, resolved.timeline, at) : resting), [resting, resolved, at])
+  const frames = useFramePictures(resolved, at)
+  const host = useRef<HTMLDivElement>(null)
+  const svg = useRef<SVGSVGElement>(null)
+  const [size, setSize] = useState({ w: 0, h: 0 })
+  const [ownView, setOwnView] = useState<View>()
+  const [drawn, setDrawn] = useState<Frame>()
+  const [panning, setPanning] = useState(false)
+  const [effectsShown, setEffectsShown] = useState(false)
+  const gesture = useRef<Gesture | undefined>(undefined)
+
+  const canvas = RATIO_SIZES[resolved?.canvas ?? '4:5']
+  const room = tapOnly ? TAP_ROOM : ROOM
+  const fitted = useMemo((): View => {
+    const zoom = Math.max(ZOOM.min, Math.min((size.w - 2 * room) / canvas.width, (size.h - 2 * room) / canvas.height))
+    return { zoom, x: (canvas.width - size.w / zoom) / 2, y: (canvas.height - size.h / zoom) / 2 }
+  }, [size, canvas, room])
+  const view = ownView ?? fitted
+  const px = 1 / view.zoom
+
+  useLayoutEffect(() => {
+    const node = host.current
+    if (!node) return
+    const observer = new ResizeObserver(([entry]) => setSize({ w: entry.contentRect.width, h: entry.contentRect.height }))
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [])
+
+  function zoomAbout(from: View, factor: number, at: Point): View {
+    const zoom = Math.min(ZOOM.max, Math.max(ZOOM.min, from.zoom * factor))
+    return { zoom, x: from.x + at.x / from.zoom - at.x / zoom, y: from.y + at.y / from.zoom - at.y / zoom }
+  }
+
+  // The browser's own page zoom has to be stopped, which React's passive wheel listener cannot do.
+  useEffect(() => {
+    const node = host.current
+    if (!node) return
+    function onWheel(event: WheelEvent) {
+      event.preventDefault()
+      const box = node!.getBoundingClientRect()
+      const at = { x: event.clientX - box.left, y: event.clientY - box.top }
+      setOwnView((own) => {
+        const from = own ?? fitted
+        if (event.ctrlKey || event.metaKey) return zoomAbout(from, Math.exp(-event.deltaY * 0.01), at)
+        return { ...from, x: from.x + event.deltaX / from.zoom, y: from.y + event.deltaY / from.zoom }
+      })
+    }
+    node.addEventListener('wheel', onWheel, { passive: false })
+    return () => node.removeEventListener('wheel', onWheel)
+  }, [fitted])
+
+  // Escape gives up the gesture under way: the page goes back to how it was.
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== 'Escape' || !gesture.current) return
+      event.stopImmediatePropagation()
+      gesture.current = undefined
+      setDrawn(undefined)
+      setPanning(false)
+      setDraft(undefined)
+    }
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => window.removeEventListener('keydown', onKeyDown, true)
+  }, [setDraft])
+
+  const targets = useMemo(() => targetsOf({ resolved, layers }, resting), [resolved, layers, resting])
+  const chosen = targets.find(({ id }) => id === selected)
+
+  // Under a hand the sheet lies open, where the page and what is on screen are the same, and so does its back.
+  const folded = !!resolved?.fold && inside.side === 'front' && (playing || !(chosen || drawing || guides || editor.dragging))
+
+  const screenPoint = (event: ReactPointerEvent | React.MouseEvent): Point => {
+    const box = host.current!.getBoundingClientRect()
+    return { x: event.clientX - box.left, y: event.clientY - box.top }
+  }
+  const canvasPoint = ({ x, y }: Point): Point => ({ x: view.x + x / view.zoom, y: view.y + y / view.zoom })
+
+  /** The element under a point: the nearest ink, then the chosen element's frame, then a picture lying on the whole page. */
+  function targetAt(point: Point): Target | undefined {
+    const free = targets.filter(({ locked }) => !locked)
+    const inked = free.findLast((target) => target.frame && onTarget(target, target.touch, point))
+    if (inked) return inked
+    if (chosen && !chosen.locked && onTarget(chosen, chosen.rect, point)) return chosen
+    return free.findLast((target) => !target.frame && onTarget(target, target.rect, point))
+  }
+
+  function onPointerDown(event: ReactPointerEvent<SVGSVGElement>) {
+    if (!resolved || gesture.current) return
+    if (event.button === 0) onPause()
+    const screen = screenPoint(event)
+    const from = canvasPoint(screen)
+    const start = { from, screen, moved: false, base: page, outside, timeline: resolved.timeline }
+    if (event.button === 1) {
+      event.preventDefault()
+      gesture.current = { ...start, kind: 'pan', view }
+      setPanning(true)
+    } else if (event.button !== 0) return
+    else if (drawing) {
+      const frame = drawFrame(resolved.grid, from, from)
+      gesture.current = { ...start, kind: 'draw', frame }
+      setDrawn(frame)
+    } else {
+      const handle = (event.target as Element).closest('[data-handle]')?.getAttribute('data-handle')
+      if (handle && chosen) {
+        gesture.current = handle.startsWith('corner') ? { ...start, kind: 'pull', target: chosen, corner: Number(handle.slice(-1)) } : handle === 'turn' ? { ...start, kind: 'turn', target: chosen } : { ...start, kind: 'resize', target: chosen, handle: HANDLES[Number(handle)] }
+      } else {
+        const place = folded ? sheetPoint({ ...resolved.fold!, amount: foldAmountAt(resolved, at) }, canvas, from) : from
+        const target = place && targetAt(place)
+        onSelect(target?.id)
+        // The first press on a folded page only opens it.
+        gesture.current = !tapOnly && !folded && target && (target.frame || isMoving(resolved.timeline, target.id, 'position')) ? { ...start, kind: 'move', target } : { ...start, kind: 'press' }
+      }
+    }
+    svg.current?.setPointerCapture(event.pointerId)
+    svg.current?.focus({ preventScroll: true })
+  }
+
+  function onPointerMove(event: ReactPointerEvent<SVGSVGElement>) {
+    const current = gesture.current
+    if (!current || !resolved || (current.outside !== outside && current.kind !== 'pan')) return
+    const screen = screenPoint(event)
+    if (!current.moved && Math.hypot(screen.x - current.screen.x, screen.y - current.screen.y) < SLOP) return
+    current.moved = true
+    const { grid } = resolved
+    // As it was at the press: the page on screen already has what the drag has done so far.
+    const { timeline } = current
+    if (current.kind === 'pan') {
+      setOwnView({ ...current.view, x: current.view.x - (screen.x - current.screen.x) / view.zoom, y: current.view.y - (screen.y - current.screen.y) / view.zoom })
+      return
+    }
+    const to = canvasPoint(screen)
+    if (current.kind === 'draw') {
+      current.frame = drawFrame(grid, current.from, to)
+      setDrawn(current.frame)
+      return
+    }
+    if (current.kind === 'press') return
+    const by = { x: to.x - current.from.x, y: to.y - current.from.y }
+    const { id, frame, rect, rotate, shift, zoom } = current.target
+    const middle = { x: centreOf(rect).x + shift.x, y: centreOf(rect).y + shift.y }
+    if (current.kind === 'turn') {
+      const turned = turnBy(rotate, middle, current.from, to, event.shiftKey)
+      current.next = setMove(current.base, timeline, id, 'rotate', turned, at)
+    } else if (current.kind === 'pull') {
+      const { reach, corners } = current.target.pull!
+      const local = turnBack({ x: by.x / (zoom || 1), y: by.y / (zoom || 1) }, rotate)
+      const next = corners.map((corner, i) => (i === current.corner ? { x: thousandth(corner.x + local.x / reach.x), y: thousandth(corner.y + local.y / reach.y) } : corner)) as unknown as Corners
+      current.next = setCorners(current.base, timeline, id, next, at)
+    } else if (current.kind === 'move' && isMoving(timeline, id, 'position')) {
+      // A moving element is keyed where it is put; its frame, where it rests, stays.
+      const next = shiftBy(grid, shift, by, event.altKey)
+      current.next = next.x === shift.x && next.y === shift.y ? undefined : setMove(current.base, timeline, id, 'position', next, at)
+    } else if (current.kind === 'resize' && isMoving(timeline, id, 'scale')) {
+      current.next = setMove(current.base, timeline, id, 'scale', scaleBy(zoom, middle, current.from, to), at)
+    } else {
+      // Alt takes the frame off the grid, for a bleed or an overlap.
+      const held = event.altKey ? freeFrame(grid, frame!) : frame!
+      const next = current.kind === 'move' ? moveFrame(grid, held, by) : resizeFrame(grid, held, current.handle, turnBack({ x: by.x / (zoom || 1), y: by.y / (zoom || 1) }, rotate))
+      current.next = JSON.stringify(next) === JSON.stringify(frame) ? undefined : setFrame(current.base, id, next)
+    }
+    setDraft(current.next)
+  }
+
+  function onPointerUp() {
+    const current = gesture.current
+    if (!current) return
+    gesture.current = undefined
+    setPanning(false)
+    setDrawn(undefined)
+    setDraft(undefined)
+    // The page changed on disk under the hand: what it dragged is not that page any more.
+    if (current.outside !== outside) return
+    if (current.kind === 'draw') onDraw(current.frame, !current.moved)
+    else if (current.next) edit(() => current.next!)
+  }
+
+  const roles = resolved?.palette.roles
+  /** The texts whose letters move, as one string, so that a move that changes takes no text apart again. */
+  const lettered = resting.map(({ id }) => (resolved && findTrack(resolved.timeline, lettersTarget(id)) ? ` ${id} ${scrambles(resolved.timeline, id) ? `${id}* ` : ''}` : '')).join('')
+  const type = useMemo(() => {
+    const drawer = new TypeDrawer()
+    const write = (layer: Extract<Layer, { kind: 'text' }>, color: string) => ({ __html: layer.runs.map((run) => drawer.draw(run, color)).join('') })
+    const colors = [...new Set(resting.flatMap((layer) => (roles && layer.kind === 'shape' && layer.shape.textOver ? [roles[layer.shape.textOver] ?? roles.ink] : [])))]
+    // Kept as the objects React compares, so a frame of the timeline writes no text again.
+    const bodies = new Map(resting.flatMap((layer) => (layer.kind === 'text' ? [[layer.id, write(layer, layer.color)]] : roles && layer.kind === 'shape' ? [[layer.id, { __html: shapeSvg(layer, roles) }]] : [])))
+    /** Each text once more in every colour a shape turns text to. */
+    const turned = new Map(resting.flatMap((layer) => (layer.kind === 'text' ? colors.map((color) => [`${layer.id} ${color}`, write(layer, color)] as const) : [])))
+    // Only a text whose letters move is taken apart.
+    const apart = new Map(resting.flatMap((layer) => (layer.kind === 'text' && lettered.includes(` ${layer.id} `) ? [[layer.id, new Letters(layer.runs, drawer, { width: canvas.width, height: canvas.height }, lettered.includes(` ${layer.id}* `))] as const] : [])))
+    return { bodies, turned, apart, defs: { __html: drawer.defsSvg() } }
+  }, [resting, roles, lettered, canvas])
+  /** A text as it is while its letters move, else as it is written. */
+  const written = (layer: Layer, color?: string, copy = '') => {
+    if (layer.kind === 'text' && layer.letters) {
+      const letters = type.apart.get(layer.id)
+      if (letters) return { __html: letters.draw(layer.letters, color ?? layer.color, `layout-${layer.id}${copy}`, pageWithin(canvas, layer)) }
+    }
+    if (layer.kind === 'shape' && layer.corners && roles) return { __html: shapeSvg(layer, roles) }
+    return color ? type.turned.get(`${layer.id} ${color}`) : type.bodies.get(layer.id)
+  }
+  const turns = useMemo(() => (resolved ? textTurns(layers, resolved, (id) => `layout-clip-${id}`) : undefined), [layers, resolved])
+
+  if (!resolved) return <div className="layout-canvas" ref={host} />
+  const { grid } = resolved
+  const shaded = pageShaded(folded ? resolved : { ...resolved, fold: undefined })
+  const effects = shaded || !!resolved.output.separation
+  const percent = `${Math.round(view.zoom * 100)}%`
+  const middle = { x: size.w / 2, y: size.h / 2 }
+  const waiting = targets.filter(({ id }) => !layers.some((layer) => layer.id === id))
+
+  return (
+    <div className="layout-canvas" ref={host} data-drawing={drawing || undefined} data-panning={panning || undefined}>
+      {effects && size.w > 0 ? (
+        <EffectsCanvas
+          // A canvas keeps the kind of context it was first given.
+          key={shaded ? 'shaded' : 'flat'}
+          page={resolved}
+          whole={whole!}
+          pictures={pictures}
+          frames={frames}
+          placed={resting}
+          frame={Math.min(frame, frameCount(resolved.timeline) - 1)}
+          open={!folded}
+          playing={playing}
+          at={{ x: -view.x * view.zoom, y: -view.y * view.zoom, w: canvas.width * view.zoom, h: canvas.height * view.zoom }}
+          onShown={setEffectsShown}
+        />
+      ) : null}
+      {size.w > 0 ? (
+        <svg
+          ref={svg}
+          className="layout-canvas__svg"
+          tabIndex={0}
+          role="application"
+          aria-label={t('page.canvas')}
+          viewBox={`${view.x} ${view.y} ${size.w / view.zoom} ${size.h / view.zoom}`}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
+          onDoubleClick={(event) => {
+            const target = drawing ? undefined : targetAt(canvasPoint(screenPoint(event)))
+            if (target) onOpen(target.id)
+          }}
+        >
+          <defs dangerouslySetInnerHTML={type.defs} />
+          <defs dangerouslySetInnerHTML={{ __html: turns?.masks ?? '' }} />
+          <defs>
+            <clipPath id="layout-page">
+              <rect width={canvas.width} height={canvas.height} />
+            </clipPath>
+            {layers.map(({ id, frame, clipped }) =>
+              clipped ? (
+                <clipPath key={id} id={`layout-clip-${id}`}>
+                  <rect x={frame.x} y={frame.y} width={frame.w} height={frame.h} />
+                </clipPath>
+              ) : null,
+            )}
+            {[...new Set(layers.flatMap(({ split }) => (split ? [split.at] : [])))].flatMap((line) =>
+              splitClips(line, canvas).map(({ id, y, h }) => (
+                <clipPath key={id} id={id}>
+                  <rect x={-canvas.width} y={y} width={3 * canvas.width} height={h} />
+                </clipPath>
+              )),
+            )}
+          </defs>
+          <g clipPath="url(#layout-page)" className="layout-canvas__art" data-covered={(effects && effectsShown) || undefined}>
+            <rect className="layout-canvas__page" width={canvas.width} height={canvas.height} fill={resolved.palette.roles.background} />
+            {layers.reduce<ReactNode>((below, layer) => {
+              const { id, opacity, clipped, split } = layer
+              const under = `layout-under-${id}`
+              const through = backdropSvg(layer, resolved, under, frames[id])
+              /** The element over what is under it, which a translucent one also shows through itself. */
+              const over = (body: ReactNode) => (
+                <>
+                  {through ? <g id={under}>{below}</g> : below}
+                  {through ? cut(<g dangerouslySetInnerHTML={{ __html: through }} />) : null}
+                  {body}
+                </>
+              )
+              const shared = {
+                'data-element': id,
+                opacity,
+                transform: layerTransform(layer) || undefined,
+                clipPath: clipped ? `url(#layout-clip-${id})` : undefined,
+              }
+              const cut = (body: ReactNode) => {
+                if (!split) return body
+                const [above, below] = splitClips(split.at, canvas)
+                return (
+                  <>
+                    <g clipPath={`url(#${above.id})`}>{body}</g>
+                    <g transform={`translate(0 ${split.gap})`}>
+                      <g clipPath={`url(#${below.id})`}>{body}</g>
+                    </g>
+                  </>
+                )
+              }
+              const turned = turns?.over[id]
+              // The copies are cut where the shapes are, so the masks stay outside what moves the text or cuts it at a fold.
+              if (turned)
+                return over(
+                  <g key={id} data-element={id} opacity={opacity}>
+                    <g mask={`url(#${turned.own})`}>{cut(<g transform={shared.transform} dangerouslySetInnerHTML={written(layer)} />)}</g>
+                    {turned.turns.map(({ color, mask }, copy) => (
+                      <g key={mask} mask={`url(#${mask})`}>
+                        {cut(<g transform={shared.transform} dangerouslySetInnerHTML={written(layer, color, `__copy${copy}`)} />)}
+                      </g>
+                    ))}
+                  </g>,
+                )
+              const body =
+                layer.kind === 'graphic' ? (
+                  <g {...shared}>
+                    <image href={(frames[id] ?? pictures[id])?.href} x={layer.x} y={layer.y} width={layer.picture.width * layer.scale} height={layer.picture.height * layer.scale} />
+                  </g>
+                ) : (
+                  <g {...shared} dangerouslySetInnerHTML={written(layer)} />
+                )
+              return over(<Fragment key={id}>{cut(body)}</Fragment>)
+            }, null)}
+          </g>
+          {(guides && !playing) || drawing || editor.dragging ? (
+            <g className="layout-canvas__grid">
+              {Array.from({ length: grid.columns * grid.rows }, (_, i) => {
+                const [column, row] = [(i % grid.columns) + 1, Math.floor(i / grid.columns) + 1]
+                const { x, y, w, h } = frameRect(grid, { columns: [column, column], rows: [row, row] })
+                return <rect key={i} x={x} y={y} width={w} height={h} />
+              })}
+            </g>
+          ) : null}
+          {resolved.fold && !folded ? (
+            <g className="layout-canvas__folds">
+              {foldsOn(resolved.fold, editor.inside.side, canvas.height)!.lines.flatMap((line) => [line.at, line.at + line.depth]).map((y) => (
+                <line key={y} x1={0} y1={y} x2={canvas.width} y2={y} />
+              ))}
+            </g>
+          ) : null}
+          {waiting.map(({ id, rect }) => (
+            <rect key={id} className="layout-canvas__waiting" x={rect.x} y={rect.y} width={rect.w} height={rect.h} />
+          ))}
+          {drawn ? <FrameBox className="layout-canvas__drawn" rect={frameRect(grid, drawn)} /> : null}
+          {chosen && !drawing && !playing ? <Selection target={chosen} px={px} still={tapOnly} pulling={pulling} /> : null}
+        </svg>
+      ) : null}
+      {empty ? <div className="layout-canvas__empty"><div className="layout-canvas__hint">{empty}</div></div> : null}
+      {chosen && !tapOnly && !drawing && !playing && !(pulling && chosen.pull) && chosen.frame && onGrid(chosen.frame) && !chosen.rotate && !chosen.shift.x && !chosen.shift.y && chosen.zoom === 1 ? (
+        // eslint-disable-next-line atom63/no-inline-style -- where the frame is on screen, as custom properties
+        <span className="layout-canvas__span" style={{ '--span-x': `${(chosen.rect.x - view.x) * view.zoom}px`, '--span-y': `${(chosen.rect.y + chosen.rect.h - view.y) * view.zoom}px` } as CSSProperties}>
+          {t('page.span', { columns: spanOf(chosen.frame.columns), rows: spanOf(chosen.frame.rows) })}
+        </span>
+      ) : null}
+      {zoomSlot
+        ? createPortal(
+            <DropdownMenu>
+              <DropdownMenuTrigger render={<Button variant="ghost" tone="muted" size="sm" aria-label={`${t('page.zoom')}: ${percent}`} />}>
+                <span className="layout-canvas__percent">{percent}</span>
+                <ChevronDown aria-hidden />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => setOwnView(zoomAbout(view, ZOOM.step, middle))}>{t('page.zoomIn')}</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setOwnView(zoomAbout(view, 1 / ZOOM.step, middle))}>{t('page.zoomOut')}</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setOwnView(zoomAbout(view, 1 / view.zoom, middle))}>100%</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setOwnView(undefined)}>{t('page.zoomFit')}</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>,
+            zoomSlot,
+          )
+        : null}
+    </div>
+  )
+}
+
+function FrameBox({ rect, className }: { rect: Rect; className: string }) {
+  return <rect className={className} x={rect.x} y={rect.y} width={rect.w} height={rect.h} />
+}
+
+/** The chosen element's frame with its handles, as large on screen at every zoom; without them when it is not moved by hand. */
+function Selection({ target, px: screen, still, pulling }: { target: Target; px: number; still?: boolean; pulling?: boolean }) {
+  const { rect, frame, zoom, locked, pull } = target
+  const centre = centreOf(rect)
+  const px = screen / (zoom || 1)
+  const side = HANDLE.size * px
+  const touch = HANDLE.touch * px
+  if (pulling && pull && !locked) {
+    const { box, reach, corners } = pull
+    const at = corners.map(({ x, y }, i) => ({ x: box.x + CORNERS[i].x * box.w + x * reach.x, y: box.y + CORNERS[i].y * box.h + y * reach.y }))
+    // A straight line has two corners: the other two lie on them and would move nothing.
+    const idle = (i: number) => (!box.w && CORNERS[i].x > 0) || (!box.h && CORNERS[i].y > 0)
+    return (
+      <g className="layout-selection" transform={layerTransform({ ...target, frame: rect }) || undefined}>
+        <polygon className="layout-selection__frame" points={at.filter((_, i) => !idle(i)).map(({ x, y }) => `${x},${y}`).join(' ')} />
+        {at.map(({ x, y }, i) => idle(i) ? null : (
+          <g key={i} data-handle={`corner-${i}`}>
+            <circle className="layout-selection__touch" cx={x} cy={y} r={touch / 2} />
+            <circle className="layout-selection__handle" cx={x} cy={y} r={side * 0.625} />
+          </g>
+        ))}
+      </g>
+    )
+  }
+  return (
+    <g className="layout-selection" data-locked={locked || undefined} transform={layerTransform({ ...target, frame: rect }) || undefined}>
+      <FrameBox className="layout-selection__frame" rect={rect} />
+      {frame && !locked && !still ? (
+        <>
+          <line className="layout-selection__stem" x1={centre.x} y1={rect.y} x2={centre.x} y2={rect.y - HANDLE.turn * px} />
+          <g data-handle="turn">
+            <circle className="layout-selection__touch" cx={centre.x} cy={rect.y - HANDLE.turn * px} r={touch / 2} />
+            <circle className="layout-selection__handle" cx={centre.x} cy={rect.y - HANDLE.turn * px} r={side / 2} />
+          </g>
+          {HANDLES.map(({ x, y }, index) => {
+            const at = { x: centre.x + (x * rect.w) / 2, y: centre.y + (y * rect.h) / 2 }
+            return (
+              <g key={index} data-handle={index} data-axis={x === 0 ? 'y' : y === 0 ? 'x' : x === y ? 'down' : 'up'}>
+                <rect className="layout-selection__touch" x={at.x - touch / 2} y={at.y - touch / 2} width={touch} height={touch} />
+                <rect className="layout-selection__handle" x={at.x - side / 2} y={at.y - side / 2} width={side} height={side} />
+              </g>
+            )
+          })}
+        </>
+      ) : null}
+    </g>
+  )
+}

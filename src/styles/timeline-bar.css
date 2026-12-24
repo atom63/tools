@@ -1,0 +1,134 @@
+/* Timeline bar: the shared ease, the ruler and the loop range. */
+
+/* The one ease the timeline shares, drawn beside its menu. */
+.timeline__ease-field {
+  display: inline-flex;
+  align-items: center;
+  gap: --spacing(1);
+}
+
+.ease-curve {
+  flex: none;
+  inline-size: 32px;
+  block-size: 16px;
+}
+
+.ease-curve path {
+  fill: none;
+  stroke: var(--a63-text-secondary);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.timeline__remove {
+  margin-inline-start: auto;
+}
+
+.timeline__label-spacer {
+  flex: none;
+  inline-size: 24px;
+}
+
+.timeline__track[data-muted] :is(.timeline__lane, .timeline__label > span) {
+  opacity: 0.45;
+}
+
+.timeline__key {
+  touch-action: none;
+}
+
+.timeline__key[data-dragging] {
+  cursor: grabbing;
+}
+
+.timeline__lane--static {
+  display: flex;
+  align-items: center;
+  padding-inline: --spacing(3);
+}
+
+.timeline__static {
+  color: var(--a63-text-secondary);
+  font-family: --theme(--font-mono);
+  font-size: --theme(--text-2xs);
+  pointer-events: none;
+}
+
+/* Ruler: seconds along the top of the lanes; press and drag to scrub. The loop range sits on it. */
+.timeline__ruler-row {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  background: var(--a63-surface-panel);
+}
+
+.timeline__ruler-label {
+  justify-content: flex-end;
+  color: var(--a63-text-secondary);
+}
+
+.timeline__loop-readout {
+  font-family: --theme(--font-mono);
+  font-size: --theme(--text-2xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.timeline__ruler {
+  position: relative;
+  block-size: 24px;
+  border-block-end: 1px solid var(--a63-border-subtle);
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.timeline__tick {
+  position: absolute;
+  inset-inline-start: var(--at);
+  inset-block-end: 0;
+  inline-size: 1px;
+  block-size: 4px;
+  background: var(--a63-border-subtle);
+}
+
+.timeline__tick[data-major] {
+  block-size: 8px;
+  color: var(--a63-text-secondary);
+  background: currentColor;
+}
+
+.timeline__tick-label {
+  position: absolute;
+  inset-block-start: -15px;
+  inset-inline-start: 3px;
+  color: var(--a63-text-secondary);
+  font-family: --theme(--font-mono);
+  font-size: --theme(--text-2xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.timeline__tick[data-last] .timeline__tick-label {
+  inset-inline-start: auto;
+  inset-inline-end: 3px;
+}
+
+.timeline__ruler-range {
+  position: absolute;
+  inset-inline-start: var(--at);
+  inline-size: var(--size);
+  inset-block: 0;
+  color: var(--a63-text-primary);
+  border-inline: 2px solid currentColor;
+  background: var(--a63-surface-muted);
+}
+
+.timeline__loop {
+  display: inline-flex;
+}
+
+.timeline__bracket {
+  font-family: --theme(--font-mono);
+  font-size: --theme(--text-sm);
+  line-height: 1;
+}

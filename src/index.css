@@ -1,0 +1,64 @@
+/*
+ * ATOM63 Tools consumes the Atom63 design system: `src/styles.css` brings the tokens, the Tailwind
+ * theme, the reset and the component recipes, and `Atom63Theme` sets the theme
+ * and mode. Colours, text and focus come from public `--a63-*` tokens; space, radius, type and
+ * the mono face come from the design system's Tailwind theme (`--spacing(n)`, `--theme(--radius-md)`,
+ * `--theme(--text-xs)`, `--theme(--font-mono)`), so the studio has no scale of its own.
+ *
+ * Geist and Geist Mono are the families the DS font tokens name; the DS does not ship the
+ * files, so the studio serves them (OFL, see public/fonts/Geist-OFL.txt).
+ */
+@font-face {
+  font-family: 'Geist';
+  src: url('/fonts/Geist-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('/fonts/GeistMono-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100svh;
+  margin: 0;
+  background: var(--a63-surface-page);
+}
+
+.studio-theme {
+  min-height: 100svh;
+  background: var(--a63-surface-page);
+  color: var(--a63-text-primary);
+  font-family: var(--a63-font-app);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#root {
+  min-height: 100svh;
+}
+
+/* Tailwind's preflight sets headings to the inherited weight; the studio's headings rely on the
+   browser's bold until their components set a weight of their own. */
+@layer base {
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-weight: 700;
+  }
+}

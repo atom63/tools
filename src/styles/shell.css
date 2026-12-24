@@ -1,0 +1,306 @@
+/* App shell and shared studio pieces: the theme frame, the control rail, fields, the stage. */
+
+.studio-theme {
+  --studio-text-faint: color-mix(in oklch, var(--a63-text-secondary) 72%, var(--a63-surface-page));
+  /*
+   * The canvas backdrop: a faint dot at every grid point, like a design editor's canvas. It should
+   * read as a surface, not a pattern: the hairline colour, half-strength, on a wider step.
+   */
+  --studio-grid-dot: color-mix(in oklch, var(--a63-border-subtle) 70%, var(--a63-surface-page));
+  --studio-grid-step: --spacing(6);
+
+  /*
+   * Spacing hierarchy: the closer two things belong, the smaller the step between them. Every
+   * panel (outline, canvas, inspector, timeline) spaces its content from the DS ladder,
+   * `--a63-spacing-*` (DS rule 18), which follows density.
+   *   inset    16  a panel's padding to its content edge (the canvas, one big section, takes 24)
+   *   section  24  between fields and blocks; a section's hairline gets 24 on each side
+   *   group    16  from a heading to its content; between rows of a list
+   *   item      8  from a label to its control; between items in a row
+   *   tight     4  between a label and its value, an icon and its text
+   * Two passes: the box values are whole steps of this ladder first, then where a row's box carries
+   * whitespace around its ink (half-leading, a slider's hit area, an icon's padding) an offset in
+   * whole 4px steps moves the ink onto the step, measured ink to ink within about 2px.
+   */
+  /*
+   * Optical trim: the ladder is measured ink to ink, not box to box. A 24-28px label row or control
+   * carries about this much empty space above and below its ink (half-leading, a slider's hit area,
+   * an icon's padding), so a gap between two such boxes is set this much smaller than the step.
+   */
+  --studio-optical-trim: --spacing(2);
+  /* The height of every bar along the top: the window's, a panel's head, the bar over the page. */
+  --studio-bar: --spacing(12);
+}
+
+/* The window's own bar is as high as the bars under it. AppView has no size for it, so its height is set here. */
+.studio-shell[data-chrome='flush'] [data-slot='app-view-top-bar'] {
+  --app-view-top-bar-height: var(--studio-bar);
+}
+
+/* On the panel surface, like the library beside it. */
+.studio-rail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--a63-spacing-tight);
+  /* Over the rail's own padding above and below. */
+  min-block-size: calc(100% + 2 * var(--a63-spacing-item));
+  margin-block: calc(-1 * var(--a63-spacing-item));
+  padding: var(--a63-spacing-item);
+  background: var(--a63-surface-panel);
+}
+
+.studio-rail > * {
+  flex: none;
+}
+
+.studio-rail__foot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: var(--a63-spacing-tight);
+  margin-block-start: auto;
+}
+
+.app-shell {
+  display: grid;
+  grid-template-columns: 272px minmax(420px, 1fr) 310px;
+  height: 100svh;
+  min-height: 100svh;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 1px 1px, var(--studio-grid-dot) 1px, transparent 1.5px),
+    var(--a63-surface-page);
+  background-size: var(--studio-grid-step) var(--studio-grid-step);
+}
+
+.control-rail {
+  padding: --spacing(6);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: --spacing(3);
+  margin-block-end: --spacing(10);
+}
+
+.brand__text {
+  min-width: 0;
+}
+
+/* The light / dark and language switches sit at the end of the brand row. */
+.brand__mode {
+  margin-inline-start: auto;
+  align-self: flex-start;
+}
+
+.brand__language {
+  align-self: flex-start;
+}
+
+.brand__mark {
+  flex: none;
+  color: var(--a63-text-primary);
+}
+
+.brand h1 {
+  margin: 0;
+  color: var(--a63-text-primary);
+  letter-spacing: 0;
+}
+
+.brand h1 {
+  font-size: --theme(--text-lg);
+  font-weight: 700;
+}
+
+.brand p,
+.meta-label {
+  margin: 0;
+  color: var(--a63-text-secondary);
+  font-size: --theme(--text-xs);
+  font-weight: 500;
+}
+
+/* DS Field wrappers: the studio only spaces them. */
+.studio-field {
+  margin-block-end: --spacing(5);
+}
+
+.parameter-list .studio-field,
+.image-input .studio-field {
+  margin-block-end: 0;
+}
+
+.studio-swatched {
+  display: inline-flex;
+  align-items: center;
+  gap: --spacing(2);
+  min-inline-size: 0;
+}
+
+.studio-swatch {
+  display: inline-flex;
+  flex: none;
+  overflow: hidden;
+  border: 1px solid var(--a63-border-subtle);
+  border-radius: --theme(--radius-xs);
+}
+
+.studio-swatch > span {
+  inline-size: --spacing(2);
+  block-size: --spacing(3);
+  background: var(--swatch);
+}
+
+.studio-switch {
+  align-items: center;
+  justify-content: space-between;
+}
+
+.studio-switch label {
+  display: inline-flex;
+  align-items: center;
+  gap: --spacing(2);
+}
+
+.control-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: --spacing(3);
+  margin: --spacing(8) 0 --spacing(6);
+}
+
+.parameter-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: --spacing(4);
+  margin: 0 --spacing(6) --spacing(6);
+  padding-block-start: --spacing(5);
+  border-block-start: 1px solid var(--a63-border-subtle);
+}
+
+.parameter-panel__header {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: --spacing(3);
+}
+
+.parameter-panel h2 {
+  margin: 0;
+  color: var(--a63-text-primary);
+  font-size: var(--studio-heading-text);
+  font-weight: 600;
+}
+
+.parameter-panel__header {
+  align-items: center;
+}
+
+.parameter-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--a63-spacing-group);
+}
+
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  height: 100svh;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  padding: --spacing(6) clamp(24px, 4vw, 56px) --spacing(8);
+}
+
+.stage__header {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: --spacing(4);
+  min-height: 54px;
+}
+
+.stage__stats {
+  display: flex;
+  gap: var(--a63-spacing-item);
+  font-family: --theme(--font-mono);
+}
+
+.poster-frame {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  justify-items: center;
+  min-height: 0;
+  padding: --spacing(6) 0;
+}
+
+.poster-frame :is(img, canvas) {
+  display: block;
+  width: min(100%, 62vh);
+  max-height: calc(100svh - 142px);
+  object-fit: contain;
+}
+
+/* Custom buttons keep the DS focus ring. */
+.preset-card:focus-visible,
+.image-input__thumb:focus-visible {
+  outline: 2px solid var(--a63-focus-ring);
+  outline-offset: 2px;
+}
+
+@media (max-width: 1120px) {
+  .app-shell {
+    grid-template-columns: 272px minmax(360px, 1fr);
+    height: auto;
+    overflow: visible;
+  }
+}
+
+@media (max-width: 760px) {
+  .app-shell {
+    display: block;
+  }
+
+  .control-rail {
+    height: auto;
+    min-height: auto;
+    overflow: visible;
+  }
+
+  .stage {
+    height: auto;
+    min-height: auto;
+    overflow: visible;
+    padding: --spacing(5);
+  }
+
+  .stage__header {
+    align-items: start;
+    flex-direction: column;
+  }
+
+  .poster-frame :is(img, canvas) {
+    width: min(100%, 72vh);
+    max-height: 72svh;
+  }
+}
+
+/* The spot separation preview sits exactly over the picture: both in the frame's one cell. Its settings
+   make the Output bar taller, so the picture takes the room left rather than a height from the viewport. */
+.stage:has(.stage__separation) {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.poster-frame:has(.stage__separation) {
+  grid-template-rows: minmax(0, 1fr);
+  overflow: hidden;
+}
+
+.poster-frame:has(.stage__separation) > * {
+  grid-area: 1 / 1;
+  max-height: 100%;
+}

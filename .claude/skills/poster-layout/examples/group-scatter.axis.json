@@ -1,0 +1,22 @@
+{
+  "format": "axis/2",
+  "canvas": "4:5",
+  "palette": "ref-lemon-black",
+  "elements": [
+    {"id": "i0", "text": "石头", "frame": {"x": 120, "y": 150, "w": 612, "h": 315}, "size": 300, "face": "hanSans", "anchor": "center", "leading": 1},
+    {"id": "i1", "text": "门把手", "frame": {"x": 840, "y": 150, "w": 612, "h": 210}, "size": 200, "face": "hanSans", "anchor": "center", "leading": 1},
+    {"id": "i2", "text": "半张车票", "frame": {"x": 900, "y": 470, "w": 530, "h": 136}, "size": 130, "face": "hanSans", "anchor": "center", "leading": 1},
+    {"id": "i3", "text": "一只左手手套", "frame": {"x": 100, "y": 590, "w": 796, "h": 136}, "size": 130, "face": "hanSans", "anchor": "center", "leading": 1},
+    {"id": "i4", "text": "钥匙", "frame": {"x": 1080, "y": 700, "w": 408, "h": 210}, "size": 200, "face": "hanSans", "anchor": "center", "leading": 1},
+    {"id": "i5", "text": "牙齿", "frame": {"x": 700, "y": 430, "w": 143, "h": 74}, "size": 70, "face": "hanSans", "anchor": "center", "leading": 1},
+    {"id": "i6", "text": "纽扣", "frame": {"x": 330, "y": 860, "w": 196, "h": 101}, "size": 96, "face": "hanSans", "anchor": "center", "leading": 1},
+    {"id": "i7", "text": "弹珠", "frame": {"x": 700, "y": 930, "w": 98, "h": 50}, "size": 48, "face": "hanSans", "anchor": "center", "leading": 1},
+    {"id": "i8", "text": "信", "frame": {"x": 1010, "y": 1010, "w": 408, "h": 420}, "size": 400, "face": "hanSans", "anchor": "center", "leading": 1},
+    {"id": "t", "text": "捡来的", "frame": {"columns": [1, 8], "rows": [11, 13]}, "size": 300, "face": "hanSongLight", "anchor": "end", "leading": 1},
+    {"id": "l", "text": "Found, Not Made", "frame": {"columns": [1, 7], "rows": [14, 14]}, "size": 72, "face": "hostMedium", "leading": 1},
+    {"id": "d", "text": "7.17 – 7.25", "frame": {"columns": [8, 12], "rows": [14, 14]}, "size": 72, "face": "hostMedium", "align": "end", "leading": 1},
+    {"id": "w", "text": "13:00 到 21:00，只开九天", "frame": {"columns": [1, 6], "rows": [15, 15]}, "size": 40, "face": "hanText", "anchor": "end", "leading": 1},
+    {"id": "q", "text": "桥洞下，靠南第二个", "frame": {"columns": [7, 12], "rows": [15, 15]}, "size": 40, "face": "hanText", "align": "end", "anchor": "end", "leading": 1}
+  ],
+  "overrides": {"i0": {"rotate": -8}, "i1": {"rotate": 12}, "i2": {"rotate": -14}, "i3": {"rotate": 6}, "i4": {"rotate": 20}, "i5": {"rotate": -30}, "i6": {"rotate": 40}, "i7": {"rotate": 0}, "i8": {"rotate": -6}}
+}

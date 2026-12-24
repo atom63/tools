@@ -1,0 +1,510 @@
+/* The page's timeline: a strip for the chosen move, and a row for each element with its moves as bars. */
+
+.page-timeline {
+  --page-timeline-names: --spacing(56);
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  border-block-start: 1px solid var(--a63-border-subtle);
+  background: var(--a63-surface-panel);
+}
+
+.page-timeline__strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--a63-spacing-tight) var(--a63-spacing-item);
+  min-block-size: --spacing(11);
+  padding: var(--a63-spacing-tight) var(--a63-spacing-inset);
+}
+
+.page-timeline:not([data-still]) .page-timeline__strip {
+  border-block-end: 1px solid var(--a63-border-subtle);
+}
+
+.page-timeline__title {
+  display: flex;
+  gap: var(--a63-spacing-item);
+  max-inline-size: --spacing(48);
+  min-inline-size: 0;
+  color: var(--a63-text-primary);
+  font-size: --theme(--text-xs);
+}
+
+.page-timeline__title > [data-kept] {
+  flex: none;
+  color: var(--a63-text-secondary);
+}
+
+.page-timeline__name {
+  overflow: hidden;
+  min-inline-size: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.page-timeline__presets {
+  flex: none;
+}
+
+.page-timeline__presets [aria-pressed='true'],
+.curve-chooser__option[aria-pressed='true'] {
+  background: color-mix(in oklch, currentcolor 14%, transparent);
+}
+
+.page-timeline__values {
+  display: flex;
+  flex: 0 1 auto;
+  gap: var(--a63-spacing-tight);
+}
+
+.page-timeline__values > .value-track {
+  inline-size: --spacing(29);
+  border-radius: --theme(--radius-md);
+  background: var(--a63-surface-muted);
+}
+
+.page-timeline__curve {
+  margin-inline-start: auto;
+}
+
+/* The rows share two columns, so the ruler stands over the lanes. */
+.page-timeline__rows {
+  position: relative;
+  max-block-size: --spacing(52);
+  overflow: auto;
+  padding: 0 var(--a63-spacing-inset) var(--a63-spacing-item);
+}
+
+.page-timeline__row {
+  display: grid;
+  grid-template-columns: var(--page-timeline-names) minmax(0, 1fr);
+  block-size: --spacing(7);
+}
+
+.page-timeline__row[data-ruler] {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  block-size: --spacing(8);
+  background: var(--a63-surface-panel);
+}
+
+.page-timeline__row[data-keys] {
+  block-size: --spacing(6);
+}
+
+.page-timeline__row[data-muted] :is(.page-timeline__name, .page-timeline__lane) {
+  opacity: 0.45;
+}
+
+.page-timeline__label {
+  display: flex;
+  align-items: center;
+  gap: var(--a63-spacing-tight);
+  min-inline-size: 0;
+  padding-inline-end: var(--a63-spacing-item);
+}
+
+.page-timeline__row[data-keys] .page-timeline__label {
+  padding-inline-start: --spacing(9.5);
+  color: var(--a63-text-secondary);
+  font-size: --theme(--text-xs);
+}
+
+.page-timeline__row[data-keys] .page-timeline__name {
+  flex: 1 1 0;
+}
+
+.page-timeline__pick {
+  flex: 1 1 0;
+  justify-content: flex-start;
+  min-inline-size: 0;
+}
+
+/* Under the names of the elements, past their arrow. */
+.page-timeline__pick[data-page] {
+  margin-inline-start: --spacing(7);
+}
+
+/* What changes inside a picture stands under the picture. */
+.page-timeline__pick[data-inner] {
+  padding-inline-start: --spacing(4);
+}
+
+.page-timeline__pick[aria-pressed='true'] {
+  color: var(--a63-text-primary);
+}
+
+.page-timeline__fold svg {
+  transition: rotate var(--motion-ui-fast) var(--motion-ui-ease);
+}
+
+.page-timeline__fold[aria-expanded='true'] svg {
+  rotate: 90deg;
+}
+
+/* The eye shows while the row is looked at, and stays while the row is held still. */
+.page-timeline__eye:not([aria-pressed='true'], :focus-visible) {
+  opacity: 0;
+}
+
+.page-timeline__row:hover .page-timeline__eye {
+  opacity: 1;
+}
+
+.page-timeline__clock {
+  min-inline-size: --spacing(8);
+  color: var(--a63-text-primary);
+  font-family: --theme(--font-mono);
+  font-size: --theme(--text-xs);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.page-timeline .studio-field {
+  flex: none;
+  inline-size: auto;
+  margin: 0;
+}
+
+.page-timeline .studio-field label {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.page-timeline__seconds [role='combobox'] {
+  inline-size: auto;
+  min-inline-size: 0;
+  font-size: --theme(--text-xs);
+}
+
+.page-timeline__ruler,
+.page-timeline__lane {
+  position: relative;
+  min-inline-size: 0;
+  touch-action: none;
+}
+
+.page-timeline__ruler {
+  cursor: ew-resize;
+}
+
+.page-timeline__ruler:focus-visible {
+  outline: 2px solid var(--a63-focus-ring);
+  outline-offset: -2px;
+}
+
+.page-timeline__tick {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: var(--at);
+  inline-size: 1px;
+  block-size: --spacing(1);
+  color: var(--a63-text-secondary);
+  background: currentcolor;
+  opacity: 0.6;
+}
+
+.page-timeline__tick[data-major] {
+  block-size: --spacing(2);
+  opacity: 1;
+}
+
+.page-timeline__tick > span {
+  position: absolute;
+  inset-block-end: --spacing(2);
+  inset-inline-start: --spacing(1);
+  font-family: --theme(--font-mono);
+  font-size: --theme(--text-2xs);
+  background: none;
+}
+
+.page-timeline__range {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: var(--at);
+  inline-size: var(--size);
+  color: var(--a63-text-secondary);
+  border-inline: 2px solid currentcolor;
+  background: var(--a63-surface-muted);
+}
+
+.page-timeline__row[data-chosen] .page-timeline__lane,
+.page-timeline__lane:hover {
+  background: color-mix(in oklch, var(--a63-surface-muted) 50%, transparent);
+}
+
+.page-timeline__hold {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: var(--at);
+  inline-size: var(--size);
+  block-size: 2px;
+  margin-block: auto;
+  color: var(--a63-text-secondary);
+  background: currentcolor;
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.page-timeline__bar,
+.page-timeline__rest {
+  position: absolute;
+  inset-block: 2px;
+  inset-inline-start: var(--at);
+  inline-size: var(--size);
+  overflow: hidden;
+  border: 0;
+  border-radius: --theme(--radius-sm);
+  padding: 0;
+  color: var(--a63-text-primary);
+  background: var(--a63-surface-control-hover);
+}
+
+.page-timeline__rest {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.page-timeline__bar {
+  cursor: grab;
+  font-size: --theme(--text-xs);
+  text-align: start;
+  touch-action: none;
+}
+
+.page-timeline__bar:active {
+  cursor: grabbing;
+}
+
+.page-timeline__bar > svg {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.page-timeline__bar path {
+  fill: currentcolor;
+  opacity: 0.16;
+}
+
+.page-timeline__bar[data-among] path {
+  opacity: 0.3;
+}
+
+[dir='rtl'] .page-timeline__bar > svg {
+  scale: -1 1;
+}
+
+.page-timeline__bar > span {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  padding-inline: --spacing(3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The chosen move is the light one. */
+.page-timeline__bar[aria-pressed='true'] {
+  background: color-mix(in oklch, currentcolor 72%, var(--a63-surface-panel));
+}
+
+.page-timeline__bar[aria-pressed='true'] path {
+  opacity: 1;
+}
+
+.page-timeline__bar[aria-pressed='true'] > span,
+.page-timeline__bar[aria-pressed='true']::before,
+.page-timeline__bar[aria-pressed='true']::after {
+  filter: invert(1);
+}
+
+.page-timeline__bar:focus-visible {
+  outline: 2px solid var(--a63-focus-ring);
+  outline-offset: 1px;
+}
+
+/* An end to take hold of, while the hand is near or the move is chosen. */
+.page-timeline__bar::before,
+.page-timeline__bar::after {
+  position: absolute;
+  z-index: 1;
+  inset-block: 0;
+  inline-size: min(--spacing(2.5), 25%);
+  background: linear-gradient(currentcolor, currentcolor) center / 2px --spacing(2.5) no-repeat;
+  content: '';
+  cursor: ew-resize;
+  opacity: 0;
+}
+
+.page-timeline__bar::before {
+  inset-inline-start: 0;
+}
+
+.page-timeline__bar::after {
+  inset-inline-end: 0;
+}
+
+.page-timeline__bar:is(:hover, [aria-pressed='true'])::before,
+.page-timeline__bar:is(:hover, [aria-pressed='true'])::after {
+  opacity: 0.7;
+}
+
+.page-timeline__key {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: var(--at);
+  inline-size: --spacing(2.5);
+  block-size: --spacing(2.5);
+  margin-block: auto;
+  margin-inline-start: --spacing(-1.25);
+  border: 0;
+  padding: 0;
+  color: var(--a63-text-primary);
+  background: currentcolor;
+  cursor: ew-resize;
+  rotate: 45deg;
+  touch-action: none;
+}
+
+span.page-timeline__key {
+  pointer-events: none;
+}
+
+.page-timeline__key:focus-visible {
+  outline: 2px solid var(--a63-focus-ring);
+  outline-offset: 2px;
+}
+
+/* One playhead over every lane. */
+.page-timeline__over {
+  position: absolute;
+  z-index: 1;
+  inset-block: 0;
+  inset-inline: calc(var(--page-timeline-names) + var(--a63-spacing-inset)) var(--a63-spacing-inset);
+  pointer-events: none;
+}
+
+.page-timeline__head,
+.page-timeline__snap {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: var(--at);
+  inline-size: 2px;
+  margin-inline-start: -1px;
+  color: var(--a63-text-accent);
+  background: currentcolor;
+}
+
+.page-timeline__snap {
+  inline-size: 1px;
+  margin-inline-start: 0;
+  color: var(--a63-text-primary);
+}
+
+.page-timeline__cap {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: var(--at);
+  inline-size: --spacing(3);
+  block-size: --spacing(3);
+  margin-inline-start: --spacing(-1.5);
+  border-radius: --theme(--radius-xs) --theme(--radius-xs) --theme(--radius-full) --theme(--radius-full);
+  color: var(--a63-text-accent);
+  background: currentcolor;
+  pointer-events: none;
+}
+
+.curve-icon {
+  flex: none;
+  inline-size: --spacing(5);
+  block-size: --spacing(4);
+}
+
+.curve-icon path {
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+}
+
+.curve-chooser__levels,
+.curve-chooser__level {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--a63-spacing-item);
+}
+
+.curve-chooser__levels {
+  gap: var(--a63-spacing-group);
+}
+
+.curve-chooser__panel {
+  inline-size: auto;
+  max-inline-size: none;
+}
+
+.curve-chooser__option {
+  block-size: auto;
+  padding: var(--a63-spacing-item) var(--a63-spacing-tight);
+}
+
+.curve-chooser__look {
+  display: grid;
+  grid-template-columns: --spacing(13);
+  justify-items: center;
+  gap: var(--a63-spacing-tight);
+}
+
+.curve-chooser__option .curve-icon {
+  inline-size: --spacing(10);
+  block-size: --spacing(8);
+}
+
+.curve-chooser__option .curve-icon path {
+  stroke-width: 1;
+}
+
+.letter-chooser__panel {
+  inline-size: --spacing(88);
+  max-inline-size: none;
+}
+
+.letter-chooser__moves {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.letter-chooser__more {
+  justify-self: start;
+}
+
+.letter-chooser__more[aria-expanded='true'] svg {
+  rotate: 90deg;
+}
+
+.letter-chooser__panel[data-narrow] {
+  inline-size: --spacing(72);
+}
+
+.letter-chooser__panel[data-narrow] .letter-chooser__moves {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.letter-chooser__panel [aria-pressed='true'],
+.letter-chooser[data-on] {
+  background: color-mix(in oklch, currentcolor 14%, transparent);
+}
+
+.letter-chooser__panel .value-track {
+  border-radius: --theme(--radius-md);
+  background: var(--a63-surface-muted);
+}

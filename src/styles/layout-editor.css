@@ -1,0 +1,659 @@
+/* The layout editor: the library, the bar over the page, the page with the hand's marks on it, and the layers. */
+.layout-stage {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.layout-stage[data-over] {
+  outline: 2px solid var(--a63-focus-ring);
+  outline-offset: -2px;
+}
+
+/* On the panel surface: the sidebar's own is as grey as a tile or a pressed tab in the light mode.
+   `data-a63-ground="base"` on both parts gives the controls in them the fill for this surface. */
+.library {
+  background: var(--a63-surface-panel);
+}
+
+/* Under the panel's head, down to the foot of the window and not past it. */
+.library > .editor-scroll {
+  block-size: calc(100% - var(--studio-bar));
+}
+
+.library-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--a63-spacing-group);
+  padding: var(--a63-spacing-inset);
+}
+
+.library-aim {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--a63-spacing-item);
+}
+
+.library-aim > p,
+.library-note,
+.library-none {
+  margin: 0;
+  color: var(--a63-text-secondary);
+  font-size: var(--studio-note-text);
+}
+
+.library-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--a63-spacing-tight);
+  scroll-margin-block: var(--a63-spacing-inset);
+}
+
+.library-section__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-block-size: --spacing(6);
+}
+
+.library-section__header > h2 {
+  margin: 0;
+  font-size: var(--studio-heading-text);
+  font-weight: 500;
+}
+
+.library-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--a63-spacing-item);
+}
+
+.library-texts,
+.library-pages,
+.library-palettes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--a63-spacing-item);
+}
+
+/* A page in its own ratio, on the tile's ground. */
+.library-page__picture {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+}
+
+.library-page__blank {
+  display: block;
+  block-size: 100%;
+}
+
+.page-name {
+  overflow: hidden;
+  max-inline-size: 16rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.library-text__sample {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  block-size: 100%;
+}
+
+.library-text__sample > svg {
+  display: block;
+  inline-size: var(--sample-w);
+  block-size: auto;
+  max-block-size: 100%;
+}
+
+.library-shape {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  block-size: 100%;
+  padding: var(--a63-spacing-group);
+}
+
+.library-shape > svg {
+  display: block;
+  inline-size: --spacing(11);
+  block-size: --spacing(11);
+  overflow: visible;
+}
+
+.library-text__waiting {
+  block-size: 100%;
+}
+
+.parameter-list > .library-grid {
+  margin-block-end: var(--a63-spacing-item);
+}
+
+.finish-none {
+  display: block;
+  block-size: 100%;
+  background: linear-gradient(to top right, transparent calc(50% - 0.5px), var(--a63-border-input) 0, var(--a63-border-input) calc(50% + 0.5px), transparent 0);
+}
+
+.library-paper {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.library-palette__ground {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--a63-spacing-tight);
+  block-size: 100%;
+  background: var(--swatch);
+}
+
+.library-palette__ink {
+  inline-size: --spacing(5);
+  block-size: --spacing(5);
+  border-radius: --theme(--radius-full);
+  background: var(--swatch);
+}
+
+/* What is changed most, over the page. As it narrows the sliders go first, then the words beside icons. */
+.context-bar {
+  container: context-bar / inline-size;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--a63-spacing-group);
+  box-sizing: border-box;
+  min-block-size: var(--studio-bar);
+  border-block-end: 1px solid var(--a63-border-subtle);
+  padding-inline: var(--a63-spacing-inset);
+  background: var(--a63-surface-panel);
+}
+
+.context-bar__main {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--a63-spacing-item);
+  min-inline-size: 0;
+}
+
+/* The page, with what is said about it along its foot. */
+.layout-view {
+  position: relative;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+
+.context-bar__main .studio-field {
+  flex: none;
+  inline-size: auto;
+  margin: 0;
+}
+
+.context-bar__end {
+  display: flex;
+  flex: none;
+}
+
+.context-bar__name {
+  flex: none;
+  margin: 0;
+  margin-inline-end: var(--a63-spacing-item);
+  font-size: --theme(--text-sm);
+  font-weight: 500;
+}
+
+/* A control with its name before it. */
+.context-bar__named {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--a63-spacing-tight);
+  color: var(--a63-text-secondary);
+  font-size: --theme(--text-xs);
+}
+
+.context-bar__slider {
+  flex: none;
+  inline-size: --spacing(44);
+}
+
+.context-bar .control-row__number {
+  flex: none;
+  inline-size: --spacing(26);
+}
+
+.context-bar .layout-photo,
+.context-bar__words {
+  max-inline-size: --spacing(36);
+}
+
+/* The words give way first when the bar is short of room. */
+.context-bar__words {
+  flex: 0 1 auto;
+  min-inline-size: --spacing(12);
+}
+
+.context-bar__typing {
+  inline-size: --spacing(80);
+}
+
+@container context-bar (max-width: 62rem) {
+  .context-bar__slider ~ .context-bar__slider {
+    display: none;
+  }
+}
+
+@container context-bar (max-width: 50rem) {
+  .context-bar__weight,
+  .context-bar__slider {
+    display: none;
+  }
+}
+
+@container context-bar (max-width: 38rem) {
+  .context-bar__word,
+  .context-bar__name,
+  .context-bar .control-row__number {
+    display: none;
+  }
+}
+
+/* Over the page's lower start corner, only while there is something to say. */
+.layout-status {
+  position: absolute;
+  inset-block-end: var(--a63-spacing-group);
+  inset-inline-start: var(--a63-spacing-group);
+  max-inline-size: calc(100% - 2 * var(--a63-spacing-group));
+  margin: 0;
+  border-radius: --theme(--radius-md);
+  padding: --spacing(2) --spacing(3);
+  background: var(--a63-surface-panel);
+  color: var(--a63-text-secondary);
+  font-size: --theme(--text-xs);
+  pointer-events: none;
+}
+
+.layout-status:empty {
+  display: none;
+}
+
+.layout-canvas {
+  position: relative;
+  min-block-size: 0;
+  overflow: hidden;
+}
+
+/* The page through its effects, exactly where the drawn page lies; the hand's marks stay on top. */
+.layout-canvas__effects {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inline-size: var(--page-w);
+  block-size: var(--page-h);
+  max-inline-size: none;
+  transform: translate(var(--page-x), var(--page-y));
+}
+
+.layout-canvas__effects[data-mono] {
+  filter: grayscale(1);
+}
+
+.layout-canvas__art[data-covered] {
+  visibility: hidden;
+}
+
+/* One block of rows, as every group of settings. */
+.layout-effect {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1px;
+}
+
+.layout-canvas__svg {
+  position: relative;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  touch-action: none;
+  user-select: none;
+}
+
+.layout-canvas__svg:focus {
+  outline: none;
+}
+
+.layout-canvas__svg:focus-visible {
+  outline: 2px solid var(--a63-focus-ring);
+  outline-offset: -2px;
+}
+
+.layout-canvas[data-drawing] .layout-canvas__svg {
+  cursor: crosshair;
+}
+
+.layout-canvas[data-panning] .layout-canvas__svg {
+  cursor: grabbing;
+}
+
+/* Hairlines keep their width on screen at every zoom. */
+.layout-canvas__grid rect,
+.layout-canvas__folds line,
+.layout-canvas__page,
+.layout-canvas__drawn,
+.layout-canvas__waiting,
+.layout-selection rect,
+.layout-selection line,
+.layout-selection polygon,
+.layout-selection circle {
+  vector-effect: non-scaling-stroke;
+}
+
+/* The page keeps an edge where its paper is as light as the canvas. */
+.layout-canvas__page {
+  color: var(--a63-border-input);
+  stroke: currentColor;
+}
+
+.layout-canvas__folds {
+  color: var(--a63-text-accent);
+  stroke: currentColor;
+  stroke-dasharray: 4 4;
+  pointer-events: none;
+}
+
+.layout-canvas__grid {
+  color: var(--a63-text-accent);
+  fill: none;
+  stroke: currentColor;
+  stroke-opacity: 0.2;
+  pointer-events: none;
+}
+
+.layout-canvas__drawn {
+  color: var(--a63-text-accent);
+  fill: currentColor;
+  fill-opacity: 0.16;
+  stroke: currentColor;
+  stroke-width: 2;
+  pointer-events: none;
+}
+
+.layout-canvas__waiting {
+  color: var(--a63-text-secondary);
+  fill: none;
+  stroke: currentColor;
+  stroke-dasharray: 4 4;
+  pointer-events: none;
+}
+
+.layout-selection {
+  color: var(--a63-text-accent);
+}
+
+.layout-selection__frame,
+.layout-selection__stem {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+
+.layout-selection[data-locked] .layout-selection__frame {
+  stroke-dasharray: 4 4;
+}
+
+.layout-selection__handle {
+  fill: var(--a63-on-media-foreground);
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+.layout-selection__touch {
+  fill: transparent;
+}
+
+.layout-selection [data-handle='turn'] {
+  cursor: grab;
+}
+
+.layout-selection [data-handle^='corner'] {
+  cursor: move;
+}
+
+.layout-selection [data-axis='x'] {
+  cursor: ew-resize;
+}
+
+.layout-selection [data-axis='y'] {
+  cursor: ns-resize;
+}
+
+.layout-selection [data-axis='down'] {
+  cursor: nwse-resize;
+}
+
+.layout-selection [data-axis='up'] {
+  cursor: nesw-resize;
+}
+
+/* The frame's size in cells, under its lower start corner. */
+.layout-canvas__span {
+  position: absolute;
+  inset-block-start: var(--span-y);
+  inset-inline-start: var(--span-x);
+  margin-block-start: var(--a63-spacing-item);
+  border-radius: --theme(--radius-sm);
+  padding: --spacing(1) --spacing(2);
+  background: var(--a63-surface-panel);
+  font-size: --theme(--text-xs);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.layout-zoom {
+  display: contents;
+}
+
+.layout-canvas__percent {
+  min-inline-size: --spacing(9);
+  font-family: --theme(--font-mono);
+  font-size: --theme(--text-xs);
+  text-align: end;
+}
+
+.layout-canvas__empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 24rem);
+  place-content: center;
+  pointer-events: none;
+}
+
+/* On a panel of its own: the page under it has the artwork's colours, not the theme's. */
+.layout-canvas__hint {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: var(--a63-spacing-group);
+  border-radius: --theme(--radius-lg);
+  padding: var(--a63-spacing-inset);
+  background: var(--a63-surface-panel);
+  color: var(--a63-text-secondary);
+  font-size: --theme(--text-sm);
+  text-align: center;
+}
+
+.layout-canvas__hint > p {
+  margin: 0;
+}
+
+.layout-canvas__hint > button {
+  pointer-events: auto;
+}
+
+.layout-layers {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  padding: var(--a63-spacing-item);
+  list-style: none;
+}
+
+.layout-layers__none {
+  margin: 0;
+  padding: var(--a63-spacing-inset);
+  color: var(--a63-text-secondary);
+  font-size: --theme(--text-sm);
+}
+
+.layout-layer {
+  display: flex;
+  align-items: center;
+  border-radius: --theme(--radius-md);
+  padding-inline-end: --spacing(1);
+}
+
+.layout-layer[data-selected] {
+  background: var(--a63-surface-control-hover);
+}
+
+.layout-layer__name {
+  flex: 1 1 auto;
+  justify-content: flex-start;
+  min-inline-size: 0;
+}
+
+/* The row is the selection; the button inside it adds no second tone. */
+.layout-layer .layout-layer__name[aria-pressed='true'] {
+  background: transparent;
+}
+
+.layout-layer__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.layout-layer[data-hidden] .layout-layer__label {
+  color: var(--a63-text-secondary);
+  text-decoration: line-through;
+}
+
+.layout-layer__actions {
+  display: flex;
+  flex: none;
+}
+
+.layout-editor .inspector-bar + * > .parameter-panel:first-child,
+.library .parameter-panel:first-child {
+  border-block-start: 0;
+}
+
+.layout-photo {
+  justify-content: flex-start;
+  padding-inline-start: --spacing(1);
+}
+
+.layout-photo__thumb {
+  flex: none;
+  inline-size: --spacing(5);
+  block-size: --spacing(5);
+  border-radius: --theme(--radius-xs);
+  object-fit: cover;
+}
+
+.layout-photo__name {
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.layout-photo__panel {
+  inline-size: --spacing(80);
+  max-block-size: var(--available-height);
+  overflow-y: auto;
+}
+
+.layout-photo__panel .image-input {
+  margin-block-end: 0;
+}
+
+/* A row at rest shows only what is set on it; the rest comes with the pointer or the focus. */
+.layout-layer:not([data-selected], :hover, :focus-within) .layout-layer__actions > :not([data-on]) {
+  opacity: 0;
+}
+
+/* Over the page's upper start corner, while what is chosen needs a look. */
+.layout-notices {
+  position: absolute;
+  inset-block-start: calc(--spacing(12) + var(--a63-spacing-group));
+  inset-inline-start: var(--a63-spacing-group);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--a63-spacing-tight);
+  max-inline-size: calc(100% - 2 * var(--a63-spacing-group));
+  border-radius: --theme(--radius-md);
+  padding: --spacing(2) --spacing(3);
+  background: var(--a63-surface-panel);
+  color: var(--a63-text-primary);
+  font-size: --theme(--text-xs);
+}
+
+.layout-notices > p {
+  margin: 0;
+}
+
+.layout-generate {
+  display: flex;
+  align-items: center;
+  gap: var(--a63-spacing-tight);
+}
+
+.layout-generate__run {
+  flex: 1;
+}
+
+.layout-generate__at {
+  min-inline-size: 4.5ch;
+  color: var(--a63-text-secondary);
+  font-size: var(--studio-note-text);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.layout-generate__note {
+  margin: 0;
+  color: var(--a63-text-secondary);
+  font-size: var(--studio-note-text);
+}
+
+.layout-generate__note[data-problem] {
+  color: var(--a63-text-primary);
+}
+
+.layout-fold__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--a63-spacing-item);
+}
+
+.typed-link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-content: center;
+  block-size: 100%;
+  color: var(--a63-text-secondary);
+  text-align: center;
+}

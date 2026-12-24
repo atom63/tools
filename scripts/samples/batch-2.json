@@ -1,0 +1,72 @@
+[
+  {
+    "id": "long-coat",
+    "kind": "cutout",
+    "prompt": "Portrait 4:5 framing. The subject is the one main visual: it fills about 80% of the frame, whole and uncropped unless stated, with a crisp silhouette that can be cut out easily. An adult seen from behind in an oversized long dark wool coat, standing still with weight on one leg, whole figure from head to shoes, face not visible, plain pale grey wall. Real photograph, editorial art direction, fine film grain, natural imperfect detail. No text, no letters, no logos, no watermark, no border. No recognisable real people, brands or artworks."
+  },
+  {
+    "id": "runner",
+    "kind": "cutout",
+    "prompt": "Portrait 4:5 framing. The subject is the one main visual: it fills about 80% of the frame, whole and uncropped unless stated, with a crisp silhouette that can be cut out easily. An adult runner in plain loose dark clothes in full stride seen from the side, whole figure, strong horizontal motion blur trailing behind the limbs, face blurred beyond recognition, plain off-white background, black and white. Real photograph, editorial art direction, fine film grain, natural imperfect detail. No text, no letters, no logos, no watermark, no border. No recognisable real people, brands or artworks."
+  },
+  {
+    "id": "horse",
+    "kind": "cutout",
+    "prompt": "Portrait 4:5 framing. The subject is the one main visual: it fills about 80% of the frame, whole and uncropped unless stated, with a crisp silhouette that can be cut out easily. A dark horse rearing up in profile, mane flying, whole animal, no rider and no tack, plain light grey background, black and white, coarse grain. Real photograph, editorial art direction, fine film grain, natural imperfect detail. No text, no letters, no logos, no watermark, no border. No recognisable real people, brands or artworks."
+  },
+  {
+    "id": "tulip",
+    "kind": "cutout",
+    "prompt": "Portrait 4:5 framing. The subject is the one main visual: it fills about 80% of the frame, whole and uncropped unless stated, with a crisp silhouette that can be cut out easily. One red tulip past its prime, the long stem bending over in a big curve and two petals dropping, hard direct flash, plain white background. Real photograph, editorial art direction, fine film grain, natural imperfect detail. No text, no letters, no logos, no watermark, no border. No recognisable real people, brands or artworks."
+  },
+  {
+    "id": "phone-off",
+    "kind": "cutout",
+    "prompt": "Portrait 4:5 framing. The subject is the one main visual: it fills about 80% of the frame, whole and uncropped unless stated, with a crisp silhouette that can be cut out easily. An old black rotary telephone with its receiver off the hook, hanging down below on a long stretched coiled cord, plain red background. Real photograph, editorial art direction, fine film grain, natural imperfect detail. No text, no letters, no logos, no watermark, no border. No recognisable real people, brands or artworks."
+  },
+  {
+    "id": "wave",
+    "kind": "scene",
+    "prompt": "Portrait 4:5 framing, full-bleed scene with one clear main visual and one large calm area where type can stand. One huge dark sea wave just before it breaks, seen from the side, its crest torn by wind into white spray, plain overcast sky above, black and white. Real photograph, editorial art direction, fine film grain, natural imperfect detail. No text, no letters, no logos, no watermark, no border. No recognisable real people, brands or artworks."
+  },
+  {
+    "id": "paper-clip",
+    "kind": "piece",
+    "prompt": "Portrait 4:5 framing, seen straight from above, whole object in frame filling about 70% of it, soft light from the upper left, almost no shadow, plain mid-grey background, easy to cut out. One plain steel paper clip. Real photograph, editorial art direction, fine film grain, natural imperfect detail. No text, no letters, no logos, no watermark, no border. No recognisable real people, brands or artworks."
+  },
+  {
+    "id": "binder-clip",
+    "kind": "piece",
+    "prompt": "Portrait 4:5 framing, seen straight from above, whole object in frame filling about 70% of it, soft light from the upper left, almost no shadow, plain mid-grey background, easy to cut out. One black binder clip with steel handles, lying flat. Real photograph, editorial art direction, fine film grain, natural imperfect detail. No text, no letters, no logos, no watermark, no border. No recognisable real people, brands or artworks."
+  },
+  {
+    "id": "push-pin",
+    "kind": "piece",
+    "prompt": "Portrait 4:5 framing, seen straight from above, whole object in frame filling about 70% of it, soft light from the upper left, almost no shadow, plain mid-grey background, easy to cut out. One red plastic push pin seen from slightly above, standing in the surface. Real photograph, editorial art direction, fine film grain, natural imperfect detail. No text, no letters, no logos, no watermark, no border. No recognisable real people, brands or artworks."
+  },
+  {
+    "id": "torn-paper",
+    "kind": "piece",
+    "prompt": "Portrait 4:5 framing, seen straight from above, whole object in frame filling about 70% of it, soft light from the upper left, almost no shadow, plain mid-grey background, easy to cut out. One scrap of thick white paper torn by hand on all four sides, rough fibrous edges, blank. Real photograph, editorial art direction, fine film grain, natural imperfect detail. No text, no letters, no logos, no watermark, no border. No recognisable real people, brands or artworks."
+  },
+  {
+    "id": "torn-kraft",
+    "kind": "piece",
+    "prompt": "Portrait 4:5 framing, seen straight from above, whole object in frame filling about 70% of it, soft light from the upper left, almost no shadow, plain mid-grey background, easy to cut out. One wide scrap of brown kraft paper torn by hand, one side cut straight, slightly creased, blank. Real photograph, editorial art direction, fine film grain, natural imperfect detail. No text, no letters, no logos, no watermark, no border. No recognisable real people, brands or artworks."
+  },
+  {
+    "id": "hang-tag",
+    "kind": "piece",
+    "prompt": "Portrait 4:5 framing, seen straight from above, whole object in frame filling about 70% of it, soft light from the upper left, almost no shadow, plain mid-grey background, easy to cut out. One blank cream cardboard hang tag with a metal eyelet and a short loop of thin cotton string. Real photograph, editorial art direction, fine film grain, natural imperfect detail. No text, no letters, no logos, no watermark, no border. No recognisable real people, brands or artworks."
+  },
+  {
+    "id": "stamp",
+    "kind": "piece",
+    "prompt": "Portrait 4:5 framing, seen straight from above, whole object in frame filling about 70% of it, soft light from the upper left, almost no shadow, plain mid-grey background, easy to cut out. One blank off-white postage stamp with perforated edges and very slightly curled corners. Real photograph, editorial art direction, fine film grain, natural imperfect detail. No text, no letters, no logos, no watermark, no border. No recognisable real people, brands or artworks."
+  },
+  {
+    "id": "receipt",
+    "kind": "piece",
+    "prompt": "Portrait 4:5 framing, seen straight from above, whole object in frame filling about 70% of it, soft light from the upper left, almost no shadow, plain mid-grey background, easy to cut out. One long blank till receipt of thin white thermal paper, lightly crumpled and curling at the foot. Real photograph, editorial art direction, fine film grain, natural imperfect detail. No text, no letters, no logos, no watermark, no border. No recognisable real people, brands or artworks."
+  }
+]

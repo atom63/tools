@@ -1,0 +1,13 @@
+{
+  "format": "axis/2",
+  "canvas": "4:5",
+  "palette": "studio-white",
+  "elements": [
+    {"id": "picture", "tool": "subject-mask", "preset": "cutout", "inputs": {"subject": {"sample": "table-lamp"}}, "fit": "contain", "frame": {"columns": [4, 9], "rows": [1, 15]}},
+    {"id": "title-left", "text": "灯下", "frame": {"columns": [1, 4], "rows": [8, 10]}, "size": 220, "face": "hanSans", "leading": 1, "anchor": "center"},
+    {"id": "title-right", "text": "看物", "frame": {"columns": [9, 12], "rows": [8, 10]}, "size": 220, "face": "hanSans", "leading": 1, "align": "end", "anchor": "center"},
+    {"id": "subtitle", "text": "Light & Matter", "frame": {"columns": [1, 4], "rows": [11, 11]}, "size": 60, "face": "hostMedium"},
+    {"id": "info", "text": "ATOM63 工作室", "frame": {"columns": [1, 4], "rows": [15, 15]}, "size": 48, "face": "hanText", "anchor": "end"},
+    {"id": "date", "text": "2026.12.23", "frame": {"columns": [9, 12], "rows": [15, 15]}, "size": 60, "face": "hostMedium", "align": "end", "anchor": "end"}
+  ]
+}

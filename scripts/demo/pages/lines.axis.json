@@ -1,0 +1,49 @@
+{
+ "format": "axis/2",
+ "canvas": "4:5",
+ "palette": "studio-white",
+ "elements": [
+  {
+   "id": "title",
+   "text": "Read\nBetween\nThe\nLines",
+   "face": "hostBold",
+   "size": 400,
+   "leading": 0.88,
+   "tracking": -40,
+   "frame": {
+    "x": 60,
+    "y": 80,
+    "w": 1480,
+    "h": 1460
+   }
+  },
+  {
+   "id": "what",
+   "text": "A talk on margins,\ngaps and paper",
+   "face": "grotesk",
+   "size": 34,
+   "leading": 1.35,
+   "frame": {
+    "x": 72,
+    "y": 1800,
+    "w": 480,
+    "h": 128
+   },
+   "anchor": "end"
+  },
+  {
+   "id": "when",
+   "text": "February 12, 2028\n7PM, Hall B",
+   "face": "grotesk",
+   "size": 34,
+   "leading": 1.35,
+   "frame": {
+    "x": 620,
+    "y": 1800,
+    "w": 460,
+    "h": 128
+   },
+   "anchor": "end"
+  }
+ ]
+}

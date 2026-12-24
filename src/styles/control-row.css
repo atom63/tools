@@ -1,0 +1,486 @@
+/*
+ * The controls of the inspectors. Settings that follow each other are one filled block, a hairline
+ * of the panel between them: the label is quiet at the start, the value lines up at the end.
+ */
+/* A phone reads at the design system's phone sizes: rows and headings at body, the quiet lines under them a step down. */
+:root {
+  --studio-row-text: --theme(--text-xs);
+  --studio-row-size: --spacing(8);
+  --studio-row-inset: var(--a63-spacing-item);
+  --studio-heading-text: --theme(--text-sm);
+  --studio-note-text: --theme(--text-xs);
+  --studio-swatch: --spacing(4);
+}
+
+[data-a63-form-factor='phone'] {
+  --studio-row-text: --theme(--text-base);
+  --studio-row-size: --spacing(13);
+  --studio-row-inset: var(--a63-spacing-inset);
+  --studio-heading-text: --theme(--text-base);
+  --studio-note-text: --theme(--text-sm);
+  --studio-swatch: --spacing(6);
+}
+
+.control-row {
+  display: flex;
+  align-items: center;
+  gap: var(--a63-spacing-tight);
+  min-block-size: var(--studio-row-size);
+  min-inline-size: 0;
+  padding-inline: var(--studio-row-inset);
+  background: var(--a63-surface-muted);
+}
+
+.control-row:not(.control-row + .control-row) {
+  border-start-start-radius: --theme(--radius-md);
+  border-start-end-radius: --theme(--radius-md);
+}
+
+.control-row:not(:has(+ .control-row)) {
+  border-end-start-radius: --theme(--radius-md);
+  border-end-end-radius: --theme(--radius-md);
+}
+
+.control-row__label {
+  flex: 0 1 auto;
+  overflow: hidden;
+  color: var(--a63-text-secondary);
+  font-size: var(--studio-row-text);
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* What is set stands at the end of the row, after the label and its keyframe button. */
+.control-row__label:not(:has(+ .key-button)),
+.control-row__label + .key-button {
+  margin-inline-end: auto;
+}
+
+/* A control with its own whitespace meets the row's edge by its ink. */
+.control-row > :is(.chooser, [role='combobox'], .control-row__options, .color-swatches) {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  margin-inline-end: calc(-1 * var(--a63-spacing-tight));
+}
+
+/* These end in a chevron inside a padding of their own. */
+.control-row > :is(.chooser, [role='combobox']) {
+  margin-inline-end: calc(-1 * var(--a63-spacing-item));
+}
+
+.control-row > [role='combobox'] {
+  inline-size: auto;
+  font-size: var(--studio-row-text);
+}
+
+.control-row > .control-row__options {
+  flex: none;
+}
+
+.control-row[data-stacked] {
+  flex-wrap: wrap;
+  padding-block: var(--a63-spacing-item) var(--a63-spacing-tight);
+}
+
+.control-row[data-stacked] > :last-child {
+  flex: 1 0 100%;
+}
+
+.control-row[data-stacked] > .control-row__options {
+  margin-inline: calc(-1 * var(--a63-spacing-tight));
+}
+
+.control-row[data-stacked] > .control-row__options > * {
+  flex: 1 1 auto;
+}
+
+/* What is chosen among options that stand side by side. */
+.control-row__option[aria-pressed='true'] {
+  background: color-mix(in oklch, currentcolor 14%, transparent);
+}
+
+/* Words are written on the row itself. */
+.control-row__text,
+.control-row__lines {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  padding-inline: 0;
+  font-size: var(--studio-row-text);
+}
+
+.control-row__lines,
+.control-row__lines textarea {
+  resize: none;
+}
+
+.control-row__text input {
+  text-align: end;
+}
+
+:is(.control-row__text, .control-row__lines):not(:focus-within) {
+  border-color: transparent;
+}
+
+.control-row--track {
+  padding: 0;
+  overflow: hidden;
+}
+
+.control-row--track > * {
+  flex: 1 1 0;
+}
+
+.control-row--pad {
+  padding-block: var(--a63-spacing-item);
+}
+
+.control-row__number {
+  flex: 1 1 0;
+  min-inline-size: --spacing(12);
+  max-inline-size: --spacing(24);
+}
+
+/* A number as a track. */
+.value-track,
+.span-track {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--a63-spacing-tight);
+  block-size: var(--studio-row-size);
+  min-inline-size: 0;
+  padding-inline: var(--studio-row-inset);
+  cursor: ew-resize;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.value-track[data-disabled] {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.value-track > :not(.value-track__slider),
+.span-track > :is(.control-row__label, .value-track__number) {
+  position: relative;
+}
+
+.value-track__slider {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.value-track__fill {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: var(--at);
+  color: var(--a63-text-primary);
+  background: currentcolor;
+  opacity: 0.14;
+}
+
+/* The scale shows while the hand is near, and never under the label or the number. */
+.value-track__mark,
+.value-track__grip {
+  position: absolute;
+  inset-block: 0;
+  margin-block: auto;
+  color: var(--a63-text-secondary);
+  opacity: 0;
+}
+
+.value-track__mark {
+  inset-inline-start: var(--mark);
+  inline-size: 1px;
+  block-size: --spacing(1);
+  background: currentcolor;
+}
+
+.value-track__grip {
+  inset-inline-start: max(0px, var(--at) - --spacing(1));
+  inline-size: 2px;
+  block-size: --spacing(4);
+  border-radius: --theme(--radius-full);
+  background: currentcolor;
+}
+
+.value-track:not([data-disabled]):is(:hover, [data-held]) .value-track__mark {
+  opacity: 0.4;
+}
+
+.value-track:not([data-disabled]):is(:hover, [data-held]) .value-track__grip {
+  opacity: 1;
+}
+
+.value-track[data-held] .value-track__grip {
+  color: var(--a63-text-primary);
+}
+
+/* Where a changed value came from. */
+.value-track__home {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: var(--home);
+  inline-size: 2px;
+  block-size: --spacing(1);
+  margin-inline-start: -1px;
+  color: var(--a63-text-secondary);
+  background: currentcolor;
+}
+
+.value-track__number {
+  flex: 0 1 auto;
+  field-sizing: content;
+  min-inline-size: --spacing(6);
+  max-inline-size: --spacing(20);
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--a63-text-primary);
+  cursor: text;
+  font-family: --theme(--font-mono);
+  font-size: var(--studio-row-text);
+  text-align: end;
+  user-select: text;
+}
+
+/* Without a label of its own it still stands at the end. */
+.value-track__number:first-child {
+  margin-inline-start: auto;
+}
+
+.value-track__number:focus-visible {
+  outline: none;
+}
+
+.value-track__slider:focus-visible,
+.value-track:has(.value-track__number:focus-visible),
+.span-track:has(.value-track__number:focus-visible) {
+  outline: 2px solid var(--a63-focus-ring);
+  outline-offset: -2px;
+}
+
+/* A number on its own, in a row of several or in the parameter bar. */
+.control-row__number > .value-track,
+.context-bar__slider > .value-track {
+  border-radius: --theme(--radius-md);
+}
+
+.control-row .control-row__number > .value-track {
+  block-size: calc(var(--studio-row-size) - --spacing(2));
+}
+
+.control-row .control-row__number > .value-track:hover {
+  background: var(--a63-surface-control-hover);
+}
+
+.context-bar :is(.control-row__number, .context-bar__slider) > .value-track {
+  overflow: hidden;
+  background: var(--a63-surface-muted);
+}
+
+/* The columns or rows a frame stands on. */
+.span-track {
+  background-image: repeating-linear-gradient(to right, transparent 0 calc(var(--cell) - 1px), var(--a63-border-subtle) calc(var(--cell) - 1px) var(--cell));
+  cursor: pointer;
+}
+
+.span-track__band {
+  position: absolute;
+  inset-block: 0;
+  inset-inline: var(--from) calc(100% - var(--to));
+  color: var(--a63-text-primary);
+  background: currentcolor;
+  opacity: 0.14;
+  cursor: grab;
+}
+
+.span-track__end {
+  position: absolute;
+  inset-block: 0;
+  inline-size: --spacing(2);
+  cursor: ew-resize;
+}
+
+.span-track__end[data-part='from'] {
+  inset-inline-start: var(--from);
+}
+
+.span-track__end[data-part='to'] {
+  inset-inline-end: calc(100% - var(--to));
+}
+
+.span-track__end::after {
+  position: absolute;
+  inset-block: --spacing(2);
+  inset-inline-start: 3px;
+  inline-size: 2px;
+  border-radius: --theme(--radius-full);
+  background: currentcolor;
+  color: var(--a63-text-secondary);
+  content: '';
+  opacity: 0;
+}
+
+.span-track:hover .span-track__end::after {
+  opacity: 1;
+}
+
+.span-track__end:focus-visible {
+  outline: 2px solid var(--a63-focus-ring);
+  outline-offset: -2px;
+}
+
+.span-track > .control-row__label {
+  pointer-events: none;
+}
+
+.span-track > .value-track__number {
+  max-inline-size: --spacing(12);
+}
+
+/* Nine places in the frame. */
+.align-pad {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  inline-size: --spacing(16);
+  block-size: --spacing(12);
+  border-radius: --theme(--radius-sm);
+  background: var(--a63-surface-panel);
+  cursor: pointer;
+  touch-action: none;
+}
+
+.align-pad:focus-visible {
+  outline: 2px solid var(--a63-focus-ring);
+  outline-offset: 2px;
+}
+
+.align-pad__point {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+}
+
+.align-pad__point::after {
+  inline-size: --spacing(1);
+  block-size: --spacing(1);
+  border-radius: --theme(--radius-full);
+  background: currentcolor;
+  color: var(--a63-text-secondary);
+  content: '';
+  opacity: 0.5;
+}
+
+.align-pad__point:hover::after {
+  opacity: 1;
+}
+
+.align-pad__point[aria-checked='true']::after {
+  inline-size: --spacing(2);
+  block-size: --spacing(2);
+  color: var(--a63-text-primary);
+  opacity: 1;
+}
+
+.color-swatches__item {
+  inline-size: calc(var(--studio-swatch) + --spacing(2));
+  padding: 0;
+}
+
+.color-swatches__item[aria-pressed='true'] {
+  background: transparent;
+}
+
+.color-swatches__dot {
+  inline-size: var(--studio-swatch);
+  block-size: var(--studio-swatch);
+  border: 1px solid var(--a63-border-input);
+  border-radius: --theme(--radius-full);
+  background: var(--swatch);
+}
+
+.color-swatches__item[aria-pressed='true'] .color-swatches__dot {
+  border: 2px solid currentcolor;
+  padding: 2px;
+  background-clip: content-box;
+}
+
+/* An ink or a paper, with its name. */
+.separation-swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--a63-spacing-item);
+}
+
+/* A choice made by looking. */
+.chooser {
+  min-inline-size: 0;
+  font-size: var(--studio-row-text);
+}
+
+.chooser__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chooser__mark {
+  color: var(--a63-text-secondary);
+}
+
+.chooser__panel {
+  inline-size: --spacing(72);
+  max-block-size: min(var(--available-height), --spacing(104));
+  overflow-y: auto;
+  padding: var(--a63-spacing-item);
+}
+
+.chooser__options {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  inline-size: 100%;
+  block-size: auto;
+}
+
+.chooser__panel[data-as='tiles'] .chooser__options {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--a63-spacing-tight);
+}
+
+.chooser__option {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  block-size: auto;
+  min-block-size: --spacing(9);
+  padding: var(--a63-spacing-tight) var(--a63-spacing-item);
+}
+
+.chooser__panel[data-as='tiles'] .chooser__option {
+  justify-items: stretch;
+  padding: var(--a63-spacing-tight);
+}
+
+.chooser__face {
+  font-family: var(--face), sans-serif;
+  font-size: --theme(--text-lg);
+  line-height: 1.2;
+}
+
+.chooser__tile {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--a63-spacing-tight);
+  inline-size: 100%;
+  font-size: --theme(--text-xs);
+}
+
+.chooser__tile > .library-palette__ground {
+  block-size: --spacing(11);
+  border-radius: --theme(--radius-sm);
+}

@@ -1,0 +1,413 @@
+import type { PageGrid, Rect } from '../page/grid'
+import { frameRect } from '../page/grid'
+import { INK_FROM, type Layer } from '../page/render'
+import { TEXT_DEFAULTS } from '../page/resolve'
+import { setText } from '../page/text'
+import { LAYOUT_TEXTS, type Align, type AxisPage, type Frame, type LayoutText, type PageLayout, type ResolvedPage, type ResolvedText, type TextElement } from '../page/types'
+import type { FaceName } from '../tools/layout/face'
+import { artInk, artMask, contrastRatio } from '../tools/layout/layer'
+import { cutPoster, overLockups, picturePoster, TYPE_FACES, typeLayouts, type ArtInk } from '../tools/layout/type'
+import { interlockLockups } from '../tools/layout/type/interlock'
+import { abs, hash, PAGE, rank, relationError, STEP, TOL, union, type Box } from '../tools/layout/type/common'
+import { missingIn, type TypeRun } from '../tools/layout/type/setter'
+import { typeText } from '../tools/layout/type/text'
+import { createOccupancy, type Occupancy } from '../tools/occupancy'
+import { RATIO_SIZES } from '../tools/ratios'
+import { isCjk } from '../tools/layout/typeset'
+import { copyTracks, dropLostTracks, elementOf } from '../page/motion'
+import { freeId, isGraphic, without } from './document'
+
+/*
+ * The layout engine as the editor's "generate": the page's words and its picture go in, and the engine's
+ * posters come out as elements, one text frame for every run of type and one frame for the picture, so each can
+ * be moved by hand afterwards. The engine (src/tools/layout/type) keeps all the rules; this only gives it the
+ * page, keeps its results clear of what stays, and writes them down. Pure: load `GENERATE_FACES` and the phrases first.
+ */
+
+/** The engine plans on a page whose short side is `PAGE` px; every canvas here is 1600. */
+const scaleOf = (page: ResolvedPage) => Math.min(RATIO_SIZES[page.canvas].width, RATIO_SIZES[page.canvas].height) / PAGE
+
+const TYPE_ONLY = ['interlock', 'stepped', 'vertical', 'foot'] as const
+/** Running text: the size of the engine's small text, on a line step for reading. */
+const BODY: ResolvedText = { ...TEXT_DEFAULTS, text: '', face: 'hanText', size: 16, leading: 1.6 }
+export const GENERATE_FACES: FaceName[] = [...new Set<FaceName>([...TYPE_ONLY.flatMap((kind) => TYPE_FACES[kind]), BODY.face])]
+/** How many arrangements a run goes through at most. */
+export const MOST = 24
+/** Widths of a lockup beside something that stays, as shares of the page's short side: the engine's own, then narrower. */
+const NARROWER = [0.46, 0.4, 0.34, 0.28, 0.22]
+/** The space running text keeps to the rest of the type, canvas px. */
+export const BODY_GAP = STEP.section * 2
+/** The columns running text may take. */
+const BODY_COLUMNS = [4, 5, 3, 6]
+
+/** A picture's pixels at its own size, RGBA. */
+export interface Pixels {
+  data: ArrayLike<number>
+  width: number
+  height: number
+  background: string
+}
+
+/** Where a picture has ink, for the engine: whatever is not its ground, read as `inkBounds` reads it. */
+export function pixelOccupancy({ data, width, height, background }: Pixels): Occupancy {
+  const ground = [1, 3, 5].map((i) => parseInt(background.slice(i, i + 2), 16))
+  // Inked pixels above and left of every corner, so any rectangle's coverage is four reads.
+  const row = width + 1
+  const sums = new Uint32Array(row * (height + 1))
+  for (let y = 0; y < height; y += 1) {
+    let line = 0
+    for (let x = 0; x < width; x += 1) {
+      const at = (y * width + x) * 4
+      if (Math.abs(data[at] - ground[0]) + Math.abs(data[at + 1] - ground[1]) + Math.abs(data[at + 2] - ground[2]) >= INK_FROM) line += 1
+      sums[(y + 1) * row + x + 1] = sums[y * row + x + 1] + line
+    }
+  }
+  const clamp = (value: number, max: number) => Math.min(max, Math.max(0, Math.round(value)))
+  const fine = (x0: number, y0: number, x1: number, y1: number) => {
+    const [l, t, r, b] = [clamp(x0, width), clamp(y0, height), clamp(x1, width), clamp(y1, height)]
+    if (r <= l || b <= t) return 0
+    return (sums[b * row + r] - sums[t * row + r] - sums[b * row + l] + sums[t * row + l]) / ((r - l) * (b - t))
+  }
+  const occupancy = { ...createOccupancy(width, height), fine }
+  const { cols, rows, cell, data: cells } = occupancy
+  for (let r = 0; r < rows; r += 1) for (let c = 0; c < cols; c += 1) cells[r * cols + c] = fine(c * cell, r * cell, (c + 1) * cell, (r + 1) * cell)
+  return occupancy
+}
+
+/** What the engine is given for a page never generated before: its own words, read by their size, and its largest picture. */
+export function readLayoutFrom(page: ResolvedPage, layers: Layer[]): PageLayout {
+  const free = (id: string) => !page.overrides[id]?.locked && !page.overrides[id]?.hidden
+  const layout: PageLayout = {}
+  const made: Record<string, LayoutText> = {}
+  const texts = page.elements.flatMap((element) => (element.kind === 'text' && free(element.id) ? [element] : [])).sort((a, b) => b.text.size - a.text.size)
+  for (const { id, text } of texts) {
+    const words = text.text.trim()
+    const long = [...words].length > 30
+    const part: LayoutText = !layout.title ? 'title' : long ? 'body' : !layout.subtitle ? 'subtitle' : 'meta'
+    layout[part] = layout[part] ? `${layout[part]}${part === 'body' ? '\n' : ' · '}${words}` : words
+    made[id] = part
+  }
+  if (texts.length) layout.made = made
+  const area = (layer: Layer) => layer.box.w * layer.box.h
+  const [largest] = layers.filter((layer) => layer.kind === 'graphic' && isFramed(page, layer.id) && !isPiece(page, layer.id)).sort((a, b) => area(b) - area(a))
+  if (largest) layout.picture = largest.id
+  return layout
+}
+
+const isFramed = (page: ResolvedPage, id: string) => !!(page.overrides[id]?.frame ?? page.elements.find((element) => element.id === id)?.frame)
+
+const isPiece = (page: ResolvedPage, id: string) => page.elements.some((element) => element.id === id && element.kind === 'graphic' && !!element.config.tool.piece)
+
+/** The layout's picture as the engine reads it: its ink, and the grid and size it is read from. */
+interface Art {
+  ink: ArtInk
+  occupancy: Occupancy
+  canvas: { width: number; height: number }
+}
+
+/** Something on the page the layout keeps clear of, engine px: a box, and what of it is ink where that is known. */
+interface Stay {
+  box: Box
+  inks: (box: Box) => boolean
+}
+
+/** One arrangement the engine found, in engine px; `art` is the picture's ink corner and its scale. */
+interface Arrangement {
+  runs: TypeRun[]
+  art?: { x: number; y: number; q: number }
+  /** The picture lies over the type. */
+  front?: boolean
+}
+
+export type Refusal = 'title' | 'lockedTitle' | 'missing' | 'room'
+export type Generated = { page: AxisPage; pick: number; count: number } | { refused: Refusal; missing?: string }
+
+const overlap = (a: Box, b: Box) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b
+const grow = (box: Box, by: number): Box => ({ l: box.l - by, r: box.r + by, t: box.t - by, b: box.b + by })
+
+/** A turned frame's box, upright. */
+function reach({ box, frame, rotate }: Layer): Box {
+  const [cx, cy] = [frame.x + frame.w / 2, frame.y + frame.h / 2]
+  const turn = (rotate * Math.PI) / 180
+  const corners = [box.x, box.x + box.w].flatMap((x) => [box.y, box.y + box.h].map((y) => [cx + (x - cx) * Math.cos(turn) - (y - cy) * Math.sin(turn), cy + (x - cx) * Math.sin(turn) + (y - cy) * Math.cos(turn)]))
+  return { l: Math.min(...corners.map(([x]) => x)), r: Math.max(...corners.map(([x]) => x)), t: Math.min(...corners.map(([, y]) => y)), b: Math.max(...corners.map(([, y]) => y)) }
+}
+
+/** Takes one from each list in turn, so the first few picks differ in kind. */
+function interleave<T>(lists: T[][]): T[] {
+  return Array.from({ length: Math.max(0, ...lists.map((list) => list.length)) }, (_, i) => lists.flatMap((list) => list.slice(i, i + 1))).flat()
+}
+
+/** The nine places a lockup can stand on the type area. */
+function placed(runs: TypeRun[], size: { width: number; height: number }, margin: number): TypeRun[][] {
+  const box = union(runs.map(abs))
+  const xs = [margin - box.l, size.width - margin - box.r, (size.width - box.l - box.r) / 2]
+  const ys = [margin - box.t, size.height - margin - box.b, (size.height - box.t - box.b) / 2]
+  return ys.flatMap((dy) => xs.map((dx) => runs.map((run) => ({ ...run, x: run.x + dx, y: run.y + dy }))))
+}
+
+/** Every arrangement that fits the page and keeps clear of what stays on it. */
+function arrangements(page: ResolvedPage, words: Record<LayoutText, string>, stays: Stay[], art?: Art): Arrangement[] {
+  const c = scaleOf(page)
+  const { width, height } = RATIO_SIZES[page.canvas]
+  const size = { width: Math.round(width / c), height: Math.round(height / c) }
+  const margin = Math.round(page.grid.margin / c)
+  // Its layouts set running text into the lockup; here that has a frame of its own.
+  const fields = { ...words, body: '' }
+  const colours = { ink: '#000000', accent: '#000000' }
+  const each = (at: (pick: number) => { found: Arrangement; count: number } | undefined) => {
+    const out: Arrangement[] = []
+    for (let pick = 1, count = 1; pick <= Math.min(count, MOST); pick += 1) {
+      const next = at(pick)
+      if (!next) break
+      count = next.count
+      out.push(next.found)
+    }
+    return out
+  }
+
+  let lists: Arrangement[][]
+  if (art) {
+    const mask = artMask(art.occupancy, art.canvas, art.ink)
+    const cut = (kind: 'crop' | 'behind') =>
+      each((pick) => {
+        const got = cutPoster(kind, fields, size, margin, pick, art.ink, mask, colours)
+        return got && { found: { runs: got.poster.runs, art: got.poster.art, front: got.poster.front }, count: got.count }
+      })
+    lists = [
+      each((pick) => {
+        const got = picturePoster(fields, size, margin, pick, art.ink, colours)
+        return got && { found: { runs: got.poster.runs, art: got.poster.art }, count: got.count }
+      }),
+      cut('crop'),
+      cut('behind'),
+    ]
+  } else {
+    const whole = TYPE_ONLY.map((kind) => typeLayouts(kind, fields, size.width / size.height).map(({ runs }) => ({ runs })))
+    // Beside something that stays, a lockup also stands at the edges of the type area.
+    const text = typeText(fields)
+    const narrow = NARROWER.flatMap((share) => rank(interlockLockups(text, size, share * PAGE, hash(`beside|${fields.title}|${share}`) % 100000).filter((layout) => relationError(layout.runs, layout.relations) <= TOL / 2), 2))
+    const lockups = stays.length ? [...overLockups(fields, size, margin), ...narrow].map(({ runs }) => runs) : []
+    lists = stays.length ? [...lockups.map((runs) => placed(runs, size, margin).map((at) => ({ runs: at }))), ...whole] : whole
+  }
+
+  const inside = grow({ l: margin, r: size.width - margin, t: margin, b: size.height - margin }, 2)
+  const seen = new Set<string>()
+  const fits = ({ runs, art: at }: Arrangement) => {
+    const key = JSON.stringify([runs.map(({ text, x, y, size: em }) => [text, Math.round(x), Math.round(y), em]), at && [at.x, at.y, at.q].map((value) => Math.round(value * 20))])
+    if (seen.has(key)) return false
+    seen.add(key)
+    const boxes = runs.map(abs)
+    if (boxes.some((box) => box.l < inside.l || box.r > inside.r || box.t < inside.t || box.b > inside.b + STEP.item)) return false
+    if (stays.some((stay) => boxes.some((box) => stay.inks(grow(box, STEP.section - 1))))) return false
+    return !at || !art || !stays.some(({ box }) => pictureInks(art, at, grow(box, STEP.group)))
+  }
+  return interleave(lists.map((list) => list.filter(fits))).slice(0, MOST)
+}
+
+/** Whether a picture standing at `at` has ink in a box of the page, engine px. */
+function pictureInks({ ink, occupancy, canvas }: Art, at: { x: number; y: number; q: number }, box: Box) {
+  const own = Math.min(canvas.width, canvas.height) / PAGE
+  const x = (value: number) => ((value - at.x) / at.q + ink.l) * own
+  const y = (value: number) => ((value - at.y) / at.q + ink.t) * own
+  return occupancy.fine!(x(box.l), y(box.t), x(box.r), y(box.b)) > 0
+}
+
+/** Words as the engine takes them: it breaks its own lines, and reads a break of the hand as the space it may break at. */
+const oneLine = (text: string) => text.trim().replace(/\s+/gu, ' ')
+
+const plain = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
+
+/** Which of the words a run carries: the engine may set them in capitals, split them or put a mark before them. */
+function partOf(run: TypeRun, words: Record<LayoutText, string>): LayoutText {
+  const text = plain(run.text)
+  const by = { title: 'title', latin: 'subtitle', info: 'meta', date: 'meta', row: undefined } as const
+  return by[run.role] ?? (['title', 'subtitle', 'meta'] as const).find((part) => text && plain(words[part]).includes(text)) ?? 'meta'
+}
+
+/** The frame that sets a run where the engine set it: the text's ink on the run's ink, its frame no wider than one line needs. */
+function frameRun(run: TypeRun, align: Align, c: number, accent: boolean): Omit<TextElement, 'id'> {
+  const ink = abs(run)
+  const target: Rect = { x: ink.l * c, y: ink.t * c, w: (ink.r - ink.l) * c, h: (ink.b - ink.t) * c }
+  const size = Math.round(run.size * c * 10) / 10
+  const text: ResolvedText = { ...TEXT_DEFAULTS, text: run.text, face: run.face, size, tracking: Math.round(((run.tracking ?? 0) / run.size) * 1000), vertical: !!run.vertical, outline: !!run.outline, leading: 1.2, color: accent && run.accent ? 'accent' : 'ink' }
+  const along = run.vertical ? target.h : target.w
+  const set = (length: number) => setText(text, run.vertical ? { x: 0, y: 0, w: 1, h: length } : { x: 0, y: 0, w: length, h: 1 }, align, 'start')
+  let length = Math.ceil(along) + 1
+  let at = set(length)
+  const lines = () => new Set(at.runs.map((piece) => (run.vertical ? piece.x : piece.y))).size
+  while ((lines() > 1 || at.over[run.vertical ? 'h' : 'w'] > 0) && length < along + 4 * size) at = set((length += Math.ceil(size / 8)))
+  // One line's own depth: what it runs past a frame of one px.
+  const depth = Math.ceil(at.over[run.vertical ? 'w' : 'h'] + 1)
+  if (run.vertical) at = setText(text, { x: 0, y: 0, w: depth, h: length }, align, 'start')
+  const share = { start: 0, center: 0.5, end: 1 }[align]
+  const x = target.x - at.box.x + (run.vertical ? 0 : (target.w - at.box.w) * share)
+  const y = target.y - at.box.y + (run.vertical ? (target.h - at.box.h) * share : 0)
+  const frame = { x: Math.round(x), y: Math.round(y), w: run.vertical ? depth : length, h: run.vertical ? length : depth }
+  const { face, color, tracking, vertical, outline } = text
+  return without({ text: run.text, face, size, color: color === 'ink' ? undefined : color, tracking: tracking || undefined, vertical: vertical || undefined, outline: outline || undefined, frame, align: align === 'start' ? undefined : align })
+}
+
+/** Which end of a line stands on the lockup's shared edge: the one that must not move when the words change. */
+function alignOf(run: TypeRun, runs: TypeRun[]): Align {
+  if (run.vertical) return 'start'
+  const own = abs(run)
+  const others = runs.filter((other) => other !== run && !other.vertical).map(abs)
+  const near = (a: number, b: number) => Math.abs(a - b) <= 2
+  if (others.some((other) => near(other.l, own.l))) return 'start'
+  if (others.some((other) => near(other.r, own.r))) return 'end'
+  return others.some((other) => near(other.l + other.r, own.l + own.r)) ? 'center' : 'start'
+}
+
+/** A grid frame for running text, clear of everything: at the foot or the head of the page first, on an edge the lockup already has. */
+function bodyFrame(grid: PageGrid, heights: Map<number, number>, edges: number[], blocked: (box: Rect) => boolean): { frame: Frame; low: boolean } | undefined {
+  let best: { frame: Frame; low: boolean; cost: number } | undefined
+  for (const [columns, height] of heights) {
+    const rows = Math.max(1, Math.ceil((height + grid.gutter) / (grid.cell.h + grid.gutter)))
+    for (let column = 1; column + columns - 1 <= grid.columns; column += 1) {
+      for (let row = 1; row + rows - 1 <= grid.rows; row += 1) {
+        const frame: Frame = { columns: [column, column + columns - 1], rows: [row, row + rows - 1] }
+        const rect = frameRect(grid, frame)
+        const below = grid.rows - (row + rows - 1)
+        const on = column === 1 || column + columns - 1 === grid.columns || edges.some((edge) => Math.abs(edge - rect.x) <= 8)
+        const cost = Math.min(below, 2 + row - 1) + (on ? 0 : 4) + BODY_COLUMNS.indexOf(columns) / 2
+        if ((best && cost >= best.cost) || blocked(rect)) continue
+        best = { frame, low: below < row - 1, cost }
+      }
+    }
+  }
+  return best
+}
+
+/**
+ * The page with its words and picture arranged by the engine: the `pick`-th (from 1, wrapping) of what fits.
+ * Locked elements, and every element the layout does not name, stay as they are and are kept clear of; a
+ * picture without a frame is the page's ground and is set over. `pixels` are those of the layout's picture.
+ */
+export function generateLayout(source: AxisPage, page: ResolvedPage, layers: Layer[], pick: number, pixels?: Pixels): Generated {
+  const c = scaleOf(page)
+  const layout = page.layout ?? {}
+  const locked = (id: string) => !!page.overrides[id]?.locked
+  const made = Object.entries(layout.made ?? {})
+  if (made.some(([id, part]) => part === 'title' && locked(id))) return { refused: 'lockedTitle' }
+  // Words that a locked element carries are on the page already.
+  const kept = new Set(made.filter(([id]) => locked(id)).map(([, part]) => part))
+  const words = Object.fromEntries(LAYOUT_TEXTS.map((part) => [part, kept.has(part) ? '' : part === 'body' ? (layout.body ?? '').trim() : oneLine(layout[part] ?? '')])) as Record<LayoutText, string>
+  if (!words.title) return { refused: 'title' }
+  // The engine's subtitle is a Latin line in a Latin face: a Chinese one is set with the small text.
+  if ([...words.subtitle].some(isCjk)) {
+    words.meta = kept.has('meta') ? '' : [words.subtitle, words.meta].filter(Boolean).join(' · ')
+    words.subtitle = ''
+  }
+
+  const replaced = new Set(made.filter(([id]) => !locked(id)).map(([id]) => id))
+  const picture = layout.picture !== undefined && pixels && isFramed(page, layout.picture) && !page.overrides[layout.picture]?.hidden ? layout.picture : undefined
+  let art: Art | undefined
+  if (picture && pixels) {
+    const canvas = { width: pixels.width, height: pixels.height }
+    const occupancy = pixelOccupancy(pixels)
+    const ink = artInk(occupancy, canvas)
+    if (ink) art = { ink, occupancy, canvas }
+  }
+  const read = art
+  // What stays is a box, but the layout's own picture is its silhouette: words may stand in the room beside it.
+  const standing = (without?: string): Stay[] =>
+    layers
+      .filter(({ id }) => !replaced.has(id) && id !== without && isFramedOrText(page, id))
+      .map((layer) => {
+        const box = scaled(reach(layer), 1 / c)
+        if (!read || layer.id !== picture || layer.kind !== 'graphic' || layer.rotate || layer.clipped) return { box, inks: (other) => overlap(box, other) }
+        const q = (layer.scale * Math.min(read.canvas.width, read.canvas.height)) / PAGE / c
+        const at = { x: layer.x / c + read.ink.l * q, y: layer.y / c + read.ink.t * q, q }
+        return { box, inks: (other) => pictureInks(read, at, other) }
+      })
+  if (picture && locked(picture)) art = undefined
+  let stays = standing(art && picture)
+  let found = arrangements(page, words, stays, art)
+  // Where the engine has no poster for the picture (a wide page), it stays and the words go round it.
+  if (!found.length && art) {
+    art = undefined
+    stays = standing()
+    found = arrangements(page, words, stays)
+  }
+  const clean = found.filter(({ runs }) => !runs.some((run) => missingIn(run).length))
+  if (found.length && !clean.length) return { refused: 'missing', missing: [...new Set(found[0].runs.flatMap(missingIn))].join(' ') }
+
+  // Running text takes what is left; an arrangement that leaves it nothing is passed over.
+  const body: ResolvedText = { ...BODY, text: words.body, size: BODY.size * c }
+  const heights = new Map(words.body ? BODY_COLUMNS.filter((columns) => columns <= page.grid.columns).map((columns) => {
+    const { w } = frameRect(page.grid, { columns: [1, columns], rows: [1, 1] })
+    return [columns, setText(body, { x: 0, y: 0, w, h: 1 }, 'start', 'start').over.h + 1]
+  }) : [])
+  const all = clean.flatMap((item): (Arrangement & { body?: { frame: Frame; low: boolean } })[] => {
+    if (!words.body) return [item]
+    const boxes = item.runs.map(abs)
+    const blocked = (rect: Rect) => {
+      const box = scaled({ l: rect.x, r: rect.x + rect.w, t: rect.y, b: rect.y + rect.h }, 1 / c)
+      const clear = grow(box, STEP.section - 1)
+      return boxes.some((other) => overlap(other, clear)) || stays.some((stay) => stay.inks(clear)) || !!(art && item.art && pictureInks(art, item.art, grow(box, STEP.group)))
+    }
+    const at = bodyFrame(page.grid, heights, item.runs.map((run) => abs(run).l * c), blocked)
+    return at ? [{ ...item, body: at }] : []
+  })
+  if (!all.length) return { refused: 'room' }
+
+  const index = (((Math.round(pick) - 1) % all.length) + all.length) % all.length
+  const chosen = all[index]
+  const { roles } = page.palette
+  const accent = !!roles.accent && (contrastRatio(roles.accent, roles.background) ?? 0) >= 3
+
+  const overrides = { ...source.overrides }
+  for (const id of replaced) delete overrides[id]
+  let elements = source.elements.filter(({ id }) => !replaced.has(id))
+  if (art && picture && pixels && chosen.art) {
+    const own = Math.min(pixels.width, pixels.height) / PAGE
+    const { x, y, q } = chosen.art
+    const { x: left, y: top, w, h } = layers.flatMap((layer) => (layer.id === picture && layer.kind === 'graphic' ? [layer.picture.ink] : []))[0]
+    const frame = { x: Math.round((x + (left / own - art.ink.l) * q) * c), y: Math.round((y + (top / own - art.ink.t) * q) * c), w: Math.round((w / own) * q * c), h: Math.round((h / own) * q * c) }
+    elements = elements.map((element) => (element.id === picture && isGraphic(element) ? without({ ...element, frame, fit: undefined }) : element))
+    // The engine places the picture whole and upright.
+    const { opacity } = overrides[picture] ?? {}
+    delete overrides[picture]
+    if (opacity !== undefined) overrides[picture] = { opacity }
+  }
+
+  const names: Record<string, LayoutText> = Object.fromEntries(made.filter(([id]) => locked(id)))
+  const texts: TextElement[] = []
+  const add = (part: LayoutText, element: Omit<TextElement, 'id'>) => {
+    const id = freeId({ ...source, elements: [...elements, ...texts] }, part)
+    names[id] = part
+    // What the printer does to the title stays with the title.
+    const was = Object.entries(source.layout?.made ?? {}).findLast(([, made]) => made === part)?.[0]
+    const finish = source.elements.find((item) => item.id === was)?.finish
+    texts.push({ id, ...element, ...(finish ? { finish } : {}) })
+  }
+  for (const run of chosen.runs) add(partOf(run, words), frameRun(run, alignOf(run, chosen.runs), c, accent))
+  if (chosen.body) add('body', without({ text: words.body, face: body.face, size: body.size, leading: body.leading, frame: chosen.body.frame, anchor: chosen.body.low ? ('end' as const) : undefined }))
+
+  const at = chosen.front ? elements.findIndex(({ id }) => id === picture) : elements.length
+  const next: AxisPage = without({
+    ...source,
+    elements: elements.toSpliced(at, 0, ...texts),
+    overrides: Object.keys(overrides).length ? overrides : undefined,
+    layout: { ...layout, pick: index + 1, made: names },
+  })
+  return { page: keepMoves(source, next), pick: index + 1, count: all.length }
+}
+
+/** The new elements move as those they replace: one more line of the title than before enters as the title's last did. */
+function keepMoves(source: AxisPage, next: AxisPage): AxisPage {
+  const moving = new Set(source.timeline?.tracks.map(({ target }) => elementOf(target)))
+  if (!moving.size) return next
+  const before = Object.entries(source.layout?.made ?? {}).filter(([id]) => moving.has(id))
+  let page = next
+  for (const [id, part] of Object.entries(next.layout?.made ?? {})) {
+    const like = moving.has(id) ? undefined : before.findLast(([, was]) => was === part)
+    if (like) page = copyTracks(page, like[0], id)
+  }
+  return dropLostTracks(page)
+}
+
+/** What words keep clear of. A shape is their ground, so they may stand on it; a piece lies over the finished page. */
+const isFramedOrText = (page: ResolvedPage, id: string) => page.elements.some((element) => element.id === id && (element.kind === 'text' || (element.kind === 'graphic' && !element.config.tool.piece && isFramed(page, id))))
+const scaled = (box: Box, by: number): Box => ({ l: box.l * by, r: box.r * by, t: box.t * by, b: box.b * by })

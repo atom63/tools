@@ -365,8 +365,9 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
   const effects = shaded || !!resolved.output.separation
   const percent = `${Math.round(view.zoom * 100)}%`
   const middle = { x: size.w / 2, y: size.h / 2 }
-  // A frame larger than the page, as loosely set words may have, does not say where they will stand.
-  const waiting = targets.filter(({ id, rect }) => rect.w <= canvas.width && rect.h <= canvas.height && !layers.some((layer) => layer.id === id))
+  // Words may be set in a frame far larger than the page, which does not say where they will stand.
+  const loose = ({ id, rect }: Target) => (rect.w > canvas.width || rect.h > canvas.height) && resolved.elements.some((element) => element.id === id && element.kind === 'text')
+  const waiting = targets.filter((target) => !layers.some((layer) => layer.id === target.id) && !loose(target))
 
   return (
     <div className="layout-canvas" ref={host} data-drawing={drawing || undefined} data-panning={panning || undefined}>

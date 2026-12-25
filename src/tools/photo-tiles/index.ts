@@ -48,7 +48,8 @@ ${body}
   const detail = Math.min(1, Math.min(width, height) / 800) * (draft ? 0.5 : 1)
   const unit = Math.min(width, height) / 1200 / detail
   // The photo runs a little past the canvas, and past each cell it is laid in: its own edge, half read, would print as a line.
-  const bleed = 3 * unit
+  // A draft leaves it as the finished picture has it, or other tiles would change while a loop plays.
+  const bleed = 3 * unit * (draft ? 0.5 : 1)
   const scale = Math.max((width + 2 * bleed) / photo.width, (height + 2 * bleed) / photo.height)
   const stand = { x: (width - photo.width * scale) / 2, y: (height - photo.height * scale) / 2, s: scale }
   /** A box of the picture as shares of the photo that stands behind it. */

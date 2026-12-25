@@ -90,6 +90,8 @@ export const properties: Property[] = [
         const [fine, draft] = [tool.run(request), tool.run({ ...request, draft: true })]
         assert(draft.width === fine.width && draft.height === fine.height, `${id} ${way}: another size`)
         if (fine.stats.inkShare !== undefined) assert(Math.abs(draft.stats.inkShare - fine.stats.inkShare) < 0.03, `${way}: ink on ${draft.stats.inkShare} of the page, and on ${fine.stats.inkShare} at rest`)
+        const places = (svg: string) => [...svg.matchAll(/<path d="([^"]+)"/g)].map(([, d]) => d).join()
+        assert(places(draft.svg) === places(fine.svg), `${id} ${way}: other tiles`)
         assert(draft.svg.length < fine.svg.length * 0.6, `${id} ${way}: no lighter`)
       }
     },

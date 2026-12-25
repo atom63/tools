@@ -1,5 +1,5 @@
 import { drawChart, KINDS, type Look } from '../../src/tools/data-chart/layouts'
-import { numberIn, readRows, readTimes, sideBySide, ticks, type TimeKind } from '../../src/tools/data-chart/rows'
+import { numberIn, readRows, readTimes, sideBySide, ticks, timesAt, type TimeKind, withAmounts } from '../../src/tools/data-chart/rows'
 import { loadVoice, VOICES, type Voice } from '../../src/tools/data-chart/type'
 import { readToolAsset } from '../toolAssets'
 import { assert, fc, holds, type Property } from './harness'
@@ -89,6 +89,9 @@ export const properties: Property[] = [
         const draw = (by: string) => drawChart('bars', readRows(amounts.map((amount) => `* I${by}${amount}`).join('\n')), frame.w, frame.h, whole(look)).body
         assert(draw(by) === draw('  '), `"${by}" is not read as two spaces are`)
       })
+      const read = (...rows: string[]) => withAmounts(rows.map((row) => row.split('  '))).map((cells) => cells.join('|')).join(' ')
+      assert(read('Mon 12 cups', '东京 5 000', '周一，12 杯') === 'Mon|12 cups 东京|5 000 周一|12 杯', 'a name and its number are not told apart')
+      for (const rows of [['31 cups in 2024', '9 cups in 2022'], ['Room 11  30', 'Room 12']]) assert(read(...rows) === rows.map((row) => row.replace('  ', '|')).join(' '), `${rows[0]} is cut in two`)
       holds(fc.record({ words: fc.array(fc.constantFrom('Lighthouse', '灯塔', 'I'), { minLength: 1, maxLength: 6 }), look, frame }), 50, ({ words, look, frame }) => {
         const draw = (kind: 'bars' | 'table') => drawChart(kind, readRows(words.join('\n')), frame.w, frame.h, whole(look)).body
         assert(draw('bars') === draw('table'), 'words alone are not a table')
@@ -124,6 +127,7 @@ export const properties: Property[] = [
       reads(['3月5日-8日', '4月2日', 'Mar 20'], 'date', [[day(2024, 3, 5), day(2024, 3, 8)], [day(2024, 4, 2), day(2024, 4, 2)], [day(2024, 3, 20), day(2024, 3, 20)]])
       reads(['2026-03-01', '2026-04-15'], 'date', [[day(2026, 3, 1), day(2026, 3, 1)], [day(2026, 4, 15), day(2026, 4, 15)]])
       reads(['3/14', '4/2-4/9', '12/31/2025'], 'date', [[day(2024, 3, 14), day(2024, 3, 14)], [day(2024, 4, 2), day(2024, 4, 9)], [day(2025, 12, 31), day(2025, 12, 31)]])
+      assert(timesAt([['1990', 'Won 3/4 of seats'], ['1995', 'Second']]) === 0 && timesAt([['1', '3/14'], ['2', '4/2']]) === 1, 'a fraction in the words is taken for a date')
       reads(['24/7', '3'], 'number', [[7, 24], [3, 3]])
       for (const [cell, number] of [['0:58.2', 58.2], ['1:02.8', 62.8], ['1.2万', 12000], ['5 000', 5000], ['.5', 0.5], ['−5', -5], ['-¥8', -8], ['1,200 kg', 1200], ['31 杯', 31], ['Bus 12', 12]] as const) assert(numberIn(cell) === number, `${cell} reads ${numberIn(cell)}`)
       assert(ticks(2023, 2025, 'number', 9).join() === '2023,2024,2025', 'years are cut in parts')

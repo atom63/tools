@@ -26,7 +26,7 @@ OUT = "public/fonts"
 LATIN = set(range(0x20, 0x7F)) | set(range(0xA0, 0x100)) | {ord(c) for c in "×→←↑↓↗↘↙↖▶●○◯△▲■□◆◇★☆♪·°—–…‰±①②③④⑤⑥⑦⑧⑨“”‘’"}
 # What the Chinese files lack, the accents beside those of pinyin, and what every file lacks: the letters of Polish, Czech,
 # Turkish and the like, and a few signs.
-MORE = set(range(0xA1, 0x180)) | set(range(0x218, 0x21C)) | {ord(c) for c in "€™•‚„‹›†‡′″–—‘’“”…"}
+MORE = set(range(0xA1, 0x180)) - {0xAD} | set(range(0x218, 0x21C)) | {ord(c) for c in "€™•‚„‹›†‡′″–—‘’“”…"}
 CJK_PUNCT = set(range(0x3000, 0x3040)) | set(range(0xFF01, 0xFF5F))
 
 

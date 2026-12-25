@@ -135,6 +135,8 @@ export interface FaceGlyph {
   lines?: { x0: number; y0: number; x1: number; y1: number }
   /** Stable id fragment for <defs>. */
   key: string
+  /** Drawn by the file that stands behind every face, not by one of the face's own. */
+  borrowed?: true
 }
 
 export interface TextFace {
@@ -162,6 +164,7 @@ function parse(path: string, loadAsset: ToolAssetLoader) {
 }
 
 function makeFace(name: FaceName, fonts: opentype.Font[]): TextFace {
+  const behind = ASSETS[name].length - 1
   const cache = new Map<string, FaceGlyph | undefined>()
   return {
     name,
@@ -180,6 +183,7 @@ function makeFace(name: FaceName, fonts: opentype.Font[]): TextFace {
           bounds: box ? { x0: box.x1, y0: box.y1, x1: box.x2, y1: box.y2 } : undefined,
           advance: (glyph.advanceWidth ?? font.unitsPerEm) * scale,
           key: `${name}${index}-${char.codePointAt(0)?.toString(16)}`,
+          ...(index === behind ? { borrowed: true as const } : {}),
         }
         break
       }

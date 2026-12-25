@@ -1,6 +1,6 @@
 import { contrast, fmt, readable, type Box } from '../pieces/draw'
 import { TypeDrawer } from '../layout/type/setter'
-import { isAmount, isFigure, nameAt, numberIn, readTimes, sayTime, sideBySide, ticks, timesAt, withAmount, type Row, type Rows, type Span } from './rows'
+import { isAmount, isFigure, nameAt, numberIn, readTimes, sayTime, sideBySide, ticks, timesAt, withAmounts, type Row, type Rows, type Span } from './rows'
 import { longOf, setLine, type Line, type Voice } from './type'
 
 /*
@@ -409,8 +409,9 @@ function timeline(board: Board, { rows }: Rows) {
 function bars(board: Board, { rows }: Rows) {
   const { w, h, look } = board
   const { voice, down, line, colors } = look
-  const read = rows.map(({ cells: typed, marked }) => {
-    const cells = withAmount(typed)
+  const typed = withAmounts(rows.map(({ cells }) => cells))
+  const read = rows.map(({ marked }, i) => {
+    const cells = typed[i]
     const named = nameAt(cells, -1)
     // What is measured is the first number after the name, before a name's own number.
     const after = (is: (cell: string) => boolean) => cells.findIndex((cell, i) => i > named && is(cell))

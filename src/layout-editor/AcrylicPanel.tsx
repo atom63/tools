@@ -5,7 +5,7 @@ import { useI18n } from '../i18n/context'
 import { dropLostTracks } from '../page/motion'
 import type { ResolvedElement } from '../page/types'
 import { RATIO_SIZES } from '../tools/ratios'
-import { addElement, freeId, patchElement } from './document'
+import { addElement, freeId, patchElement, removeElement } from './document'
 import { LightRows } from './FinishPanel'
 import { useAcrylicSwatches } from './finishSwatches'
 import { Another, PixelNote } from './LookTiles'
@@ -15,6 +15,9 @@ import { SHAPE_STYLES } from './shapeStyles'
 import type { LayoutEditor } from './useLayoutEditor'
 
 const CHOICES = ['none', ...ACRYLIC_KINDS] as const
+const STEM = 'acrylic'
+/** Laid over the page as acrylic, so without it nothing is left of it: a plain shape would only cover the page. */
+const isSheet = (id: string) => new RegExp(`^${STEM}(-\\d+)*$`).test(id)
 const ROWS = ['tint', 'frost', 'gap', 'thick', 'scratches', 'prints', 'shine'] as const satisfies AcrylicNumber[]
 
 function AcrylicTiles<K extends 'none' | AcrylicKind>({ kinds, chosen, onChoose }: { kinds: readonly K[]; chosen?: K; onChoose: (kind: K) => void }) {
@@ -45,7 +48,7 @@ export function AcrylicPanel({ editor, playhead, element: { id, acrylic } }: { e
   const set = (next: Acrylic | undefined, touched?: string) => edit((now) => dropLostTracks(patchElement(now, id, { acrylic: next })), touched && `${id}:acrylic:${touched}`)
   return (
     <Section title={t('page.acrylic')}>
-      <AcrylicTiles kinds={CHOICES} chosen={acrylic?.kind ?? 'none'} onChoose={(kind) => set(kind === 'none' ? undefined : kind === acrylic?.kind ? acrylic : { ...acrylicDefaults(kind), seed: acrylic?.seed ?? 1 })} />
+      <AcrylicTiles kinds={CHOICES} chosen={acrylic?.kind ?? 'none'} onChoose={(kind) => kind === 'none' && isSheet(id) ? edit((now) => removeElement(now, id)) : set(kind === 'none' ? undefined : kind === acrylic?.kind ? acrylic : { ...acrylicDefaults(kind), seed: acrylic?.seed ?? 1 })} />
       {acrylic ? (
         <>
           <p className="layout-generate__note">{t('page.acrylic.hint')}</p>
@@ -78,7 +81,7 @@ export function AcrylicSheets({ editor: { page, resolved, edit }, onAdded }: { e
   if (!resolved) return null
   const { width: w, height: h } = RATIO_SIZES[resolved.canvas]
   function add(kind: AcrylicKind) {
-    const id = freeId(page, 'acrylic')
+    const id = freeId(page, STEM)
     const { shape, fit } = SHAPE_STYLES.block
     edit((now) => addElement(now, { id, shape: shape.map((part) => ({ ...part, fill: kind === 'tinted' ? 'accent' : 'background' })), fit, frame: { x: 0, y: 0, w, h }, acrylic: { kind } }))
     onAdded(id)

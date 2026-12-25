@@ -829,7 +829,8 @@ try {
     page.on('download', take)
     await page.locator('.tool-export__trigger').click()
     await page.locator('.tool-export').getByRole('button').filter({ hasText: 'Export PNG' }).click()
-    for (const until = Date.now() + 30_000; !files.some((file) => file.endsWith('.json')) && Date.now() < until; ) await page.waitForTimeout(100)
+    // The browser names the files in the order it has them ready, not in the order they were saved.
+    for (const until = Date.now() + 30_000; !['.plate-ink.png', '.axis.png', '.json'].every((end) => files.some((file) => file.endsWith(end))) && Date.now() < until; ) await page.waitForTimeout(100)
     page.off('download', take)
     assert.ok(files.some((file) => file.endsWith('.plate-ink.png')) && files.some((file) => file.endsWith('.axis.png')), `exported ${files.join(', ')}`)
     await page.keyboard.press('Escape')
@@ -1027,13 +1028,11 @@ try {
   await acrylic.getByRole('button', { name: 'Another sheet' }).click(slowly)
   const handled = (await kept()).elements.at(-1) as { acrylic?: { kind: string; seed: number; prints: number } }
   assert.deepEqual([handled.acrylic?.kind, handled.acrylic?.seed, handled.acrylic?.prints], ['handled', 2, 1.5])
+  // Without its acrylic the sheet goes: left as a plain shape it would hide the page.
   await acrylic.getByRole('button', { name: 'None', exact: true }).click(slowly)
   await page.waitForFunction(() => !document.querySelector('.layout-canvas__effects'))
-  assert.equal('acrylic' in (await kept()).elements.at(-1)!, false)
-  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
-  await page.keyboard.press('Delete')
   assert.equal((await kept()).elements.length, uncovered)
-  ok('a sheet of acrylic comes from the Paper tab, turns into another kind, and back into a plain shape')
+  ok('a sheet of acrylic comes from the Paper tab, turns into another kind, and goes with its acrylic')
 
   // Tape and a sheet: they come from the graphics, lie on the page turned, and a chosen one does not turn into the next.
   await library('Graphics')

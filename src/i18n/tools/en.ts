@@ -288,6 +288,7 @@ export const enTools: ToolTexts = {
       "max stretch": "Max stretch",
       "colours": "Colours",
       "regions": "Regions",
+      "rows": "Rows",
       "glyph tiles": "Glyph tiles",
       "cells": "Cells",
       "layout": "Layout",
@@ -355,12 +356,13 @@ export const enTools: ToolTexts = {
         },
         "mask.view": {
           "label": "View",
-          "hint": "How to view the cut-out. Check shows a checkerboard that exposes rough edges.",
+          "hint": "How to view the cut-out. Check shows a checkerboard that exposes rough edges. Whole photo keeps the background and its own colours.",
           "options": {
             "cutout": "Cutout",
             "silhouette": "Silhouette",
             "outline": "Outline",
-            "check": "Check"
+            "check": "Check",
+            "photo": "Whole photo"
           }
         }
       },
@@ -902,6 +904,76 @@ export const enTools: ToolTexts = {
         "hill": "Up, tier by tier",
         "tin": "Tin",
         "cone": "Cornet"
+      }
+    },
+    "data-chart": {
+      "name": "Data Chart",
+      "description": "A few typed rows as a table, a timeline, bars, lanes or a grid. Lengths are drawn to scale.",
+      "inputs": {
+        "rows": "Rows (two spaces: next column, * marks, # heads)"
+      },
+      "params": {
+        "palette.preset": {
+          "hint": "The colour of the type, the bars and the ground."
+        },
+        "chart.kind": {
+          "label": "Structure",
+          "hint": "The same rows, set another way. A timeline reads the times in the first column, bars the first number after the name.",
+          "options": {
+            "table": "Table",
+            "timeline": "Timeline",
+            "bars": "Bars",
+            "lanes": "Lanes",
+            "grid": "Grid"
+          }
+        },
+        "chart.run": {
+          "label": "Direction",
+          "hint": "A table always has a row to a line; Parted sets its words at the two sides and leaves the middle to a picture; in one half, the lines run on through the other.",
+          "options": {
+            "across": "Across",
+            "down": "Down",
+            "parted": "Parted",
+            "start": "Left half",
+            "end": "Right half"
+          }
+        },
+        "chart.fill": {
+          "label": "Fill",
+          "hint": "One ink draws it in the ink alone, Reversed in the colour of the paper: for a panel or a photo.",
+          "options": {
+            "open": "Lines",
+            "solid": "Solid",
+            "mono": "One ink",
+            "reversed": "Reversed"
+          }
+        },
+        "chart.line": {
+          "label": "Line",
+          "hint": "The lines between two rows or two cells."
+        },
+        "chart.face": {
+          "label": "Typeface",
+          "options": {
+            "sans": "Sans",
+            "narrow": "Narrow",
+            "wide": "Wide",
+            "mono": "Mono",
+            "serif": "Serif"
+          }
+        },
+        "chart.grow": {
+          "label": "Drawn",
+          "hint": "From 0 to 1 it is drawn row by row; key it on the timeline."
+        }
+      },
+      "presets": {
+        "table": "Table · Last ferry",
+        "timeline": "Timeline · One evening",
+        "bars": "Bars · Coffee",
+        "lanes": "Lanes · Night swim",
+        "grid": "Grid · Bread",
+        "day": "Timeline down · One evening"
       }
     },
     "merged-outline": {

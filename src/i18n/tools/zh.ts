@@ -288,6 +288,7 @@ export const zhTools: ToolTexts = {
       "max stretch": "最大拉伸",
       "colours": "颜色",
       "regions": "分区",
+      "rows": "行数",
       "glyph tiles": "字纹",
       "cells": "格数",
       "layout": "版式",
@@ -355,12 +356,13 @@ export const zhTools: ToolTexts = {
         },
         "mask.view": {
           "label": "显示",
-          "hint": "看抠图结果的方式；检查模式用棋盘格暴露毛边。",
+          "hint": "看抠图结果的方式；检查模式用棋盘格暴露毛边；整张照片不抠图，保留原色。",
           "options": {
             "cutout": "抠图",
             "silhouette": "剪影",
             "outline": "轮廓",
-            "check": "检查"
+            "check": "检查",
+            "photo": "整张照片"
           }
         }
       },
@@ -902,6 +904,76 @@ export const zhTools: ToolTexts = {
         "hill": "一层一层往上爬",
         "tin": "罐子",
         "cone": "甜筒"
+      }
+    },
+    "data-chart": {
+      "name": "数据图",
+      "description": "几行字排成表格、时间轴、柱状图、赛道或网格，长短按真实数据算。",
+      "inputs": {
+        "rows": "内容（两个空格分列，行首 * 突出，# 是表头）"
+      },
+      "params": {
+        "palette.preset": {
+          "hint": "字、柱子和底色。"
+        },
+        "chart.kind": {
+          "label": "结构",
+          "hint": "同样几行字，换一种排法。时间轴读第一列的时间，柱状图读名字后面的第一个数字。",
+          "options": {
+            "table": "表格",
+            "timeline": "时间轴",
+            "bars": "柱状图",
+            "lanes": "赛道",
+            "grid": "网格"
+          }
+        },
+        "chart.run": {
+          "label": "方向",
+          "hint": "表格总是一行一条；「分开」把字放到两边，中间空给图片；「左半」「右半」把字放在一边，线继续穿过另一边。",
+          "options": {
+            "across": "横",
+            "down": "竖",
+            "parted": "分开",
+            "start": "左半",
+            "end": "右半"
+          }
+        },
+        "chart.fill": {
+          "label": "填充",
+          "hint": "单色只用墨，反白只用纸的颜色，放在色块或照片上。",
+          "options": {
+            "open": "线",
+            "solid": "实心",
+            "mono": "单色",
+            "reversed": "反白"
+          }
+        },
+        "chart.line": {
+          "label": "线粗",
+          "hint": "分开两行、两格的线。"
+        },
+        "chart.face": {
+          "label": "字体",
+          "options": {
+            "sans": "黑体",
+            "narrow": "窄体",
+            "wide": "宽体",
+            "mono": "等宽",
+            "serif": "宋体"
+          }
+        },
+        "chart.grow": {
+          "label": "画出",
+          "hint": "从 0 到 1 一行一行画出来，可以放到时间轴上。"
+        }
+      },
+      "presets": {
+        "table": "表格 · 末班船",
+        "timeline": "时间轴 · 一晚上",
+        "bars": "柱状图 · 咖啡",
+        "lanes": "赛道 · 夜游",
+        "grid": "网格 · 做面包",
+        "day": "竖时间轴 · 一晚上"
       }
     },
     "merged-outline": {

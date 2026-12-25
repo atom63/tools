@@ -59,6 +59,19 @@ title, a framed picture is placed with it, locked elements and what `layout` doe
 `--pick n` starts at the n-th arrangement; the last line says how many there are. They differ in arrangement
 only: write versions that differ in idea by hand.
 
+With `"style": "dense"` in `layout`, or one `data-chart` on the page, `axis generate` makes dense posters: sixteen skeletons
+(a photo as the ground with the words on it, two fields of colour, bands across the paper, the title on plates or filling
+the page, the picture standing among the rows, and so on), each in several pairs of faces; the most fitting come first.
+`"style": "plain"` keeps a page with a chart to the plain arrangements. Rows can be typed in `layout.rows`, as a Data Chart's
+are, and the page then gets a chart of its own. Rows and picture are both optional, and the picture may be a photo, a
+cut-out or an illustration; on `9:16` keep the words short.
+`layout.meta` is split at ` · ` into facts, the first of them the date set large, and `layout.body` at empty lines into notes,
+a short first line being a note's head. No word is left out. The
+chart takes the kind, run, fill and face that suit the place. A locked element, a second chart, text of your own beside the
+arranged words, a very long body or `--series` brings back the arrangements for a page without rows. `layout.picture` is the main picture; every other framed
+graphic becomes a small piece placed in free room. A photo shown whole (`subject-mask` with `mask.view: photo`, or
+`photo-print` with `print.area: whole`) is a scene: it fills its place and may run off the paper, as a very large subject does.
+
 `axis generate a.axis.json b.axis.json c.axis.json --series` arranges several pages as one series: for every
 arrangement all of them have, `<page>-<arrangement>.axis.json` for each. They share the arrangement, the faces, the margin and one title
 size, that of the page with the least room for it; words, picture and palette stay each page's own. Give every page the
@@ -236,6 +249,14 @@ A page file has `"format": "axis/2"`. It lists elements from back to front: pict
 - Rings of type that push outward are the `type-rings` tool. Key `<id>.parameters.rings.push` from any value to a whole number more, with its last key on the last frame at the end value, and the loop has no seam.
 - Words that turn round a cone are the `type-cone` tool: a space starts the next tier, up to eight. Key `<id>.parameters.cone.turn` by a whole number with a `linear` curve; the tiers ease by themselves.
 - A word on the arms of a snowflake is the `type-flake` tool. Key `<id>.parameters.flake.turn` by 3 (or 6, 9, 12) with a `linear` curve: the faces come round again after three turns.
+- Information with a structure is the `data-chart` tool: type the rows in `inputs.rows`, one to a line, two spaces between
+  columns, `*` in front of the row that stands out and `#` in front of a line of headings. `chart.kind` is `table`, `timeline` (the first column
+  is a time, `19:30`, or a span, `19:30-21:00`; dates such as `3月5日`, `Mar 5` or `2026-03-05`, years and plain numbers work too; a row without one stands under the scale), `bars` (the first number after the name is measured, from 0; `0:58.2` counts as a time, `1.2万` as 12,000), `lanes` (a number, a name, then the rest) or
+  `grid` (one cell a row). `chart.run` is `across`, `down` or, for a table, `parted` (the words at the two sides, the middle left to a picture that stands
+  on the lines), `start` or `end` (the words in that half, the lines running on through the other, behind a picture), `chart.fill` `open`, `solid`, `mono` (the ink alone, on a panel) or `reversed` (the paper's colour, on a photo or a dark panel), `chart.line` the line in canvas px,
+  `chart.face` `sans`, `narrow`, `wide`, `mono` or `serif`. Type is as large as the `frame` lets it be, so give it one and
+  change its proportion to change the type. Lines and bars are to scale, so type real numbers. Small type is about half as large as the names, so look at the PNG
+  when the rows are long. Key `<id>.parameters.chart.grow` from 0 to 1 to draw it row by row.
 - A page filled with a pattern is the `pattern-ground` tool, put first in `elements`: `pattern.kind` is `stripes`, `braid`, `rings`, `parts` or
   `strata`. Its `word` is drawn by the pattern alone, so keep it to a few large letters; leave it empty for a plain ground.
   Small type on it needs a flat area under it. Key `<id>.parameters.pattern.shift` by a whole number with a `linear` curve for a loop.
@@ -272,7 +293,7 @@ A page file has `"format": "axis/2"`. It lists elements from back to front: pict
   as pictures. A middle panel is seen from one side at a time, so keep large type to one side of it. `#/layout?sample=sheets`
   is an example.
 - `layout` is the recipe the layout editor's "Generate" works from: `title`, `subtitle`, `meta`, `body`, the
-  `picture` it places, the `pick` it is at and the text elements it `made`. It draws nothing: the elements hold the
+  `picture` it places, the `style` (`plain` or `dense`) and `rows` of a dense poster, the `pick` it is at and the text elements it `made`. It draws nothing: the elements hold the
   result, so leave it out of a page written by hand. `axis generate` reads it too.
 
 For which frames to choose, see the `poster-layout` skill (`.claude/skills/poster-layout/SKILL.md`): 24 compositions

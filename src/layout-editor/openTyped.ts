@@ -7,7 +7,7 @@ import { tools } from '../tools'
 import { fetchToolAsset } from '../tools/assets'
 import { loadFaces } from '../tools/layout/face'
 import { loadPhrases } from '../tools/layout/phrases'
-import { GENERATE_FACES, generateLayout } from './generate'
+import { generateFaces, generateLayout } from './generate'
 import { elementInputs, picturePixels } from './usePagePictures'
 import { typedPage, type TypedConfig } from './typedConfig'
 
@@ -30,7 +30,7 @@ export async function arrangeTyped(typed: TypedConfig): Promise<AxisPage> {
     const [{ svg, width, height }] = await Promise.all([
       renderOutput(element.config.tool.id, request, { lane: 1 }),
       prepareText(resolved, fetchToolAsset),
-      loadFaces(GENERATE_FACES, fetchToolAsset, words),
+      loadFaces(generateFaces(page), fetchToolAsset, words),
       loadPhrases(),
     ])
     const { background } = request.palette

@@ -992,14 +992,14 @@ try {
   await library('Layers')
   await page.locator('.layout-layer__name').first().click()
   if (!(await details.isVisible())) await settingsToggle.click()
-  await finishes.getByRole('button', { name: 'None', exact: true }).click()
+  await finishes.getByRole('button', { name: 'None', exact: true }).click(slowly)
   await page.waitForTimeout(1200)
   await page.locator('.layout-canvas__art[data-covered]').waitFor({ state: 'attached', timeout: 1000 })
-  await finishes.getByRole('button', { name: 'Foil', exact: true }).click()
+  await finishes.getByRole('button', { name: 'Foil', exact: true }).click(slowly)
   await library('Paper')
   await papers.getByRole('button', { name: 'None', exact: true }).click(slowly)
-  await finishes.getByRole('button', { name: 'None', exact: true }).click()
-  await page.waitForFunction(() => !document.querySelector('.layout-canvas__effects'))
+  await finishes.getByRole('button', { name: 'None', exact: true }).click(slowly)
+  await page.waitForFunction(() => !document.querySelector('.layout-canvas__effects'), undefined, slowly)
   assert.ok((await kept()).elements.every(({ finish }) => !finish))
   await page.keyboard.press('Escape')
   ok('the sheet and an element take a finish from their panels, the light sweeps on the timeline, and none leaves nothing')
@@ -1028,6 +1028,22 @@ try {
   await page.keyboard.press('Control+z')
   assert.equal((await kept()).elements.length, laid)
   ok('tape and a sheet are put on the page, and the sheet shows what is under it')
+
+  // A chart is typed as rows, keeps their line ends, and is set again as large as its frame.
+  await section('Data Chart').getByRole('button', { name: 'Table · Last ferry' }).click()
+  await page.locator('[data-element="data-chart"]').waitFor({ state: 'attached' })
+  const chartRows = page.locator('#tool-input-rows')
+  if (!(await chartRows.isVisible())) await settingsToggle.click()
+  await chartRows.fill('Ann  12\n* Bo  31')
+  await page.waitForTimeout(500)
+  const chart = (await kept()).elements.at(-1)! as { inputs?: Record<string, unknown> }
+  assert.equal(chart.inputs?.rows, 'Ann  12\n* Bo  31')
+  if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, 'chart.png') })
+  await page.keyboard.press('Escape')
+  await page.locator('[data-element="data-chart"]').click()
+  await page.keyboard.press('Delete')
+  assert.equal((await kept()).elements.length, laid)
+  ok('a chart is typed as rows')
 
   // The folded sample: closed on the canvas, open under a hand, and its loop opens and closes it.
   const unfolded = await kept()
@@ -1435,6 +1451,47 @@ try {
     ok('an exported page carries its photo to another browser')
   }
 
+  // A page with rows is arranged as a dense poster: every word is set, and the next one is another arrangement.
+  {
+    const dense = {
+      format: 'axis/2',
+      elements: [
+        { id: 'lamp', tool: 'subject-mask', preset: 'cutout', inputs: { subject: { sample: 'table-lamp' } }, frame: { columns: [2, 8], rows: [3, 9] } },
+        { id: 'rows', tool: 'data-chart', inputs: { rows: 'Hall  12 min\n* Kitchen  97 min\nStairs  8 min' }, frame: { columns: [1, 12], rows: [11, 15] } },
+      ],
+      layout: { title: 'Lights Out', subtitle: 'How long each lamp was on', meta: '7 March · From 18:00 · Mill weir', body: 'The rule\nThe last one up turns it off.\n\nBring\nA torch and warm socks.', picture: 'lamp' },
+    }
+    const elsewhere = await (await browser.newContext({ locale: 'en-US', viewport: { width: 1440, height: 980 } })).newPage()
+    await elsewhere.goto(url)
+    await elsewhere.locator('input[type=file][accept*=json]').setInputFiles({ name: 'dense.axis.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(dense)) })
+    await elsewhere.locator('[data-element="lamp"] image').first().waitFor({ state: 'attached', timeout: 90_000 })
+    await elsewhere.locator('.studio-rail').getByRole('button', { name: 'Arrange', exact: true }).click()
+    const arrange = elsewhere.getByRole('region', { name: 'Arrange' })
+    const kinds: string[] = []
+    for (const [pick, press] of [[1, 'Generate'], [2, 'Next']] as const) {
+      await arrange.getByRole('button', { name: press }).click()
+      await arrange.getByRole('status').filter({ hasText: new RegExp(`^${pick} / \\d+$`) }).waitFor({ timeout: 90_000 })
+      const there = await elsewhere.evaluate(() => (JSON.parse(localStorage.getItem(`axis-studio:page:${new URLSearchParams(location.hash.split('?')[1]).get('page')}`)!) as { page: { elements: { text?: string }[] } }).page)
+      const said = there.elements.map(({ text }) => text ?? '').join(' ').replace(/\s+/g, ' ').toLowerCase()
+      for (const words of ['lights', 'out', 'how long each lamp was on', '7 march', 'from 18:00', 'mill weir', 'the last one up turns it off.', 'a torch and warm socks.']) assert.ok(said.includes(words), `${words} is not on the dense poster: ${said}`)
+      assert.deepEqual(resolvePage(there as never, tools).issues, [])
+      if (process.env.SHOTS) await elsewhere.screenshot({ path: join(process.env.SHOTS, `dense-${pick}.png`) })
+      kinds.push(JSON.stringify(there.elements))
+    }
+    assert.notEqual(kinds[0], kinds[1])
+    // Asked for by name, a page without a chart is one too, and the rows typed with its words become its chart.
+    await elsewhere.locator('input[type=file][accept*=json]').setInputFiles({ name: 'asked.axis.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ format: 'axis/2', elements: [], layout: { title: 'Lights Out', subtitle: 'How long each lamp was on', meta: '7 March · From 18:00', body: 'Bring\nA torch.' } })) })
+    await arrange.getByText('Dense: many groups', { exact: true }).click()
+    await arrange.getByRole('textbox', { name: /^Rows/ }).fill('Hall  12 min\n* Kitchen  97 min\nStairs  8 min')
+    await arrange.getByRole('button', { name: 'Generate' }).click()
+    await arrange.getByRole('status').filter({ hasText: /^1 \/ \d+$/ }).waitFor({ timeout: 90_000 })
+    const asked = await elsewhere.evaluate(() => (JSON.parse(localStorage.getItem(`axis-studio:page:${new URLSearchParams(location.hash.split('?')[1]).get('page')}`)!) as { page: AxisPage }).page)
+    assert.ok(asked.elements.some((element) => 'tool' in element && element.tool === 'data-chart'), 'the typed rows did not become a chart')
+    if (process.env.SHOTS) await elsewhere.screenshot({ path: join(process.env.SHOTS, 'dense-asked.png') })
+    await elsewhere.context().close()
+    ok('a page with rows, or one asked for by name, is arranged as a dense poster, with every word')
+  }
+
   // Home shows the kept pages first; without any it starts with what a page can be made from.
   await page.goto(`${url}#/`)
   await page.locator('.home__pages .home-tile__link').first().waitFor()
@@ -1446,7 +1503,7 @@ try {
   await toolTiles.first().waitFor({ timeout: 15_000 })
   if (await page.locator('.home__pages').count()) throw new Error('home shows a list of pages when none is kept')
   const shown = await toolTiles.count()
-  if (shown !== 20) throw new Error(`home should list 20 tools, got ${shown}`)
+  if (shown !== 21) throw new Error(`home should list 21 tools, got ${shown}`)
   if (await page.getByRole('button', { name: /^Actions for/ }).count()) throw new Error('a tool on home should have no menu: it has no page of its own')
   await toolTiles.filter({ hasText: 'Image Stretch' }).hover()
   await toolTiles.filter({ hasText: 'Image Stretch' }).locator('.tool-preview[data-playing]').waitFor({ timeout: 60_000 })

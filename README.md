@@ -1,6 +1,6 @@
 # ATOM63 Tools
 
-ATOM63 Tools (tools.atom63.io) is a browser-only procedural visual toolset: twenty seeded image and type tools (a photo or a few characters in, a graphic out), each with presets, a seed, a keyframe timeline and loop/video export.
+ATOM63 Tools (tools.atom63.io) is a browser-only procedural visual toolset: twenty-one seeded image and type tools (a photo or a few characters in, a graphic out), each with presets, a seed, a keyframe timeline and loop/video export.
 
 Live: **https://tools.atom63.io** (production = `main`, deployed by Vercel). Branches get no Vercel preview.
 
@@ -28,6 +28,7 @@ The tool index (the home page) lists them in shipping order (`src/tools/catalog.
 | 16 | 锥面字 Type Cone | `type-cone` | A word a tier round a cone or a tin, each tier turning the other way from the one above it. After half a turn the picture is the same again, so it loops without a seam. |
 | 17 | 字雪花 Type Flake | `type-flake` | A word on every arm of a snowflake that turns on an arm at a time and changes its faces half way, with evenly spaced lines running out from it. After three turns the picture is the first again. |
 | 18 | 裁切卡纸 Cut Card | `cut-card` | A card cut by hand into a shape (another for every seed, or five plain ones by name), in corrugated, recycled or smooth stock. It lies over large type, which shows through it as one pale colour; small type goes on top. |
+| 19 | 数据图 Data Chart | `data-chart` | A few typed rows set as a table, a timeline to scale, bars, lanes or a grid. It fills its frame on a page, and the same rows change from one structure to another. |
 | 23 | 图案底 Pattern Ground | `pattern-ground` | A page filled with stripes, braids, rings, geometric parts or strata, with a word in it that only the pattern draws: inside the letters the stripes turn, the colours change or the layers slip. Shifted by a whole number the picture is the same again, so it loops without a seam. |
 | 25 | 融边字 Merged Outline | `merged-outline` | Letters and small shapes with bands of colour round them. The bands of neighbours run into one island, so the outermost takes the form of the word. Pushed outward by a whole number the picture is the same again. |
 

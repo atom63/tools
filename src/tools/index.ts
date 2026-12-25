@@ -6,6 +6,7 @@ import { photoGlyphTool } from './photo-glyph'
 import { photoPrintTool } from './photo-print'
 import { photoSliceTool } from './photo-slice'
 import { cardTool } from './pieces/cardTool'
+import { drawingTool } from './pieces/drawingTool'
 import { objectTool } from './pieces/objectTool'
 import { sheetTool } from './pieces/sheetTool'
 import { stickerTool } from './pieces/stickerTool'
@@ -27,7 +28,7 @@ import type { ToolDefinition } from './types'
  * Tape, stickers, sheets, cards and objects lie on a page as they are, so they carry neither layer; Type Rings,
  * Type Cone and Type Flake are type in the palette's own colours, so they need none.
  */
-export const tools: ToolDefinition[] = [glyphFillTool, subjectMaskTool, imageStretchTool, photoGlyphTool, photoSliceTool, contourTool, signWallTool, regionPatternTool, micrographicsTool].map((tool) => withTypeLayout(withGradientMap(tool))).concat(withGradientMap(photoPrintTool), tapeTool, stickerTool, sheetTool, objectTool, typeRingsTool, typeConeTool, typeFlakeTool, cardTool)
+export const tools: ToolDefinition[] = [glyphFillTool, subjectMaskTool, imageStretchTool, photoGlyphTool, photoSliceTool, contourTool, signWallTool, regionPatternTool, micrographicsTool].map((tool) => withTypeLayout(withGradientMap(tool))).concat(withGradientMap(photoPrintTool), tapeTool, stickerTool, sheetTool, objectTool, typeRingsTool, typeConeTool, typeFlakeTool, cardTool, drawingTool)
 
 export function findTool(toolId: string) {
   return tools.find((tool) => tool.id === toolId)

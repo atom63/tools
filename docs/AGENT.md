@@ -242,6 +242,8 @@ A page file has `"format": "axis/2"`. It lists elements from back to front: pict
   as long as you like). An `overlay-sheet` shows what is under it softened, and with `sheet.follow` (the default) its empty
   fields take the page's own words in another layout; write `title`, `latin`, `list` (two spaces split a row into two
   columns), `note` and `mark` for words of its own, related to the poster's but not the same.
+- A hand-drawn picture is the `drawing` tool: `drawing.kind` picks one of 36 (`axis describe drawing` lists them) in its own colours, with no shadow. The files are 900 px long, so past
+  about two thirds of a 1600 px page the edges get soft. A page reads better with drawings from one family (torn paper, oil pastel, ink, felt pen, paint).
 - A `cut-card` is a card cut into a shape that carries the layout: put very large type first, the card over it, then the
   small type on the card, in a colour that reads on it. Whatever is under the card shows through in one pale colour (dark on a light card),
   so keep that type large. `card.shape` is `free`, blocks of unequal width with narrow cuts and slits, another shape

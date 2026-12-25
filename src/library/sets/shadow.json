@@ -1,0 +1,78 @@
+{
+  "id": "shadow",
+  "name": "Shadow came first",
+  "zh": "影子先到",
+  "made": "2026-12-24",
+  "posters": [
+    {
+      "id": "shadow-enters",
+      "zh": "影子先到",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "title-casts",
+      "zh": "影子先到",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "runner",
+      "zh": "影子先到",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "four-corners",
+      "zh": "影子先到",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "four-hours",
+      "zh": "影子先到",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "door",
+      "zh": "影子先到",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "in-bloom",
+      "zh": "影子先到",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "varnish",
+      "zh": "影子先到",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "stairs",
+      "zh": "影子先到",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "red-horse",
+      "zh": "影子先到",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    }
+  ]
+}

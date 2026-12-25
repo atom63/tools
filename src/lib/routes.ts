@@ -12,6 +12,26 @@ export const TOOLS_INDEX_HREF = '#/tools-index'
 /** The layout editor: a page of pictures and text. */
 export const LAYOUT_HREF = '#/layout'
 
+/** The finished posters, to look at again and to start from. */
+export const LIBRARY_HREF = '#/library'
+
+/** One of the library's posters, large. */
+export function posterHref(poster: string) {
+  return `${LIBRARY_HREF}?poster=${encodeURIComponent(poster)}`
+}
+
+export type LibrarySearch = { set?: string; q?: string; poster?: string }
+
+/** `?poster=<set>/<poster>` shows a poster large; `&set=<id>` and `&q=<words>` are the posters it stands among. */
+export function validateLibrarySearch(search: Record<string, unknown>): LibrarySearch {
+  const matching = (value: unknown, form: RegExp) => (typeof value === 'string' && form.test(value) ? value : undefined)
+  const set = matching(search.set, ELEMENT)
+  const poster = matching(search.poster, /^[a-z0-9-]+\/[a-z0-9-]+$/)
+  // Words that are a number come out of the address as one.
+  const q = search.q === undefined ? '' : String(search.q).slice(0, 80)
+  return { ...(set ? { set } : {}), ...(q ? { q } : {}), ...(poster ? { poster } : {}) }
+}
+
 /** One page of the layout editor, maybe with an element chosen. A page not kept yet is a new one. */
 export function pageHref(page: string, select?: string) {
   return `${LAYOUT_HREF}?page=${page}${select ? `&select=${select}` : ''}`

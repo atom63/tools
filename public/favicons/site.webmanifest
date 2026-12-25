@@ -1,7 +1,7 @@
 {
-  "name": "Tools | ATOM63",
-  "short_name": "ATOM63 Tools",
-  "description": "Procedural design tools by ATOM63: photos and type in, posters and loops out.",
+  "name": "Agent visual experiment",
+  "short_name": "ATOM63",
+  "description": "Agent visual experiment",
   "id": "/",
   "start_url": "/",
   "scope": "/",

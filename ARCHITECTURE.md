@@ -30,7 +30,7 @@ The local workspace edits one configuration on a tool page: `useToolSession` (`s
 
 ### Shared tool layers
 
-- **Catalog** (`src/tools/catalog.ts`): number and the parameter each tool's loop on the home page swings.
+- **Catalog** (`src/tools/catalog.ts`): number, the parameter each tool's loop on the home page swings, and what the tool starts from.
 - **Seed axis** (`src/tools/seed.ts`): `toolRng(seed, blend)`; a `SeedBlend` glides continuously between two seeds, so seed changes can animate.
 - **Timeline** (`src/tools/timeline.ts`): one closed loop of keyframe tracks over parameters and the seed, eased across the loop seam. Every frame is a plain tool run, so a timeline is as deterministic as a still.
 - **Annotation** (`src/tools/annotation.ts`): an optional tag line and tool marks (scale bar, cut ruler) set as glyph paths, so exports stay font-free.
@@ -145,7 +145,8 @@ The app is a refined design tool, not a landing page.
 
 Tool surfaces (desktop):
 
-- home (`src/pages/IndexPage.tsx`, its tiles in `src/components/home/`): the pages kept in this browser, the one changed last first, then what a new page can start from: each tool as a picture whose loop plays while it is pointed at, and the samples (`src/layout-editor/samples.ts`, their pictures drawn by `npm run render:samples`). `src/layout-editor/usePages.tsx` holds what can be done with pages, for home and the editor
+- home (`src/pages/IndexPage.tsx`, its tiles in `src/components/home/`): the pages kept in this browser, the one changed last first, then what a new page can start from: posters of the library, each tool as a picture whose loop plays while it is pointed at, the newest first (`start` in the catalog says with which preset, photo and words), and the folded samples (`src/layout-editor/samples.ts`, their pictures drawn by `npm run render:samples`). `src/layout-editor/usePages.tsx` holds what can be done with pages, for home and the editor
+- the library (`#/library`, `src/pages/LibraryPage.tsx`, `src/library/`, `src/components/library/`): finished posters by set, shown large, and with Remix opened as a page of one's own. `npm run library:add -- <folder>` puts a set in (what the folder holds is at the top of `scripts/library/add.ts`): pictures, pages and photos go to `public/library/`, the index to `src/library/sets/<id>.json`. A page only goes in when this version draws it as its picture shows it; otherwise the poster can only be looked at until the folder is added again
 - one structure for every window: home and the editor start with the same rail (`src/components/StudioRail.tsx`, 80px: the parts of the page, the language and the appearance at its foot); the bars along the top, the window's, a panel's head (`PanelHead.tsx`) and the bar over the page, are one height (`--studio-bar`, 48px); a page's content is inset 24px and a panel's 16px; a side panel is 320px and closes (the library with ⌘B, the settings from the top bar)
 - top bar (`src/components/TopBar.tsx`): the ATOM63 Tools home, the tool switcher (`ToolCrumb`) or the page's name, the document's controls, ⌘K search and the page's main action last; the language and the appearance where there is no rail
 - the local workspace's editor, the same for every procedure (`src/pages/ToolPage.tsx` in an AppView): Input at the start (`tool-page/InputColumn.tsx`: photo with crop and mask, text inputs), the picture with Export in its header, Procedure at the end (`tool-page/ProcedureColumn.tsx`: presets, parameters with their keyframe diamonds), and Output along the bottom (`tool-page/OutputBar.tsx`: size, the seed bar `src/components/SeedBar.tsx`, and the timeline `src/components/Timeline.tsx`, one row until the first track); below 64rem Input stacks over Procedure in the panel

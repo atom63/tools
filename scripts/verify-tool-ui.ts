@@ -683,7 +683,7 @@ try {
   await page.locator('.command-palette__item', { hasText: 'Continue: Contour' }).waitFor()
   await page.keyboard.press('Escape')
   await page.locator('.command-palette__item').first().waitFor({ state: 'detached' })
-  if ((await page.title()) !== 'Tools | ATOM63') throw new Error(`the index tab should read "Tools | ATOM63" again, got "${await page.title()}"`)
+  if ((await page.title()) !== 'Agent visual experiment') throw new Error(`the index tab should read "Agent visual experiment" again, got "${await page.title()}"`)
   if (await page.getByRole('link', { name: /Poster lab/ }).count()) throw new Error('the index should not link the poster lab')
 
   // Search (Ctrl+K) finds a parameter in another tool: it opens that tool and focuses the control.

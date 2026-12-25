@@ -1,0 +1,32 @@
+{
+  "id": "english-relaid",
+  "name": "Dense, English, relaid",
+  "zh": "密集海报 英文重排",
+  "made": "2026-12-25",
+  "posters": [
+    {
+      "id": "no-favourites",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "droop",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "found-tapes",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "spitting-distance",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    }
+  ]
+}

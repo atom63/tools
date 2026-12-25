@@ -54,7 +54,7 @@ Rendering runs in a Web Worker pool (`src/render/`), so slider drags and playbac
 
 ## Routes and layouts
 
-- Two levels: home (the bare address, or `#index`) shows your pages and the tools to start a new one from, and every page opens in the layout editor at `#/layout?page=<id>`. Links to the old tool pages (`#tools/<id>?seed=<n>&preset=<id>`) open a page with that picture on it. Pages are history entries, so the browser's back button walks them and back to home.
+- Two levels: home (the bare address, or `#index`) shows your pages, the newest posters of the library and the tools to start a new one from; `#/library` has every poster, and every page opens in the layout editor at `#/layout?page=<id>`. Links to the old tool pages (`#tools/<id>?seed=<n>&preset=<id>`) open a page with that picture on it. Pages are history entries, so the browser's back button walks them and back to home.
 - **Languages**: Chinese and English, from the browser language or `?lang=zh|en`; the button at the end of the brand row switches and remembers it. Text lives in `src/i18n/` (see [ARCHITECTURE.md](./ARCHITECTURE.md#languages-srci18n)); generated artwork is never translated.
 - **Phone, layout editor** (`src/layout-editor/PhoneEditor.tsx`): a touch on the page opens that element in the sheet under it; five tabs along the bottom (graphics, text, photos, palettes, arrange), undo and export on top. Nothing is dragged by hand and there is no timeline.
 
@@ -114,6 +114,7 @@ npm run verify:stale-chunk      # a tab opened before a deploy: opening a page r
 npm run verify:i18n             # zh + en dictionaries complete, no untranslated UI text
 npm run verify:layout-ui        # the layout editor: frames drawn, moved and turned by hand, export equal to the CLI's (Chromium)
 npm run verify:tool-ui          # tool UI smoke test incl. upload and export, in English (Chromium)
+npm run verify:library         # the poster library: its files, and that every page in it is drawn in full
 npm run verify:phone-ui         # phone in Chinese: index home, the layout editor, a tool's steps, export, tool switching and back, language switch (Chromium)
 npm run verify:render-worker    # Node, worker and inline renders are byte-identical
 npm run verify:ds-tokens        # fails when the design-system token snapshot is stale

@@ -83,14 +83,6 @@
   color: var(--a63-text-primary);
 }
 
-.top-bar__name {
-  margin: 0;
-  margin-inline-start: calc(-1 * --spacing(1));
-  font-size: --theme(--text-sm);
-  font-weight: 600;
-  white-space: nowrap;
-}
-
 .top-bar__sections {
   display: flex;
   flex: none;

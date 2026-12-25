@@ -11,7 +11,7 @@ import { Preferences } from './Preferences'
 interface TopBarProps {
   /** The page's heading for assistive tech (the tool's name). Leave it out where the page shows its own. */
   heading?: string
-  /** The page is home: its name stands beside the mark. */
+  /** The page is home: the mark alone stands for its name, which assistive tech reads as the heading. */
   home?: boolean
   /** After the home mark: the tool switcher on a tool page. */
   crumb?: ReactNode
@@ -53,7 +53,7 @@ export function TopBar({ heading, home, crumb, onSearch, section, railed, contro
           ) : null}
         </BreadcrumbList>
       </Breadcrumb>
-      {home ? <h1 className="top-bar__name">{t('nav.home')}</h1> : null}
+      {home ? <h1 className="visually-hidden">{t('nav.home')}</h1> : null}
       {section ? <nav className="top-bar__sections" aria-label={t('nav.sections')}>
         <Button variant={section === 'tools' ? 'secondary' : 'ghost'} tone={section === 'tools' ? undefined : 'muted'} size="sm" render={<a href={workspaceEnabled ? TOOLS_INDEX_HREF : HOME_HREF} />} aria-current={section === 'tools' ? 'page' : undefined}>
           {t('index.tools')}

@@ -1,0 +1,36 @@
+{
+  "id": "cut-card",
+  "name": "Cut card",
+  "zh": "裁切卡纸",
+  "made": "2026-12-25",
+  "posters": [
+    {
+      "id": "moving-out",
+      "zh": "搬家甩卖",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "comb",
+      "zh": "裁一次，量两次",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "stairs",
+      "zh": "上楼下楼",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "free",
+      "zh": "活页书展",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    }
+  ]
+}

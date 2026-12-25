@@ -1205,6 +1205,11 @@ try {
   assert.ok(await details.first().isVisible(), 'a narrow window shows no settings')
   const spill = await bar.locator('.context-bar__main').evaluate((node) => node.scrollWidth - node.clientWidth)
   assert.ok(spill <= 0, `the bar over the page is ${spill}px too wide in a narrow window`)
+  for (const width of [1024, 1210, 1280]) {
+    await page.setViewportSize({ width, height: 900 })
+    const left = await page.locator('.layout-view').evaluate((node) => node.clientWidth)
+    assert.ok(left >= 540, `a window ${width}px wide leaves the page ${left}px beside the settings`)
+  }
   await details.first().getByRole('button', { name: 'Close' }).click()
   await page.setViewportSize({ width: 1440, height: 900 })
   ok('a narrow window keeps the settings of what is selected')
@@ -1408,15 +1413,6 @@ try {
   assert.equal(await page.getByText('This browser no longer has').count(), 0, 'the photo of an older page is lost')
   ok('an older page keeps its photo')
 
-  // A picture that is asked for a character its faces lack says which.
-  await page.goto('about:blank')
-  await page.goto(`${url}#/layout?tool=glyph-fill`)
-  await page.locator('#tool-input-container').fill('🎄')
-  await page.locator('.layout-notices').getByText('🎄').waitFor({ timeout: 30_000 })
-  await page.locator('#tool-input-container').fill('木')
-  await page.locator('.layout-notices').waitFor({ state: 'detached' })
-  ok('a character no face has is named')
-
   // An exported page carries its photo: another browser opens it with the photo, and draws the same.
   {
     const saves: Download[] = []
@@ -1444,6 +1440,15 @@ try {
     await elsewhere.context().close()
     ok('an exported page carries its photo to another browser')
   }
+
+  // A picture that is asked for a character its faces lack says which.
+  await page.goto('about:blank')
+  await page.goto(`${url}#/layout?tool=glyph-fill`)
+  await page.locator('#tool-input-container').fill('🎄')
+  await page.locator('.layout-notices').getByText('🎄').waitFor({ timeout: 30_000 })
+  await page.locator('#tool-input-container').fill('木')
+  await page.locator('.layout-notices').waitFor({ state: 'detached' })
+  ok('a character no face has is named')
 
   // Home shows the kept pages first; without any it starts with what a page can be made from.
   await page.goto(`${url}#/`)

@@ -153,7 +153,8 @@ interface EditorProps extends LayoutPageProps {
 function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: askedTab, onTab, closed, onClosed, compact }: EditorProps) {
   const { t, tool: localize } = useI18n()
   const elementName = useElementName()
-  const wide = useMediaQuery('(min-width: 64rem)')
+  // Room for the library, the page and the settings side by side: with less, the page would be the smallest of the three.
+  const wide = useMediaQuery('(min-width: 80rem)')
   const editor = useLayoutEditor(id, () => (sample ? pageSample(sample, t) : startWithTool(tool, { preset, seed })), () => toast.error(t('page.notKept'), { id: 'not-kept' }), source)
   usePagePicture(editor, !source)
   const uploads = useUploads()

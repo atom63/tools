@@ -139,13 +139,13 @@ export async function openSession(): Promise<RenderSession> {
             if (effects) {
               const { draw, lay, kept, plates } = window.__axisEffects!
               const masks: EffectMasks = {}
-              for (const { mask } of effects.steps) {
-                if (!mask || masks[mask.svg]) continue
+              for (const svg of effects.steps.flatMap(({ mask, over }) => [mask?.svg, over])) {
+                if (!svg || masks[svg]) continue
                 const drawn = new Image()
-                drawn.src = URL.createObjectURL(new Blob([mask.svg], { type: 'image/svg+xml;charset=utf-8' }))
+                drawn.src = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }))
                 await drawn.decode()
-                masks[mask.svg] = Object.assign(document.createElement('canvas'), { width, height })
-                masks[mask.svg].getContext('2d')!.drawImage(drawn, 0, 0, width, height)
+                masks[svg] = Object.assign(document.createElement('canvas'), { width, height })
+                masks[svg].getContext('2d')!.drawImage(drawn, 0, 0, width, height)
                 URL.revokeObjectURL(drawn.src)
               }
               // After a graphics process went down the browser needs a moment to give a new context.

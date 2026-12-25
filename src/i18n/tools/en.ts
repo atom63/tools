@@ -979,6 +979,106 @@ export const enTools: ToolTexts = {
         "day": "Timeline down · One evening"
       }
     },
+    "merged-outline": {
+      "name": "Merged Outline",
+      "description": "Letters and small shapes with even bands of colour round them. Where they stand close the bands run into one, so the outermost takes the form of the word.",
+      "inputs": {
+        "word": "Word (a space starts a row)"
+      },
+      "params": {
+        "merge.bands": {
+          "label": "Bands",
+          "hint": "Bands of colour round the letters. After every second one there is a gap in the ground's colour."
+        },
+        "merge.width": {
+          "label": "Band width"
+        },
+        "merge.loose": {
+          "label": "Looseness",
+          "hint": "At 0 the letters stand straight; higher, each turns and changes size more."
+        },
+        "merge.shapes": {
+          "label": "Small shapes",
+          "options": {
+            "mixed": "Mixed",
+            "none": "None",
+            "dots": "Dots",
+            "sparks": "Sparks",
+            "flowers": "Flowers",
+            "drops": "Drops"
+          }
+        },
+        "merge.push": {
+          "label": "Push",
+          "hint": "The bands move outward from the letters. At a whole number the picture is the same as at 0, so it loops without a seam."
+        },
+        "merge.face": {
+          "label": "Face",
+          "options": {
+            "heavy": "Heavy",
+            "narrow": "Narrow",
+            "wide": "Wide",
+            "black": "Black",
+            "hanWide": "Wide Chinese"
+          }
+        }
+      },
+      "presets": {
+        "play": "一起玩 · Shapes",
+        "hum": "HUM · Rings",
+        "rain": "下雨天 · Drops",
+        "fruit": "RIPE · Sticker"
+      }
+    },
+    "pattern-ground": {
+      "name": "Pattern Ground",
+      "description": "Five patterns that fill the page: stripes, braids, rings, geometric parts and strata. A word can hide in them: inside its letters the stripes turn, the colours change or the layers slip.",
+      "inputs": {
+        "word": "Word, if any (a space starts a row)"
+      },
+      "params": {
+        "palette.preset": {
+          "hint": "A pattern takes four colours. With a word in a braid, rings or parts, the ground keeps to two and the word has the others."
+        },
+        "pattern.kind": {
+          "label": "Pattern",
+          "options": {
+            "stripes": "Stripes",
+            "braid": "Braid",
+            "rings": "Rings",
+            "parts": "Parts",
+            "strata": "Strata"
+          }
+        },
+        "pattern.count": {
+          "label": "Count",
+          "hint": "Cells across the page; for braids and strata, how many down it."
+        },
+        "pattern.fine": {
+          "label": "Fineness",
+          "hint": "Lines or rings in each cell, or strands in a braid."
+        },
+        "pattern.weight": {
+          "label": "Weight"
+        },
+        "pattern.change": {
+          "label": "Variation",
+          "hint": "At 0 every cell is alike; higher, they differ in direction, size or colour. Braids get tighter. In stripes with a word only the letters change."
+        },
+        "pattern.shift": {
+          "label": "Shift",
+          "hint": "At a whole number the picture is the same as at 0, so it loops without a seam."
+        }
+      },
+      "presets": {
+        "turn": "转 · Stripes",
+        "patchwork": "Striped patchwork",
+        "braid": "Braid",
+        "targets": "OK · Rings",
+        "parts": "Geometric parts",
+        "strata": "山 · Strata"
+      }
+    },
     "type-flake": {
       "name": "Type Flake",
       "description": "One word on every arm of a snowflake that turns on an arm at a time and changes its faces half way, with evenly spaced lines running out from it.",
@@ -1261,6 +1361,95 @@ export const enTools: ToolTexts = {
         "rays": "Rays"
       }
     },
+    "drawing": {
+      "name": "Drawing",
+      "description": "Small pictures in torn paper, oil pastel, ink, felt pen and poster paint, already cut out, to lay on the page.",
+      "inputs": {},
+      "params": {
+        "palette.preset": {
+          "hint": "Only the ground follows; a drawing has its own colours."
+        },
+        "drawing.kind": {
+          "label": "Picture",
+          "options": {
+            "diver": "Diver",
+            "cyclist": "Cyclist",
+            "trumpeter": "Trumpeter",
+            "hug": "Two people hugging",
+            "tightrope": "Tightrope walker",
+            "umbrella": "Person with an umbrella",
+            "whale": "Whale",
+            "crow": "Crow",
+            "crab": "Crab",
+            "fishbone": "Fish with its bones",
+            "record-player": "Record player",
+            "bottle": "Bottle and glass",
+            "alarm-clock": "Alarm clock",
+            "shout": "Shouting",
+            "lion": "Lion",
+            "crocodile": "Crocodile",
+            "spider": "Spider",
+            "snail": "Snail",
+            "dinosaur": "Dinosaur",
+            "telephone": "Telephone",
+            "mug": "Mug",
+            "cake": "Cake",
+            "faller": "Falling",
+            "dancers": "Dancing couple",
+            "sofa": "Carrying a sofa",
+            "radish-hug": "Hugging a radish",
+            "tuba": "Tuba player",
+            "fig": "Fig",
+            "poppy": "Poppy",
+            "tick": "Tick",
+            "cross": "Cross",
+            "loop-arrow": "Looping arrow",
+            "speech-bubble": "Speech bubble",
+            "frame": "Frame",
+            "asterisk": "Asterisk",
+            "ring": "Ring"
+          }
+        }
+      },
+      "presets": {
+        "diver": "Diver",
+        "cyclist": "Cyclist",
+        "trumpeter": "Trumpeter",
+        "hug": "Two people hugging",
+        "tightrope": "Tightrope walker",
+        "umbrella": "Person with an umbrella",
+        "whale": "Whale",
+        "crow": "Crow",
+        "crab": "Crab",
+        "fishbone": "Fish with its bones",
+        "record-player": "Record player",
+        "bottle": "Bottle and glass",
+        "alarm-clock": "Alarm clock",
+        "shout": "Shouting",
+        "lion": "Lion",
+        "crocodile": "Crocodile",
+        "spider": "Spider",
+        "snail": "Snail",
+        "dinosaur": "Dinosaur",
+        "telephone": "Telephone",
+        "mug": "Mug",
+        "cake": "Cake",
+        "faller": "Falling",
+        "dancers": "Dancing couple",
+        "sofa": "Carrying a sofa",
+        "radish-hug": "Hugging a radish",
+        "tuba": "Tuba player",
+        "fig": "Fig",
+        "poppy": "Poppy",
+        "tick": "Tick",
+        "cross": "Cross",
+        "loop-arrow": "Looping arrow",
+        "speech-bubble": "Speech bubble",
+        "frame": "Frame",
+        "asterisk": "Asterisk",
+        "ring": "Ring"
+      }
+    },
     "cut-card": {
       "name": "Cut Card",
       "description": "A translucent card cut by hand into a shape. Large type under it shows through as one pale colour.",
@@ -1399,6 +1588,7 @@ export const enTools: ToolTexts = {
             "duotone": "Duotone",
             "stipple": "Stipple",
             "grit": "Offset grit",
+            "spiral": "One line",
             "riso": "Riso",
             "xuan": "Ink wash",
             "map": "Flat colours",
@@ -1434,7 +1624,7 @@ export const enTools: ToolTexts = {
         },
         "print.cell": {
           "label": "Dot size",
-          "hint": "The size of the dots, the grain and the slips between plates."
+          "hint": "The size of the dots, the grain and the slips between plates; for the methods drawn in lines, how far apart the lines are."
         },
         "print.move": {
           "label": "Movement",
@@ -1463,7 +1653,8 @@ export const enTools: ToolTexts = {
         "umbrella": "Letterpress · Umbrella in snow",
         "moving": "Duotone · Movement",
         "grains": "Stipple · Dancer",
-        "grit": "Offset grit · runner"
+        "grit": "Offset grit · runner",
+        "one-line": "One line · Red cloth"
       }
     },
   }

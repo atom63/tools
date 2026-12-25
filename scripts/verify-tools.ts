@@ -97,9 +97,10 @@ for (const tool of tools) {
   const { stickerTool } = await import('../src/tools/pieces/stickerTool')
   const { sheetTool, sheetWords } = await import('../src/tools/pieces/sheetTool')
   const { objectTool } = await import('../src/tools/pieces/objectTool')
+  const { drawingTool } = await import('../src/tools/pieces/drawingTool')
   const { cardTool } = await import('../src/tools/pieces/cardTool')
   const { glassTool } = await import('../src/tools/pieces/glassTool')
-  for (const tool of [tapeTool, stickerTool, sheetTool, objectTool, cardTool, glassTool]) {
+  for (const tool of [tapeTool, stickerTool, sheetTool, objectTool, drawingTool, cardTool, glassTool]) {
     for (const preset of tool.presets) {
       await tool.prepareFor?.(preset.parameters, readToolAsset, preset.inputs)
       const { ink, width, height, stats } = run(tool, 1, preset.inputs, preset.parameters)
@@ -107,11 +108,11 @@ for (const tool of tools) {
       // A comma or a descender hangs a little below the line the type stands on.
       if (stats.over > 20) throw new Error(`${tool.id} ${preset.id}: its type runs ${stats.over} px out of the sheet`)
       if (!tool.piece) throw new Error(`${tool.id} does not say how it lies on a page`)
-      if (tool === objectTool) {
+      if (tool === objectTool || tool === drawingTool) {
         // The size the tool draws a picture at is the picture's own, or it is squeezed.
-        const head = new DataView(await readToolAsset(`objects/${preset.id}.png`))
+        const head = new DataView(await readToolAsset(`${tool.id}s/${preset.id}.png`))
         const { w, h } = tool.piece.size(preset.parameters, { width: 1600, height: 2000, margin: 96 })
-        if (Math.abs(ink.w / ink.h / (head.getUint32(16) / head.getUint32(20)) - 1) > 0.001 || Math.abs(w / h / (ink.w / ink.h) - 1) > 0.01) throw new Error(`object ${preset.id}: not drawn at its picture's proportion`)
+        if (Math.abs(ink.w / ink.h / (head.getUint32(16) / head.getUint32(20)) - 1) > 0.001 || Math.abs(w / h / (ink.w / ink.h) - 1) > 0.01) throw new Error(`${tool.id} ${preset.id}: not drawn at its picture's proportion`)
       }
     }
   }

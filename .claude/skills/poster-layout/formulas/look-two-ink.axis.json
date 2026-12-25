@@ -1,0 +1,18 @@
+{
+  "format": "axis/2",
+  "canvas": "4:5",
+  "palette": "ref-cream-blue",
+  "overrides": {},
+  "paper": {"kind": "newsprint", "amount": 0.7, "seed": 3},
+  "elements": [
+    {"id": "t1", "text": "先走", "face": "hanSans", "size": 765.2, "leading": 1.2, "tracking": 0, "color": "secondary", "align": "start", "frame": {"x": 56, "y": 88, "w": 3000, "h": 1500}},
+    {"id": "t2", "text": "一步", "face": "hanSans", "size": 775.1, "leading": 1.2, "tracking": 0, "color": "secondary", "align": "start", "frame": {"x": 56, "y": 888, "w": 3000, "h": 1500}},
+    {"id": "coat", "tool": "photo-print", "fit": "contain", "frame": {"x": 330, "y": 150, "w": 1180, "h": 1400}, "parameters": {"print.method": "grit", "print.area": "subject"}, "inputs": {"subject": {"sample": "long-coat"}}, "overprint": true},
+    {"id": "t3", "text": "Leaving\nEarly", "face": "gothicWide", "size": 110, "leading": 1, "tracking": 0, "color": "ink", "align": "start", "frame": {"x": 56, "y": 1651, "w": 1500, "h": 1500}},
+    {"id": "t4", "text": "20:10  明天要早起\n20:35  最后一班车\n21:05  猫还没喂", "face": "hanSans", "size": 42, "leading": 1.5, "tracking": 0, "color": "ink", "align": "start", "frame": {"x": 640, "y": 1657, "w": 1500, "h": 1500}},
+    {"id": "t5", "text": "21:40  有点头疼\n22:15  去接个电话\n23:00  其实没事", "face": "hanSans", "size": 42, "leading": 1.5, "tracking": 0, "color": "ink", "align": "start", "frame": {"x": 1110, "y": 1658, "w": 1500, "h": 1500}},
+    {"id": "t6", "text": "2.14 周日 19:30", "face": "hanSans", "size": 34, "leading": 1.2, "tracking": 0, "color": "ink", "align": "start", "frame": {"x": 58, "y": 1915, "w": 1500, "h": 1500}},
+    {"id": "t7", "text": "南站小剧场", "face": "hanSans", "size": 34, "leading": 1.2, "tracking": 0, "color": "ink", "align": "center", "frame": {"x": 50, "y": 1915, "w": 1500, "h": 1500}},
+    {"id": "t8", "text": "可以提前离场", "face": "hanSans", "size": 34, "leading": 1.2, "tracking": 0, "color": "ink", "align": "end", "frame": {"x": 42, "y": 1915, "w": 1500, "h": 1500}}
+  ]
+}

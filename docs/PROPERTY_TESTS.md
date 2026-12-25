@@ -86,7 +86,8 @@ engine sets a subtitle in a Latin face; such a subtitle now goes with the small 
 posters, asked for by name or made because the page has rows: every word and picture is there, and no type stands on other type
 or on the rows. While it was written it found a third note left out without a word, a title down the side broken in two, and two
 lines of a title on each other where one has letters that reach higher. Another says what rows may be drawn as: bars only for
-amounts of one unit, after three days, one week and one month were drawn as 3, 1 and 1. A third holds a
+amounts of one unit, after three days, one week and one month were drawn as 3, 1 and 1. Another
+lays a look (glass, tiles, lines) over an arrangement: one of it, small type above it, and nothing left once it is taken off. A third holds a
 series: the pages share one arrangement, its faces and one title size, and each keeps its own words and palette.
 
 Old files with type (`typed-config.ts`): over every tool, size, palette and generated words, a file that lays type over

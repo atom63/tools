@@ -262,6 +262,52 @@ export const properties: Property[] = [
     },
   },
   {
+    name: 'layout looks: a look is laid over every arrangement once, small type stays above the glass and clear of the tiles, it is the same again when asked again, and taken off it leaves the page as it was',
+    fix: 'while it was written: the ground of the tiles was open, so the picture showed through; tiles lay over a title that stood behind the picture; small type that changes colour over the title was lost under glass',
+    async check() {
+      await Promise.all([loadFaces(GENERATE_FACES, readToolAsset, `${TITLES.join('')}${BODY}`), loadPhrases(readToolAsset)])
+      const seen = new Set<string>()
+      holds(fc.tuple(input, fc.constantFrom('glass' as const, 'tiles' as const, 'lines' as const)), 24, ([{ title, subtitle, meta, body, canvas, margin, ink, picture: with_, pick }, look]) => {
+        const drawn = picture(ink)
+        const source: AxisPage = {
+          format: 'axis/2',
+          canvas,
+          grid: { margin },
+          elements: with_ ? [{ id: 'art', tool: 'contour', frame: { columns: [2, 8], rows: [3, 9] } }] : [],
+          layout: { title, subtitle, meta, body, look, ...(with_ ? { picture: 'art' } : {}) },
+        }
+        const run = (from: AxisPage) => generateLayout(from, read(from), composePage(read(from), { art: drawn.picture, look: drawn.picture, 'look-2': drawn.picture }).layers, pick, with_ ? drawn.pixels : undefined)
+        const got = run(source)
+        if ('refused' in got) {
+          assert(got.refused === 'room' || (got.refused === 'look' && look !== 'lines' && !(look === 'tiles' && with_)), `${look} is refused: ${got.refused}`)
+          return
+        }
+        seen.add(look)
+        const page = read(got.page)
+        assert(!page.issues.length, JSON.stringify(page.issues))
+        const { elements, layout } = got.page
+        const at = elements.findIndex((element) => 'tool' in element && ['ribbed-glass', 'photo-tiles', 'construction'].includes(element.tool))
+        const looks = Object.values(layout?.made ?? {}).filter((part) => part === 'look').length
+        assert(at >= 0 && looks === (look === 'tiles' ? 2 : 1), `${looks} elements of the look`)
+        elements.forEach((element, i) => {
+          if ('text' in element && look === 'glass' && layout?.made?.[element.id] !== 'title') assert(i > at, `${element.id} lies under the glass`)
+        })
+        if (look === 'tiles') {
+          const frame = elements[at].frame
+          for (const layer of composePage(page, { art: drawn.picture, look: drawn.picture }).layers) {
+            const part = layout?.made?.[layer.id]
+            if (part && part !== 'look' && part !== 'title' && frame && 'w' in frame && !layer.rotate) assert(elements.findIndex(({ id }) => id === layer.id) > at, `${layer.id} lies under the tiles`)
+          }
+        }
+        const again = run(got.page)
+        assert('page' in again && JSON.stringify(again.page) === JSON.stringify(got.page), 'asked again, the same look differs')
+        const bare = run({ ...got.page, layout: { ...got.page.layout, look: undefined } })
+        assert('page' in bare && !bare.page.elements.some(({ id }) => id.startsWith('look')) && !Object.values(bare.page.layout?.made ?? {}).includes('look'), 'the look stays after it is taken off')
+      })
+      assert(seen.size === 3, `only ${[...seen]} were laid`)
+    },
+  },
+  {
     name: 'layout series: the pages of a series share one arrangement, its faces and one title size, each opens clean with its own words, picture and palette, and the same again when asked again',
     fix: 'no past bug: written with `axis generate --series`',
     async check() {

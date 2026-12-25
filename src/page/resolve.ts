@@ -10,7 +10,7 @@ import { readEffects, readFinish, readFold, readFilm, readLight, readPaper, read
 import { GRID_RANGES, pageGrid, type PageGrid } from './grid'
 import { readTimeline } from './motion'
 import { readPhoto } from './photos'
-import { ALIGNS, FITS, LAYOUT_STYLES, LAYOUT_TEXTS, PAGE_FORMAT, SHAPE_FITS, SHEET_FIELDS, TEXT_COLORS, type Align, type Fit, type Frame, type LayoutStyle, type LayoutText, type Override, type PageGridSettings, type PageLayout, type ResolvedElement, type ResolvedPage, type ResolvedText, type ShapeFit } from './types'
+import { ALIGNS, FITS, LAYOUT_LOOKS, LAYOUT_STYLES, LAYOUT_TEXTS, PAGE_FORMAT, SHAPE_FITS, SHEET_FIELDS, TEXT_COLORS, type Align, type Fit, type Frame, type LayoutLook, type LayoutStyle, type LayoutText, type Override, type PageGridSettings, type PageLayout, type ResolvedElement, type ResolvedPage, type ResolvedText, type ShapeFit } from './types'
 
 const PAGE_KEYS = new Set(['format', 'canvas', 'palette', 'grid', 'elements', 'overrides', 'layout', 'timeline', 'effects', 'paper', 'finish', 'light', 'wear', 'fold', 'film', 't', 'output', 'sheets', 'mono', 'photos'])
 /** What a sheet that lies on a page can have. */
@@ -198,6 +198,8 @@ function readLayout(raw: unknown, elements: ResolvedElement[], issues: ConfigIss
   const kindOf = (id: unknown) => elements.find((element) => element.id === id)?.kind
   const layout: PageLayout = {}
   for (const [key, value] of Object.entries(raw)) {
+    // Taken off in the editor, not yet saved.
+    if (value === undefined) continue
     if (LAYOUT_TEXTS.includes(key as LayoutText)) {
       if (typeof value === 'string') layout[key as LayoutText] = value
       else warn(`layout.${key}`, 'must be text')
@@ -207,6 +209,9 @@ function readLayout(raw: unknown, elements: ResolvedElement[], issues: ConfigIss
     } else if (key === 'style') {
       if (LAYOUT_STYLES.includes(value as LayoutStyle)) layout.style = value as LayoutStyle
       else warn('layout.style', `one of ${LAYOUT_STYLES.join(', ')}`)
+    } else if (key === 'look') {
+      if (LAYOUT_LOOKS.includes(value as LayoutLook)) layout.look = value as LayoutLook
+      else warn('layout.look', `one of ${LAYOUT_LOOKS.join(', ')}`)
     } else if (key === 'picture') {
       if (kindOf(value) === 'graphic') layout.picture = value as string
       else warn('layout.picture', 'not the id of a picture element')
@@ -215,8 +220,8 @@ function readLayout(raw: unknown, elements: ResolvedElement[], issues: ConfigIss
       else warn('layout.pick', 'must be a whole number from 1')
     } else if (key === 'made' && isRecord(value)) {
       const made = Object.entries(value).filter(([id, part]) => {
-        const ok = part === 'shape' ? kindOf(id) === 'shape' : part === 'rows' ? kindOf(id) === 'graphic' : kindOf(id) === 'text' && LAYOUT_TEXTS.includes(part as LayoutText)
-        if (!ok) warn(`layout.made.${id}`, `needs the id of a text element and one of ${LAYOUT_TEXTS.join(', ')}, or of a shape and "shape", or of a data-chart and "rows"`)
+        const ok = part === 'shape' ? kindOf(id) === 'shape' : part === 'look' ? ['graphic', 'shape'].includes(kindOf(id) ?? '') : part === 'rows' ? kindOf(id) === 'graphic' : kindOf(id) === 'text' && LAYOUT_TEXTS.includes(part as LayoutText)
+        if (!ok) warn(`layout.made.${id}`, `needs the id of a text element and one of ${LAYOUT_TEXTS.join(', ')}, or of a shape and "shape", or of a data-chart and "rows", or of a graphic or shape and "look"`)
         return ok
       })
       layout.made = Object.fromEntries(made) as PageLayout['made']

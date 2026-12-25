@@ -1,6 +1,6 @@
 # ATOM63 Tools
 
-ATOM63 Tools (tools.atom63.io) is a browser-only procedural visual toolset: twenty-three seeded image and type tools (a photo or a few characters in, a graphic out), each with presets, a seed, a keyframe timeline and loop/video export.
+ATOM63 Tools (tools.atom63.io) is a browser-only procedural visual toolset: twenty-five seeded image and type tools (a photo or a few characters in, a graphic out), each with presets, a seed, a keyframe timeline and loop/video export.
 
 Live: **https://tools.atom63.io** (production = `main`, deployed by Vercel). Branches get no Vercel preview.
 
@@ -19,7 +19,7 @@ The tool index (the home page) lists them in shipping order (`src/tools/catalog.
 | 7 | 店招墙 Sign Wall | `sign-wall` | Builds a wall of shop signs from what is in the photo: behind the object, or tiled into its silhouette. |
 | 8 | 图案分区 Region Pattern | `region-pattern` | Splits the photo into colour regions and fills each with a black-and-white pattern (geometric or type) by its tone. |
 | 9 | 微图形 Micrographics | `micrographics` | Surrounds the subject with industrial-label or HUD micro type, barcodes, marks and readouts, every value measured from the picture; or gathers them into widget cards. The subject can be drawn as a photo, a 1-bit dither, pixels or halftone dots. Supporting graphics come from a built-in library of 45 symbols, monograms (16 frames × 8 arrangements), five kinds of Chinese seal and neon-street signboards set in Chinese and katakana. |
-| 10 | 照片印法 Photo Print | `photo-print` | Prints a photo in the palette's inks the way each paper is printed: riso dots in two colours, an ink wash, flat separations, coarse dots, a photocopy, letterpress, paste-up, screen print, light ink on black card, engraved lines, box print, a till receipt, a carbon copy, a blueprint or dot matrix; or as a duotone or a stipple, sharp or dragged. On a page it follows the page's paper. |
+| 10 | 照片印法 Photo Print | `photo-print` | Prints a photo in the palette's inks the way each paper is printed: riso dots in two colours, an ink wash, flat separations, coarse dots, a photocopy, letterpress, paste-up, screen print, light ink on black card, engraved lines, box print, a till receipt, a carbon copy, a blueprint or dot matrix; or as a duotone, a stipple or one spiral line, sharp or dragged. On a page it follows the page's paper. |
 | 11 | 胶带 Tape | `tape` | A torn piece of tape (masking, kraft, duct, clear, matte, black, white) or a paper clip. On a page its frame says how long it is cut. |
 | 12 | 贴纸 Sticker | `sticker` | Words on a round sticker, a burst or a label, or a photo's subject cut out with a white edge; flat or holographic, and one corner can come away. |
 | 13 | 叠纸 Overlay Sheet | `overlay-sheet` | A smaller translucent sheet that softens the page under it and sets the same content in its own layout. Empty fields take the page's words. |
@@ -32,7 +32,9 @@ The tool index (the home page) lists them in shipping order (`src/tools/catalog.
 | 20 | 长虹玻璃 Ribbed Glass | `ribbed-glass` | A pane of patterned glass (reeds, steps, waves, blocks) over the page. The photo and the type under it are refracted rib by rib, live in the editor. |
 | 21 | 宫格照片 Photo Tiles | `photo-tiles` | A photo cut into even or uneven tiles, or repeated in each of them, printed in one or two inks. Some stay in place, others turn into a detail, a negative or a flat colour. |
 | 22 | 构造线 Construction Lines | `construction` | Edges, nodes, dimensions or rays worked out from where the page's other elements stand, with real numbers. The lines follow when an element moves. |
+| 23 | 图案底 Pattern Ground | `pattern-ground` | A page filled with stripes, braids, rings, geometric parts or strata, with a word in it that only the pattern draws: inside the letters the stripes turn, the colours change or the layers slip. Shifted by a whole number the picture is the same again, so it loops without a seam. |
 | 24 | 手绘插图 Drawing | `drawing` | Hand-drawn pictures, cut out: thirteen in torn paper, nine in oil pastel, two in ink, three in felt pen, two cut-paper plants and seven painted marks. |
+| 25 | 融边字 Merged Outline | `merged-outline` | Letters and small shapes with bands of colour round them. The bands of neighbours run into one island, so the outermost takes the form of the word. Pushed outward by a whole number the picture is the same again. |
 | 26 | 标题字 Lettering | `lettering` | A few Chinese characters built stroke by stroke into a title, the whole word in one weight, in six styles; eight words also have a hand-drawn version. It can lean, step down, carry a Latin line as wide as the word, and take one surprise: a shutter, a slice, a waterline or an inline. |
 
 Shared across tools:

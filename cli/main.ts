@@ -1,4 +1,4 @@
-import { checkCommand, describeCommand, diffCommand, generateCommand, inspectCommand, newCommand, packCommand, renderCommand, toolsCommand, unpackCommand, verdictsCommand } from './commands'
+import { applyCommand, checkCommand, describeCommand, diffCommand, formulasCommand, generateCommand, inspectCommand, newCommand, packCommand, renderCommand, toolsCommand, unpackCommand, verdictsCommand } from './commands'
 
 export interface CliIO {
   cwd: string
@@ -12,6 +12,8 @@ const USAGE = `axis — ATOM63 Tools procedures from the command line
   axis describe <tool>                         inputs, parameters and presets as JSON
   axis new <tool> [--preset p] [--set id=value ...] [--seed n] -o <file> [--force]
   axis describe page                           what a page file (axis/2) accepts, as JSON
+  axis formulas [request] [--json]             the short names a poster is asked for with, or what a request names and how to build it
+  axis apply <page> <names> [-o file] [--force]   puts the named fx and films on a page
   axis check <file ...>                        validate configurations
   axis render <file ...> [--svg] [--png] [--mp4] [--grid] [--out dir]
   axis diff <page> [older page] [--json]       what was changed by hand in the studio since you wrote it
@@ -36,6 +38,10 @@ export async function run(argv: string[], io: CliIO): Promise<number> {
         return describeCommand(rest, io)
       case 'new':
         return await newCommand(rest, io)
+      case 'formulas':
+        return formulasCommand(rest, io)
+      case 'apply':
+        return await applyCommand(rest, io)
       case 'check':
         return await checkCommand(rest, io)
       case 'diff':

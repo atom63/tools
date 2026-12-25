@@ -136,7 +136,12 @@ arm has another face after a change. In every face of the two a mark is a mere s
 
 Data Chart (`data-chart.ts`): no type runs out of the frame whatever the rows, bars and time bars are
 to scale, and spans of time side by side never overlap; a parted table keeps its middle clear, and one in one half the
-other half. Lettering (`lettering.ts`): whatever the word, style and surprise, the picture is on its canvas and
+other half.
+Pattern Ground (`pattern-ground.ts`): shifted by whole numbers it is the same picture, it moves
+in between, and in a braid, rings or parts a word shares no colour with the ground round it. Merged
+Outline (`merged-outline.ts`): pushed by whole numbers it is the same picture, every letter is drawn and stays on the page, and
+one band more is one more to see.
+Lettering (`lettering.ts`): whatever the word, style and surprise, the picture is on its canvas and
 fills it one way, its box is that of its ink, the rows of a word come out one width, and a bar across a box is let loose at one end by exactly
 the slit's width, or not at all where only a stub would be left. Rows and the Latin line never overlap, and a character no face has is
 named.

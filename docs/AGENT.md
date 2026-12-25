@@ -29,6 +29,19 @@ shell's folder; `axis new` writes them relative to the new file. `axis new` refu
 use, so a written file always means what was asked. `axis render` prints the warnings of every file
 it reads (and of the ones it takes pictures `from`) and stops at the first error.
 
+## A poster asked for in one line
+
+A request such as 「满色大字 + 错版 + 电工胶带，题目 夜班，1 张」 is made of names: an idea, a look, fx and deco.
+
+```bash
+axis formulas                                  # all the names
+axis formulas "满色大字 + 错版，题目 夜班"         # what they mean, how they are built, a page file to start from
+axis apply poster.axis.json "错版 + 封膜" -o b.axis.json   # puts fx (paper and print) and films on a page
+```
+
+`--json` gives the same as data. The list is `src/formulas/formulas.json`; how to turn a request into a poster is in
+`.claude/skills/poster-layout/formulas.md`.
+
 ## When someone opens the folder
 
 Someone may open your folder with `npm run studio -- <folder>` (in this repository) to look at and adjust
@@ -238,8 +251,8 @@ A page file has `"format": "axis/2"`. It lists elements from back to front: pict
   where the back does; the finish of the whole sheet is on its front only. A sheet that lies on the page has its own `finish` and `light`, which stand still.
 - A photo is printed like the sheet by the `photo-print` tool: `{ "id", "tool": "photo-print", "inputs": { "subject": … } }`. Its `print.method` is `paper` by default, the way
   the page's own paper is printed (`newsprint` without a paper), or any paper's kind. `blueprint`, `black`,
-  `thermal` and `carbon` count on what that paper does to ink, so on another paper the photo can look like a negative. `print.area` prints the `whole` photo or its `subject` alone. Two ways belong to no paper:
-  `duotone` (the ink with grain, a whole photo tinted by the palette's accent or secondary colour, a subject alone going through that colour from the ground to the ink; one ink alone where neither has a hue of its own and a light between the two) and `stipple` (thrown grains of one size, `print.cell`). `print.move` drags the photo as
+  `thermal` and `carbon` count on what that paper does to ink, so on another paper the photo can look like a negative. `print.area` prints the `whole` photo or its `subject` alone. Three ways belong to no paper:
+  `duotone` (the ink with grain, a whole photo tinted by the palette's accent or secondary colour, a subject alone going through that colour from the ground to the ink; one ink alone where neither has a hue of its own and a light between the two), `stipple` (thrown grains of one size, `print.cell`) and `spiral` (one line wound from the middle of the picture's weight, thicker where the photo takes more ink; `print.cell` sets how far apart its turns are. It needs a photo with strong lights and darks, and `print.cell` well below 1 in a small frame). `print.move` drags the photo as
   if the camera moved, with any method: `still` (default), `across`, `down`, `rising` or `falling`.
 - `wear` is what handling did to the sheet, after the paper: `{ "dirt", "wear", "sheen", "seed" }`, each of the first two 0
   to 2 (default 1), `sheen` 0 to 1. `{}` is a used sheet with the defaults: it was folded in six
@@ -265,6 +278,11 @@ A page file has `"format": "axis/2"`. It lists elements from back to front: pict
   `chart.face` `sans`, `narrow`, `wide`, `mono` or `serif`. Type is as large as the `frame` lets it be, so give it one and
   change its proportion to change the type. Lines and bars are to scale, so type real numbers. Small type is about half as large as the names, so look at the PNG
   when the rows are long. Key `<id>.parameters.chart.grow` from 0 to 1 to draw it row by row.
+- A page filled with a pattern is the `pattern-ground` tool, put first in `elements`: `pattern.kind` is `stripes`, `braid`, `rings`, `parts` or
+  `strata`. Its `word` is drawn by the pattern alone, so keep it to a few large letters; leave it empty for a plain ground.
+  Small type on it needs a flat area under it. Key `<id>.parameters.pattern.shift` by a whole number with a `linear` curve for a loop.
+- `merged-outline` sets its `word` as a large sticker: a space starts a row, `merge.bands` × `merge.width` is how far the colour reaches past the
+  letters, `merge.shapes` puts small shapes round them (`none` for the word alone). Key `<id>.parameters.merge.push` in the same way for a loop.
 - A title drawn as lettering is the `lettering` tool: `words` in Chinese (a space starts the next row; all rows come out one width) and a `latin` line under
   them, which may be empty. Eight words have a hand-drawn version, `lettering.style` `drawn`: 大排档, 晚点再说, 山雨欲来, 今晚不睡, 临时起意, 逆流而上, 夏日限定
   and 慢半拍. Any other word takes `cut`, `curved`, `round`, `heavy`, `tall` or `seamed` (heavy, with slits of one width between the strokes). Put it on a page large, as the title, and set no other display type beside it.

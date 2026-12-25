@@ -31,6 +31,8 @@ const COLUMN = 0.7
 /** A note under its name, and the room between them, shares of the name's size. */
 const NOTE = 0.62
 const UNDER = 0.22
+/** How far a letter may reach under its line. */
+const HANG = 0.12
 /** The type may not be so large that a short list looks like a title: a share of the frame's short side. */
 const MOST = 0.3
 
@@ -219,8 +221,9 @@ function timeline(board: Board, { rows }: Rows) {
   const [first, last] = [Math.min(...known.map(({ span }) => span.from)), Math.max(...known.map(({ span }) => span.to))]
   const items = known.map(({ row, span }) => ({ span, marked: row.marked, time: row.cells[column], ...said(row.cells, column) }))
   const long = Math.max(last - first, 1e-9)
-  const hair = Math.max(line, 1.5)
-  const mark = Math.max(line * 2, Math.min(w, h) * 0.012)
+  // A thick line in a small frame would take the words' room.
+  const hair = Math.max(Math.min(line, Math.min(w, h) * 0.02), 1.5)
+  const mark = Math.max(hair * 2, Math.min(w, h) * 0.012)
   const filled = fills(look, items.some(({ marked }) => marked))
   const fillOf = (marked: boolean) => (marked ? filled.marked : filled.plain)
   const block = (box: Box, marked: boolean, { from, to }: Span) => {
@@ -295,14 +298,56 @@ function timeline(board: Board, { rows }: Rows) {
     })
     return { at, placed, size: Math.min(...placed.map((item) => item.size)) }
   }
+  /** The largest type at which every name still starts beside its own block. */
+  const beside = () => {
+    const wide = (w - axis) * 0.16
+    const pad = (w - axis) * 0.04
+    const spot = (time: number) => mark / 2 + ((time - first) / long) * (h - mark)
+    const own = items
+      .map((item, typed) => {
+        const moment = item.span.to === item.span.from
+        const y = spot(item.span.from) - (moment ? mark / 2 : 0)
+        const note = inLine([item.time, item.note])
+        return { ...item, typed, note, set: stack(voice, item.name, note), box: { x: axis, y, w: wide, h: moment ? mark : spot(item.span.to) - y } }
+      })
+      .sort((a, b) => a.box.y - b.box.y)
+    const most = Math.min(Math.min(w, h) * MOST, fit(w - axis - wide - pad, own.map(({ set }) => set.long)))
+    for (let size = most; size > most * 0.2; size *= 0.97) {
+      const gap = size * 0.55
+      // From the foot up, how low each may start and leave the ones after it their room.
+      const latest: number[] = []
+      for (let i = own.length - 1; i >= 0; i -= 1) latest[i] = Math.min(h, (latest[i + 1] ?? h + gap) - gap) - own[i].set.high * size
+      let free = 0
+      const placed = own.map((item, i) => {
+        const y = Math.max(free, Math.min(latest[i], item.box.y))
+        free = y + item.set.high * size + gap
+        return { ...item, y }
+      })
+      const holds = placed.every(({ y, box }, i) => y <= latest[i] + 0.01 && y + size / 2 >= box.y && y + size / 2 <= box.y + box.h)
+      if (holds) return { size, wide, pad, spot, placed: placed.sort((a, b) => a.typed - b.typed) }
+    }
+    return undefined
+  }
   // What is close in time stands side by side, as far as that makes the type larger.
   const { at, placed, size: largest } = [0, 0.03, 0.05, 0.08, 0.12, 0.18, 0.25].map(arrange).reduce((best, one) => (one.size > best.size * 1.02 ? one : best))
+  // Blocks too low for their words stand in one slim column, each with its words beside it.
+  const slim = Math.max(...sideBySide(items.map(({ span }) => span))) ? undefined : beside()
+  const besides = slim && slim.size > Math.min(Math.min(w, h) * MOST, largest) * (placed.every(({ within }) => within) ? 1.25 : 0.6) ? slim : undefined
   scale.forEach((time) => {
-    const y = at(time)
-    board.rect({ x: axis, y: y - hair / 2, w: w - axis, h: hair }, colors.ink)
+    const y = besides ? besides.spot(time) : at(time)
+    board.rect({ x: axis, y: y - hair / 2, w: besides ? besides.wide : w - axis, h: hair }, colors.ink)
     const half = axisType * 0.4
     board.type({ text: sayTime(time, times), main: false, size: axisType }, 0, Math.min(h - half, Math.max(half, y)), colors.ink, 'start', 'center')
   })
+  if (besides) {
+    board.part({ x: 0, y: 0, w: axis + besides.wide, h }, true)
+    besides.placed.forEach(({ box, y, name, note, set, span, marked }) => {
+      block(box, marked, span)
+      putStack(board, name, note, besides.size, box.x + box.w + besides.pad, y, colors.ink)
+      board.part({ x: box.x + box.w, y, w: w - box.x - box.w, h: set.high * besides.size }, true)
+    })
+    return
+  }
   board.part({ x: 0, y: 0, w, h }, true)
   const size = Math.min(Math.min(w, h) * MOST, largest)
   // One margin for all of them, so that the names stand under each other.
@@ -365,8 +410,9 @@ function bars(board: Board, { rows }: Rows) {
   const step = w / rows.length
   const bar = step * 0.82
   const high = Math.max(...names.map((set) => set.high))
-  const size = Math.min(fit(bar, [...names.map((set) => set.long), ...values]), (h * 0.4) / (high + 1 + 2 * GAP), Math.min(w, h) * MOST)
-  const foot = h - (high ? (high + GAP) * size : 0)
+  const size = Math.min(fit(bar, [...names.map((set) => set.long), ...values]), (h * 0.4) / (high + 1 + 2 * GAP + HANG), Math.min(w, h) * MOST)
+  // A g under a name's line, or a wide sign's edge, keeps inside the frame as well.
+  const foot = h - (high ? (high + GAP + HANG) * size : 0)
   const room = foot - (1 + GAP) * size
   items.forEach(({ name, note, value, amount, marked }, i) => {
     const x = i * step + (step - bar) / 2

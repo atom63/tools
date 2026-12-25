@@ -1101,6 +1101,69 @@ export const enTools: ToolTexts = {
         "receipt": "Blank receipt"
       }
     },
+    "cut-card": {
+      "name": "Cut Card",
+      "description": "A translucent card cut by hand into a shape. Large type under it shows through as one pale colour.",
+      "inputs": {},
+      "params": {
+        "palette.preset": {
+          "hint": "Only the ground follows; the card has its own colour."
+        },
+        "card.shape": {
+          "label": "Shape",
+          "hint": "With Free cut, every seed is another shape.",
+          "options": {
+            "free": "Free cut",
+            "stairs": "Stairs",
+            "step": "Step",
+            "flag": "Flag",
+            "comb": "Comb",
+            "bite": "Bite"
+          }
+        },
+        "card.tall": {
+          "label": "Proportion",
+          "hint": "How many times as high as it is wide. On a page its frame decides."
+        },
+        "card.crooked": {
+          "label": "Crooked",
+          "hint": "At 0 it was cut along a ruler."
+        },
+        "card.stock": {
+          "label": "Stock",
+          "options": {
+            "corrugated": "Corrugated",
+            "board": "Recycled board",
+            "smooth": "Smooth card"
+          }
+        },
+        "card.color": {
+          "label": "Colour",
+          "options": {
+            "brown": "Brown",
+            "grey": "Grey",
+            "white": "White",
+            "black": "Black",
+            "red": "Red",
+            "yellow": "Yellow",
+            "green": "Green",
+            "blue": "Blue"
+          }
+        },
+        "card.clear": {
+          "label": "Show-through",
+          "hint": "How clearly the page under the card shows: pale on a dark card, dark on a light one."
+        }
+      },
+      "presets": {
+        "free": "Free cut",
+        "stairs": "Stairs",
+        "step": "Step",
+        "flag": "Flag",
+        "comb": "Comb",
+        "bite": "Bite"
+      }
+    },
     "overlay-sheet": {
       "name": "Overlay Sheet",
       "description": "A smaller translucent sheet over the page, with the same content in another layout.",

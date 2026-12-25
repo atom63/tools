@@ -17,10 +17,10 @@ export function shadow(id: string, turn: number, { by, soft, dark }: { by: numbe
   return `<filter id="${id}" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="${fmt(by * Math.cos(angle))}" dy="${fmt(by * Math.sin(angle))}" stdDeviation="${fmt(soft)}" flood-opacity="${dark}" /></filter>`
 }
 
-/** The same shadow without the piece that throws it, for a translucent one. */
-export function cast(id: string, turn: number, { by, soft, dark }: { by: number; soft: number; dark: number }): string {
+/** The same shadow without the piece that throws it, for a translucent one. `region` is the filter's, where a share of the piece is too little. */
+export function cast(id: string, turn: number, { by, soft, dark }: { by: number; soft: number; dark: number }, region = 'x="-30%" y="-30%" width="160%" height="160%"'): string {
   const angle = ((70 - turn) * Math.PI) / 180
-  return `<filter id="${id}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur in="SourceAlpha" stdDeviation="${fmt(soft)}" /><feOffset dx="${fmt(by * Math.cos(angle))}" dy="${fmt(by * Math.sin(angle))}" /><feComponentTransfer><feFuncA type="linear" slope="${dark}" /></feComponentTransfer></filter>`
+  return `<filter id="${id}" ${region}><feGaussianBlur in="SourceAlpha" stdDeviation="${fmt(soft)}" /><feOffset dx="${fmt(by * Math.cos(angle))}" dy="${fmt(by * Math.sin(angle))}" /><feComponentTransfer><feFuncA type="linear" slope="${dark}" /></feComponentTransfer></filter>`
 }
 
 /** A piece on its ground, as every tool's picture is written. */

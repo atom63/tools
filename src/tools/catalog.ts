@@ -26,7 +26,8 @@ export const TOOL_CATALOG: ToolCatalogEntry[] = [
   { toolId: 'type-rings', number: 15, preview: { parameterId: 'rings.push', to: 2 } },
   { toolId: 'type-cone', number: 16, preview: { parameterId: 'cone.turn', to: 1 } },
   { toolId: 'type-flake', number: 17, preview: { parameterId: 'flake.turn', to: 3 } },
-  { toolId: 'data-chart', number: 18, preview: { parameterId: 'chart.grow', to: 0 } },
+  { toolId: 'cut-card', number: 18, preview: { parameterId: 'card.clear', to: 0 } },
+  { toolId: 'data-chart', number: 19, preview: { parameterId: 'chart.grow', to: 0 } },
 ]
 
 export function catalogEntry(toolId: string) {

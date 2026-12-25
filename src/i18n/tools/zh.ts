@@ -265,6 +265,9 @@ export const zhTools: ToolTexts = {
       "sample:wave": "浪"
     },
     "stats": {
+      "ribs": "棱数",
+      "tiles": "格子",
+      "changed": "换掉",
       "glyphs": "字数",
       "rings": "圈数",
       "plates": "印版",
@@ -584,7 +587,7 @@ export const zhTools: ToolTexts = {
       "description": "按图片里的东西编一面店招墙：店名拉伸撑满每块招牌，可以放在物体身后，或拼成物体的剪影。",
       "inputs": {
         "subject": "主体图片",
-        "words": "店名词（空 = 按图片；第一个词是主体，其余是品类）"
+        "words": "店名词，主体写在最前"
       },
       "params": {
         "palette.preset": {
@@ -1108,6 +1111,156 @@ export const zhTools: ToolTexts = {
         "receipt": "空白小票"
       }
     },
+    "ribbed-glass": {
+      "name": "长虹玻璃",
+      "description": "一块压花玻璃盖在画面上，下面的照片和字被一条条棱折开。",
+      "inputs": {},
+      "params": {
+        "palette.preset": {
+          "hint": "只有底色跟着变，玻璃没有自己的颜色。"
+        },
+        "glass.kind": {
+          "label": "花纹",
+          "options": {
+            "reeds": "竖棱",
+            "steps": "横棱",
+            "waves": "水波",
+            "blocks": "方格"
+          }
+        },
+        "glass.rib": {
+          "label": "棱宽",
+          "hint": "一条棱有多宽，画面像素。"
+        },
+        "glass.bend": {
+          "label": "折射",
+          "hint": "往右，下面的画面被折开得更远。"
+        },
+        "glass.frost": {
+          "label": "磨砂",
+          "hint": "玻璃后面有多糊。"
+        },
+        "glass.fade": {
+          "label": "渐入",
+          "hint": "从左边（横棱是从上边）起，用多长一段从平玻璃过渡到压花。0 是一刀切。"
+        },
+        "glass.tall": {
+          "label": "高宽比",
+          "hint": "高是宽的几倍。放到画面上以后由框决定。"
+        }
+      },
+      "presets": {
+        "reeds": "竖棱",
+        "fine": "细棱",
+        "fade": "竖棱渐入",
+        "steps": "横棱",
+        "waves": "水波",
+        "blocks": "方格"
+      }
+    },
+    "photo-tiles": {
+      "name": "宫格照片",
+      "description": "一张照片切成宫格，用一两种油墨印：有的格子留在原位，有的换成特写、反色或色块。",
+      "inputs": {
+        "subject": "照片"
+      },
+      "params": {
+        "palette.preset": {
+          "hint": "墨色、第二色和底色。"
+        },
+        "tiles.columns": {
+          "label": "列数",
+          "hint": "横向切成几格，行数跟着算。"
+        },
+        "tiles.change": {
+          "label": "替换",
+          "hint": "多少格子换成特写、反色或色块。0 是完整的照片。"
+        },
+        "tiles.gap": {
+          "label": "缝",
+          "hint": "格子之间露出多少底色。"
+        },
+        "tiles.method": {
+          "label": "印法",
+          "options": {
+            "grit": "胶印颗粒",
+            "copier": "复印",
+            "newsprint": "粗网点",
+            "stipple": "散点",
+            "laid": "刻线"
+          }
+        },
+        "tiles.tone": {
+          "label": "墨量",
+          "hint": "往右墨更多，往左露出更多纸。"
+        },
+        "tiles.cut": {
+          "label": "切法",
+          "hint": "等分、不等分，或者每格都是整张照片。",
+          "options": {
+            "even": "等分",
+            "uneven": "不等分",
+            "repeat": "重复"
+          }
+        }
+      },
+      "presets": {
+        "runner": "奔跑 · 五列",
+        "swimmer": "游泳的人 · 蓝",
+        "dancer": "舞者 · 两列",
+        "wave": "浪 · 细格",
+        "crowd": "重复 · 奔跑",
+        "uneven": "不等分 · 楼梯"
+      }
+    },
+    "construction": {
+      "name": "构造线",
+      "description": "把版面自己的结构画出来：边线、节点、尺寸或射线，都从画面上的元素算出来，元素动，线跟着动。",
+      "inputs": {},
+      "params": {
+        "palette.preset": {
+          "hint": "线的颜色从配色里取。"
+        },
+        "lines.style": {
+          "label": "画法",
+          "options": {
+            "edges": "边线",
+            "nodes": "节点",
+            "measure": "尺寸",
+            "rays": "射线"
+          }
+        },
+        "lines.count": {
+          "label": "元素数",
+          "hint": "从最大的元素数起，给几个画线。"
+        },
+        "lines.reach": {
+          "label": "延伸",
+          "hint": "线超出元素多远，1 是一直到纸边。"
+        },
+        "lines.weight": {
+          "label": "线宽"
+        },
+        "lines.color": {
+          "label": "颜色",
+          "options": {
+            "accent": "强调色",
+            "ink": "墨色",
+            "secondary": "第二色"
+          }
+        },
+        "lines.numbers": {
+          "label": "数字",
+          "hint": "写上真实的位置、尺寸或角度，单位是画面像素和度。"
+        }
+      },
+      "presets": {
+        "edges": "边线",
+        "nodes": "节点",
+        "measure": "尺寸",
+        "rays": "射线"
+      }
+    },
     "cut-card": {
       "name": "裁切卡纸",
       "description": "一张手工裁出形状的半透明卡纸，压在大字上，下面的字透成浅色。",
@@ -1245,6 +1398,7 @@ export const zhTools: ToolTexts = {
             "paper": "跟随纸张",
             "duotone": "双色调",
             "stipple": "散点",
+            "grit": "胶印颗粒",
             "riso": "孔版",
             "xuan": "水墨",
             "map": "平涂分色",
@@ -1308,7 +1462,8 @@ export const zhTools: ToolTexts = {
         "night-boat": "墙贴 · 夜里的船",
         "umbrella": "压凹 · 雪里的伞",
         "moving": "双色调 · 拖影",
-        "grains": "散点 · 舞者"
+        "grains": "散点 · 舞者",
+        "grit": "胶印颗粒 · 奔跑"
       }
     },
   }

@@ -1221,6 +1221,11 @@ try {
   assert.ok(await details.first().isVisible(), 'a narrow window shows no settings')
   const spill = await bar.locator('.context-bar__main').evaluate((node) => node.scrollWidth - node.clientWidth)
   assert.ok(spill <= 0, `the bar over the page is ${spill}px too wide in a narrow window`)
+  for (const width of [1024, 1210, 1280]) {
+    await page.setViewportSize({ width, height: 900 })
+    const left = await page.locator('.layout-view').evaluate((node) => node.clientWidth)
+    assert.ok(left >= 540, `a window ${width}px wide leaves the page ${left}px beside the settings`)
+  }
   await details.first().getByRole('button', { name: 'Close' }).click()
   await page.setViewportSize({ width: 1440, height: 900 })
   ok('a narrow window keeps the settings of what is selected')
@@ -1403,6 +1408,9 @@ try {
     await page.locator('.library input[type=file]').setInputFiles({ name: `${hue}.png`, mimeType: 'image/png', buffer })
     await page.locator('.library-grid').getByRole('button', { name: `${hue}.png` }).waitFor({ timeout: 30_000 })
   }
+  // A file that is no picture is refused in the page's own words.
+  await page.locator('.library input[type=file]').setInputFiles({ name: 'broken.png', mimeType: 'image/png', buffer: Buffer.from('not a picture') })
+  await page.locator('.library').getByText('this file does not open').waitFor()
   await upload(0)
   await settled()
   const withPhoto = await page.evaluate(() => location.hash)
@@ -1447,6 +1455,40 @@ try {
     }
     await elsewhere.context().close()
     ok('an exported page carries its photo to another browser')
+  }
+
+  // A picture that is asked for a character its faces lack says which.
+  await page.goto('about:blank')
+  await page.goto(`${url}#/layout?tool=glyph-fill`)
+  await page.locator('#tool-input-container').fill('🎄')
+  await page.locator('.layout-notices').getByText('🎄').waitFor({ timeout: 30_000 })
+  await page.locator('#tool-input-container').fill('木')
+  await page.locator('.layout-notices').waitFor({ state: 'detached' })
+  ok('a character no face has is named')
+
+  // Construction lines lie over the whole page: a press goes to what they are drawn on, and they follow it as it is dragged.
+  {
+    const lined = { format: 'axis/2', elements: [
+      { id: 'block', shape: [{ d: 'M0 0H100V100H0Z' }], frame: { x: 400, y: 600, w: 500, h: 500 } },
+      { id: 'lines', tool: 'construction', parameters: { 'lines.style': 'measure', 'lines.numbers': false }, frame: { x: 0, y: 0, w: 1600, h: 2000 } },
+    ] }
+    const other = await (await browser.newContext({ locale: 'en-US', viewport: { width: 1440, height: 980 } })).newPage()
+    await other.goto(url)
+    await other.locator('input[type=file][accept*=json]').setInputFiles({ name: 'lined.axis.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(lined)) })
+    const drawn = other.locator('.layout-canvas__svg [data-element="lines"]')
+    // A level line has no height, which counts as hidden.
+    await drawn.locator('path').first().waitFor({ state: 'attached', timeout: 90_000 })
+    const before = await drawn.innerHTML()
+    const box = (await other.locator('[data-element="block"]').first().boundingBox())!
+    await other.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await other.mouse.down()
+    await other.mouse.move(box.x + box.width / 2 + 40, box.y + box.height / 2 + 60)
+    await other.waitForFunction((was) => document.querySelector('.layout-canvas__svg [data-element="lines"]')?.innerHTML !== was, before, { timeout: 5000 })
+    await other.mouse.up()
+    const after = (await other.locator('[data-element="block"]').first().boundingBox())!
+    assert.ok(after.y - box.y > 30, 'the lines take the press meant for the block under them')
+    await other.context().close()
+    ok('construction lines let a press through and follow what they are drawn on')
   }
 
   // A page with rows is arranged as a dense poster: every word is set, and the next one is another arrangement.
@@ -1501,7 +1543,7 @@ try {
   await toolTiles.first().waitFor({ timeout: 15_000 })
   if (await page.locator('.home__pages').count()) throw new Error('home shows a list of pages when none is kept')
   const shown = await toolTiles.count()
-  if (shown !== 19) throw new Error(`home should list 19 tools, got ${shown}`)
+  if (shown !== 22) throw new Error(`home should list 22 tools, got ${shown}`)
   if (await page.getByRole('button', { name: /^Actions for/ }).count()) throw new Error('a tool on home should have no menu: it has no page of its own')
   await toolTiles.filter({ hasText: 'Image Stretch' }).hover()
   await toolTiles.filter({ hasText: 'Image Stretch' }).locator('.tool-preview[data-playing]').waitFor({ timeout: 60_000 })

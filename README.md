@@ -1,6 +1,6 @@
 # ATOM63 Tools
 
-ATOM63 Tools (tools.atom63.io) is a browser-only procedural visual toolset: nineteen seeded image and type tools (a photo or a few characters in, a graphic out), each with presets, a seed, a keyframe timeline and loop/video export.
+ATOM63 Tools (tools.atom63.io) is a browser-only procedural visual toolset: twenty-two seeded image and type tools (a photo or a few characters in, a graphic out), each with presets, a seed, a keyframe timeline and loop/video export.
 
 Live: **https://tools.atom63.io** (production = `main`, deployed by Vercel). Branches get no Vercel preview.
 
@@ -29,6 +29,9 @@ The tool index (the home page) lists them in shipping order (`src/tools/catalog.
 | 17 | 字雪花 Type Flake | `type-flake` | A word on every arm of a snowflake that turns on an arm at a time and changes its faces half way, with evenly spaced lines running out from it. After three turns the picture is the first again. |
 | 18 | 裁切卡纸 Cut Card | `cut-card` | A card cut by hand into a shape (another for every seed, or five plain ones by name), in corrugated, recycled or smooth stock. It lies over large type, which shows through it as one pale colour; small type goes on top. |
 | 19 | 数据图 Data Chart | `data-chart` | A few typed rows set as a table, a timeline to scale, bars, lanes or a grid. It fills its frame on a page, and the same rows change from one structure to another. |
+| 20 | 长虹玻璃 Ribbed Glass | `ribbed-glass` | A pane of patterned glass (reeds, steps, waves, blocks) over the page. The photo and the type under it are refracted rib by rib, live in the editor. |
+| 21 | 宫格照片 Photo Tiles | `photo-tiles` | A photo cut into even or uneven tiles, or repeated in each of them, printed in one or two inks. Some stay in place, others turn into a detail, a negative or a flat colour. |
+| 22 | 构造线 Construction Lines | `construction` | Edges, nodes, dimensions or rays worked out from where the page's other elements stand, with real numbers. The lines follow when an element moves. |
 
 Shared across tools:
 

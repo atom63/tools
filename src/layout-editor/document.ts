@@ -5,7 +5,7 @@ import { LAYOUT_TEXTS, type AxisPage, type Frame, type GraphicElement, type Over
 import { isCjk } from '../tools/layout/typeset'
 import { defaultRatio } from '../tools/ratios'
 import { PALETTE_PARAMETER } from '../tools/request'
-import type { ToolDefinition } from '../tools/types'
+import type { ToolDefinition, ToolPreset } from '../tools/types'
 import { fitFrame } from './frames'
 
 /* The page being edited and what a hand changes in it. Every edit returns a new page; nothing is changed in place. */
@@ -23,17 +23,19 @@ export function emptyPage(): AxisPage {
   return { format: 'axis/2', canvas: '4:5', palette: 'studio-white', elements: [] }
 }
 
+/** What a tool that sets the page's words says where a preset has no words and the page none to take. */
+const ownWords = (tool: ToolDefinition, preset?: ToolPreset) => (Object.values(preset?.inputs ?? {}).some((text) => text.trim()) ? undefined : tool.piece?.alone)
+
 /** A page that shows a tool as its own page does: its first preset over the whole page, in the tool's ratio and the preset's palette. */
 export function toolPage(tool: ToolDefinition, { preset: named, seed }: { preset?: string; seed?: number } = {}): AxisPage {
   const preset = tool.presets.find(({ id }) => id === named) ?? tool.presets[0]
-  const says = Object.values(preset?.inputs ?? {}).some((text) => text.trim())
   // A preset that names no palette is drawn in the tool's own.
   const palette = preset?.parameters[PALETTE_PARAMETER] ?? tool.parameters.find(({ id }) => id === PALETTE_PARAMETER)?.defaultValue
   return {
     ...emptyPage(),
     canvas: defaultRatio(tool),
     ...(typeof palette === 'string' && tool.palettes.some(({ id }) => id === palette) ? { palette } : {}),
-    elements: [without({ id: tool.id, tool: tool.id, preset: preset?.id, seed: seed === 1 ? undefined : seed, inputs: says ? undefined : tool.piece?.alone })],
+    elements: [without({ id: tool.id, tool: tool.id, preset: preset?.id, seed: seed === 1 ? undefined : seed, inputs: ownWords(tool, preset) })],
   }
 }
 
@@ -155,12 +157,15 @@ export function refitFrames(page: AxisPage, grid: PageGrid): AxisPage {
 }
 
 /** Another picture in the same frame, at the same seed. The photo a hand chose stays, with its crop and mask, when the new tool takes one. */
-export function swapGraphic(page: AxisPage, id: string, tool: string, preset: string, photo?: string): AxisPage {
+export function swapGraphic(page: AxisPage, id: string, tool: ToolDefinition, preset: string, photo?: string): AxisPage {
   const element = page.elements.find((item) => item.id === id)
   if (!element || !isGraphic(element)) return page
-  const kept = element.tool === tool ? element.inputs : Object.fromEntries(Object.entries(element.inputs ?? {}).filter(([key]) => photo && (key === photo || key.startsWith(`${photo}.`))))
+  const same = element.tool === tool.id
+  // The words the page started with were the tool's own, not a hand's, so the preset's take their place.
+  const mine = Object.entries(element.inputs ?? {}).filter(([key, value]) => value !== tool.piece?.alone?.[key])
+  const kept = same ? Object.fromEntries(mine) : Object.fromEntries(Object.entries(element.inputs ?? {}).filter(([key]) => photo && (key === photo || key.startsWith(`${photo}.`))))
   // The parameters its tracks key are the old tool's.
-  return patchElement(element.tool === tool ? page : dropInnerTracks(page, id), id, { tool, preset, parameters: undefined, inputs: kept && Object.keys(kept).length ? kept : undefined })
+  return patchElement(same ? page : dropInnerTracks(page, id), id, { tool: tool.id, preset, parameters: undefined, inputs: Object.keys(kept).length ? kept : page.elements.some(isText) ? undefined : ownWords(tool, tool.presets.find((item) => item.id === preset)) })
 }
 
 /** A tool's configuration (axis/1) as an element: what it draws, without its timeline, output and canvas. */

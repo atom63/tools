@@ -74,9 +74,10 @@ function followed(inputs: ToolInputValues, parameters: ToolParameterValues, page
 /**
  * The sheet's own layout, in px of a sheet 1600 wide: the title over its full width, the small line under it, the rows
  * and the note standing on the foot, a large mark at the lower right. Whatever is missing leaves its room to the rest.
- * On a low sheet the rows would end up smaller than the note, so there they stand at the right, `beside` the title.
+ * On a low sheet the rows would end up smaller than the note, so there they stand at the right, `beside` the title, if
+ * that makes them larger. `rows` in the answer is the size they are set at.
  */
-export function arrange(inputs: ToolInputValues, w: number, h: number, beside = false): { sets: SetWords[]; over: number } {
+export function arrange(inputs: ToolInputValues, w: number, h: number, beside = false): { sets: SetWords[]; over: number; rows: number } {
   const m = 110
   const room: Box = { x: m, y: m, w: w - 2 * m, h: h - 2 * m }
   const sets: SetWords[] = []
@@ -105,6 +106,7 @@ export function arrange(inputs: ToolInputValues, w: number, h: number, beside = 
   const small = put(setWords({ ...note, anchor: 'end', size: fitSize(note, left, (foot - middle) * 0.3, 60) }, { ...room, w: left }))
   if (small) foot = small.box.y - 90
 
+  let rowSize = 0
   const rows = lines(inputs.list ?? '')
   if (rows.length) {
     // Two spaces or a tab part a row into two columns, as a timetable has them.
@@ -117,7 +119,12 @@ export function arrange(inputs: ToolInputValues, w: number, h: number, beside = 
     const [first, second] = two ? [wide * 0.36, wide * 0.58] : [wide, 0]
     const step = Math.min((end - head) / (rows.length * 1.3), set ? 120 : 150)
     const size = Math.min(step, ...columns.slice(0, two ? 2 : 1).map((column, i) => widest(column.text, i ? second : first)))
-    if (!beside && size < SMALLEST) return arrange(inputs, w, h, true)
+    rowSize = size
+    if (!beside && size < SMALLEST) {
+      // Where a long line keeps them small, a narrower column would only make it worse.
+      const other = arrange(inputs, w, h, true)
+      if (other.rows > size) return other
+    }
     // One row at a time, so an empty cell keeps its place.
     const start = Math.max(head, set && !beside ? end - rows.length * size * 1.3 : head)
     cells.forEach((row, index) => {
@@ -127,7 +134,7 @@ export function arrange(inputs: ToolInputValues, w: number, h: number, beside = 
     })
   }
   const over = Math.max(0, ...sets.map(({ box }) => Math.max(box.x + box.w - room.x - room.w, box.y + box.h - room.y - room.h)))
-  return { sets, over }
+  return { sets, over, rows: rowSize }
 }
 
 /** The least size of the rows, in the same px: the note's own on a sheet of the usual height. */

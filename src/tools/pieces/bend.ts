@@ -76,6 +76,13 @@ export const bent = (segments: Segment[], to: (point: PathPoint) => PathPoint) =
 /** A character's outline from edge to edge of a place 1 by 1, and how wide it is drawn for its height. */
 export const letterOf = (char: string, face: TypeFace) => letterIn(char, FACES[face])
 
+/** Whether one of these faces has the character; where none does, it is named as missing. */
+export function hasLetter(char: string, faces: FaceName[]): boolean {
+  const has = faces.some((face) => getFace(face)?.glyph(char)?.bounds)
+  if (!has) noteMissing(char)
+  return has
+}
+
 /** The same in any face of the library, with the one that stands behind it for what it lacks. A mere stroke, an I or a mark, is narrow next to
  *  its own face's H: an E of a narrow face is not one. */
 export function letterIn(char: string, face: FaceName, behind: FaceName = FACES.heavy): { outline: Segment[]; wide: number; stroke: boolean } | undefined {

@@ -2,9 +2,12 @@
 
 const missed = new Set<string>()
 
+/** Spaces, joiners and variation selectors: nobody misses what cannot be seen. */
+const UNSEEN = /^[\p{Z}\p{C}\uFE00-\uFE0F]$/u
+
 /** Called where a glyph is looked up and no face has it. */
 export function noteMissing(char: string) {
-  if (char.trim()) missed.add(char)
+  if (!UNSEEN.test(char)) missed.add(char)
 }
 
 /** Runs a tool and returns, beside what it drew, the characters of `words` it had to leave out. */

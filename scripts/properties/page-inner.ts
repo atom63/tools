@@ -85,7 +85,7 @@ export const properties: Property[] = [
         assert(same(innerAt(copied.timeline, { id: copy, tool }, t), innerAt(timeline, { id: ID, tool }, t)), 'the copy changes differently')
         assert(!removeElement(page, ID).timeline?.tracks.length, 'a deleted picture left its tracks')
         const other = tools.find(({ id }) => id !== tool.id)!
-        assert(!read(swapGraphic(page, ID, other.id, other.presets[0].id)).timeline.tracks.length, "another tool kept the old one's tracks")
+        assert(!read(swapGraphic(page, ID, other, other.presets[0].id)).timeline.tracks.length, "another tool kept the old one's tracks")
       }),
   },
   {

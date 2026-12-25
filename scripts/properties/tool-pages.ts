@@ -66,8 +66,22 @@ export const properties: Property[] = [
         await tool.prepareFor?.(parameters, readToolAsset, { [input.id]: 'AB' })
         holds(lacking, 2, (char) => {
           for (let time = 0; time < 2; time += 1) assert(missing(`A${char}B`).join() === char, `${tool.id} ${input.id}: ${JSON.stringify(missing(`A${char}B`))} named for ${char}`)
+          assert(!missing('A\u200bB\ufe0f').length, `${tool.id} ${input.id}: a character that cannot be seen is named`)
           assert(!missing('AB').length, `${tool.id} ${input.id}: ${missing('AB').join()} named for AB`)
         })
+      }
+    },
+  },
+  {
+    name: 'type flake: a character that is drawn is never named as missing, in any face',
+    fix: 'found in review: an accent the heavy face lacks was named although the chosen face drew it',
+    check: async () => {
+      const tool = tools.find(({ id }) => id === 'type-flake')!
+      for (const face of ['narrow', 'black', 'hanWide']) {
+        const parameters = { ...defaultToolParameters(tool), 'flake.face': face }
+        await tool.prepareFor?.(parameters, readToolAsset, { word: 'ESPAÑA' })
+        const { value, missing } = withMissing(['ESPAÑA'], () => tool.run(buildToolRequest(tool, { seed: 1, inputs: { word: 'ESPAÑA' }, parameters })))
+        assert(value.stats?.glyphCount === 36 && !missing.length, `${face}: ${value.stats?.glyphCount} letters drawn, ${missing.join()} named`)
       }
     },
   },

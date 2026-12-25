@@ -56,7 +56,7 @@ import { separatedFrameSvg } from '../separation/browser'
 import type { AxisPage, Frame, ShapeElement } from '../page/types'
 import { readSvgShapes } from '../shape/svg'
 import { isAbort, renderPool } from '../render/pool'
-import { tools } from '../tools'
+import { findTool, tools } from '../tools'
 import { TOOL_CATALOG } from '../tools/catalog'
 import { registerToolImageInfo, toolImageInfo } from '../tools/image/store'
 import { RATIO_SIZES } from '../tools/ratios'
@@ -655,7 +655,10 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
     tool: wanted,
     onAdd: place,
     onDrawing: placeDrawing,
-    onSwap: (tool, preset) => chosen && edit((now) => swapGraphic(now, chosen.id, tool, preset, photoInput(tool))),
+    onSwap: (id, preset) => {
+      const tool = findTool(id)
+      if (chosen && tool) edit((now) => swapGraphic(now, chosen.id, tool, preset, photoInput(id)))
+    },
     onPhoto: setPhoto,
   }
 

@@ -1,6 +1,6 @@
 import { photoPalettes } from '../image/palettes'
 import { loadFaces, type FaceName } from '../layout/face'
-import { FACES, FACE_LABELS, letterIn, moved, plainer, type TypeFace } from '../pieces/bend'
+import { FACES, FACE_LABELS, hasLetter, letterIn, moved, plainer, type TypeFace } from '../pieces/bend'
 import { writePath, type PathPoint } from '../../shape/path'
 import { contrast, fmt } from '../pieces/draw'
 import { PALETTE_PARAMETER } from '../request'
@@ -91,7 +91,8 @@ function render(request: ToolRunRequest): ToolOutput {
   const { turned, changed, size } = flakeAt(turn)
 
   const accent = contrast(palette.accent, palette.background) < 2 ? palette.ink : palette.accent
-  const chars = [...(inputs.word ?? '').replace(/\s+/g, '')].filter((char) => facesFor(parameters[FACE], inputs.word ?? '').some((face) => letterIn(char, face)))
+  const faces = facesFor(parameters[FACE], inputs.word ?? '')
+  const chars = [...(inputs.word ?? '').replace(/\s+/g, '')].filter((char) => hasLetter(char, faces))
   const room = (OUTER - INNER) / Math.max(1, chars.length)
   const high = room - (chars.length > 1 ? BETWEEN : 0)
   const every = 360 / arms

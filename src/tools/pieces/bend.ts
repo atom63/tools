@@ -1,3 +1,4 @@
+import { noteMissing } from '../missing'
 import { parsePath, writePath, type PathPoint, type Segment } from '../../shape/path'
 import { getFace, loadFaces, type FaceName } from '../layout/face'
 import type { ToolAssetLoader } from '../types'
@@ -75,16 +76,27 @@ export const bent = (segments: Segment[], to: (point: PathPoint) => PathPoint) =
 /** A character's outline from edge to edge of a place 1 by 1, and how wide it is drawn for its height. */
 export const letterOf = (char: string, face: TypeFace) => letterIn(char, FACES[face])
 
-/** The same in any face of the library, with the one that stands behind it for what it lacks. */
-export function letterIn(char: string, face: FaceName, behind: FaceName = FACES.heavy): { outline: Segment[]; wide: number } | undefined {
+/** Whether one of these faces has the character; where none does, it is named as missing. */
+export function hasLetter(char: string, faces: FaceName[]): boolean {
+  const has = faces.some((face) => getFace(face)?.glyph(char)?.bounds)
+  if (!has) noteMissing(char)
+  return has
+}
+
+/** The same in any face of the library, with the one that stands behind it for what it lacks. A mere stroke, an I or a mark, is narrow next to
+ *  its own face's H: an E of a narrow face is not one. */
+export function letterIn(char: string, face: FaceName, behind: FaceName = FACES.heavy): { outline: Segment[]; wide: number; stroke: boolean } | undefined {
   const own = getFace(face)
   const font = own?.glyph(char) ? own : getFace(behind)
   const glyph = font?.glyph(char)
   const outline = glyph?.bounds && parsePath(glyph.d)
-  if (!glyph?.bounds || !outline) return undefined
+  if (!glyph?.bounds || !outline) {
+    noteMissing(char)
+    return undefined
+  }
   const { x0, x1, y0, y1 } = glyph.bounds
   // Marks keep their height on the line; letters and characters fill it.
   const tall = font?.glyph('H')?.bounds ?? glyph.bounds
   const [top, foot] = y1 - y0 > (tall.y1 - tall.y0) * 0.6 ? [y0, y1] : [Math.min(y0, tall.y0), Math.max(y1, tall.y1)]
-  return { outline: moved(outline, ({ x, y }) => ({ x: (x - x0) / Math.max(1, x1 - x0), y: (y - top) / (foot - top) })), wide: (x1 - x0) / (foot - top) }
+  return { outline: moved(outline, ({ x, y }) => ({ x: (x - x0) / Math.max(1, x1 - x0), y: (y - top) / (foot - top) })), wide: (x1 - x0) / (foot - top), stroke: x1 - x0 < (tall.x1 - tall.x0) * 0.55 }
 }

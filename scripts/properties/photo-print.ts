@@ -24,6 +24,21 @@ export const properties: Property[] = [
       }),
   },
   {
+    name: 'photo print: a photo that is nearly all white prints nearly nothing',
+    fix: 'an overexposed photo came out as a slab of solid ink',
+    check: () =>
+      holds(fc.record({ method: fc.constantFrom('newsprint', 'riso', 'stipple', 'xuan', 'screen'), white: fc.integer({ min: 250, max: 255 }) }), 20, ({ method, white }) => {
+        const size = 64
+        const data = new Uint8ClampedArray(size * size * 4).fill(255)
+        for (let i = 0; i < size * size; i += 1) data.fill(white, i * 4, i * 4 + 3)
+        const plates = printPhoto({ width: size, height: size, data } as never, size, size, { x: 0, y: 0, s: 1 }, undefined, { method: method as 'riso', subject: false, detail: 1, tone: 0, cell: 1, seed: 1, ink: [0, 0, 0], ground: [1, 1, 1] })
+        for (const { cover } of plates) {
+          const share = cover.reduce((sum, value) => sum + value, 0) / 255 / cover.length
+          assert(share < 0.12, `${method}: ${Math.round(share * 100)}% ink for a photo of ${white}`)
+        }
+      }),
+  },
+  {
     name: 'photo print: a cut-out that moves leaves a trail along its angle, of its own tone and not of its backdrop',
     fix: 'written with the code',
     check: () =>

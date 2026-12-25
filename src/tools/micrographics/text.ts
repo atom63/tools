@@ -1,3 +1,4 @@
+import { noteMissing } from '../missing'
 import type { TextFace } from '../layout/face'
 
 function fmt(value: number) {
@@ -90,6 +91,7 @@ export class TextKit {
       const glyph = face.glyph(char)
       if (glyph) return glyph
     }
+    noteMissing(char)
     return undefined
   }
 

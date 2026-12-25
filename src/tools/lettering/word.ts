@@ -21,8 +21,12 @@ const HEAVY = 2.7
 const STRETCH = 1.7
 /** The gaps two characters may have, in slits: two by the numbers, the others where the eye sees more or less white. */
 const GAPS = [1.5, 2, 2.5, 3]
+/** The same for a hand whose characters stand one slit apart. */
+const TIGHT = [1, 1.5]
 /** The gap between rows, in slits. */
 const ROWS_APART = 2
+/** Strokes that fill a character still start out as heavy as they can: this much for a unit of an upright. */
+const FROM_START = 0.06
 /** Lines read across a character to see its sides. */
 const LINES = 240
 
@@ -94,7 +98,7 @@ function sidesOf(shapes: Shape[]): Sides {
 const smooth = (lines: number[], pick: (...values: number[]) => number) => lines.map((_, i) => pick(...lines.slice(Math.max(0, i - 2), i + 3)))
 
 /** Where the characters of a row stand. Two slits between the nearest ink first; then each gap takes the step whose white comes nearest to what the row has on average. */
-function apart(all: Sides[], slit: number): { places: number[]; gaps: number[] } {
+function apart(all: Sides[], slit: number, base: number): { places: number[]; gaps: number[] } {
   const deep = 4
   const pairs = all.slice(1).map((next, i) => {
     const before = all[i]
@@ -103,10 +107,11 @@ function apart(all: Sides[], slit: number): { places: number[]; gaps: number[] }
     const white = (gap: number) => rights.reduce((sum, right, line) => sum + Math.max(0, Math.min(deep, gap + (touching + lefts[line] - right) / slit)), 0) / LINES
     return { touching, white }
   })
-  const mean = pairs.reduce((sum, { white }) => sum + white(2), 0) / (pairs.length || 1)
+  const mean = pairs.reduce((sum, { white }) => sum + white(base), 0) / (pairs.length || 1)
   const gaps = pairs.map(({ white }) => {
-    const miss = (gap: number) => Math.abs(white(gap) - mean) + 0.12 * Math.abs(gap - 2)
-    return GAPS.reduce((best, gap) => (miss(gap) < miss(best) ? gap : best), GAPS[0])
+    const miss = (gap: number) => Math.abs(white(gap) - mean) + 0.12 * Math.abs(gap - base)
+    const all = base < 2 ? TIGHT : GAPS
+    return all.reduce((best, gap) => (miss(gap) < miss(best) ? gap : best), all[0])
   })
   let at = 0
   return { gaps, places: [0, ...pairs.map(({ touching }, i) => (at += touching + gaps[i] * slit))] }
@@ -116,7 +121,7 @@ function apart(all: Sides[], slit: number): { places: number[]; gaps: number[] }
 function characters(word: string, stretch: number[], hand: Hand, weight: number): { drawn: Character[]; slit: number } {
   const trees = [...word].map((char) => treeOf(char)!)
   if (!trees.length) return { drawn: [], slit: HIGH / 30 }
-  const widths = WIDTHS.filter((wide) => wide >= hand.wide)
+  const widths = WIDTHS.map((wide) => wide * hand.wide)
   const tries = SLITS.map((count) => {
     const slit = HIGH / count
     const at = (wide: number) => solve(trees, stretch.map((more) => Math.round((HIGH * wide * more) / slit) * slit), hand, slit)
@@ -128,7 +133,7 @@ function characters(word: string, stretch: number[], hand: Hand, weight: number)
     }
     const { characters: drawn, black } = solved.finish()
     const mean = black.reduce((a, b) => a + b, 0) / black.length
-    return { drawn, slit, score: mean - 0.4 * (Math.max(...black) - Math.min(...black)) - 0.12 * (wide - 1) }
+    return { drawn, slit, score: mean - 0.4 * (Math.max(...black) - Math.min(...black)) - 0.12 * (wide - 1) + (hand.full ? FROM_START * solved.weights.upright : 0) }
   })
   return tries.reduce((best, own) => (own.score > best.score ? own : best))
 }
@@ -189,7 +194,7 @@ function draw(words: string, name: HandName, weight: number): { rows: Letter[][]
       used += 1
       return { shapes, bones, thin: weights.level, slit, row: i }
     })
-    const set = apart(letters.map(({ shapes }) => sidesOf(shapes)), slit)
+    const set = apart(letters.map(({ shapes }) => sidesOf(shapes)), slit, hand.gap)
     gaps.push(set.gaps)
     return letters.map((letter, n) => placed(letter, 1, [set.places[n], 0]))
   })
@@ -208,7 +213,7 @@ export function drawWord(words: string, name: HandName, weight: number, step: nu
     const scale = widest / (right - left)
     const stepped = row.map((letter, n) => placed(letter, scale, [-left * scale, n * step * HIGH * scale]))
     const { top, foot } = boundsOf(stepped)
-    const down = i ? floor + ROWS_APART * row[0].slit * scale - top : 0
+    const down = i ? floor + Math.min(ROWS_APART, HANDS[name].gap * 1.5) * row[0].slit * scale - top : 0
     letters.push(...stepped.map((letter) => placed(letter, 1, [0, down])))
     floor = foot + down
   })

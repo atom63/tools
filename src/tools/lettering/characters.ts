@@ -4,6 +4,7 @@ import { dot, leg, ribbon, shape, type Hand, type Shape } from './hands'
 import { quarter, line, type Outline, type Point } from './pen'
 import { widthOf } from './solve'
 import { HIGH, narrowness, strokesOf, type Stroke } from './strokes'
+import { swell, type Block } from './swell'
 
 /*
  * Characters in equal squares. Black comes first: the strokes take the most weight that leaves every slit open, all
@@ -178,13 +179,14 @@ function headroom(ink: Ink[], face: number, under: boolean): number {
 }
 
 /** The strokes of a solved character, drawn by a hand. */
-function drawn({ strokes }: Draft, axes: [Axis, Axis], { upright, level }: Weights, drop: number, hand: Hand): { shapes: Shape[]; bones: Outline[]; ink: Ink[] } {
+function drawn({ strokes }: Draft, axes: [Axis, Axis], { upright, level }: Weights, drop: number, hand: Hand, slit: number, fill: boolean): { shapes: Shape[]; bones: Outline[]; ink: Ink[] } {
   const [across, down] = axes
   const shapes: Shape[] = []
   const bones: Outline[] = []
   const ink: Ink[] = []
   const all = strokes.map(({ kind, at }) => ({ kind, at, points: at.map(([x, y]): Point => [across.at[x], down.at[y]]) }))
   const dots = all.filter(({ kind }) => kind === 'dot')
+  const grown = fill ? filled(all, axes, { upright, level }, drop, hand, slit) : undefined
   all.forEach((stroke) => {
     const { kind, at } = stroke
     const points = [...stroke.points]
@@ -192,7 +194,8 @@ function drawn({ strokes }: Draft, axes: [Axis, Axis], { upright, level }: Weigh
       const row = dots.filter((other) => other.at[0][1] === at[0][1])
       const xs = row.map((other) => other.points[0][0])
       const turned = row.length === 2 && points[0][0] === Math.max(...xs) && points[0][1] <= HIGH * 0.48 && Math.abs(xs[0] - xs[1]) >= 7
-      shapes.push(shape([dot(hand, points[0], drop, turned)], 1.5, 0.85))
+      const own = grown?.get(`${all.indexOf(stroke)}:0`)
+      shapes.push(shape([dot(hand, own ? own.middle : points[0], own ? own.weight / 2 : drop, turned)], 1.5, 0.85))
       ink.push({ from: points[0], to: points[0], weight: drop * 2.3, dot: true })
       return
     }
@@ -204,9 +207,24 @@ function drawn({ strokes }: Draft, axes: [Axis, Axis], { upright, level }: Weigh
       const from = points[i]
       if (to[0] === from[0]) return upright
       if (to[1] === from[1]) return level
-      return Math.abs(to[1] - from[1]) < Math.abs(to[0] - from[0]) * 0.75 ? Math.max(level, upright * 0.72) : upright * 0.94
+      return Math.abs(to[1] - from[1]) < Math.abs(to[0] - from[0]) * 0.75 ? Math.max(level, upright * 0.72) : upright * SLANT
     })
     const legged = !closed && sweeps(at, across.at, down.at)
+    if (grown) {
+      // Each run moves to the middle of what it grew into; a corner goes with both of its runs.
+      points.slice(1).forEach((_, i) => {
+        const own = grown.get(`${all.indexOf(stroke)}:${i}`)
+        if (!own) return
+        weights[i] = own.weight
+        if (own.slant) return
+        for (const end of closed && i === count - 2 ? [i, 0, count - 1] : [i, i + 1]) {
+          const to = [...points[end]] as [number, number]
+          to[own.across] = own.middle[own.across]
+          points[end] = to
+          if (closed && end === 0) points[count - 1] = [...points[0]]
+        }
+      })
+    }
     // An end reaches the far edge of whatever stroke stands on its line: edges meet in the ink, not in the middle lines.
     if (!closed) {
       for (const [end, next] of legged ? [[0, 1]] : [[0, 1], [count - 1, count - 2]]) {
@@ -243,7 +261,10 @@ function drawn({ strokes }: Draft, axes: [Axis, Axis], { upright, level }: Weigh
     const top = (trunk ? points[count - 3][1] : before[1]) - (head.length > 1 || onBar ? level / 2 : 0)
     const falls = last[1] - before[1]
     const deep = Math.min(Math.max(hand.foot * (level / hand.level), 0.3), falls * 0.6)
-    const outline = leg(hand, [before[0], top], before[1], last, upright, level, deep)
+    const reach = Math.abs(last[0] - before[0]) > 0.52 * (across.high - across.low)
+    const stemmed = !trunk && all.some((other) => other !== stroke && other.kind !== 'dot' && (straightRuns(other).some(({ from, to }) => from[0] === to[0] && from[0] === at[at.length - 2][0] && Math.max(from[1], to[1]) > at[at.length - 2][1])
+      || (last[0] > before[0] && other.points.length < 4 && other.points[other.points.length - 1][0] < before[0] && Math.abs(other.points[other.points.length - 2][0] - before[0]) < 0.3)))
+    const outline = leg(reach && hand.boot ? { ...hand, boot: undefined, straight: true } : hand, [before[0], top], before[1], last, grown ? weights[count - 2] / SLANT : upright, level, deep, stemmed)
     // A leg to the right lies under its stem; one to the left lies over the rest, unless it is short and stands on something.
     const [x0, y0] = stroke.points[0]
     const paired = all.some((other) => other !== stroke && other.points.length === 2 && other.points[0][0] === x0 && other.points[0][1] === y0)
@@ -269,11 +290,64 @@ function drawn({ strokes }: Draft, axes: [Axis, Axis], { upright, level }: Weigh
   return { shapes: shapes.sort((a, b) => a.layer - b.layer), bones, ink }
 }
 
+/** A slanting stroke against an upright, and the most one weighs where the strokes fill the character, against the hand's upright. */
+const SLANT = 0.94
+const STEEP = 1.15
+/** The same for one that crosses another. */
+const CROSSED = 0.55
+/** How much larger a dot starts out there. */
+const DROP_FULL = 1.25
+
+/** Whether two slanting runs cross somewhere between their ends. */
+function crosses([a, b]: [Point, Point], [c, d]: [Point, Point]): boolean {
+  const side = ([px, py]: Point, [qx, qy]: Point, [x, y]: Point) => (qx - px) * (y - py) - (qy - py) * (x - px)
+  return side(a, b, c) * side(a, b, d) < -0.01 && side(c, d, a) * side(c, d, b) < -0.01
+}
+
+/** What each straight run and dot of a character grows into, by stroke and run. */
+function filled(all: { kind: Stroke['kind']; at: Place[]; points: Point[] }[], [across, down]: [Axis, Axis], { upright, level }: Weights, drop: number, hand: Hand, slit: number) {
+  const blocks: Block[] = []
+  const names: string[] = []
+  const slants = all.flatMap(({ kind, points }, s) => (kind === 'dot' ? [] : points.slice(1).flatMap((to, i) => (points[i][0] === to[0] || points[i][1] === to[1] ? [] : [{ s, from: points[i], to }]))))
+  all.forEach(({ kind, at, points }, s) => {
+    if (kind === 'dot') {
+      const [x, y] = points[0]
+      blocks.push({ low: [x - drop, y - drop], high: [x + drop, y + drop], dot: true })
+      names.push(`${s}:0`)
+      return
+    }
+    const legged = at.length > 1 && sweeps(at, across.at, down.at)
+    points.slice(1).forEach((to, i) => {
+      const from = points[i]
+      const [x0, x1, y0, y1] = [Math.min(from[0], to[0]), Math.max(from[0], to[0]), Math.min(from[1], to[1]), Math.max(from[1], to[1])]
+      if (from[0] === to[0] || from[1] === to[1]) {
+        const k = from[1] === to[1] ? 1 : 0
+        const inLeg = legged && i >= points.length - 3
+        blocks.push(k ? { low: [x0, y0 - level / 2], high: [x1, y1 + level / 2], across: 1 } : { low: [x0 - upright / 2, y0], high: [x1 + upright / 2, y1], ...(inLeg ? {} : { across: 0 as const }) })
+        names.push(`${s}:${i}`)
+        return
+      }
+      // Two that cross stay lighter, or the white between their arms and feet closes; so does a short or narrow one.
+      const crossed = slants.some((other) => other.s !== s && crosses([from, to], [other.from, other.to]))
+      const most = Math.min(hand.upright * (crossed ? CROSSED : STEEP), crossed ? 0.32 * (x1 - x0) : Infinity, (x1 - x0 > 1.5 * (y1 - y0) ? 0.4 : 0.6) * (y1 - y0))
+      const weight = Math.max(Math.min(upright * SLANT, most), slit)
+      for (const { from: a, to: b } of legInk(from, to, upright, !!hand.straight)) {
+        blocks.push({ slant: s * 100 + i, most, low: [Math.min(a[0], b[0]) - weight / 2, Math.min(a[1], b[1])], high: [Math.max(a[0], b[0]) + weight / 2, Math.max(a[1], b[1])] })
+        names.push(`${s}:${i}`)
+      }
+    })
+  })
+  const edge = (side: 'low' | 'high', pick: typeof Math.min): Point => [pick(...blocks.map((block) => block[side][0])), pick(...blocks.map((block) => block[side][1]))]
+  swell(blocks, slit, slit / 2, [hand.upright * hand.full!, hand.level * hand.full!], { low: edge('low', Math.min), high: edge('high', Math.max) })
+  return new Map(blocks.flatMap(({ low, high, across: k, dot: spot, slant }, n) => (k === undefined && !spot && slant === undefined ? [] : [[names[n], { slant: slant !== undefined, across: k ?? 0, middle: [(low[0] + high[0]) / 2, (low[1] + high[1]) / 2] as Point, weight: high[k ?? 0] - low[k ?? 0] }] as const])))
+}
+
 /** A frame's round corner stops short of the first stroke that meets the frame. */
 function cornerOf(frame: { points: Point[] }, all: { kind: Stroke['kind']; points: Point[] }[], { upright, level }: Weights, hand: Hand): number {
   const [xs, ys] = [frame.points.map(([x]) => x), frame.points.map(([, y]) => y)]
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
-  let most = hand.corner
+  // A cut corner leaves a side between it and the next one.
+  let most = hand.cut ? Math.min(hand.corner, 0.32 * (x1 - x0 + upright), 0.32 * (y1 - y0 + level)) : hand.corner
   for (const other of all) {
     if (other === frame || other.kind === 'dot') continue
     const { points } = other
@@ -321,6 +395,8 @@ export function solve(trees: Tree[], faces: number[], hand: Hand, slit: number):
   const lightest = (k: keyof Weights) => Math.min(...weights.map((own) => own[k]))
   /** On the grid, strokes of a kind stay alike: at most one step heavier than the lightest, or by the share it may be lighter. */
   const alike = () => {
+    // Strokes that fill a character even themselves out later.
+    if (hand.full) return
     const most = (k: keyof Weights, by: number) => Math.max(lightest(k) + by, Math.floor(lightest(k) / LIGHTEST / by + 0.02) * by)
     const [upright, level] = [most('upright', 2 * step), most('level', step)]
     for (const own of weights) Object.assign(own, { upright: Math.min(own.upright, upright), level: Math.min(own.level, level) })
@@ -426,7 +502,7 @@ export function solve(trees: Tree[], faces: number[], hand: Hand, slit: number):
     own.upright = whole(own.upright, step, 2)
     own.level = whole(Math.min(own.level, Math.max(own.upright * LEVEL_OF_UPRIGHT, own.upright - step)), step)
   }
-  drop = Math.max(0.95, Math.min(lightest('upright') * 0.6, lightest('level') * 0.68))
+  drop = Math.max(0.95, Math.min(lightest('upright') * 0.6, lightest('level') * 0.68)) * (hand.full ? DROP_FULL : 1)
 
   /** Whether a character stands on the grid at its weight with every slit open. */
   const fits = (i: number, first?: number[]): { holds: boolean; whites: number[] } => {
@@ -477,10 +553,10 @@ export function solve(trees: Tree[], faces: number[], hand: Hand, slit: number):
       }
     })
   }
-  drop = Math.max(2 * step, lightest('upright') / 2)
+  drop = Math.max(2 * step, lightest('upright') / 2) * (hand.full ? DROP_FULL : 1)
 
   /** All characters laid out, their level strokes on shared rows where they nearly agree. */
-  const lay = () => {
+  const lay = (fill = false) => {
     const all = drafts.map((_, i) => settled(i))
     const rows = all.map(([, down]) => down)
     for (let round = 0; round < 4; round += 1) shared(rows, RAIL).forEach((rails, i) => relax(rows[i], rails))
@@ -492,7 +568,7 @@ export function solve(trees: Tree[], faces: number[], hand: Hand, slit: number):
     return all.map((axes, i) => {
       axes.forEach((axis) => onSteps(axis, step))
       const whites = axes.flatMap(({ at, half, pairs }) => pairs.filter((pair) => pair.open).map(({ i: a, j: b }) => at[b] - at[a] - half[a] - half[b]))
-      return { ...drawn(drafts[i], axes, weights[i], drop, hand), whites }
+      return { ...drawn(drafts[i], axes, weights[i], drop, hand, slit, fill), whites }
     })
   }
   const blacks = (laid: ReturnType<typeof lay>) => laid.map(({ ink }, i) => blackOf(ink, Math.max(faces[i], HIGH)) / (faces[i] * HIGH))
@@ -532,6 +608,7 @@ export function solve(trees: Tree[], faces: number[], hand: Hand, slit: number):
       })
       laid = lay()
     }
+    if (hand.full) laid = lay(true)
     return { characters: laid.map(({ shapes, bones }, i) => ({ shapes, bones, weights: weights[i] })), black: blacks(laid) }
   }
   return { weights: weights[0], finish }

@@ -13,7 +13,7 @@ import { drawWord, outlinesIn, outlinesOf, typedIn, type Letter } from './word'
 
 /*
  * A title drawn as lettering: the characters are put together from bones made for this tool, set in equal squares on
- * one grid for the whole word, and drawn by one of five hands.
+ * one grid for the whole word, and drawn by one of seven hands.
  */
 
 const STYLE = 'lettering.style'
@@ -30,9 +30,13 @@ type Surprise = (typeof SURPRISES)[number]
 const LATIN: FaceName[] = ['zalandoWideBold', 'hostBold', 'bebas']
 /** How high the line's capitals are, as shares of the word's height. */
 const LOW = 0.1
-const HIGH = 0.36
+const HIGH = 0.52
 /** The room between the word and the line under it, in the word's slits. */
 const UNDER = 3
+/** The same under a word whose characters stand one slit apart. */
+const UNDER_TIGHT = 2
+/** The small tag that ends the line: its text, the room round it and the room before it, as shares of the capitals' height. */
+const TAG = { text: 0.62, side: 0.26, before: 0.32 }
 
 interface Box { x0: number; y0: number; x1: number; y1: number }
 
@@ -70,34 +74,51 @@ function facesFor(text: string): FaceName[] {
   return LATIN.filter((_, i) => lacks[i].length === least)
 }
 
-/** The Latin line grown to a width, or as high as it may be where that is narrower. */
-function fitLine(text: string, width: number, low: number, high: number): Outline[] {
+/** A tag as high as the capitals, its text cut out of it. */
+function tagOf(text: string, cap: number): { outlines: Outline[]; wide: number } | undefined {
+  const line = text ? setLine(text, facesFor(text)[0]) : undefined
+  if (!line) return undefined
+  const [size, side] = [(TAG.text * cap) / line.cap, TAG.side * cap]
+  const wide = line.wide * size + 2 * side
+  const foot = -(cap * (1 - TAG.text)) / 2
+  // The line is filled by the even-odd rule, so these letters are holes.
+  const letters = mapped(line.outlines, ([x, y]) => [x * size + side, y * size + foot])
+  return { outlines: [polygon([[0, -cap], [0, 0], [wide, 0], [wide, -cap]]), ...letters], wide }
+}
+
+/** The Latin line grown to a width, or as high as it may be where that is narrower; a tag stands flush at its end. */
+function fitLine(text: string, tag: string, width: number, low: number, high: number): Outline[] {
+  if (!text) return []
+  const one = tagOf(tag, 1)
+  const ends = one ? one.wide + TAG.before : 0
   const lines = facesFor(text).flatMap((name) => setLine(text, name) ?? [])
-  const highOf = ({ wide, cap }: (typeof lines)[number]) => (cap * width) / wide
+  const highOf = ({ wide, cap }: (typeof lines)[number]) => width / (wide / cap + ends)
   const line = lines.find((one) => highOf(one) >= low) ?? lines[lines.length - 1]
   if (!line) return []
-  const scale = Math.min(width / line.wide, high / line.cap)
-  return mapped(line.outlines, ([x, y]) => [x * scale, y * scale])
+  const cap = Math.min(highOf(line), high)
+  const scale = cap / line.cap
+  const last = tagOf(tag, cap)
+  return [...mapped(line.outlines, ([x, y]) => [x * scale, y * scale]), ...(last ? mapped(last.outlines, ([x, y]) => [x + width - last.wide, y]) : [])]
 }
 
 /** Where the Latin line goes: under the word, or in the room the last row of a stepped word leaves at the lower left. */
-function placeLine(text: string, letters: Letter[], word: Box, step: number): Outline[] {
+function placeLine(text: string, tag: string, letters: Letter[], word: Box, step: number, under: number): Outline[] {
   const last = letters[letters.length - 1]
   const own = letters.filter(({ row }) => row === last.row).map((letter) => boxOf(pointsOf(outlinesIn([letter]))))
   const tall = Math.max(...own.map(({ y0, y1 }) => y1 - y0))
-  const gap = UNDER * last.slit
+  const gap = under * last.slit
   if (step > 0.04 && own.length > 1) {
     const corners = own.slice(0, -1).map((_, i) => {
       // A character can reach lower than the next one, though that stands lower, and one can begin under another's arm.
       const over = own.slice(0, i + 1)
       const room = word.y1 - Math.max(...over.map(({ y1 }) => y1)) - gap
       const end = Math.min(Math.max(...over.map(({ x1 }) => x1)), ...own.slice(i + 1).map(({ x0 }) => x0 - gap / 2))
-      return { line: room > 0.05 * tall && end > word.x0 ? fitLine(text, end - word.x0, Math.min(LOW * tall, room), Math.min(HIGH * tall, room)) : [] }
+      return { line: room > 0.05 * tall && end > word.x0 ? fitLine(text, tag, end - word.x0, Math.min(LOW * tall, room), Math.min(HIGH * tall, room)) : [] }
     })
     const largest = corners.map(({ line }) => ({ line, box: boxOf(pointsOf(line)) })).filter(({ line }) => line.length).sort((a, b) => b.box.y1 - b.box.y0 - (a.box.y1 - a.box.y0))[0]
     if (largest && largest.box.y1 - largest.box.y0 > 0.06 * tall) return mapped(largest.line, ([x, y]) => [x + word.x0, y + word.y1])
   }
-  const line = fitLine(text, word.x1 - word.x0, LOW * tall, HIGH * tall)
+  const line = fitLine(text, tag, word.x1 - word.x0, LOW * tall, HIGH * tall)
   const top = boxOf(pointsOf(line)).y0
   return mapped(line, ([x, y]) => [x + word.x0, y - top + word.y1 + gap])
 }
@@ -143,6 +164,9 @@ function painted(letters: Letter[]): string {
   return out
 }
 
+/** A lean from which on the Latin line does not go along. */
+const UPRIGHT = 0.3
+
 /** Under the line a word is cut along: how far below the middle of the cut a point is. */
 const CUT = { rise: 0.11, at: 0.56, gap: 0.024, slide: 0.14 }
 
@@ -150,7 +174,7 @@ function render(request: ToolRunRequest): ToolOutput {
   const { canvas: { width, height, content }, palette, parameters, inputs } = request
   const number = (id: string, fallback: number) => Number(parameters[id] ?? fallback)
   const words = (inputs.words ?? '').trim()
-  const style = (parameters[STYLE] as string) in HANDS ? (parameters[STYLE] as HandName) : 'block'
+  const style = (parameters[STYLE] as string) in HANDS ? (parameters[STYLE] as HandName) : 'full'
   const step = number(STEP, 0)
   const set = drawWord(words, style, number(WEIGHT, 1), step)
   const surprise = SURPRISES.find((item) => item === parameters[SURPRISE]) ?? 'none'
@@ -164,11 +188,15 @@ function render(request: ToolRunRequest): ToolOutput {
   const letters = set.letters
   const corners = pointsOf(outlinesIn(letters))
   const word = boxOf(corners)
-  const latin = inputs.latin?.trim() ? placeLine(inputs.latin.trim(), letters, word, step) : []
-
-  // The whole lockup leans as one.
-  const lean = number(LEAN, 0) + Math.tan((HANDS[style].lean * Math.PI) / 180)
+  // The whole lockup leans as one, but the line under a hand that leans far stands upright, as wide as the word is then.
+  const own = Math.tan((HANDS[style].lean * Math.PI) / 180)
+  const lean = number(LEAN, 0) + own
   const sheared = ([x, y]: Point): Point => [x - lean * y, y]
+  const upright = own > UPRIGHT && step <= 0.04
+  const stood = upright ? boxOf(corners.map(([x, y]): Point => [x - own * y, y])) : word
+  const under = HANDS[style].gap < 2 ? UNDER_TIGHT : UNDER
+  const line = inputs.latin?.trim() ? placeLine(inputs.latin.trim(), (inputs.tag ?? '').trim(), letters, stood, step, under) : []
+  const latin = upright ? mapped(line, ([x, y]): Point => [x + own * y, y]) : line
   const [wide, tall] = [word.x1 - word.x0, word.y1 - word.y0]
   const middle = word.y0 + tall * CUT.at
   const below = ([x, y]: Point) => y - middle + CUT.rise * (x - (word.x0 + word.x1) / 2)
@@ -222,47 +250,48 @@ function render(request: ToolRunRequest): ToolOutput {
     defs += `<clipPath id="over"><path d="${half(1)}" /></clipPath><clipPath id="under"><path d="${half(-1)}" /></clipPath>`
     body = ([['over', 1], ['under', -1]] as const).map(([id, way]) => `<g transform="translate(${fmt(way * dx)} ${fmt(way * dy)})"><g clip-path="url(#${id})">${body}</g></g>`).join('')
   }
-  const svg = pictureSvg(request, 'Lettering', defs, `${body}${latin.length ? `<path d="${pathOf(latin, to)}" fill="${accent}" />` : ''}`)
+  const svg = pictureSvg(request, 'Lettering', defs, `${body}${latin.length ? `<path d="${pathOf(latin, to)}" fill="${accent}" fill-rule="evenodd" />` : ''}`)
   return { svg, width, height, ink: { ...at, ...ink }, stats: { ...stats, svgBytes: svg.length } }
 }
 
-const preset = (id: string, words: string, latin: string, style: HandName, palette: string, parameters: Record<string, number | Surprise> = {}) => ({ id, label: words, inputs: { words, latin }, parameters: { [STYLE]: style, [PALETTE_PARAMETER]: palette, ...parameters } })
+const preset = (id: string, words: string, [latin, tag]: [latin: string, tag?: string], style: HandName, palette: string, parameters: Record<string, number | Surprise> = {}) => ({ id, label: words, inputs: { words, latin, tag: tag ?? '' }, parameters: { [STYLE]: style, [PALETTE_PARAMETER]: palette, ...parameters } })
 
 export const letteringTool: ToolDefinition = {
   id: 'lettering',
   name: '标题字 Lettering',
-  description: '输入几个字，按笔画搭成一组标题字：每个字一样大的方格，笔画缝和字距都用同一把尺子，有五套笔形。',
+  description: '输入几个字，按笔画搭成一组标题字：每个字一样大的方格，笔画缝和字距都用同一把尺子，有七套笔形，前五套会把笔画长满，只留一条细缝。',
   engineVersion: 'lettering@1',
   canvas: { width: 1600, height: 1600 },
   prepare: loadBones,
   prepareFor(_parameters, loadAsset, inputs = {}) {
     const typed = typedIn(inputs.words ?? '')
-    const waiting = [typed ? loadFaces(['hanSans'], loadAsset, typed) : undefined, inputs.latin?.trim() ? loadFaces(LATIN, loadAsset) : undefined]
+    const waiting = [typed ? loadFaces(['hanSans'], loadAsset, typed) : undefined, inputs.latin?.trim() || inputs.tag?.trim() ? loadFaces(LATIN, loadAsset) : undefined]
     return waiting.some(Boolean) ? Promise.all(waiting).then(() => undefined) : undefined
   },
   inputs: [
     { id: 'words', kind: 'text', label: '字，空格换行 Words, a space for a new row', defaultValue: '大排档', minLength: 0, maxLength: 16 },
     { id: 'latin', kind: 'text', label: '下面的英文 Latin line', defaultValue: 'OPEN UNTIL FOUR', minLength: 0, maxLength: 40 },
+    { id: 'tag', kind: 'text', label: '英文后面的小标签 Tag', defaultValue: '', minLength: 0, maxLength: 8 },
   ],
   parameters: [
-    { id: STYLE, kind: 'select', label: '风格 Style', hint: '只换笔画的画法，骨架不动。', options: Object.keys(HANDS), optionLabels: { block: '厚方 Block', soft: '圆角 Soft', notch: '切角 Notched', slant: '斜宽 Slanted', blade: '刀顶 Blade' }, defaultValue: 'block' },
+    { id: STYLE, kind: 'select', label: '风格 Style', hint: '只换笔画的画法，骨架不动。', options: Object.keys(HANDS), optionLabels: { full: '满黑 Full', rake: '大斜 Raked', boot: '折脚 Stepped', octa: '八角 Octagon', dash: '斜黑 Dash', block: '厚方 Block', soft: '圆角 Soft' }, defaultValue: 'full' },
     { id: WEIGHT, kind: 'range', label: '粗细 Weight', hint: '笔画多的词放不下的时候，会自己变细。', min: 0.5, max: 1.2, step: 0.05, defaultValue: 1 },
     { id: LEAN, kind: 'range', label: '倾斜 Lean', min: 0, max: 0.4, step: 0.02, defaultValue: 0 },
     { id: STEP, kind: 'range', label: '错落 Step', hint: '每个字比前一个低多少。', min: 0, max: 0.3, step: 0.01, defaultValue: 0 },
     { id: SURPRISE, kind: 'select', label: '一个意外 Surprise', options: [...SURPRISES], optionLabels: { none: '没有 None', shutter: '百叶 Shutter', slice: '切开 Slice', waterline: '水线 Waterline', inline: '内线 Inline' }, defaultValue: 'none' },
     { id: AMOUNT, kind: 'range', label: '意外的程度 Amount', min: 0, max: 1, step: 0.05, defaultValue: 0.5 },
-    { id: PALETTE_PARAMETER, kind: 'select', label: '配色 Palette', options: photoPalettes.map((item) => item.id), optionLabels: Object.fromEntries(photoPalettes.map((item) => [item.id, item.label])), defaultValue: 'ref-white-red' },
+    { id: PALETTE_PARAMETER, kind: 'select', label: '配色 Palette', options: photoPalettes.map((item) => item.id), optionLabels: Object.fromEntries(photoPalettes.map((item) => [item.id, item.label])), defaultValue: 'signal-green' },
   ],
   palettes: photoPalettes,
   presets: [
-    preset('stall', '大排档', 'OPEN UNTIL FOUR', 'block', 'ref-white-red'),
-    preset('home', '早点回家', 'HOME EARLY', 'notch', 'ref-pink-black'),
-    preset('south', '南风过境', 'SOUTH WIND', 'blade', 'ref-forest-lemon'),
-    preset('awake', '今晚不睡', 'NO SLEEP TONIGHT', 'soft', 'ref-cream-blue'),
-    preset('plain', '有话直说', 'SAY IT STRAIGHT', 'slant', 'ref-royal-white'),
-    preset('fall', '自由落体', 'FREE FALL', 'soft', 'ref-black-yellow-orange', { [STEP]: 0.18 }),
-    preset('tomorrow', '明天见', 'SEE YOU TOMORROW', 'block', 'ref-rose-cream', { [SURPRISE]: 'shutter' }),
-    preset('sunrise', '日出', 'SUNRISE', 'block', 'ref-green-black', { [SURPRISE]: 'inline' }),
+    preset('stall', '夜班 面馆', ['NIGHT SHIFT NOODLES', 'OPEN'], 'full', 'signal-green'),
+    preset('rush', '大步向前', ['STRIDE AHEAD'], 'rake', 'plain-black'),
+    preset('continued', '未完待续', ['TO BE CONTINUED', '2026'], 'boot', 'signal-green'),
+    preset('signal', '满格信号', ['FULL SIGNAL', '5/5'], 'octa', 'black-signal'),
+    preset('lucky', '好运连连', ['LUCK KEEPS COMING'], 'dash', 'plain-black'),
+    preset('fall', '自由落体', ['FREE FALL'], 'soft', 'ref-black-yellow-orange', { [STEP]: 0.18 }),
+    preset('tomorrow', '明天见', ['SEE YOU TOMORROW'], 'full', 'ref-rose-cream', { [SURPRISE]: 'shutter' }),
+    preset('sunrise', '日出', ['SUNRISE'], 'block', 'ref-white-red', { [SURPRISE]: 'inline' }),
   ],
   seedless: true,
   ratios: ['1:1', '4:5', '3:4', '16:9', '9:16'],

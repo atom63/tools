@@ -200,6 +200,9 @@ export const enTools: ToolTexts = {
       "atom63-dark": "Atom63 Dark (Geist)",
       "atom63-brand": "Atom63 Brand (Geist)",
       "atom63-chart": "Atom63 Chart (Geist)",
+      "signal-green": "Signal Green",
+      "plain-black": "Plain Black",
+      "black-signal": "Black & Signal Green",
       "studio-white": "Studio White",
       "signal-blue": "Signal Blue",
       "ref-black-white": "Black & White",
@@ -1712,10 +1715,11 @@ export const enTools: ToolTexts = {
     },
     "lettering": {
       "name": "Lettering",
-      "description": "Type a few characters and they are built stroke by stroke into a title. Every character of a row stands in the same square, and the slits between strokes and the gaps between characters share one unit.",
+      "description": "Type a few characters and they are built stroke by stroke into a title. Every character of a row stands in the same square, and the slits between strokes and the gaps between characters share one unit. In the first five styles the strokes grow until one thin slit is left between them.",
       "inputs": {
         "words": "Words, a space for a new row",
-        "latin": "Latin line under them"
+        "latin": "Latin line under them",
+        "tag": "Small tag after the Latin line"
       },
       "params": {
         "palette.preset": {
@@ -1723,13 +1727,15 @@ export const enTools: ToolTexts = {
         },
         "lettering.style": {
           "label": "Style",
-          "hint": "Five ways to draw the same skeleton.",
+          "hint": "Seven ways to draw the same skeleton.",
           "options": {
+            "full": "Full black",
+            "rake": "Raked",
+            "boot": "Stepped feet",
+            "octa": "Octagon",
+            "dash": "Heavy italic",
             "block": "Block",
-            "soft": "Soft corners",
-            "notch": "Notched",
-            "slant": "Wide slant",
-            "blade": "Blade"
+            "soft": "Soft corners"
           }
         },
         "lettering.weight": {
@@ -1758,11 +1764,11 @@ export const enTools: ToolTexts = {
         }
       },
       "presets": {
-        "stall": "大排档 · Open until four",
-        "home": "早点回家 · Home early",
-        "south": "南风过境 · South wind",
-        "awake": "今晚不睡 · No sleep tonight",
-        "plain": "有话直说 · Say it straight",
+        "stall": "夜班面馆 · Night shift noodles",
+        "rush": "大步向前 · Stride ahead",
+        "continued": "未完待续 · To be continued",
+        "signal": "满格信号 · Full signal",
+        "lucky": "好运连连 · Luck keeps coming",
         "fall": "自由落体 · Free fall",
         "tomorrow": "明天见 · See you tomorrow",
         "sunrise": "日出 · Sunrise"

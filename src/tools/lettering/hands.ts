@@ -25,18 +25,26 @@ export interface Hand {
   arm: number
   /** How wide a face is at the least, against its height. */
   wide: number
+  /** The strokes fill the character until one slit is left between them, up to this many times the hand's own weight. */
+  full?: number
+  /** The gap between two characters by the numbers, in slits. */
+  gap: number
+  /** Legs step out: down, over and level at the foot. */
+  boot?: true
   /** Degrees. */
   lean: number
 }
 
-const hand: Hand = { upright: 4.4, level: 4, contrast: 1.35, corner: 0, dot: 'block', foot: 4, arm: 0.4, wide: 1, lean: 0 }
+const hand: Hand = { upright: 4.4, level: 4, contrast: 1.35, corner: 0, dot: 'block', foot: 4, arm: 0.4, wide: 1, gap: 2, lean: 0 }
 
 export const HANDS = {
+  full: { ...hand, upright: 4.2, level: 3.8, corner: 5, dot: 'disc', full: 1.6, gap: 1 },
+  rake: { ...hand, upright: 4, level: 3.8, contrast: 1.1, straight: true, full: 1.3, wide: 1.25, gap: 1, lean: 32 },
+  boot: { ...hand, upright: 3.8, level: 3.8, contrast: 1.05, boot: true, full: 1.2, wide: 1.4, gap: 1 },
+  octa: { ...hand, upright: 4.8, level: 4.2, corner: 3.2, cut: true, straight: true, dot: 'slant', full: 1.45, gap: 1 },
+  dash: { ...hand, upright: 4.6, level: 4, corner: 3, full: 1.4, blade: true, dot: 'leaf', gap: 1, lean: 9 },
   block: { ...hand, arm: 0.95 },
   soft: { ...hand, upright: 4.6, level: 4.2, corner: 3.8, dot: 'disc' },
-  notch: { ...hand, upright: 4.8, level: 4.2, corner: 2.2, cut: true, straight: true, dot: 'slant' },
-  slant: { ...hand, straight: true, wide: 1.16, lean: 13 },
-  blade: { ...hand, upright: 4.6, level: 3.4, contrast: 1.8, blade: true, dot: 'leaf', foot: 2.2 },
 } satisfies Record<string, Hand>
 export type HandName = keyof typeof HANDS
 
@@ -90,11 +98,20 @@ export function ribbon(points: Point[], weights: number[], { cut, blade }: Hand,
 }
 
 /** A leg: down its trunk to where it bends, then out to a foot cut level. */
-export function leg({ straight }: Hand, [x, top]: Point, bend: number, [end, foot]: Point, weight: number, level: number, deep: number): Outline {
+export function leg({ straight, boot }: Hand, [x, top]: Point, bend: number, [end, foot]: Point, weight: number, level: number, deep: number, stemmed = false): Outline {
   const half = weight / 2
   const way = end < x ? -1 : 1
   const low = foot + level / 2
   const across = Math.abs(end - x)
+  if (boot) {
+    const thick = Math.min(weight * 0.92, (low - bend) * 0.62)
+    const rise = Math.min(thick * 0.95, low - thick - bend)
+    // Flat, down a slope, and flat again, as thick all along.
+    const [near, far] = [x + way * across * 0.32, x + way * across * 0.62]
+    const out = end + way * half
+    if (stemmed && across > weight) return facing(polygon([[x, low - thick - rise], [near, low - thick - rise], [far, low - thick], [out, low - thick], [out, low], [far, low], [near, low - rise], [x, low - rise]]))
+    if (across > weight) return facing(polygon([[x - way * half, top], [x + way * half, top], [x + way * half, low - thick - rise * 0.5], [x + way * (half + rise * 0.8), low - thick], [out, low - thick], [out, low], [x + way * (half + rise * 0.8 - thick * 0.45), low], [x - way * half, low - thick * 0.45 - rise * 0.5]]))
+  }
   if (straight) {
     const down = foot - bend
     const flat = across >= down

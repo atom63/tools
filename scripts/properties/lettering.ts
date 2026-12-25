@@ -2,6 +2,7 @@ import { letteringTool } from '../../src/tools/lettering'
 import { opened, type Component } from '../../src/tools/lettering/bones'
 import { HANDS, type HandName } from '../../src/tools/lettering/hands'
 import { traced } from '../../src/tools/lettering/pen'
+import { swell, type Block } from '../../src/tools/lettering/swell'
 import { drawWord, outlinesIn, type Letter } from '../../src/tools/lettering/word'
 import { withMissing } from '../../src/tools/missing'
 import { buildToolRequest } from '../../src/tools/request'
@@ -112,7 +113,7 @@ export const properties: Property[] = [
     },
   },
   {
-    name: 'lettering: strokes weigh whole or half slits, and characters stand one and a half, two, two and a half or three apart',
+    name: 'lettering: strokes weigh whole or half slits, and characters stand one to three apart in half steps',
     fix: 'the whites inside characters and between them had no unit in common',
     check: async () => {
       await ready()
@@ -123,7 +124,7 @@ export const properties: Property[] = [
           assert(whole((2 * letter.thin) / letter.slit), `a stroke of ${letter.thin / letter.slit} slits`)
           if (!i) return
           const gap = (endsOf([letter], 0)[0] - endsOf([letters[i - 1]], 0)[1]) / letter.slit
-          assert([1.5, 2, 2.5, 3].some((step) => Math.abs(step - gap) < 1e-6) && Math.abs(gaps[0][i - 1] - gap) < 1e-6, `a gap of ${gap} slits`)
+          assert((HANDS[style].gap < 2 ? [1, 1.5] : [1.5, 2, 2.5, 3]).some((step) => Math.abs(step - gap) < 1e-6) && Math.abs(gaps[0][i - 1] - gap) < 1e-6, `a gap of ${gap} slits`)
         })
       })
     },
@@ -133,11 +134,53 @@ export const properties: Property[] = [
     fix: 'a dense character came out at half the weight of its neighbours, as 雨 in 正在下雨',
     check: async () => {
       await ready()
-      holds(fc.record({ words: fc.oneof(fc.constantFrom('正在下雨', '冬天来了', '生日快乐', '南风过境'), text(2, 4)), style: fc.constantFrom(...styles) }), 30, ({ words, style }) => {
+      holds(fc.record({ words: fc.oneof(fc.constantFrom('正在下雨', '冬天来了', '生日快乐', '南风过境'), text(2, 4)), style: fc.constantFrom(...styles.filter((name) => !('full' in HANDS[name]))) }), 30, ({ words, style }) => {
         const { letters } = drawWord(words, style, 1, 0)
         if (!letters.some(({ thin }) => thin)) return
         const [least, most] = reach(letters.filter(({ thin }) => thin).map(({ thin, slit }) => thin / slit))
         assert(most <= Math.max(least + 0.5, least / 0.8) + 1e-6, `from ${least} to ${most} slits`)
+      })
+    },
+  },
+  {
+    name: 'lettering: a dot at the head of a character stands within six slits of the stroke under it',
+    fix: 'the dot of 过 stood nine slits over the stroke under it, which was set half way down',
+    check: async () => {
+      await ready()
+      holds(fc.record({ word: fc.constantFrom('过', '话', '说', '这', '话说', '过'), weight: fc.constantFrom(0.8, 1) }), 12, ({ word, weight }) => {
+        for (const letter of drawWord(word, 'block', weight, 0).letters) {
+          const boxes = letter.shapes.map(({ outlines }) => {
+            const points = traced(outlines).flat()
+            return { x: reach(points.map(([x]) => x)), y: reach(points.map(([, y]) => y)) }
+          })
+          const [left] = endsOf([letter], 0)
+          const [head] = endsOf([letter], 1)
+          const dot = boxes.filter(({ x, y }) => y[0] < head + letter.slit && x[1] - x[0] < 5 && Math.abs(x[1] - x[0] - (y[1] - y[0])) < 0.5).sort((a, b) => a.x[0] - b.x[0])[0]
+          assert(dot && dot.x[0] < left + 6, `no dot at the head of ${word}`)
+          const under = Math.min(...boxes.filter(({ x, y }) => y[0] > dot.y[1] - 0.01 && x[0] < dot.x[1] && x[1] > dot.x[0]).map(({ y }) => y[0]))
+          assert(under - dot.y[1] < 6 * letter.slit, `${(under - dot.y[1]) / letter.slit} slits under the dot of ${word}`)
+        }
+      })
+    },
+  },
+  {
+    name: 'lettering: strokes that swell keep a slit between them, inside their box and at most as heavy as they may be',
+    fix: 'no past bug: written with the filled hands',
+    check: () => {
+      const bar = fc.record({ row: fc.integer({ min: 0, max: 5 }), from: fc.integer({ min: 0, max: 6 }), long: fc.integer({ min: 4, max: 14 }) })
+      holds(fc.uniqueArray(bar, { minLength: 1, maxLength: 6, selector: ({ row }) => row }), 200, (bars) => {
+        const [slit, most, reachOf] = [0.6, 6, { low: [0, 0] as [number, number], high: [20, 20] as [number, number] }]
+        const blocks = bars.map(({ row, from, long }): Block => ({ low: [from, row * 3.3 + 1], high: [from + long, row * 3.3 + 2.5], across: 1 }))
+        const before = blocks.map(({ low, high }) => high[1] - low[1])
+        swell(blocks, slit, slit / 2, [most, most], reachOf)
+        blocks.forEach((one, i) => {
+          assert(one.low[1] >= -1e-6 && one.high[1] <= 20 + 1e-6 && one.high[1] - one.low[1] <= most + 1e-6, 'a stroke leaves its box or is too heavy')
+          assert(one.high[1] - one.low[1] >= before[i] - 1e-6, 'a stroke got thinner')
+          blocks.forEach((two) => {
+            if (one === two || one.low[1] > two.low[1] || Math.min(one.high[0], two.high[0]) - Math.max(one.low[0], two.low[0]) < 0.2) return
+            assert(two.low[1] - one.high[1] >= slit - 1e-6, `${two.low[1] - one.high[1]} between two strokes`)
+          })
+        })
       })
     },
   },

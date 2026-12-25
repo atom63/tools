@@ -110,6 +110,9 @@ export interface Asked {
 /** How far whites of different sizes are evened out: 0 makes them all one size, 1 leaves them. */
 const EVEN = 0.2
 
+/** The white aimed for between a dot and the stroke under it, in slits. */
+const DOT_OVER = 3
+
 export function axisOf({ drawn, marks, reach: [low, high], slit, inked, slants, steep, beside, kept, shares, arm }: Asked): Axis {
   const count = drawn.length
   const on = drawn.map((_, i) => marks.filter(({ at }) => at === i))
@@ -166,6 +169,18 @@ export function axisOf({ drawn, marks, reach: [low, high], slit, inked, slants, 
   }
   for (const [i, j, share, pull] of shares) if (i < j) pairs.push({ i, j, pull, want: drawn[j] - drawn[i], least: (drawn[j] - drawn[i]) * share, white: false })
   for (const [i, j, least] of kept) if (i < j) pairs.push({ i, j, pull: 0.01, want: drawn[j] - drawn[i], least, white: true })
+  // A dot on top of a stroke of its own part belongs to it: the stroke stays close under the dot, however much room the character has.
+  if (beside === undefined) {
+    for (const top of marks) {
+      if (top.kind !== 'dot' || facing.some(({ j }) => j === top.at)) continue
+      for (const pair of pairs) {
+        const under = pair.i === top.at && marks.some((mark) => mark.at === pair.j && mark.kind !== 'dot' && mark.part === top.part && overlap([top.from, top.to], [mark.from, mark.to]) > 0 && !marks.some(({ stroke, at }) => stroke === mark.stroke && at <= top.at))
+        if (!under) continue
+        pair.want = Math.min(pair.want, half[pair.i] + half[pair.j] + DOT_OVER * slit)
+        pair.pull = 4
+      }
+    }
+  }
   // A drop with nothing under it hangs above the foot of its frame as far as the drops stand apart.
   if (beside === undefined) {
     for (const { kind, at } of marks) {
@@ -259,7 +274,7 @@ export function onSteps(axis: Axis, step: number) {
   const least = pairs.map((pair) => (pair.white || pair.arm ? pair.least / step - 0.05 : 0))
   const wants = pairs.map(({ want }) => want / step)
   const cost = () => {
-    let sum = 60 * (Math.abs(at[0] - low[0]) + Math.abs(at[count - 1] - high[count - 1]))
+    let sum = 400 * (Math.abs(at[0] - low[0]) + Math.abs(at[count - 1] - high[count - 1]))
     for (let i = 0; i < count; i += 1) {
       sum += 0.15 * (at[i] - wanted[i]) ** 2 + 400 * (Math.max(0, low[i] - at[i] - 0.02) + Math.max(0, at[i] - high[i] - 0.02))
       if (i && at[i] <= at[i - 1]) sum += 900 + 300 * (at[i - 1] - at[i])

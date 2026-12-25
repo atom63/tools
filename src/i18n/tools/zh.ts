@@ -200,6 +200,9 @@ export const zhTools: ToolTexts = {
       "atom63-dark": "Atom63 深色（Geist）",
       "atom63-brand": "Atom63 品牌蓝（Geist）",
       "atom63-chart": "Atom63 图表色（Geist）",
+      "signal-green": "荧光绿 · 黑",
+      "plain-black": "白底 · 黑字",
+      "black-signal": "黑底 · 荧光绿",
       "studio-white": "白底",
       "signal-blue": "信号蓝",
       "ref-black-white": "黑底 · 白字",
@@ -1712,10 +1715,11 @@ export const zhTools: ToolTexts = {
     },
     "lettering": {
       "name": "标题字",
-      "description": "输入几个字，一笔一笔搭成一组标题字。同一行的字占一样大的方格，笔画之间的缝和字与字的距离用同一个单位。",
+      "description": "输入几个字，一笔一笔搭成一组标题字。同一行的字占一样大的方格，笔画之间的缝和字与字的距离用同一个单位。前五套画法会让笔画长满，只留一条细缝。",
       "inputs": {
         "words": "字，空格换行",
-        "latin": "下面的英文"
+        "latin": "下面的英文",
+        "tag": "英文后面的小标签"
       },
       "params": {
         "palette.preset": {
@@ -1723,13 +1727,15 @@ export const zhTools: ToolTexts = {
         },
         "lettering.style": {
           "label": "风格",
-          "hint": "五套画法用的是同一副骨架。",
+          "hint": "七套画法用的是同一副骨架。",
           "options": {
+            "full": "满黑",
+            "rake": "大斜",
+            "boot": "折脚",
+            "octa": "八角",
+            "dash": "斜黑",
             "block": "厚方",
-            "soft": "圆角",
-            "notch": "切角",
-            "slant": "斜宽",
-            "blade": "刀顶"
+            "soft": "圆角"
           }
         },
         "lettering.weight": {
@@ -1758,11 +1764,11 @@ export const zhTools: ToolTexts = {
         }
       },
       "presets": {
-        "stall": "大排档",
-        "home": "早点回家",
-        "south": "南风过境",
-        "awake": "今晚不睡",
-        "plain": "有话直说",
+        "stall": "夜班面馆",
+        "rush": "大步向前",
+        "continued": "未完待续",
+        "signal": "满格信号",
+        "lucky": "好运连连",
         "fall": "自由落体",
         "tomorrow": "明天见",
         "sunrise": "日出"

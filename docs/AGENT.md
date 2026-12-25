@@ -238,7 +238,7 @@ A page file has `"format": "axis/2"`. It lists elements from back to front: pict
 - A word on the arms of a snowflake is the `type-flake` tool. Key `<id>.parameters.flake.turn` by 3 (or 6, 9, 12) with a `linear` curve: the faces come round again after three turns.
 - Information with a structure is the `data-chart` tool: type the rows in `inputs.rows`, one to a line, two spaces between
   columns, `*` in front of the row that stands out and `#` in front of a line of headings. `chart.kind` is `table`, `timeline` (the first column
-  is a time, `19:30`, or a span, `19:30-21:00`; years and plain numbers work too), `bars` (the first number after the name is measured, from 0), `lanes` (a number, a name, then the rest) or
+  is a time, `19:30`, or a span, `19:30-21:00`; dates such as `3月5日`, `Mar 5` or `2026-03-05`, years and plain numbers work too; a row without one stands under the scale), `bars` (the first number after the name is measured, from 0; `0:58.2` counts as a time, `1.2万` as 12,000), `lanes` (a number, a name, then the rest) or
   `grid` (one cell a row). `chart.run` is `across` or `down`, `chart.fill` `open` or `solid`, `chart.line` the line in canvas px,
   `chart.face` `sans`, `narrow`, `wide`, `mono` or `serif`, `chart.size` the share of the largest type that fits. It is set to its `frame`: give it one, and
   change the frame's proportion before the type size. Lines and bars are to scale, so type real numbers. Small type is about half as large as the names, so look at the PNG

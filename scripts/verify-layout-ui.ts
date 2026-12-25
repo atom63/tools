@@ -744,7 +744,7 @@ try {
 
   // A picture's own numbers: one press sets it moving, a hand on a number keys it, and the loop is filmed.
   {
-    await page.goto(`${url}#/layout?tool=contour`)
+    await page.goto(`${url}#/layout?tool=contour&preset=lamp-carve`)
     const drawing = page.locator('.layout-canvas__svg [data-element="contour"] image')
     await drawing.waitFor()
     await page.locator('.layout-canvas__svg').focus()
@@ -802,7 +802,7 @@ try {
 
   // The page as a spot-colour print: its inks on the canvas, and a plate for each in the export.
   {
-    await page.goto(`${url}#/layout?tool=contour`)
+    await page.goto(`${url}#/layout?tool=contour&preset=lamp-carve`)
     await page.locator('.layout-canvas__svg [data-element="contour"] image').waitFor()
     await library('Colours')
     const splitting = page.getByRole('switch', { name: 'Print in separate inks' })

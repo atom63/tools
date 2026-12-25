@@ -904,6 +904,55 @@ export const zhTools: ToolTexts = {
         "cone": "甜筒"
       }
     },
+    "pattern-ground": {
+      "name": "图案底",
+      "description": "条纹、编带、色环、几何零件和地层五种满版图案，可以藏一个字：字里的条纹转向、颜色换掉，或者地层错位。",
+      "inputs": {
+        "word": "藏在图案里的字（空格换行，可以不填）"
+      },
+      "params": {
+        "palette.preset": {
+          "hint": "图案最多用四种颜色。有字的时候，底用两种，字用另外两种。"
+        },
+        "pattern.kind": {
+          "label": "图案",
+          "options": {
+            "stripes": "条纹",
+            "braid": "编带",
+            "rings": "色环",
+            "parts": "几何零件",
+            "strata": "地层"
+          }
+        },
+        "pattern.count": {
+          "label": "数量",
+          "hint": "横着排几格；编带和地层是竖着有几条。"
+        },
+        "pattern.fine": {
+          "label": "细度",
+          "hint": "每一格里有几条线、几圈环，或几股带子。"
+        },
+        "pattern.weight": {
+          "label": "粗细"
+        },
+        "pattern.change": {
+          "label": "变化",
+          "hint": "0 是每一格都一样，1 是各有各的方向、大小和颜色。编带是越大越紧。"
+        },
+        "pattern.shift": {
+          "label": "推移",
+          "hint": "推到整数，画面和 0 一样，所以能无缝循环。"
+        }
+      },
+      "presets": {
+        "turn": "转 · 条纹",
+        "patchwork": "条纹拼布",
+        "braid": "编带",
+        "targets": "OK · 色环",
+        "parts": "几何零件",
+        "strata": "山 · 地层"
+      }
+    },
     "type-flake": {
       "name": "字雪花",
       "description": "每条臂上写同一个词，一次转一条臂，转到一半换一套字体，外面一圈圈等距的线往外走。",

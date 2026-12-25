@@ -236,6 +236,9 @@ A page file has `"format": "axis/2"`. It lists elements from back to front: pict
 - Rings of type that push outward are the `type-rings` tool. Key `<id>.parameters.rings.push` from any value to a whole number more, with its last key on the last frame at the end value, and the loop has no seam.
 - Words that turn round a cone are the `type-cone` tool: a space starts the next tier, up to eight. Key `<id>.parameters.cone.turn` by a whole number with a `linear` curve; the tiers ease by themselves.
 - A word on the arms of a snowflake is the `type-flake` tool. Key `<id>.parameters.flake.turn` by 3 (or 6, 9, 12) with a `linear` curve: the faces come round again after three turns.
+- A page filled with a pattern is the `pattern-ground` tool, put first in `elements`: `pattern.kind` is `stripes`, `braid`, `rings`, `parts` or
+  `strata`. Its `word` is drawn by the pattern alone, so keep it to a few large letters; leave it empty for a plain ground.
+  Small type on it needs a flat area under it. Key `<id>.parameters.pattern.shift` by a whole number with a `linear` curve for a loop.
 - Tape, stickers, small objects and an overlay sheet are pictures by tools (`tape`, `sticker`, `object`, `overlay-sheet`) that lie on the finished
   page: put them last in `elements`, with a frame in canvas px and a `rotate` in `overrides`. They move, turn and scale on
   the timeline like any element, and they are in the SVG. A tape is cut to its frame (about 104 px wide on a 1600 px page,

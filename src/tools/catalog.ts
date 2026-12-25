@@ -27,6 +27,7 @@ export const TOOL_CATALOG: ToolCatalogEntry[] = [
   { toolId: 'type-cone', number: 16, preview: { parameterId: 'cone.turn', to: 1 } },
   { toolId: 'type-flake', number: 17, preview: { parameterId: 'flake.turn', to: 3 } },
   { toolId: 'cut-card', number: 18, preview: { parameterId: 'card.clear', to: 0 } },
+  { toolId: 'pattern-ground', number: 23, preview: { parameterId: 'pattern.shift', to: 1 } },
 ]
 
 export function catalogEntry(toolId: string) {

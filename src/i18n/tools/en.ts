@@ -904,6 +904,55 @@ export const enTools: ToolTexts = {
         "cone": "Cornet"
       }
     },
+    "pattern-ground": {
+      "name": "Pattern Ground",
+      "description": "Five patterns that fill the page: stripes, braids, rings, geometric parts and strata. A word can hide in them: inside its letters the stripes turn, the colours change or the layers slip.",
+      "inputs": {
+        "word": "Word in the pattern (a space starts a row; may be empty)"
+      },
+      "params": {
+        "palette.preset": {
+          "hint": "A pattern takes up to four colours. With a word the ground keeps to two and the word has the others."
+        },
+        "pattern.kind": {
+          "label": "Pattern",
+          "options": {
+            "stripes": "Stripes",
+            "braid": "Braid",
+            "rings": "Rings",
+            "parts": "Parts",
+            "strata": "Strata"
+          }
+        },
+        "pattern.count": {
+          "label": "Count",
+          "hint": "Cells across the page; for braids and strata, how many down it."
+        },
+        "pattern.fine": {
+          "label": "Fineness",
+          "hint": "Lines or rings in each cell, or strands in a braid."
+        },
+        "pattern.weight": {
+          "label": "Weight"
+        },
+        "pattern.change": {
+          "label": "Variation",
+          "hint": "At 0 every cell is alike, at 1 each has its own direction, size and colours. Braids get tighter."
+        },
+        "pattern.shift": {
+          "label": "Shift",
+          "hint": "At a whole number the picture is the same as at 0, so it loops without a seam."
+        }
+      },
+      "presets": {
+        "turn": "转 · Stripes",
+        "patchwork": "Striped patchwork",
+        "braid": "Braid",
+        "targets": "OK · Rings",
+        "parts": "Geometric parts",
+        "strata": "山 · Strata"
+      }
+    },
     "type-flake": {
       "name": "Type Flake",
       "description": "One word on every arm of a snowflake that turns on an arm at a time and changes its faces half way, with evenly spaced lines running out from it.",

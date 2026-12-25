@@ -92,3 +92,5 @@ paper and the movement by hand.
 - `fold` is filmed for X (`--style x fold`); it starts in the editor on the open sheet.
 - `make-radio`, `make-lines` and `make-index` (`--style x`) show a printed sheet being made step by step: the words
   typed, then wear, tape, a sticker, an overlay sheet, film and a fold. Their start pages are `radio`, `lines` and `index`.
+- `tool-foil`, `tool-card` and `tool-photo` (`--style x`) each show one tool on one poster: foil on a character, a cut
+  card between the title and the small type, a photo printed in ink. Their start pages are `foil`, `card` and `photo`.

@@ -1,0 +1,425 @@
+{
+ "format": "axis/2",
+ "canvas": "4:5",
+ "palette": "ref-cream-blue",
+ "elements": [
+  {
+   "id": "ground",
+   "shape": [
+    {
+     "d": "M0 0H1600V2000H0Z",
+     "fill": "#1c2850"
+    }
+   ]
+  },
+  {
+   "id": "lines",
+   "shape": [
+    {
+     "d": "M64 330H1536V1802H64ZM800 330V1802M64 1066H1536",
+     "stroke": "secondary",
+     "width": 4
+    },
+    {
+     "d": "M64 330L1536 1802M1536 330L64 1802",
+     "stroke": "secondary",
+     "width": 2
+    }
+   ]
+  },
+  {
+   "id": "title",
+   "text": "只写一个字",
+   "face": "kaiChill",
+   "size": 178,
+   "color": "background",
+   "leading": 1.1,
+   "frame": {
+    "x": 56,
+    "y": 64,
+    "w": 1000,
+    "h": 240
+   }
+  },
+  {
+   "id": "info",
+   "text": "书法夜课\n四月起每周三 19:30\n纸墨都有",
+   "face": "hanText",
+   "size": 34,
+   "color": "background",
+   "leading": 1.42,
+   "frame": {
+    "x": 1130,
+    "y": 96,
+    "w": 420,
+    "h": 160
+   }
+  },
+  {
+   "id": "big",
+   "text": "永",
+   "face": "kaiChill",
+   "size": 1440,
+   "color": "background",
+   "leading": 1.05,
+   "frame": {
+    "x": 150,
+    "y": 420,
+    "w": 1440,
+    "h": 1500
+   }
+  },
+  {
+   "id": "k0",
+   "text": "点",
+   "face": "kaiChill",
+   "size": 80,
+   "color": "background",
+   "leading": 1.2,
+   "frame": {
+    "x": 850,
+    "y": 390,
+    "w": 120,
+    "h": 110
+   }
+  },
+  {
+   "id": "n0",
+   "text": "第一晚",
+   "face": "kaiChill",
+   "size": 42,
+   "color": "background",
+   "leading": 1.2,
+   "frame": {
+    "x": 950,
+    "y": 394,
+    "w": 260,
+    "h": 56
+   }
+  },
+  {
+   "id": "e0",
+   "text": "Dot 4.7",
+   "face": "newsreader",
+   "size": 42,
+   "color": "background",
+   "leading": 1.2,
+   "frame": {
+    "x": 950,
+    "y": 440,
+    "w": 300,
+    "h": 60
+   }
+  },
+  {
+   "id": "k1",
+   "text": "啄",
+   "face": "kaiChill",
+   "size": 80,
+   "color": "background",
+   "leading": 1.2,
+   "frame": {
+    "x": 1190,
+    "y": 610,
+    "w": 120,
+    "h": 110
+   }
+  },
+  {
+   "id": "n1",
+   "text": "第七晚",
+   "face": "kaiChill",
+   "size": 42,
+   "color": "background",
+   "leading": 1.2,
+   "frame": {
+    "x": 1290,
+    "y": 614,
+    "w": 260,
+    "h": 56
+   }
+  },
+  {
+   "id": "e1",
+   "text": "Peck 5.19",
+   "face": "newsreader",
+   "size": 42,
+   "color": "background",
+   "leading": 1.2,
+   "frame": {
+    "x": 1290,
+    "y": 660,
+    "w": 300,
+    "h": 60
+   }
+  },
+  {
+   "id": "k2",
+   "text": "横",
+   "face": "kaiChill",
+   "size": 80,
+   "color": "background",
+   "leading": 1.2,
+   "frame": {
+    "x": 110,
+    "y": 600,
+    "w": 120,
+    "h": 110
+   }
+  },
+  {
+   "id": "n2",
+   "text": "第二晚",
+   "face": "kaiChill",
+   "size": 42,
+   "color": "background",
+   "leading": 1.2,
+   "frame": {
+    "x": 210,
+    "y": 604,
+    "w": 260,
+    "h": 56
+   }
+  },
+  {
+   "id": "e2",
+   "text": "Bar 4.14",
+   "face": "newsreader",
+   "size": 42,
+   "color": "background",
+   "leading": 1.2,
+   "frame": {
+    "x": 210,
+    "y": 650,
+    "w": 300,
+    "h": 60
+   }
+  },
+  {
+   "id": "k3",
+   "text": "提",
+   "face": "kaiChill",
+   "size": 80,
+   "color": "background",
+   "leading": 1.2,
+   "frame": {
+    "x": 110,
+    "y": 800,
+    "w": 120,
+    "h": 110
+   }
+  },
+  {
+   "id": "n3",
+   "text": "第五晚",
+   "face": "kaiChill",
+   "size": 42,
+   "color": "background",
+   "leading": 1.2,
+   "frame": {
+    "x": 210,
+    "y": 804,
+    "w": 260,
+    "h": 56
+   }
+  },
+  {
+   "id": "e3",
+   "text": "Whip 5.5",
+   "face": "newsreader",
+   "size": 42,
+   "color": "background",
+   "leading": 1.2,
+   "frame": {
+    "x": 210,
+    "y": 850,
+    "w": 300,
+    "h": 60
+   }
+  },
+  {
+   "id": "k4",
+   "text": "撇",
+   "face": "kaiChill",
+   "size": 80,
+   "color": "background",
+   "leading": 1.2,
+   "frame": {
+    "x": 110,
+    "y": 1410,
+    "w": 120,
+    "h": 110
+   }
+  },
+  {
+   "id": "n4",
+   "text": "第六晚",
+   "face": "kaiChill",
+   "size": 42,
+   "color": "background",
+   "leading": 1.2,
+   "frame": {
+    "x": 210,
+    "y": 1414,
+    "w": 260,
+    "h": 56
+   }
+  },
+  {
+   "id": "e4",
+   "text": "Sweep 5.12",
+   "face": "newsreader",
+   "size": 42,
+   "color": "background",
+   "leading": 1.2,
+   "frame": {
+    "x": 210,
+    "y": 1460,
+    "w": 300,
+    "h": 60
+   }
+  },
+  {
+   "id": "k5",
+   "text": "捺",
+   "face": "kaiChill",
+   "size": 80,
+   "color": "background",
+   "leading": 1.2,
+   "frame": {
+    "x": 1190,
+    "y": 1400,
+    "w": 120,
+    "h": 110
+   }
+  },
+  {
+   "id": "n5",
+   "text": "第八晚",
+   "face": "kaiChill",
+   "size": 42,
+   "color": "background",
+   "leading": 1.2,
+   "frame": {
+    "x": 1290,
+    "y": 1404,
+    "w": 260,
+    "h": 56
+   }
+  },
+  {
+   "id": "e5",
+   "text": "Press 5.26",
+   "face": "newsreader",
+   "size": 42,
+   "color": "background",
+   "leading": 1.2,
+   "frame": {
+    "x": 1290,
+    "y": 1450,
+    "w": 300,
+    "h": 60
+   }
+  },
+  {
+   "id": "k6",
+   "text": "竖",
+   "face": "kaiChill",
+   "size": 80,
+   "color": "background",
+   "leading": 1.2,
+   "frame": {
+    "x": 850,
+    "y": 1600,
+    "w": 120,
+    "h": 110
+   }
+  },
+  {
+   "id": "n6",
+   "text": "第三晚",
+   "face": "kaiChill",
+   "size": 42,
+   "color": "background",
+   "leading": 1.2,
+   "frame": {
+    "x": 950,
+    "y": 1604,
+    "w": 260,
+    "h": 56
+   }
+  },
+  {
+   "id": "e6",
+   "text": "Spine 4.21",
+   "face": "newsreader",
+   "size": 42,
+   "color": "background",
+   "leading": 1.2,
+   "frame": {
+    "x": 950,
+    "y": 1650,
+    "w": 300,
+    "h": 60
+   }
+  },
+  {
+   "id": "k7",
+   "text": "钩",
+   "face": "kaiChill",
+   "size": 80,
+   "color": "background",
+   "leading": 1.2,
+   "frame": {
+    "x": 110,
+    "y": 1610,
+    "w": 120,
+    "h": 110
+   }
+  },
+  {
+   "id": "n7",
+   "text": "第四晚",
+   "face": "kaiChill",
+   "size": 42,
+   "color": "background",
+   "leading": 1.2,
+   "frame": {
+    "x": 210,
+    "y": 1614,
+    "w": 260,
+    "h": 56
+   }
+  },
+  {
+   "id": "e7",
+   "text": "Hook 4.28",
+   "face": "newsreader",
+   "size": 42,
+   "color": "background",
+   "leading": 1.2,
+   "frame": {
+    "x": 210,
+    "y": 1660,
+    "w": 300,
+    "h": 60
+   }
+  },
+  {
+   "id": "foot",
+   "text": "Eight Nights, One Character",
+   "face": "newsreader",
+   "size": 112,
+   "color": "background",
+   "leading": 1.2,
+   "frame": {
+    "x": 40,
+    "y": 1826,
+    "w": 1520,
+    "h": 150
+   },
+   "align": "center",
+   "tracking": -25
+  }
+ ]
+}

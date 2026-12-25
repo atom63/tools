@@ -31,6 +31,8 @@ export function FinishPanel({ editor, playhead, element: { id, finish } }: Finis
   const set = (next: Finish | undefined, touched?: string) => edit((now) => dropLostTracks(patchElement(now, id, { finish: next })), touched && `${id}:finish:${touched}`)
   // White ink is for under the print, and only a board shines through where there is none.
   const board = resolved?.finish && resolved.finish.kind !== 'holo-film'
+  // Finishes are the press's: what is printed on a piece of acrylic has none.
+  const onAcrylic = !!finish && !!resolved?.elements.slice(0, resolved.elements.findIndex((item) => item.id === id)).some((item) => item.kind === 'shape' && item.acrylic && !resolved.overrides[item.id]?.hidden)
   const offered = CHOICES.filter((kind) => kind !== 'white' || board || finish?.kind === 'white')
   return (
     <Section title={t('page.finish')}>
@@ -48,7 +50,7 @@ export function FinishPanel({ editor, playhead, element: { id, finish } }: Finis
       </div>
       {finish ? <FinishFieldRows id="layout-finish" value={finish} onChange={(patch, touched) => set({ ...finish, ...patch }, touched)} relief={reliefRange(finish.kind)} home={FINISHES[finish.kind]} /> : null}
       {finish && finish.kind !== 'white' ? <LightRows editor={editor} playhead={playhead} /> : null}
-      <PixelNote on={!!finish} text={finish?.kind === 'white' && !board ? 'page.finish.white.note' : 'page.finish.svg'} />
+      <PixelNote on={!!finish} text={onAcrylic ? 'page.finish.onAcrylic' : finish?.kind === 'white' && !board ? 'page.finish.white.note' : 'page.finish.svg'} />
     </Section>
   )
 }
@@ -107,7 +109,7 @@ function FinishFieldRows({ id, value: { tint, pattern, relief }, onChange, relie
 }
 
 /** Where the light on the finishes stands, now or at a keyframe, and a sweep that loops. */
-function LightRows({ editor: { resolved, edit, inside }, playhead }: FinishPanelProps) {
+export function LightRows({ editor: { resolved, edit, inside }, playhead }: FinishPanelProps) {
   const { t } = useI18n()
   const frame = useFrame(playhead)
   if (!resolved) return null

@@ -416,7 +416,7 @@ export const signWallTool: ToolDefinition = {
   prepareFor: (parameters, loadAsset) => (pick(parameters['sign.type'], TYPES, 'mix') === 'sans' ? undefined : loadGlyphFaces(['song', 'italic'], loadAsset)),
   inputs: [
     { id: 'subject', kind: 'image', label: '主体图片 Subject', defaultValue: SAMPLE_IMAGES[0].key },
-    { id: 'words', kind: 'text', label: '店名词 Words（空 = 按图片；第一个词是主体，其余是品类）', defaultValue: '', minLength: 0, maxLength: 24 },
+    { id: 'words', kind: 'text', label: '店名词，主体写在最前 Words', defaultValue: '', minLength: 0, maxLength: 24 },
     CAPTION_INPUT,
   ],
   parameters: [

@@ -587,7 +587,7 @@ export const zhTools: ToolTexts = {
       "description": "按图片里的东西编一面店招墙：店名拉伸撑满每块招牌，可以放在物体身后，或拼成物体的剪影。",
       "inputs": {
         "subject": "主体图片",
-        "words": "店名词（空 = 按图片；第一个词是主体，其余是品类）"
+        "words": "店名词，主体写在最前"
       },
       "params": {
         "palette.preset": {
@@ -1259,6 +1259,95 @@ export const zhTools: ToolTexts = {
         "nodes": "节点",
         "measure": "尺寸",
         "rays": "射线"
+      }
+    },
+    "drawing": {
+      "name": "手绘插图",
+      "description": "撕纸、油画棒、水墨、彩笔和颜料的小插图，都是抠好的，直接放在画面上。",
+      "inputs": {},
+      "params": {
+        "palette.preset": {
+          "hint": "只有底色跟着变，插图是它自己的颜色。"
+        },
+        "drawing.kind": {
+          "label": "插图",
+          "options": {
+            "diver": "跳水的人",
+            "cyclist": "骑车的人",
+            "trumpeter": "吹小号的人",
+            "hug": "抱在一起",
+            "tightrope": "走钢丝的人",
+            "umbrella": "打伞的人",
+            "whale": "鲸鱼",
+            "crow": "乌鸦",
+            "crab": "螃蟹",
+            "fishbone": "鱼骨头",
+            "record-player": "唱片机",
+            "bottle": "酒瓶和杯子",
+            "alarm-clock": "闹钟",
+            "shout": "大喊的人",
+            "lion": "狮子",
+            "crocodile": "鳄鱼",
+            "spider": "蜘蛛",
+            "snail": "蜗牛",
+            "dinosaur": "恐龙",
+            "telephone": "电话",
+            "mug": "杯子",
+            "cake": "蛋糕",
+            "faller": "摔倒的人",
+            "dancers": "跳舞的两个人",
+            "sofa": "一个人搬沙发",
+            "radish-hug": "抱萝卜的人",
+            "tuba": "吹大号的人",
+            "fig": "无花果",
+            "poppy": "虞美人",
+            "tick": "对勾",
+            "cross": "叉",
+            "loop-arrow": "绕圈的箭头",
+            "speech-bubble": "对话框",
+            "frame": "画框",
+            "asterisk": "星号",
+            "ring": "圆圈"
+          }
+        }
+      },
+      "presets": {
+        "diver": "跳水的人",
+        "cyclist": "骑车的人",
+        "trumpeter": "吹小号的人",
+        "hug": "抱在一起",
+        "tightrope": "走钢丝的人",
+        "umbrella": "打伞的人",
+        "whale": "鲸鱼",
+        "crow": "乌鸦",
+        "crab": "螃蟹",
+        "fishbone": "鱼骨头",
+        "record-player": "唱片机",
+        "bottle": "酒瓶和杯子",
+        "alarm-clock": "闹钟",
+        "shout": "大喊的人",
+        "lion": "狮子",
+        "crocodile": "鳄鱼",
+        "spider": "蜘蛛",
+        "snail": "蜗牛",
+        "dinosaur": "恐龙",
+        "telephone": "电话",
+        "mug": "杯子",
+        "cake": "蛋糕",
+        "faller": "摔倒的人",
+        "dancers": "跳舞的两个人",
+        "sofa": "一个人搬沙发",
+        "radish-hug": "抱萝卜的人",
+        "tuba": "吹大号的人",
+        "fig": "无花果",
+        "poppy": "虞美人",
+        "tick": "对勾",
+        "cross": "叉",
+        "loop-arrow": "绕圈的箭头",
+        "speech-bubble": "对话框",
+        "frame": "画框",
+        "asterisk": "星号",
+        "ring": "圆圈"
       }
     },
     "cut-card": {

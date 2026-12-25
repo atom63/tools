@@ -12,6 +12,7 @@ import { FITS, SHAPE_FITS, type Fit, type Frame, type ResolvedElement, type Shap
 import { CAPTION_INPUT } from '../tools/annotation'
 import { RATIO_SIZES } from '../tools/ratios'
 import { MAX_SEED } from '../tools/seed'
+import { AcrylicPanel } from './AcrylicPanel'
 import { AlignPad } from './AlignPad'
 import { patchElement, patchOverride, setFrame, type ElementPatch } from './document'
 import { FinishPanel } from './FinishPanel'
@@ -53,8 +54,10 @@ export function Inspector({ editor, playhead, element, uploads, onClose }: Inspe
       {/* Keyed, so a field's own state never carries over to another element. */}
       <div key={element.id}>
         <LookPanel editor={editor} element={element} uploads={uploads} playhead={playhead} keys />
-        {/* A sheet is finished from the inside. */}
-        {element.kind === 'sheet' ? null : <FinishPanel editor={editor} element={element} playhead={playhead} />}
+        {/* Only the front of the page itself takes acrylic. */}
+        {element.kind === 'shape' && isFinished(editor.inside) ? <AcrylicPanel editor={editor} element={element} playhead={playhead} /> : null}
+        {/* A sheet is finished from the inside, and acrylic is not printed. */}
+        {element.kind === 'sheet' || (element.kind === 'shape' && element.acrylic) ? null : <FinishPanel editor={editor} element={element} playhead={playhead} />}
         <PlacePanel editor={editor} element={element} />
         {/* A sheet's own page has no loop, and the back of a page stands still in it. */}
         {isFinished(editor.inside) ? <MovePanel editor={editor} element={element} playhead={playhead} /> : null}

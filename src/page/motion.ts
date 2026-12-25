@@ -333,7 +333,7 @@ export function effectsAt(page: Pick<ResolvedPage, 'effects' | 'timeline'>, t: n
 }
 
 /** Whether anything on the page takes the light. White ink does nothing by itself: it is there for a board under it. */
-export const shines = ({ finish, elements }: { finish?: object; elements: { finish?: { kind: string } }[] }) => !!finish || elements.some((element) => element.finish && element.finish.kind !== 'white')
+export const shines = ({ finish, elements }: { finish?: object; elements: { finish?: { kind: string }; acrylic?: object }[] }) => !!finish || elements.some((element) => element.acrylic || (element.finish && element.finish.kind !== 'white'))
 
 /** The light goes over the page and back. */
 export function sweepLight(timeline: Timeline): Timeline {

@@ -1,5 +1,5 @@
-/** What both surface layers are drawn with. `q` is a place on the page in units (1200 across the short side). */
-const HEAD = `#version 300 es
+/** What the layers over a sheet are drawn with. `q` is a place on the page in units (1200 across the short side). */
+export const SURFACE_HEAD = `#version 300 es
 precision highp float;
 precision highp int;
 uniform sampler2D uPicture;
@@ -63,7 +63,7 @@ vec2 start(vec3 numbers) {
  * Handling: a sheet that was folded, carried and unfolded. A plate says where it was rubbed, how it leans to the light
  * and where grime settled; the grain in which ink comes off is made here, so it stays as fine as the picture is large.
  */
-export const WEAR_FRAGMENT = `${HEAD}
+export const WEAR_FRAGMENT = `${SURFACE_HEAD}
 /** Red: how rubbed. Green: how it leans, 0.5 is flat. Blue: how grimy. */
 uniform sampler2D uPlate;
 /** Dirt, wear, seed. */
@@ -170,7 +170,7 @@ void main() {
  * film is one surface with a height, made of creases of many sizes, and what is seen is that surface mirroring a dark
  * room with a few lamps: thin lines where it turns fast, grey panes where it lies towards a lamp, nothing where it is flat.
  */
-export const FILM_FRAGMENT = `${HEAD}
+export const FILM_FRAGMENT = `${SURFACE_HEAD}
 /** The light on a film over black, all of it: the folds and what they mirror. */
 uniform sampler2D uPlate;
 /** How creased it is, and how bright. */

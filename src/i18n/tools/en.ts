@@ -587,7 +587,7 @@ export const enTools: ToolTexts = {
       "description": "Build a wall of shop signs from what is in the picture: names stretch to fill each sign, behind the object or tiled into its silhouette.",
       "inputs": {
         "subject": "Subject",
-        "words": "Shop words (empty = from the picture; the first is the subject, the rest are categories)"
+        "words": "Shop words, subject first"
       },
       "params": {
         "palette.preset": {
@@ -1259,6 +1259,95 @@ export const enTools: ToolTexts = {
         "nodes": "Nodes",
         "measure": "Dimensions",
         "rays": "Rays"
+      }
+    },
+    "drawing": {
+      "name": "Drawing",
+      "description": "Small pictures in torn paper, oil pastel, ink, felt pen and poster paint, already cut out, to lay on the page.",
+      "inputs": {},
+      "params": {
+        "palette.preset": {
+          "hint": "Only the ground follows; a drawing has its own colours."
+        },
+        "drawing.kind": {
+          "label": "Picture",
+          "options": {
+            "diver": "Diver",
+            "cyclist": "Cyclist",
+            "trumpeter": "Trumpeter",
+            "hug": "Two people hugging",
+            "tightrope": "Tightrope walker",
+            "umbrella": "Person with an umbrella",
+            "whale": "Whale",
+            "crow": "Crow",
+            "crab": "Crab",
+            "fishbone": "Fish with its bones",
+            "record-player": "Record player",
+            "bottle": "Bottle and glass",
+            "alarm-clock": "Alarm clock",
+            "shout": "Shouting",
+            "lion": "Lion",
+            "crocodile": "Crocodile",
+            "spider": "Spider",
+            "snail": "Snail",
+            "dinosaur": "Dinosaur",
+            "telephone": "Telephone",
+            "mug": "Mug",
+            "cake": "Cake",
+            "faller": "Falling",
+            "dancers": "Dancing couple",
+            "sofa": "Carrying a sofa",
+            "radish-hug": "Hugging a radish",
+            "tuba": "Tuba player",
+            "fig": "Fig",
+            "poppy": "Poppy",
+            "tick": "Tick",
+            "cross": "Cross",
+            "loop-arrow": "Looping arrow",
+            "speech-bubble": "Speech bubble",
+            "frame": "Frame",
+            "asterisk": "Asterisk",
+            "ring": "Ring"
+          }
+        }
+      },
+      "presets": {
+        "diver": "Diver",
+        "cyclist": "Cyclist",
+        "trumpeter": "Trumpeter",
+        "hug": "Two people hugging",
+        "tightrope": "Tightrope walker",
+        "umbrella": "Person with an umbrella",
+        "whale": "Whale",
+        "crow": "Crow",
+        "crab": "Crab",
+        "fishbone": "Fish with its bones",
+        "record-player": "Record player",
+        "bottle": "Bottle and glass",
+        "alarm-clock": "Alarm clock",
+        "shout": "Shouting",
+        "lion": "Lion",
+        "crocodile": "Crocodile",
+        "spider": "Spider",
+        "snail": "Snail",
+        "dinosaur": "Dinosaur",
+        "telephone": "Telephone",
+        "mug": "Mug",
+        "cake": "Cake",
+        "faller": "Falling",
+        "dancers": "Dancing couple",
+        "sofa": "Carrying a sofa",
+        "radish-hug": "Hugging a radish",
+        "tuba": "Tuba player",
+        "fig": "Fig",
+        "poppy": "Poppy",
+        "tick": "Tick",
+        "cross": "Cross",
+        "loop-arrow": "Looping arrow",
+        "speech-bubble": "Speech bubble",
+        "frame": "Frame",
+        "asterisk": "Asterisk",
+        "ring": "Ring"
       }
     },
     "cut-card": {

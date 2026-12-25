@@ -1002,6 +1002,31 @@ try {
   await page.keyboard.press('Escape')
   ok('the sheet and an element take a finish from their panels, the light sweeps on the timeline, and none leaves nothing')
 
+  // Acrylic: a tile lays a sheet over the page and chooses it; its kind and its numbers are in the settings, and there it goes again.
+  await library('Paper')
+  const uncovered = (await kept()).elements.length
+  await page.locator('.library').getByRole('region', { name: 'Acrylic sheet', exact: true }).getByRole('button', { name: 'Frosted' }).click()
+  const pane = (await kept()).elements.at(-1) as { id: string; acrylic?: object }
+  assert.deepEqual([(await kept()).elements.length, pane.id, pane.acrylic], [uncovered + 1, 'acrylic', { kind: 'frosted' }])
+  if (!(await details.isVisible())) await settingsToggle.click()
+  const acrylic = details.getByRole('region', { name: 'Acrylic sheet', exact: true })
+  await acrylic.waitFor()
+  assert.equal(await details.getByRole('region', { name: 'Print finish', exact: true }).count(), 0, 'acrylic is offered a print finish')
+  await page.locator('.layout-canvas__art[data-covered]').waitFor({ state: 'attached', ...slowly })
+  await page.waitForFunction(() => document.querySelectorAll('.library [aria-label="Acrylic sheet"] img').length === 6, undefined, slowly)
+  if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, 'acrylic.png') })
+  await acrylic.getByRole('button', { name: 'Fingerprints' }).click(slowly)
+  await acrylic.getByRole('button', { name: 'Another sheet' }).click(slowly)
+  const handled = (await kept()).elements.at(-1) as { acrylic?: { kind: string; seed: number; prints: number } }
+  assert.deepEqual([handled.acrylic?.kind, handled.acrylic?.seed, handled.acrylic?.prints], ['handled', 2, 1.5])
+  await acrylic.getByRole('button', { name: 'None', exact: true }).click(slowly)
+  await page.waitForFunction(() => !document.querySelector('.layout-canvas__effects'))
+  assert.equal('acrylic' in (await kept()).elements.at(-1)!, false)
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+  await page.keyboard.press('Delete')
+  assert.equal((await kept()).elements.length, uncovered)
+  ok('a sheet of acrylic comes from the Paper tab, turns into another kind, and back into a plain shape')
+
   // Tape and a sheet: they come from the graphics, lie on the page turned, and a chosen one does not turn into the next.
   await library('Graphics')
   const laid = (await kept()).elements.length
@@ -1221,6 +1246,11 @@ try {
   assert.ok(await details.first().isVisible(), 'a narrow window shows no settings')
   const spill = await bar.locator('.context-bar__main').evaluate((node) => node.scrollWidth - node.clientWidth)
   assert.ok(spill <= 0, `the bar over the page is ${spill}px too wide in a narrow window`)
+  for (const width of [1024, 1210, 1280]) {
+    await page.setViewportSize({ width, height: 900 })
+    const left = await page.locator('.layout-view').evaluate((node) => node.clientWidth)
+    assert.ok(left >= 540, `a window ${width}px wide leaves the page ${left}px beside the settings`)
+  }
   await details.first().getByRole('button', { name: 'Close' }).click()
   await page.setViewportSize({ width: 1440, height: 900 })
   ok('a narrow window keeps the settings of what is selected')
@@ -1403,6 +1433,9 @@ try {
     await page.locator('.library input[type=file]').setInputFiles({ name: `${hue}.png`, mimeType: 'image/png', buffer })
     await page.locator('.library-grid').getByRole('button', { name: `${hue}.png` }).waitFor({ timeout: 30_000 })
   }
+  // A file that is no picture is refused in the page's own words.
+  await page.locator('.library input[type=file]').setInputFiles({ name: 'broken.png', mimeType: 'image/png', buffer: Buffer.from('not a picture') })
+  await page.locator('.library').getByText('this file does not open').waitFor()
   await upload(0)
   await settled()
   const withPhoto = await page.evaluate(() => location.hash)
@@ -1448,6 +1481,15 @@ try {
     await elsewhere.context().close()
     ok('an exported page carries its photo to another browser')
   }
+
+  // A picture that is asked for a character its faces lack says which.
+  await page.goto('about:blank')
+  await page.goto(`${url}#/layout?tool=glyph-fill`)
+  await page.locator('#tool-input-container').fill('🎄')
+  await page.locator('.layout-notices').getByText('🎄').waitFor({ timeout: 30_000 })
+  await page.locator('#tool-input-container').fill('木')
+  await page.locator('.layout-notices').waitFor({ state: 'detached' })
+  ok('a character no face has is named')
 
   // Construction lines lie over the whole page: a press goes to what they are drawn on, and they follow it as it is dragged.
   {
@@ -1526,7 +1568,7 @@ try {
   await toolTiles.first().waitFor({ timeout: 15_000 })
   if (await page.locator('.home__pages').count()) throw new Error('home shows a list of pages when none is kept')
   const shown = await toolTiles.count()
-  if (shown !== 23) throw new Error(`home should list 23 tools, got ${shown}`)
+  if (shown !== 24) throw new Error(`home should list 24 tools, got ${shown}`)
   if (await page.getByRole('button', { name: /^Actions for/ }).count()) throw new Error('a tool on home should have no menu: it has no page of its own')
   await toolTiles.filter({ hasText: 'Image Stretch' }).hover()
   await toolTiles.filter({ hasText: 'Image Stretch' }).locator('.tool-preview[data-playing]').waitFor({ timeout: 60_000 })

@@ -31,6 +31,7 @@ export const TOOL_CATALOG: ToolCatalogEntry[] = [
   { toolId: 'ribbed-glass', number: 20, preview: { parameterId: 'glass.bend', to: 0.1 } },
   { toolId: 'photo-tiles', number: 21, preview: { parameterId: 'tiles.change', to: 0 } },
   { toolId: 'construction', number: 22, preview: { parameterId: 'lines.reach', to: 0 } },
+  { toolId: 'drawing', number: 24 },
   { toolId: 'lettering', number: 26, preview: { parameterId: 'lettering.lean', to: 0.3 } },
 ]
 

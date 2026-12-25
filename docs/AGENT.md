@@ -246,6 +246,14 @@ A page file has `"format": "axis/2"`. It lists elements from back to front: pict
   or eight, so ink cracked along the folds, crumpled, rubbed at the edges and stained. Another `seed` folds it otherwise. `film` is a clear plastic over the whole page, drawn last: `{ "kind", "amount", "shine", "seed" }` with `kind`
   `crumpled`, `sleeve`, `pulled` or `scuffed`. The page under it keeps its size; never shrink a page to show a film.
   Its light can cross small text, so look at the PNG and try another `seed`. Neither is in the SVG.
+- `acrylic` on a shape makes it a piece of plexiglass over the finished page: `{ "id", "shape": [{ "d", "fill" }], "frame", "acrylic": { "kind" } }`. Any shape, any number of
+  them, over a part of the page or all of it. What is before it in `elements` shows through; what comes after it is printed on its face and stays sharp, so put the type
+  that has to be read there. `kind` is `clear`, `frosted`, `leaning` (frosted, one edge on the page, so the blur grows towards the other), `tinted`,
+  `scratched` or `handled` (fingerprints) and sets where the numbers start: `frost` 0 to 1, `gap` 0 to 2 (how far it stands off the page: frost blurs what is far and leaves
+  what it touches), `tint` 0 to 1 (how much of the shape's first `fill` is in it; two dyed sheets multiply where they cross), `thick`, `scratches`, `prints` and `shine`
+  0 to 2, `touch` (`none`, `top`, `right`, `bottom`, `left`: the edge a leaning sheet stands on) and `seed`. Scratches and fingerprints show on dark or coloured
+  ground and hardly on white, as in life. It takes the page's `light`, and it moves, turns and scales on the timeline like any shape. It lies over everything else, film
+  and folds too, so what is printed on it has no `finish`. It is not for the back of a page or a folded sheet, and the SVG has a translucent shape instead.
 - Rings of type that push outward are the `type-rings` tool. Key `<id>.parameters.rings.push` from any value to a whole number more, with its last key on the last frame at the end value, and the loop has no seam.
 - Words that turn round a cone are the `type-cone` tool: a space starts the next tier, up to eight. Key `<id>.parameters.cone.turn` by a whole number with a `linear` curve; the tiers ease by themselves.
 - A word on the arms of a snowflake is the `type-flake` tool. Key `<id>.parameters.flake.turn` by 3 (or 6, 9, 12) with a `linear` curve: the faces come round again after three turns.
@@ -268,6 +276,8 @@ A page file has `"format": "axis/2"`. It lists elements from back to front: pict
   as long as you like). An `overlay-sheet` shows what is under it softened, and with `sheet.follow` (the default) its empty
   fields take the page's own words in another layout; write `title`, `latin`, `list` (two spaces split a row into two
   columns), `note` and `mark` for words of its own, related to the poster's but not the same.
+- A hand-drawn picture is the `drawing` tool: `drawing.kind` picks one of 36 (`axis describe drawing` lists them) in its own colours, with no shadow. The files are 900 px long, so past
+  about two thirds of a 1600 px page the edges get soft. A page reads better with drawings from one family (torn paper, oil pastel, ink, felt pen, paint).
 - A `cut-card` is a card cut into a shape that carries the layout: put very large type first, the card over it, then the
   small type on the card, in a colour that reads on it. Whatever is under the card shows through in one pale colour (dark on a light card),
   so keep that type large. `card.shape` is `free`, blocks of unequal width with narrow cuts and slits, another shape

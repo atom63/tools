@@ -14,6 +14,7 @@ light() { "$python" "$here/sheet_light.py" "sheet-$1-1.npz" "$2" "$3" "$4" 24 "$
 
 film crumpled 2; film crumpled 3; film pulled 1; film pulled 2; film sleeve 2
 "$python" "$here/film_scuffed.py"
+"$python" "$here/acrylic.py"
 for kind in masking kraft duct clear matte black white; do tape "$kind"; done
 "$python" "$here/sheet_sim.py" vinyl 1
 light vinyl shade 1600 s-v1shade.png 2 2

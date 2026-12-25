@@ -25,7 +25,7 @@ export function useSmallPages<K extends string>({ resolved, pictures, layers, dr
     let cancelled = false
     const timer = setTimeout(async () => {
       const page = { ...resolved, elements: resolved.elements.filter((element) => element.kind !== 'text' || getFace(element.text.face)) }
-      const { print: svg, width, height, finishes } = pageDrawer(page, pictures)(page.t)
+      const { print: svg, width, height, finishes, acrylics } = pageDrawer(page, pictures)(page.t)
       const raster = document.createElement('canvas')
       const scale = SMALL / Math.max(width, height)
       raster.width = Math.round(width * scale)
@@ -35,7 +35,7 @@ export function useSmallPages<K extends string>({ resolved, pictures, layers, dr
       for (const [name, look] of Object.entries(JSON.parse(wanted)) as [K, Look][]) {
         const node = nodes.current[name]
         if (!node) continue
-        const pass = effectPass({ ...page, paper: undefined, finish: undefined, wear: undefined, fold: undefined, film: undefined, ...look }, page.t, finishes)
+        const pass = effectPass({ ...page, paper: undefined, finish: undefined, wear: undefined, fold: undefined, film: undefined, ...look }, page.t, finishes, acrylics)
         const drawn = pass ? await drawThrough(raster, pass, () => (glass.current ??= document.createElement('canvas'))) : raster
         if (cancelled || !drawn) return
         node.width = raster.width

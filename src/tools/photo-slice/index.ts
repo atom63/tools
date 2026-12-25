@@ -30,6 +30,17 @@ function annulus(cx: number, cy: number, inner: number, outer: number) {
   return inner > 0.5 ? circle(outer) + circle(inner) : circle(outer)
 }
 
+/** Strips that lie side by side and moved alike, as one: there is no cut to see between them. */
+function joined(slices: Slice[]): Slice[] {
+  const out: Slice[] = []
+  for (const slice of slices) {
+    const last = out.at(-1)
+    if (last && Math.abs(last.offset - slice.offset) < 0.05) out[out.length - 1] = { ...last, to: slice.to }
+    else out.push(slice)
+  }
+  return out
+}
+
 function render(request: ToolRunRequest): ToolOutput {
   const { canvas, palette, parameters, inputs, seed } = request
   const subject = resolveSubject(inputs, 'subject')
@@ -82,7 +93,9 @@ function render(request: ToolRunRequest): ToolOutput {
 
   // The photo wraps around, so a strip that slides out on one side comes back on the other.
   const period = { x: image.width * placement.s, y: image.height * placement.s }
-  const overlap = 0.6
+  // Each strip runs on under the next, or a hairline of the ground opens between them once the page is shown small.
+  // Trails are see-through, so there it would show; they keep to a sliver.
+  const under = ground === 'echo' ? 0.6 : Math.max(1, Math.min(canvas.width, canvas.height) / 400)
   const clips: string[] = []
   const bands: string[] = []
   if (grid) {
@@ -113,18 +126,20 @@ function render(request: ToolRunRequest): ToolOutput {
       bands.push(trail + copy(cell.progress))
     })
   }
-  ;(grid ? [] : layout.slices).forEach((slice: Slice, i) => {
+  // What opens beside a strip on a photo that fills the frame is the photo itself.
+  if (!grid && ground === 'photo') bands.push('<use href="#ps-src" />')
+  ;(grid ? [] : joined(layout.slices)).forEach((slice: Slice, i) => {
     const id = `ps-c${i}`
     if (cut === 'rings') {
-      clips.push(`<clipPath id="${id}"><path clip-rule="evenodd" d="${annulus(layout.centre.x, layout.centre.y, Math.max(0, slice.from - overlap), slice.to + overlap)}" /></clipPath>`)
+      clips.push(`<clipPath id="${id}"><path clip-rule="evenodd" d="${annulus(layout.centre.x, layout.centre.y, Math.max(0, slice.from), slice.to + under)}" /></clipPath>`)
       const rotate = Math.abs(slice.offset) < 0.05 ? '' : ` transform="rotate(${fmt(slice.offset)} ${fmt(layout.centre.x)} ${fmt(layout.centre.y)})"`
       bands.push(`<g clip-path="url(#${id})"><use href="#ps-src"${rotate} /></g>`)
       return
     }
     const rect =
       cut === 'rows'
-        ? `x="0" y="${fmt(slice.from - overlap)}" width="${canvas.width}" height="${fmt(slice.to - slice.from + overlap * 2)}"`
-        : `x="${fmt(slice.from - overlap)}" y="0" width="${fmt(slice.to - slice.from + overlap * 2)}" height="${canvas.height}"`
+        ? `x="0" y="${fmt(slice.from)}" width="${canvas.width}" height="${fmt(slice.to - slice.from + under)}"`
+        : `x="${fmt(slice.from)}" y="0" width="${fmt(slice.to - slice.from + under)}" height="${canvas.height}"`
     clips.push(`<clipPath id="${id}"><rect ${rect} /></clipPath>`)
     const move = (d: number) => (Math.abs(d) < 0.05 ? '' : cut === 'rows' ? ` transform="translate(${fmt(d)} 0)"` : ` transform="translate(0 ${fmt(d)})"`)
     let uses = `<use href="#ps-src"${move(slice.offset)} />`

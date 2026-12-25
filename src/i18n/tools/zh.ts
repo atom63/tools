@@ -1712,7 +1712,7 @@ export const zhTools: ToolTexts = {
     },
     "lettering": {
       "name": "标题字",
-      "description": "输入几个字，一笔一笔搭成一组标题字，整个词一种粗细。八个词另有手绘版。",
+      "description": "输入几个字，一笔一笔搭成一组标题字。每个字占一样大的方格，笔画之间的缝和字与字的距离用同一个单位。",
       "inputs": {
         "words": "字，空格换行",
         "latin": "下面的英文"
@@ -1723,27 +1723,25 @@ export const zhTools: ToolTexts = {
         },
         "lettering.style": {
           "label": "风格",
-          "hint": "手绘只有八个词：大排档、晚点再说、山雨欲来、今晚不睡、临时起意、逆流而上、夏日限定、慢半拍。别的词用斜切。",
+          "hint": "五套画法用的是同一副骨架。",
           "options": {
-            "drawn": "手绘",
-            "cut": "斜切",
-            "curved": "弧腿",
-            "round": "圆头",
-            "heavy": "重黑",
-            "tall": "高瘦",
-            "seamed": "细缝"
+            "block": "厚方",
+            "soft": "圆角",
+            "notch": "切角",
+            "slant": "斜宽",
+            "blade": "刀顶"
           }
         },
         "lettering.weight": {
           "label": "粗细",
-          "hint": "笔画多、放不下的时候会自己变细。手绘的词用它自己的粗细。"
+          "hint": "笔画多、放不下的时候会自己变细。"
         },
         "lettering.lean": {
           "label": "倾斜"
         },
         "lettering.step": {
           "label": "错落",
-          "hint": "每个字比前一个低多少。手绘的词不变。"
+          "hint": "每个字比前一个低多少。"
         },
         "lettering.surprise": {
           "label": "一个意外",
@@ -1761,11 +1759,11 @@ export const zhTools: ToolTexts = {
       },
       "presets": {
         "stall": "大排档",
-        "later": "晚点再说",
-        "stream": "逆流而上",
-        "summer": "夏日限定",
+        "home": "早点回家",
+        "south": "南风过境",
+        "awake": "今晚不睡",
+        "plain": "有话直说",
         "fall": "自由落体",
-        "boat": "夜航船",
         "tomorrow": "明天见",
         "sunrise": "日出"
       }

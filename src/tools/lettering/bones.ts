@@ -71,9 +71,30 @@ function readLibrary(lines: string, descriptions: Record<string, string>): Libra
       })
       return { kind: bone[0] === '*' ? 'dot' : 'stroke', points }
     })
-    read.components.set(name, framed ? { name, room: numbers as Component['room'], columns: 0, rows: 0, bones } : relaxed({ name, columns: numbers[0], rows: numbers[1], bones }))
+    read.components.set(name, framed ? { name, room: numbers as Component['room'], columns: 0, rows: 0, bones } : opened({ name, columns: numbers[0], rows: numbers[1], bones }))
   }
   return read
+}
+
+/** A component turned half round. */
+function turned(component: Component): Component {
+  const { columns, rows } = component
+  const bones = component.bones.map((bone): Bone => (bone.kind === 'stub' ? { ...bone, x: columns - Number(bone.x) } : { ...bone, points: bone.points.map(([x, y]) => [columns - Number(x), rows - Number(y)]) }))
+  return { ...component, bones }
+}
+
+/** A component opened up from both ends alike: opened from one alone, a stroke drawn in the middle would end up beside it. */
+export function opened(component: Component): Component {
+  const one = relaxed(component)
+  const two = turned(relaxed(turned(component)))
+  const [columns, rows] = [Math.max(one.columns, two.columns), Math.max(one.rows, two.rows)]
+  const middle = (a: Coordinate, b: Coordinate, k: 'columns' | 'rows', most: number) => ((Number(a) / one[k] + Number(b) / two[k]) * most) / 2 || 0
+  const bones = one.bones.map((bone, i): Bone => {
+    const other = two.bones[i]
+    if (bone.kind === 'stub' || other.kind === 'stub') return bone.kind === 'stub' && other.kind === 'stub' ? { ...bone, x: middle(bone.x, other.x, 'columns', columns) } : bone
+    return { ...bone, points: bone.points.map(([x, y], n) => [middle(x, other.points[n][0], 'columns', columns), middle(y, other.points[n][1], 'rows', rows)]) }
+  })
+  return { ...component, columns, rows, bones }
 }
 
 /** The component opened up until strokes that face each other are at least one band apart. */

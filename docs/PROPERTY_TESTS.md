@@ -150,10 +150,10 @@ in between, and in a braid, rings or parts a word shares no colour with the grou
 Outline (`merged-outline.ts`): pushed by whole numbers it is the same picture, every letter is drawn and stays on the page, and
 one band more is one more to see. Type Void (`type-void.ts`): a whole orbit is the same picture, every letter is drawn inside the
 margin and none reaches into the empty shape.
-Lettering (`lettering.ts`): whatever the word, style and surprise, the picture is on its canvas and
-fills it one way, its box is that of its ink, the rows of a word come out one width, and a bar across a box is let loose at one end by exactly
-the slit's width, or not at all where only a stub would be left. Rows and the Latin line never overlap, and a character no face has is
-named.
+Lettering (`lettering.ts`): whatever the word, hand and surprise, the picture is on its canvas and fills it one way, and its box is
+that of its ink. The rows of a word come out one width; rows and the Latin line never overlap. Strokes weigh whole or half slits, and
+characters stand one and a half, two, two and a half or three slits apart. A part drawn the same on both sides stays so when it is
+opened up, and a character no face has is named.
 
 Overlay Sheet (`overlay-sheet.ts`): at every height the rows can be read, no text lies over another, a long
 line is not made smaller by the layout for low sheets, and another preset brings its own words.

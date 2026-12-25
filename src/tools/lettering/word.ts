@@ -1,50 +1,54 @@
-import { moved, letterIn } from '../pieces/bend'
 import type { Segment } from '../../shape/path'
-import { treeOf, type Tree } from './bones'
-import { drawCharacter, shifted, widthShares, type Drawn, type Style } from './character'
-import type { Outline } from './pen'
-import { spaced } from './spacing'
+import { letterIn, moved } from '../pieces/bend'
+import { treeOf } from './bones'
+import { solve, type Character } from './characters'
+import { HANDS, shape, type Hand, type HandName, type Shape } from './hands'
+import { mapped, traced, type Outline, type Point } from './pen'
+import { HIGH } from './strokes'
 
-/* A word: one weight for all its characters, rows of one width. */
+/*
+ * A word: equal squares, one unit for every white in it. The unit is a slit between two strokes; heights, weights,
+ * whites and the gaps between characters are whole or half slits.
+ */
 
-/** No character may be this much heavier than the lightest. */
-const HEAVIER = 1.2
-/** The gap between characters and between rows, in gaps of the style. */
-const APART = 1.2
-const ROWS_APART = 1.6
+/** How many slits high the square may be. The word takes the number its strokes come out heaviest with. */
+const SLITS = [28, 30, 32, 34, 36]
+/** How wide the faces may get, all alike, before the strokes give up weight. */
+const WIDTHS = [1, 1.08, 1.16, 1.24, 1.32]
+/** An upright this heavy needs no wider face. */
+const HEAVY = 2.7
+/** A short row's faces get this much wider, at the most, before the row is scaled to the width of the others. */
+const STRETCH = 1.7
+/** The gaps two characters may have, in slits: two by the numbers, the others where the eye sees more or less white. */
+const GAPS = [1.5, 2, 2.5, 3]
+/** The gap between rows, in slits. */
+const ROWS_APART = 2
+/** Lines read across a character to see its sides. */
+const LINES = 240
 
-const corners = (radius: number) => ({ topLeft: radius, topRight: radius, bottomRight: radius, bottomLeft: radius })
-const base: Style = { width: 1000, height: 1000, upright: 160, level: 143, gap: 38, most: 150, slant: 'broken', steep: 1.6, cut: 'axis', corners: corners(0), bend: 0, inner: 0, dots: 'square', fan: [0.72, 1.2] }
-
-export const STYLES = {
-  cut: base,
-  curved: { ...base, fan: [0.62, 1.3], upright: 148, level: 132, gap: 40, slant: 'sweep', corners: { ...corners(0), topRight: 230 } },
-  round: { ...base, fan: [0.9, 1.04], upright: 106, level: 100, gap: 56, slant: 'sweep', cut: 'square', corners: corners(210), bend: 60, inner: 14, cap: 51, dots: 'round' },
-  heavy: { ...base, width: 1080, fan: [0.72, 1.12], upright: 200, level: 172, gap: 42, most: 90, slant: 'sweep', corners: { ...corners(0), topRight: 200, bottomRight: 200 } },
-  tall: { ...base, width: 720, height: 1400, fan: [0.75, 1.15], upright: 134, level: 118, gap: 36, steep: 2.4 },
-  seamed: { ...base, fan: [0.86, 1.3], upright: 186, level: 160, gap: 40, seam: 32, most: 150, slant: 'sweep', corners: { ...corners(0), topRight: 250 } },
-} satisfies Record<string, Style>
-export type StyleName = keyof typeof STYLES
-
-/** One character of the picture, in the word's own units. `accent` strokes are drawn in the second colour. */
+/** One character of the picture, in the units of a square 20 high. */
 export interface Letter {
-  drawn: Drawn[]
-  accent?: true
+  shapes: Shape[]
+  /** The middle of its strokes; none for a character from a typeface. */
+  bones: Outline[]
+  /** How heavy its lightest strokes are. */
+  thin: number
+  /** The slit of its row. */
+  slit: number
   /** The row it stands in, the first being 0. */
-  row?: number
+  row: number
 }
 
 export interface Word {
   letters: Letter[]
   /** Characters nobody drew the bones of, set in a typeface instead. */
   typed: string[]
+  /** The gaps between the characters of each row, in slits. */
+  gaps: number[][]
 }
 
 /** The characters this tool cannot draw itself. */
 export const typedIn = (words: string) => [...words].filter((char) => char.trim() && !treeOf(char)).join('')
-
-/** A character with bones, or one from a typeface. */
-type Item = { tree: Tree; letter?: undefined } | { tree?: undefined; letter: NonNullable<ReturnType<typeof letterIn>> }
 
 /** Path data as outlines. */
 export const outlinesOf = (segments: Segment[]) =>
@@ -59,90 +63,150 @@ export const outlinesOf = (segments: Segment[]) =>
     return all
   }, [])
 
-/** The least and most the ends of the characters' sides have across (0) or down (1). */
-function spanOf(characters: Drawn[][], k: 0 | 1): [number, number] {
-  const ends = characters.flatMap((drawn) => drawn.flatMap(({ outlines }) => outlines.flatMap(({ sides }) => sides.map(({ points }) => points[points.length - 1][k]))))
-  return [Math.min(...ends), Math.max(...ends)]
+export const outlinesIn = (letters: Letter[]) => letters.flatMap(({ shapes }) => shapes.flatMap(({ outlines }) => outlines))
+
+interface Sides { left: number; right: number; top: number; foot: number; lefts: number[]; rights: number[] }
+
+/** How far a character's ink reaches, as a whole and line by line. */
+function sidesOf(shapes: Shape[]): Sides {
+  const sides: Sides = { left: Infinity, right: -Infinity, top: Infinity, foot: -Infinity, lefts: new Array(LINES).fill(Infinity), rights: new Array(LINES).fill(-Infinity) }
+  const at = (y: number) => (y / HIGH) * LINES - 0.5
+  for (const points of traced(shapes.flatMap(({ outlines }) => outlines))) {
+    points.forEach((to, i) => {
+      const from = points[i ? i - 1 : points.length - 1]
+      sides.left = Math.min(sides.left, to[0])
+      sides.right = Math.max(sides.right, to[0])
+      sides.top = Math.min(sides.top, to[1])
+      sides.foot = Math.max(sides.foot, to[1])
+      const [low, high] = from[1] < to[1] ? [from, to] : [to, from]
+      for (let line = Math.max(0, Math.ceil(at(low[1]))); line <= Math.min(LINES - 1, at(high[1])); line += 1) {
+        const share = high[1] === low[1] ? 0 : (line - at(low[1])) / (at(high[1]) - at(low[1]))
+        const x = low[0] + (high[0] - low[0]) * share
+        sides.lefts[line] = Math.min(sides.lefts[line], x)
+        sides.rights[line] = Math.max(sides.rights[line], x)
+      }
+    })
+  }
+  return sides
 }
 
-/** Draws words, a space starting another row; `weight` is a share of the style's own, `step` how far each character stands under the one before, a share of its height. */
-export function drawWord(words: string, name: StyleName, weight: number, step: number): Word {
-  const asked: Style = STYLES[name]
-  const style: Style = { ...asked, upright: asked.upright * weight, level: asked.level * weight, ...(asked.cap ? { cap: asked.cap * weight } : {}) }
-  const gap = style.gap * APART
+/** The nearest ink within two lines of each: the eye does not look into a crack. */
+const smooth = (lines: number[], pick: (...values: number[]) => number) => lines.map((_, i) => pick(...lines.slice(Math.max(0, i - 2), i + 3)))
+
+/** Where the characters of a row stand. Two slits between the nearest ink first; then each gap takes the step whose white comes nearest to what the row has on average. */
+function apart(all: Sides[], slit: number): { places: number[]; gaps: number[] } {
+  const deep = 4
+  const pairs = all.slice(1).map((next, i) => {
+    const before = all[i]
+    const [rights, lefts] = [smooth(before.rights, Math.max), smooth(next.lefts, Math.min)]
+    const touching = before.right - next.left
+    const white = (gap: number) => rights.reduce((sum, right, line) => sum + Math.max(0, Math.min(deep, gap + (touching + lefts[line] - right) / slit)), 0) / LINES
+    return { touching, white }
+  })
+  const mean = pairs.reduce((sum, { white }) => sum + white(2), 0) / (pairs.length || 1)
+  const gaps = pairs.map(({ white }) => {
+    const miss = (gap: number) => Math.abs(white(gap) - mean) + 0.12 * Math.abs(gap - 2)
+    return GAPS.reduce((best, gap) => (miss(gap) < miss(best) ? gap : best), GAPS[0])
+  })
+  let at = 0
+  return { gaps, places: [0, ...pairs.map(({ touching }, i) => (at += touching + gaps[i] * slit))] }
+}
+
+/** The characters of a word with bones, drawn by a hand. `stretch` is how much wider than the others each face is. */
+function characters(word: string, stretch: number[], hand: Hand, weight: number): { drawn: Character[]; slit: number } {
+  const trees = [...word].map((char) => treeOf(char)!)
+  if (!trees.length) return { drawn: [], slit: HIGH / 30 }
+  const widths = WIDTHS.filter((wide) => wide >= hand.wide)
+  const tries = SLITS.map((count) => {
+    const slit = HIGH / count
+    const at = (wide: number) => solve(trees, stretch.map((more) => Math.round((HIGH * wide * more) / slit) * slit), hand, slit)
+    let [wide, solved] = [widths[0], at(widths[0])]
+    for (const next of widths.slice(1)) {
+      const { upright, level } = solved.weights
+      if (upright >= HEAVY * weight || upright >= level * hand.contrast - 0.05) break
+      ;[wide, solved] = [next, at(next)]
+    }
+    const { characters: drawn, black } = solved.finish()
+    const mean = black.reduce((a, b) => a + b, 0) / black.length
+    return { drawn, slit, score: mean - 0.4 * (Math.max(...black) - Math.min(...black)) - 0.12 * (wide - 1) }
+  })
+  return tries.reduce((best, own) => (own.score > best.score ? own : best))
+}
+
+/** A character of a row: one with bones, or one from a typeface. `share` is its width, a whole face being 1. */
+interface Item { char: string; share: number; letter?: NonNullable<ReturnType<typeof letterIn>> }
+
+const placed = (letter: Letter, scale: number, [x, y]: Point): Letter => {
+  const to = (point: Point): Point => [point[0] * scale + x, point[1] * scale + y]
+  return { ...letter, thin: letter.thin * scale, slit: letter.slit * scale, shapes: letter.shapes.map((own) => ({ ...own, outlines: mapped(own.outlines, to) })), bones: mapped(letter.bones, to) }
+}
+
+const boundsOf = (letters: Letter[]) => {
+  const points = traced(outlinesIn(letters)).flat()
+  const [xs, ys] = [points.map(([x]) => x), points.map(([, y]) => y)]
+  return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), foot: Math.max(...ys) }
+}
+
+function draw(words: string, name: HandName, weight: number): { rows: Letter[][]; typed: string[]; gaps: number[][] } {
+  const own: Hand = HANDS[name]
+  const hand = { ...own, upright: own.upright * weight, level: own.level * weight }
   const typed: string[] = []
-  const rows = words.trim().split(/\s+/).map((row) => [...row].flatMap((char): Item[] => {
-    const tree = treeOf(char)
-    if (tree) return [{ tree }]
-    const letter = letterIn(char, 'hanSans')
+  const items = words.trim().split(/\s+/).map((row) => [...row].flatMap((char): Item[] => {
+    if (treeOf(char)) return [{ char, share: 1 }]
     typed.push(char)
-    return letter ? [{ letter }] : []
+    const letter = letterIn(char, 'hanSans')
+    return letter ? [{ char, letter, share: Math.min(1.1, Math.max(0.12, letter.wide)) }] : []
   })).filter((row) => row.length)
+  const totals = items.map((row) => row.reduce((sum, { share }) => sum + share, 0))
+  const stretches = totals.map((total) => Math.min(STRETCH, Math.max(...totals) / total))
+  const boned = items.flatMap((row, i) => row.filter(({ letter }) => !letter).map(({ char }) => ({ char, stretch: stretches[i] })))
+  const { drawn, slit } = characters(boned.map(({ char }) => char).join(''), boned.map(({ stretch }) => stretch), hand, weight)
 
-  const plans = rows.map((row) => {
-    const trees = row.flatMap(({ tree }) => tree ?? [])
-    const shares = trees.length ? widthShares(trees, style) : []
-    let at = 0
-    return row.map((item) => {
-      if (item.tree) {
-        at += 1
-        return { ...item, share: shares[at - 1] * style.width }
+  let used = 0
+  const gaps: number[][] = []
+  const rows = items.map((row, i) => {
+    const letters = row.map(({ letter, share }): Letter => {
+      if (letter) {
+        const outlines = outlinesOf(moved(letter.outline, (point) => ({ x: point.x * share * stretches[i] * HIGH, y: point.y * HIGH })))
+        return { shapes: [shape(outlines)], bones: [], thin: 0, slit, row: i }
       }
-      return { ...item, share: Math.min(1.1, Math.max(0.12, item.letter.wide)) * Math.min(style.width, style.height) }
+      const { shapes, bones, weights } = drawn[used]
+      used += 1
+      return { shapes, bones, thin: weights.level, slit, row: i }
     })
+    const set = apart(letters.map(({ shapes }) => sidesOf(shapes)), slit)
+    gaps.push(set.gaps)
+    return letters.map((letter, n) => placed(letter, 1, [set.places[n], 0]))
   })
-  const total = (plan: { share: number }[]) => plan.reduce((sum, { share }) => sum + share, 0)
-  // Every row is as wide as the widest: its characters get wider, not further apart.
-  const widest = Math.max(0, ...plans.map((plan) => total(plan) + gap * (plan.length - 1)))
-  const sized = plans.map((plan) => {
-    const wider = (widest - gap * (plan.length - 1)) / total(plan)
-    return plan.map((item) => ({ ...item, width: item.share * wider }))
-  })
-  const least = Math.min(...sized.flat().flatMap(({ tree, width }) => (tree ? [drawCharacter(tree, style, width).share] : [])))
-  const most = Number.isFinite(least) ? Math.min(1, least * HEAVIER) : 1
+  return { rows, typed, gaps }
+}
 
+/** Solving a word takes a while and most changes to a picture leave its letters alone. */
+const drawnBefore = new Map<string, ReturnType<typeof draw>>()
+const KEPT = 24
+
+/** Draws words, a space starting another row; `weight` is a share of the hand's own, `step` how far each character stands under the one before, a share of its height. */
+export function drawWord(words: string, name: HandName, weight: number, step: number): Word {
+  const key = JSON.stringify([words, name, weight, typedIn(words)])
+  let own = drawnBefore.get(key)
+  if (!own) {
+    own = draw(words, name, weight)
+    drawnBefore.set(key, own)
+    if (drawnBefore.size > KEPT) drawnBefore.delete(drawnBefore.keys().next().value!)
+  }
+  const { rows, typed, gaps } = own
+  const bounds = rows.map(boundsOf)
+  const widest = Math.max(0, ...bounds.map(({ left, right }) => right - left))
   const letters: Letter[] = []
-  let [top, floor] = [0, 0]
-  sized.forEach((plan, row) => {
-    const set = (wider: number): Drawn[][] => {
-      const characters = plan.map((item): Drawn[] => {
-        const width = item.width * wider
-        return item.tree
-          ? drawCharacter(item.tree, style, width, most).drawn
-          : [{ outlines: outlinesOf(moved(item.letter.outline, (point) => ({ x: point.x * width, y: point.y * style.height }))) }]
-      })
-      const places = spaced(characters, gap, style.height, step * style.height)
-      return characters.map((drawn, i) => drawn.map((one) => shifted(one, [places[i], top + i * step * style.height])))
-    }
-    let drawn = set(1)
-    if (sized.length > 1) {
-      // A leg can end a little outside its character's frame: rows are brought to one width by their ink.
-      // The ink does not follow the frames evenly, so the closest of a few tries is taken.
-      const off = (characters: Drawn[][]) => {
-        const [left, right] = spanOf(characters, 0)
-        return (right - left) / widest
-      }
-      let [wider, now, low, high] = [1, off(drawn), 0, Infinity]
-      let best = Math.abs(now - 1)
-      for (let i = 0; i < 8 && best > 0.005; i += 1) {
-        if (now < 1) low = wider
-        else high = wider
-        const next = wider / now
-        wider = next > low && next < high ? next : (low + high) / 2
-        const tried = set(wider)
-        now = off(tried)
-        if (Math.abs(now - 1) < best) [drawn, best] = [tried, Math.abs(now - 1)]
-      }
-      const [start] = spanOf(drawn, 0)
-      drawn = drawn.map((character) => character.map((one) => shifted(one, [-start, 0])))
-    }
-    // A stroke can stand out above its frame: the row keeps clear of the one before it by its ink.
-    const [head, foot] = spanOf(drawn, 1)
-    const down = row ? Math.max(0, floor + gap - head) : 0
+  let floor = 0
+  rows.forEach((row, i) => {
+    const { left, right } = bounds[i]
+    const scale = widest / (right - left)
+    const stepped = row.map((letter, n) => placed(letter, scale, [-left * scale, n * step * HIGH * scale]))
+    const { top, foot } = boundsOf(stepped)
+    const down = i ? floor + ROWS_APART * row[0].slit * scale - top : 0
+    letters.push(...stepped.map((letter) => placed(letter, 1, [0, down])))
     floor = foot + down
-    letters.push(...drawn.map((character) => ({ drawn: down ? character.map((one) => shifted(one, [0, down])) : character, row })))
-    // The next row starts below this one's last character, however far that has stepped down.
-    top += down + style.height + style.gap * ROWS_APART + step * style.height * Math.max(0, plan.length - 1)
   })
-  return { letters, typed }
+  return { letters, typed, gaps }
 }

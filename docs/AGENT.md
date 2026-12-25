@@ -291,9 +291,9 @@ A page file has `"format": "axis/2"`. It lists elements from back to front: pict
 - `merged-outline` sets its `word` as a large sticker: a space starts a row, `merge.bands` × `merge.width` is how far the colour reaches past the
   letters, `merge.shapes` puts small shapes round them (`none` for the word alone). Key `<id>.parameters.merge.push` in the same way for a loop.
 - A title drawn as lettering is the `lettering` tool: `words` in Chinese (a space starts the next row; all rows come out one width) and a `latin` line under
-  them, which may be empty. Eight words have a hand-drawn version, `lettering.style` `drawn`: 大排档, 晚点再说, 山雨欲来, 今晚不睡, 临时起意, 逆流而上, 夏日限定
-  and 慢半拍. Any other word takes `cut`, `curved`, `round`, `heavy`, `tall` or `seamed` (heavy, with slits of one width between the strokes). Put it on a page large, as the title, and set no other display type beside it.
-  Characters with many strokes close up in `heavy`: look at the PNG, and take `cut`, `tall` or a lower `lettering.weight` where one is hard to read.
+  them, which may be empty. `lettering.style` is the hand: `block`, `soft` (round corners), `notch` (corners cut off), `slant` (wide and leaning) or
+  `blade` (thin level strokes). Two to four characters look best; the densest one sets the weight of the whole word, so a word with one very dense
+  character comes out light. Put it on a page large, as the title, and set no other display type beside it. Look at the PNG for characters that are hard to read.
   One `lettering.surprise` is enough for a word. Key `<id>.parameters.lettering.lean`, `lettering.step` or `lettering.amount` to move it.
 - Tape, stickers, small objects and an overlay sheet are pictures by tools (`tape`, `sticker`, `object`, `overlay-sheet`) that lie on the finished
   page: put them last in `elements`, with a frame in canvas px and a `rotate` in `overrides`. They move, turn and scale on

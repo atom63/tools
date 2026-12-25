@@ -23,6 +23,8 @@ Take one or two of the moves for a subject that asks for them; do not copy a who
   A cut-out in one ink over huge type in the other is the strongest use (Ours).
 - Where the two inks meet they make a third colour (Ref): put `"overprint": true` on the picture or the type that lies on top,
   and keep the paler ink below. Orange under blue works; two dark inks turn to mud (Ours).
+- Small type never lies on halftone dots or over the edge of a shape: give it a flat band in the ink at the foot (Ours).
+- Frame repeated tiles in the shape of their canvas, or the outer rows lose heads and feet (Ours).
 - `tiles.cut` `repeat` makes a crowd of one figure, `uneven` keeps a building or a street from reading as a contact sheet (Ours).
 - Add `riso` or `newsprint` paper, not both paper wear and heavy grit (Ours).
 
@@ -32,7 +34,9 @@ Take one or two of the moves for a subject that asks for them; do not copy a who
 - Few colours, soft light, small quiet type, one large word (Ref).
 - Here: `ribbed-glass` over a half or two thirds of the page, from edge to edge. Let the title run from the clear part into the
   glass, and lay the small type on the glass over a dark, even part of the picture (Ours).
+- `glass.bend` about 0.4 keeps a cut title readable; above 0.7 it is a pattern. A second line of the title goes over the glass (Ours).
 - Glass over a part of the title, with the rest in the clear, reads best; over all of it, only a very large word survives (Ours).
 - Wide ribs (56 px and up) for type, narrow ones (18 to 36) for a photo alone (Ours).
-- Small type on glass over a busy picture: darken the picture (`print.tone` about -0.2) and raise `glass.frost` to 3 or so.
+- Small type on glass over a busy picture: lay a flat shape in the ground colour under the glass where the type stands, so the
+  ribs stay and the picture goes. Failing that, darken the picture (`print.tone` about -0.2) and raise `glass.frost` to 3 or so.
   Type in the paper's colour is lost on the light patches otherwise (Ours).

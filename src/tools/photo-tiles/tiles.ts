@@ -10,11 +10,14 @@ export type Look = 'close' | 'negative' | 'second' | 'flat'
 export const TILE_CUTS = ['even', 'uneven', 'repeat'] as const
 export type TileCut = (typeof TILE_CUTS)[number]
 
-/** Where the columns (or rows) of a grid stand: from where, and how long. Together with their gaps they fill the length. */
-export function tracks(count: number, length: number, gap: number, uneven: boolean, rng: Rng): { at: number; long: number }[] {
+/**
+ * Where the columns (or rows) of a grid stand: from where, and how long. Together with their gaps they fill the length.
+ * `uneven` is how far their lengths differ, 0 for not at all; at 1 the longest may be five times the shortest.
+ */
+export function tracks(count: number, length: number, gap: number, uneven: number, rng: Rng): { at: number; long: number }[] {
   const shares = Array.from({ length: count }, () => {
     const draw = rng.next()
-    return uneven ? 0.5 + 2 * draw * draw : 1
+    return 1 + uneven * (2 * draw * draw - 0.5)
   })
   const all = shares.reduce((sum, share) => sum + share, 0)
   const room = length - gap * (count - 1)

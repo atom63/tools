@@ -39,13 +39,17 @@ ${body}
   // The outer tiles run to the edge: on a page the frame is the edge.
   const cut = TILE_CUTS.find((item) => item === parameters[CUT]) ?? TILE_CUTS[0]
   const lengths = toolRng(seed, seedBlend, (value) => value * 6151 + 23)
-  const across = tracks(columns, width, gap, cut !== 'even', lengths)
-  const down = tracks(rows, height, gap, cut !== 'even', lengths)
+  // A cell that is far longer than the photo would cut what is in it to pieces, so where every cell shows it they differ less.
+  const uneven = cut === 'even' ? 0 : cut === 'uneven' ? 1 : 0.4
+  const across = tracks(columns, width, gap, uneven, lengths)
+  const down = tracks(rows, height, gap, uneven, lengths)
   const places = details(photo.analysis)
 
   const detail = Math.min(1, Math.min(width, height) / 800)
   const unit = Math.min(width, height) / 1200 / detail
-  const scale = Math.max(width / photo.width, height / photo.height)
+  // The photo runs a little past the canvas, and past each cell it is laid in: its own edge, half read, would print as a line.
+  const bleed = 3 * unit
+  const scale = Math.max((width + 2 * bleed) / photo.width, (height + 2 * bleed) / photo.height)
   const stand = { x: (width - photo.width * scale) / 2, y: (height - photo.height * scale) / 2, s: scale }
   /** A box of the picture as shares of the photo that stands behind it. */
   const behind = ({ x, y, w, h }: { x: number; y: number; w: number; h: number }) => [(x - stand.x) / scale / photo.width, (y - stand.y) / scale / photo.height, w / scale / photo.width, h / scale / photo.height] as const
@@ -61,14 +65,18 @@ ${body}
   // Every tile is printed as the whole photo would be, or a plain backdrop would change its tone from tile to tile.
   const ends = photoEnds(photo.analysis)
   /** The photo as it stands behind a box of the picture, printed there in one ink; what the ink leaves is a flat ground. */
-  const print = (x: number, y: number, wide: number, tall: number, at: Stand, ink: number[], ground: number[]) => {
+  const print = (left: number, top: number, w: number, h: number, at: Stand, ink: number[], ground: number[]) => {
+    // Past the box on every side, where it is cut: a print that ends there fades over its last pixel, and what is under it shows as a line.
+    const [x, y, wide, tall] = [left - 2 * unit, top - 2 * unit, w + 4 * unit, h + 4 * unit]
     const [across, down] = [Math.max(2, Math.ceil(wide / unit)), Math.max(2, Math.ceil(tall / unit))]
     const plates = printPhoto(photo.pixels, across, down, { x: (at.x - x) / unit, y: (at.y - y) / unit, s: at.s / unit }, undefined, { method, subject: false, detail, tone: Number(parameters[TONE] ?? 0), cell: 1, seed, ink, ground, ends })
     return plates.map(({ cover, color, smooth }) => `<image x="${fmt(x)}" y="${fmt(y)}" width="${fmt(across * unit)}" height="${fmt(down * unit)}" preserveAspectRatio="none" href="${plateHref(cover, across * FINE, down * FINE, toHex(color), smooth)}" />`).join('')
   }
+  // With no gap between them a tile reaches a hair under the next, or the ground would show as a line where two inked tiles meet.
+  const lap = gap < 1 ? 1.5 : 0
   const box = (column: number, row: number, span = 1) => {
     const [left, right, top, foot] = [across[column], across[column + span - 1], down[row], down[row + span - 1]]
-    return { x: left.at, y: top.at, w: right.at + right.long - left.at, h: foot.at + foot.long - top.at }
+    return { x: left.at, y: top.at, w: right.at + right.long - left.at + lap, h: foot.at + foot.long - top.at + lap }
   }
   // Where the photo has its middle, by what there is to see in it: a cell that shows all of it again is laid on that.
   const middle = places.length ? ([0, 1].map((axis) => places.reduce((sum, place) => sum + place[axis], 0) / places.length) as [number, number]) : ([0.5, 0.5] as [number, number])
@@ -76,14 +84,16 @@ ${body}
   const from = (share: number, long: number, start: number, room: number) => Math.min(start, Math.max(start + room - long, start + room / 2 - share * long))
   /** The photo behind one cell: as it stands behind all of them, or, repeated, filling the cell. */
   const standIn = (there: ReturnType<typeof box>, [i, j]: [number, number], zoom: number) => {
-    const s = (cut === 'repeat' ? Math.max(there.w / photo.width, there.h / photo.height) : scale) * zoom
-    return { s, x: from(i, photo.width * s, there.x, there.w), y: from(j, photo.height * s, there.y, there.h) }
+    const [x, y, w, h] = [there.x - bleed, there.y - bleed, there.w + 2 * bleed, there.h + 2 * bleed]
+    const s = (cut === 'repeat' ? Math.max(w / photo.width, h / photo.height) : scale) * zoom
+    return { s, x: from(i, photo.width * s, x, w), y: from(j, photo.height * s, y, h) }
   }
   const path = ({ x, y, w, h }: ReturnType<typeof box>) => `M${fmt(x)} ${fmt(y)}h${fmt(w)}v${fmt(h)}h${fmt(-w)}Z`
 
   const taken = new Set(tiles.flatMap(({ column, row, span }) => Array.from({ length: span * span }, (_, i) => `${column + (i % span)} ${row + Math.floor(i / span)}`)))
   const kept = Array.from({ length: columns * rows }, (_, i) => [i % columns, Math.floor(i / columns)]).filter(([column, row]) => !taken.has(`${column} ${row}`))
-  const defs = [`<clipPath id="pt-kept"><path d="${kept.map(([column, row]) => path(box(column, row))).join('') || 'M0 0'}" /></clipPath>`]
+  // Repeated, each cell is cut by itself, or the last unit of its print would lie on the next.
+  const defs = cut === 'repeat' ? kept.map((cell, index) => `<clipPath id="pt-kept-${index}"><path d="${path(box(cell[0], cell[1]))}" /></clipPath>`) : [`<clipPath id="pt-kept"><path d="${kept.map(([column, row]) => path(box(column, row))).join('') || 'M0 0'}" /></clipPath>`]
   const changed = tiles.map(({ column, row, span, look, at, zoom = 1 }, index) => {
     const there = box(column, row, span)
     const flat = second ?? ink
@@ -95,11 +105,11 @@ ${body}
     const base = look === 'close' ? '' : `<path d="${path(there)}" fill="${toHex(under)}" />`
     return `<g clip-path="url(#pt-${index})">${base}${printed ? print(there.x, there.y, there.w, there.h, stands, printed, look === 'negative' ? turned : under) : ''}</g>`
   })
-  const again = () => kept.map(([column, row]) => {
+  const again = () => kept.map(([column, row], index) => {
     const there = box(column, row)
-    return print(there.x, there.y, there.w, there.h, standIn(there, middle, 1), ink, ground)
+    return `<g clip-path="url(#pt-kept-${index})">${print(there.x, there.y, there.w, there.h, standIn(there, middle, 1), ink, ground)}</g>`
   }).join('')
-  const whole = kept.length ? `<g clip-path="url(#pt-kept)">${cut === 'repeat' ? again() : print(0, 0, width, height, stand, ink, ground)}</g>` : ''
+  const whole = kept.length ? (cut === 'repeat' ? again() : `<g clip-path="url(#pt-kept)">${print(0, 0, width, height, stand, ink, ground)}</g>`) : ''
   const out = svg(`<defs>${defs.join('')}</defs>\n${whole}\n${changed.join('\n')}`)
   return { svg: out, ...size, stats: { tiles: columns * rows, changed: taken.size, missingImage: 0, svgBytes: out.length } }
 }

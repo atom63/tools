@@ -224,7 +224,9 @@ export function drawConstruct(standing: Standing[], page: { width: number; heigh
     down.slice(1).forEach((to, i) => {
       const from = down[i]
       const pull = (to.y - from.y) * (0.25 + 0.6 * reach)
-      const [a, b]: Point[] = [[from.x + pull, from.y], [to.x - pull, to.y]]
+      // A handle is there to be seen, so it ends on the page.
+      const within = (x: number) => Math.min(page.width - 40, Math.max(40, x))
+      const [a, b]: Point[] = [[within(from.x + pull), from.y], [within(to.x - pull), to.y]]
       const along = Array.from({ length: 61 }, (_, k): Point => {
         const [t, u] = [k / 60, 1 - k / 60]
         const at = (p: number, q: number, r: number, s: number) => u * u * u * p + 3 * u * u * t * q + 3 * u * t * t * r + t * t * t * s

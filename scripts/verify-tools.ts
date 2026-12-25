@@ -137,9 +137,29 @@ for (const tool of tools) {
   const { tracks } = await import('../src/tools/photo-tiles/tiles')
   for (let seed = 1; seed <= 200; seed++) {
     const [count, gap] = [2 + (seed % 9), seed % 41]
-    const all = tracks(count, 1600, gap, true, toolRng(seed, undefined))
+    const all = tracks(count, 1600, gap, 1, toolRng(seed, undefined))
     const last = all[all.length - 1]
     if (Math.abs(last.at + last.long - 1600) > 1e-6 || all.some(({ at, long }, i) => long < 20 || (i > 0 && Math.abs(at - all[i - 1].at - all[i - 1].long - gap) > 1e-6))) throw new Error(`photo-tiles ${seed}: uneven columns do not fill the photo`)
+  }
+  // Photo Tiles: with no gap, neighbours overlap a hair and every print runs past the clip it is cut by, so no line shows between two tiles.
+  {
+    const { photoTilesTool } = await import('../src/tools/photo-tiles')
+    for (const cut of ['even', 'uneven', 'repeat']) {
+      const inputs = { subject: 'sample:runner' }
+      const parameters = { 'tiles.gap': 0, 'tiles.cut': cut, 'tiles.columns': 4, 'tiles.change': 0.5 }
+      await photoTilesTool.prepareFor?.(parameters, readToolAsset, inputs)
+      const { svg } = photoTilesTool.run(buildToolRequest(photoTilesTool, { seed: 3, inputs, parameters }))
+      const clips = new Map([...svg.matchAll(/<clipPath id="(pt-[^"]+)"><path d="M([\d.-]+) ([\d.-]+)h([\d.]+)v([\d.]+)h[^M"]*"/g)].map(([, id, ...box]) => [id, box.map(Number)]))
+      let seen = 0
+      for (const [, id, body] of svg.matchAll(/<g clip-path="url\(#(pt-[^)]+)\)">(.*?)<\/g>/g)) {
+        const box = clips.get(id)
+        const image = body.match(/<image x="([\d.-]+)" y="([\d.-]+)" width="([\d.]+)" height="([\d.]+)"/)?.slice(1).map(Number)
+        if (!box || !image) continue
+        seen += 1
+        if (image[0] >= box[0] || image[1] >= box[1] || image[0] + image[2] <= box[0] + box[2] || image[1] + image[3] <= box[1] + box[3]) throw new Error(`photo-tiles ${cut}: a print ends inside its tile ${id}`)
+      }
+      if (seen < 4) throw new Error(`photo-tiles ${cut}: only ${seen} printed tiles found`)
+    }
   }
   // Photo Tiles: a changed tile is on the grid and on no other, and more change only adds tiles.
   const { changedTiles } = await import('../src/tools/photo-tiles/tiles')

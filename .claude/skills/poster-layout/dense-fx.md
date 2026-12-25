@@ -62,6 +62,22 @@ Seen on nine posters with drawn titles.
 - `corrugated` paper with torn kraft or torn white paper: the board's colour covers them and they vanish.
 - Foil on more than two texts: nothing leads any more.
 
+## Fx and deco
+
+A request can name one side. Fx is the paper and the print themselves; deco is what lies on top. "Dense fx" means both stacked.
+
+- **Fx:** copy, street, pocket, blueprint, carton, misprint, signal, foil, and holo, varnish, emboss below.
+- **Deco:** sealed, shrink, sleeve, scuffed, die-cut, dots, masking, electric, specimen, torn, and card, receipt, tracing below.
+
+| Name | How | Watch |
+| --- | --- | --- |
+| **holo** 镭射 | Title `finish` `holo`, `pattern` `pillars`, relief 0.15; `light` 0.1 | A short, heavy title only |
+| **varnish** 过油 | Title `finish` `uv`, relief 0.7; `light` 0.1 | The title keeps its own colour |
+| **emboss** 击凸 | Title `finish` `emboss`, relief 0.8, on `cotton` paper 0.8 | The title loses its colour: something else must lead |
+| **card** 卡纸 | A `cut-card` element, stock `smooth`, `card.clear` 0.5, under a list set in the ground's colour | Keep the rows clear of the cuts |
+| **receipt** 小票 | An `object` `receipt` with the list set on it, and a `binder-clip` on top | It is narrow: one short column at about 44 px |
+| **tracing** 描图纸 | An `overlay-sheet` over the picture with words of its own, `sheet.follow` false, turned a few degrees | Over the picture, not the list |
+
 ## Recipes
 
 [dense-finishes.md](./dense-finishes.md) has eighteen named modes. Each is one lead with one or two light layers, for when a quiet

@@ -78,7 +78,7 @@ const REFUSED: Record<Refusal, string> = {
   lockedTitle: 'its title is locked; unlock it to arrange the page again',
   missing: 'the faces have no',
   dense: 'no dense poster holds; shorten the words, unlock what stays, take away text of your own and a second chart, or write "style": "plain"',
-  look: 'the "look" has nothing to lie on: tiles need a framed picture made from a photo, glass a picture or a large title',
+  look: 'the "look" has nothing to lie on: tiles need a framed, upright picture made from a photo, glass a picture or a large title',
   room: 'nothing fits; shorten the words, or unlock or move what stays',
 }
 

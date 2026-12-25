@@ -90,7 +90,10 @@ export function removeElement(page: AxisPage, id: string): AxisPage {
   if (!page.layout) return next
   // The layout forgets it too, so the next run neither replaces nor places what is gone.
   const { picture, made } = page.layout
-  return { ...next, layout: without({ ...page.layout, picture: picture === id ? undefined : picture, made: made && Object.fromEntries(Object.entries(made).filter(([key]) => key !== id)) }) }
+  const left = { ...next, layout: without({ ...page.layout, picture: picture === id ? undefined : picture, made: made && Object.fromEntries(Object.entries(made).filter(([key]) => key !== id)) }) }
+  // Tiles and the ground they lie on go together.
+  const other = made?.[id] === 'look' ? Object.entries(made).find(([key, part]) => part === 'look' && key !== id)?.[0] : undefined
+  return other ? removeElement(left, other) : left
 }
 
 /** What the layout is generated from, after the words of an element it made were changed by hand: the next run keeps the change. */

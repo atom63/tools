@@ -1,4 +1,5 @@
 import { kindsOf, titleLines } from '../../src/layout-editor/denseWords'
+import { removeElement } from '../../src/layout-editor/document'
 import { BODY_GAP, GENERATE_FACES, generateFaces, generateLayout, pixelOccupancy, readLayoutFrom, type Pixels } from '../../src/layout-editor/generate'
 import { generateSeries } from '../../src/layout-editor/series'
 import { composePage, inkBounds, type Layer, type Picture } from '../../src/page/render'
@@ -263,17 +264,17 @@ export const properties: Property[] = [
   },
   {
     name: 'layout looks: a look is laid over every arrangement once, small type stays above the glass and clear of the tiles, it is the same again when asked again, and taken off it leaves the page as it was',
-    fix: 'while it was written: the ground of the tiles was open, so the picture showed through; tiles lay over a title that stood behind the picture; small type that changes colour over the title was lost under glass',
+    fix: 'while it was written: the ground of the tiles was open, so the picture showed through; tiles lay over a title that stood behind the picture; small type that changes colour over the title was lost under glass; text of the user\'s own lay under it; a hidden picture came back as tiles; a track of the tiles stayed on the glass',
     async check() {
       await Promise.all([loadFaces(GENERATE_FACES, readToolAsset, `${TITLES.join('')}${BODY}`), loadPhrases(readToolAsset)])
       const seen = new Set<string>()
-      holds(fc.tuple(input, fc.constantFrom('glass' as const, 'tiles' as const, 'lines' as const)), 24, ([{ title, subtitle, meta, body, canvas, margin, ink, picture: with_, pick }, look]) => {
+      holds(fc.tuple(input, fc.constantFrom('glass' as const, 'tiles' as const, 'lines' as const)), 24, ([{ title, subtitle, meta, body, canvas, margin, ink, picture: with_, lock, pick }, look]) => {
         const drawn = picture(ink)
         const source: AxisPage = {
           format: 'axis/2',
           canvas,
           grid: { margin },
-          elements: with_ ? [{ id: 'art', tool: 'contour', frame: { columns: [2, 8], rows: [3, 9] } }] : [],
+          elements: [...(lock === 'note' ? [{ id: 'mine', text: '借阅处', size: 28, frame: { x: margin, y: margin, w: 300, h: 60 } }] : []), ...(with_ ? [{ id: 'art', tool: 'contour', frame: { columns: [2, 8] as [number, number], rows: [3, 9] as [number, number] } }] : [])],
           layout: { title, subtitle, meta, body, look, ...(with_ ? { picture: 'art' } : {}) },
         }
         const run = (from: AxisPage) => generateLayout(from, read(from), composePage(read(from), { art: drawn.picture, look: drawn.picture, 'look-2': drawn.picture }).layers, pick, with_ ? drawn.pixels : undefined)
@@ -301,6 +302,17 @@ export const properties: Property[] = [
         }
         const again = run(got.page)
         assert('page' in again && JSON.stringify(again.page) === JSON.stringify(got.page), 'asked again, the same look differs')
+        if (with_ && look === 'tiles') {
+          const hidden = run({ ...got.page, overrides: { ...got.page.overrides, art: { hidden: true } } })
+          assert('refused' in hidden, 'a hidden picture is laid out as tiles')
+          const moving = { ...got.page, timeline: { seconds: 4, fps: 24, tracks: [{ target: 'look.parameters.tiles.columns', keys: [{ t: 0, value: 3 }, { t: 0.5, value: 5 }] }] } } as AxisPage
+          for (const next of ['tiles', 'lines'] as const) {
+            const moved = run({ ...moving, layout: { ...moving.layout, look: next } })
+            assert('page' in moved && !read(moved.page).issues.length && (moved.page.timeline?.tracks.length ?? 0) === (next === 'tiles' ? 1 : 0), `tracks of the tiles, made ${next}`)
+          }
+          const bared = removeElement(got.page, 'look')
+          assert(!bared.elements.some(({ id }) => id.startsWith('look')), 'the ground of the tiles stays without them')
+        }
         const bare = run({ ...got.page, layout: { ...got.page.layout, look: undefined } })
         assert('page' in bare && !bare.page.elements.some(({ id }) => id.startsWith('look')) && !Object.values(bare.page.layout?.made ?? {}).includes('look'), 'the look stays after it is taken off')
       })

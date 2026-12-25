@@ -18,6 +18,8 @@ interface Made {
   picture?: string
   /** Where the picture's ink stands if the arrangement went round it and left it alone. */
   stood?: Rect
+  /** Such a picture is turned, and tiles are not. */
+  turned?: boolean
   /** Which arrangement this is, from 0: neighbours differ in more than the words' places. */
   index: number
 }
@@ -35,14 +37,14 @@ const share = (of: Rect, by: Rect) => areaIn(of, by) / Math.max(1, of.w * of.h)
 const add = (page: AxisPage, elements: AxisPage['elements'], ...ids: string[]): AxisPage => ({ ...page, elements, layout: { ...page.layout, made: { ...page.layout?.made, ...Object.fromEntries(ids.map((id) => [id, 'look' as const])) } } })
 
 /** A pane from one edge of the page to somewhere in the picture, or in the title where there is none. Small type lies on it. */
-function glass({ page, grid, size: { width, height }, picture, index }: Made): AxisPage | undefined {
+function glass({ page, grid, size: { width, height }, picture, stood, index }: Made): AxisPage | undefined {
   const rects = new Map(page.elements.flatMap((element) => (element.frame ? [[element.id, frameRect(grid, element.frame)] as const] : [])))
   const made = page.layout?.made ?? {}
   // Type that changes colour where it crosses the title loses that under glass, so there the title stays on top.
   const crossing = page.elements.some((element) => 'text' in element && !!made[element.id] && !!element.textOver)
   const large = crossing ? [] : page.elements.filter((element) => made[element.id] === 'title' && 'text' in element && !element.outline && (element.size ?? 0) >= READS)
   const small = page.elements.filter((element) => made[element.id] && made[element.id] !== 'shape' && !large.includes(element))
-  const main = picture ? rects.get(picture) : undefined
+  const main = picture ? (stood ?? rects.get(picture)) : undefined
   const across = main ? [main] : large.flatMap(({ id }) => rects.get(id) ?? [])
   if (!across.length) return undefined
   const [left, top] = [Math.min(...across.map(({ x }) => x)), Math.min(...across.map(({ y }) => y))]
@@ -69,7 +71,9 @@ function glass({ page, grid, size: { width, height }, picture, index }: Made): A
   const pane = panes.filter(({ frame }) => frame.w >= width * 0.25 && frame.h >= height * 0.25).sort((a, b) => cost(a) - cost(b))[0]
   if (!pane) return undefined
   const id = freeId(page, 'look')
-  const over = new Set([...small.map((element) => element.id), ...large.filter((one) => rects.has(one.id) && share(rects.get(one.id)!, pane.frame) > UNDER[main ? 'picture' : 'title']).map((element) => element.id)])
+  // What the user laid there to be read or seen as it is: text, a chart, a sticker.
+  const own = page.elements.filter((element) => !made[element.id] && element.id !== picture && ('text' in element || 'sheet' in element || ('tool' in element && !!element.frame)))
+  const over = new Set([...own.map((element) => element.id), ...small.map((element) => element.id), ...large.filter((one) => rects.has(one.id) && share(rects.get(one.id)!, pane.frame) > UNDER[main ? 'picture' : 'title']).map((element) => element.id)])
   // What lay over the picture and the title still lies over them, and over the glass.
   const last = page.elements.findLastIndex((element) => element.id === picture || (large.includes(element) && !over.has(element.id)))
   const under = page.elements.filter((element, i) => i <= last && !over.has(element.id))
@@ -85,12 +89,12 @@ const CUTS = [
 ]
 
 /** The picture's photo as printed tiles over the whole of its frame, which hide the picture itself. */
-function tiles({ page, picture, stood, index }: Made, resolved: ResolvedPage): AxisPage | undefined {
+function tiles({ page, picture, stood, turned, index }: Made, resolved: ResolvedPage): AxisPage | undefined {
   const at = page.elements.findIndex(({ id }) => id === picture)
   const placed = page.elements[at]?.frame
   const frame = stood ?? (placed && 'w' in placed ? placed : undefined)
   const photo = photoOf(resolved, picture)
-  if (!photo || !frame) return undefined
+  if (!photo || !frame || turned) return undefined
   const long = (ratio: number) => Math.abs(Math.log(ratio / (frame.w / frame.h)))
   const canvas = [...RATIO_IDS].sort((a, b) => long(RATIO_SIZES[a].width / RATIO_SIZES[a].height) - long(RATIO_SIZES[b].width / RATIO_SIZES[b].height))[0]
   const id = freeId(page, 'look')

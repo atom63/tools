@@ -757,7 +757,7 @@ export const zh = {
   'page.generate.look.glass': '玻璃',
   'page.generate.look.tiles': '宫格',
   'page.generate.look.lines': '构造线',
-  'page.generate.refused.look': '这种风格没有地方可放。宫格照片要有一张用照片做的主图，玻璃要有主图或大标题。',
+  'page.generate.refused.look': '这种风格没有地方可放。宫格要有一张用照片做、没有旋转的主图，玻璃要有主图或大标题。',
   'page.generate.rows': '数据（两个空格分列，行首 * 突出）',
   'page.generate.refused.dense': '密集排法放不下。删短文字，解锁元素，或者移开自己加的文字和第二个数据图。',
   'page.generate.refused.title': '先写一个标题。',

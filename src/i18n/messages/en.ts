@@ -755,7 +755,7 @@ export const en: Messages = {
   'page.generate.look.glass': 'Glass',
   'page.generate.look.tiles': 'Tiles',
   'page.generate.look.lines': 'Lines',
-  'page.generate.refused.look': 'This look has nothing to lie on. Photo tiles need a picture made from a photo; glass needs a picture or a large title.',
+  'page.generate.refused.look': 'This look has nothing to lie on. Tiles need an upright picture made from a photo; glass needs a picture or a large title.',
   'page.generate.rows': 'Rows (two spaces part columns, * marks a row)',
   'page.generate.refused.dense': 'No dense poster holds these words. Shorten them, unlock elements, or take away your own text and a second chart.',
   'page.generate.refused.title': 'Write a title first.',

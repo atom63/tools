@@ -191,6 +191,14 @@ export function formulasCommand(argv: string[], io: CliIO) {
     if (read.plain) io.stdout('平印: no fx, no deco\n')
     if (read.sparse) io.stdout('留白: few words, much room\n')
     for (const formula of read.formulas) io.stdout(`\n${formulaText(formula)}`)
+    const missing = [
+      ...(read.subject ? [] : ['no subject: ask for one']),
+      ...(read.formulas.some((formula) => formula.kind === 'idea') ? [] : ['no idea named: choose one of the nine']),
+      ...(read.formulas.some((formula) => formula.kind === 'look' || formula.id === 'idea-pretend') ? [] : ['no look named: choose one by the subject']),
+      ...(read.count ? [] : ['no number: nine posters']),
+      ...(read.sparse || read.dense.includes('layout') || read.formulas.some((formula) => formula.id === 'look-poetry') ? [] : ['density: dense unless the request says otherwise']),
+    ]
+    if (missing.length) io.stdout(`\nleft open (.claude/skills/poster-layout/formulas.md):\n${missing.map((line) => `  ${line}\n`).join('')}`)
     for (const note of read.notes) io.stdout(`\nnote: ${note}\n`)
     for (const part of read.unknown) io.stdout(`\nnot a name, read it as plain words: ${part}\n`)
   }

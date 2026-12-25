@@ -17,7 +17,7 @@ axis formulas "满色大字 + 错版 + 电工胶带，题目 夜班，1 张"    
 axis apply poster.axis.json "错版 + 封膜" -o poster-2.axis.json   # puts fx and films on a page
 ```
 
-Run `axis formulas` with the request as it was typed, always, before you design anything. It also says which names do not go
+Without `axis` on the PATH use `node bin/axis.mjs`. Run `axis formulas` with the request as it was typed, always, before you design anything. It also says which names do not go
 together, and which words it does not know: those are plain wishes, follow them.
 
 What is left out:
@@ -31,11 +31,12 @@ What is left out:
 
 ## Build it
 
-1. Open the page file of the look in [formulas/](./formulas) and keep its structure, faces, palette and surface. Change the
-   words, the picture and the number of rows. The files show how a formula is built, not what the poster says.
+1. Open the page file of the look in [formulas/](./formulas) and keep its structure, faces and surface. Change the
+   words, the picture and the number of rows, and give the palette the colours of the subject, as many and as strong as in the file. The files show how a formula is built, not what the poster says.
 2. Let the idea decide where the facts stand, before the surface goes on.
 3. `axis apply` for the fx and the films. Build the other deco into the page: the piece carries a fact (a strip of tape
-   for each row), so it is placed with the text. Its own page file shows how.
+   for each row), so it is placed with the text, and stands before that text in `elements`. Its own page file shows how.
+   `axis inspect` does not see blur or doubling: read the smallest text on the render at full size.
 4. `axis check`, `axis inspect`, render, look at it.
 
 ## Add or change a name

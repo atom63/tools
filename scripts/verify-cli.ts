@@ -82,6 +82,7 @@ await check('a request is read part by part, and its subject is never read as a 
   assert.deepEqual(ids('百叶窗当时间表 + 胶袋，主题：错版'), ['idea-a-as-b', 'deco-sleeve'])
   const { formulas, ...rest } = readFormulas('dense layout + dense fx + 紫一点，题目「3 张床」，9 张')
   assert.deepEqual([formulas, rest], [[], { subject: '3 张床', count: 9, dense: ['layout', 'fx'], plain: false, sparse: false, unknown: ['紫一点'], notes: [] }])
+  assert.deepEqual(readFormulas('主角挡住字，底下一张表 + 烫红').unknown, [])
   assert.equal(readFormulas('封膜 + 磨花').notes.length, 1)
   assert.equal(readFormulas('烫银').formulas[0].title?.tint, 'silver')
 })

@@ -19,7 +19,7 @@ so a composition can be written, rendered and moved without guessing pixels.
 - [shapes/](./shapes): twelve type-led posters: a flat shape, the type on it and a paper, in one page file each. The nearest
   thing here to a finished level, so look at two of them before you start.
 - [dense-mode.md](./dense-mode.md): **dense mode**, for a poster rich in content, with a structure made by its picture. Read it when
-  the user asks for it by name. [place.mjs](./place.mjs) places its many texts by their ink, and
+  the user asks for it by name, and for a one-line request read with `formulas.md`. [place.mjs](./place.mjs) places its many texts by their ink, and
   [dense-fx.md](./dense-fx.md) stacks paper, print, pieces, finish, wear and film ("dense fx"); [dense-finishes.md](./dense-finishes.md) has the finishing modes that go with it (copy, foil, carton, stickers, tape, plastic …).
 - [check-type.mjs](./check-type.mjs): finds small text that a shape's edge cuts or crowds, and type that vanishes into a shape.
 

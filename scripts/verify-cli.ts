@@ -4,6 +4,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { run } from '../cli/main'
 import { resolveConfig } from '../src/config/resolve'
+import { applyFormulas, FORMULAS, readFormulas } from '../src/formulas/formulas'
+import { resolvePage } from '../src/page/resolve'
+import type { AxisPage } from '../src/page/types'
 import { toConfig } from '../src/config/write'
 import { findTool, tools } from '../src/tools'
 import type { RangeParameterDefinition } from '../src/engine/parameterSchema'
@@ -53,6 +56,49 @@ async function withRatios(id: string, ratios: RatioId[], body: () => Promise<voi
     tool.ratios = before
   }
 }
+
+await check('every formula can be called by each of its names, its files exist, and its keys resolve', async () => {
+  const root = new URL('../', import.meta.url)
+  const page = { format: 'axis/2', elements: [{ id: 'title', text: '夜班', size: 400, frame: { columns: [1, 12], rows: [1, 5] } }, { id: 'row', text: '22:00', size: 60, frame: { columns: [1, 12], rows: [8, 9] } }] } as AxisPage
+  assert.equal(new Set(FORMULAS.map((formula) => formula.id)).size, FORMULAS.length)
+  for (const formula of FORMULAS) {
+    assert.ok(formula.id.startsWith(`${formula.kind}-`), formula.id)
+    for (const name of [formula.name, formula.en, formula.id, ...(formula.aliases ?? []), ...Object.keys(formula.variants ?? {})]) {
+      const read = readFormulas(`${name}，题目 贴纸，2 张`)
+      assert.deepEqual([read.formulas.map((item) => item.id), read.subject, read.count, read.unknown], [[formula.id], '贴纸', 2, []], name)
+    }
+    for (const file of [formula.example, formula.doc]) if (file) await readFile(new URL(file, root))
+    for (const id of formula.never ?? []) assert.ok(FORMULAS.some((item) => item.id === id), `${formula.id} never ${id}`)
+    const { page: applied } = applyFormulas(page, [formula])
+    assert.deepEqual(resolvePage(applied, tools).issues, [], formula.id)
+  }
+})
+
+await check('a request is read part by part, and its subject is never read as a name', async () => {
+  const ids = (request: string) => readFormulas(request).formulas.map((formula) => formula.id)
+  assert.deepEqual(ids('满色大字 + 错版 + 电工胶带，题目 夜班，1 张'), ['look-solid-colour', 'fx-misprint', 'deco-electric'])
+  assert.deepEqual(ids('拆开看一碗面 + 蓝图档案，题目 夜宵 3 张'), ['idea-take-apart', 'look-blueprint'])
+  assert.deepEqual(ids('从闭眼到睁眼，分 8 步 + 深夜荧光，题目「再睡，五分钟」'), ['idea-step-by-step', 'look-night'])
+  assert.deepEqual(ids('百叶窗当时间表 + 胶袋，主题：错版'), ['idea-a-as-b', 'deco-sleeve'])
+  const { formulas, ...rest } = readFormulas('dense layout + dense fx + 紫一点，题目「3 张床」，9 张')
+  assert.deepEqual([formulas, rest], [[], { subject: '3 张床', count: 9, dense: ['layout', 'fx'], plain: false, sparse: false, unknown: ['紫一点'], notes: [] }])
+  assert.deepEqual(readFormulas('主角挡住字，底下一张表 + 烫红').unknown, [])
+  assert.equal(readFormulas('封膜 + 磨花').notes.length, 1)
+  assert.equal(readFormulas('烫银').formulas[0].title?.tint, 'silver')
+})
+
+await check('apply replaces the surface of a page and keeps what is on it', async () => {
+  const text = { id: 'title', text: '夜班', size: 400, finish: { kind: 'foil' }, frame: { columns: [1, 12], rows: [1, 5] } }
+  await writeFile(join(dir, 'dress.axis.json'), JSON.stringify({ format: 'axis/2', paper: { kind: 'map' }, wear: { dirt: 1 }, elements: [text] }))
+  const { code, stderr } = await axis(['apply', 'dress.axis.json', '错版 + 封膜 + 电工胶带', '-o', 'dressed.axis.json'])
+  assert.equal(code, 0, stderr)
+  assert.match(stderr, /电工胶带: not applied/)
+  const dressed = JSON.parse(await readFile(join(dir, 'dressed.axis.json'), 'utf8'))
+  assert.deepEqual([dressed.paper.kind, dressed.film.kind, dressed.wear, dressed.elements[0].finish, dressed.elements[0].text], ['screen', 'crumpled', undefined, undefined, '夜班'])
+  assert.equal((await axis(['apply', 'dress.axis.json', '错版', '-o', 'dressed.axis.json'])).code, 1, 'an existing file is not written over')
+  assert.equal((await axis(['apply', 'dress.axis.json', '电工胶带'])).code, 1, 'nothing to apply')
+  assert.equal((await axis(['formulas', 'hello'])).code, 1)
+})
 
 const contour = findTool('contour')!
 const range = contour.parameters.find((parameter): parameter is RangeParameterDefinition => parameter.kind === 'range')!

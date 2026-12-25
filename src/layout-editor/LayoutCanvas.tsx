@@ -8,7 +8,7 @@ import { pageShaded } from '../page/effects'
 import { frameRect, type PageGrid, type Rect } from '../page/grid'
 import { Letters, pageWithin } from '../page/letters'
 import { foldAmountAt, lettersTarget, moveLayers, scrambles, type Shift } from '../page/motion'
-import { backdropSvg, constructSvg, layerTransform, shapeSvg, splitClips, textTurns, turnColors, type Layer } from '../page/render'
+import { backdropSvg, constructSvg, flatShape, layerTransform, splitClips, textTurns, turnColors, type Layer } from '../page/render'
 import type { AxisPage, Frame } from '../page/types'
 import { boxLength, CORNERS, FLAT, type Corners } from '../shape/warp'
 import { TypeDrawer } from '../tools/layout/type/setter'
@@ -331,7 +331,7 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
     const write = (layer: Extract<Layer, { kind: 'text' }>, color: string) => ({ __html: layer.runs.map((run) => drawer.draw(run, color)).join('') })
     const colors = roles ? turnColors(resting, roles) : []
     // Kept as the objects React compares, so a frame of the timeline writes no text again.
-    const bodies = new Map(resting.flatMap((layer) => (layer.kind === 'text' ? [[layer.id, write(layer, layer.color)]] : roles && layer.kind === 'shape' ? [[layer.id, { __html: shapeSvg(layer, roles) }]] : [])))
+    const bodies = new Map(resting.flatMap((layer) => (layer.kind === 'text' ? [[layer.id, write(layer, layer.color)]] : roles && layer.kind === 'shape' ? [[layer.id, { __html: flatShape(layer, roles) }]] : [])))
     /** Each text once more in every colour a shape turns text to. */
     const turned = new Map(resting.flatMap((layer) => (layer.kind === 'text' ? colors.map((color) => [`${layer.id} ${color}`, write(layer, color)] as const) : [])))
     // Only a text whose letters move is taken apart.
@@ -345,7 +345,7 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
       const letters = type.apart.get(layer.id)
       if (letters) return { __html: letters.draw(layer.letters, color ?? layer.color, `layout-${layer.id}${copy}`, pageWithin(canvas, layer)) }
     }
-    if (layer.kind === 'shape' && layer.corners && roles) return { __html: shapeSvg(layer, roles) }
+    if (layer.kind === 'shape' && layer.corners && roles) return { __html: flatShape(layer, roles) }
     return color ? type.turned.get(`${layer.id} ${color}`) : type.bodies.get(layer.id)
   }
   const turns = useMemo(

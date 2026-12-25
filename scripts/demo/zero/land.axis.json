@@ -1,0 +1,176 @@
+{
+ "format": "axis/2",
+ "canvas": "4:5",
+ "palette": "ref-pink-black",
+ "elements": [
+  {
+   "id": "b1",
+   "shape": [
+    {
+     "d": "M330 -20H702V730H330Z",
+     "fill": "ink"
+    }
+   ]
+  },
+  {
+   "id": "b2",
+   "shape": [
+    {
+     "d": "M702 1000H1074V1750H702Z",
+     "fill": "ink"
+    }
+   ]
+  },
+  {
+   "id": "t1",
+   "text": "落\n地",
+   "face": "hanTextBold",
+   "size": 340,
+   "leading": 1.1,
+   "tracking": 0,
+   "color": "secondary",
+   "frame": {
+    "x": 346,
+    "y": -10,
+    "w": 1500,
+    "h": 1500
+   }
+  },
+  {
+   "id": "t2",
+   "text": "之\n前",
+   "face": "hanTextBold",
+   "size": 340,
+   "leading": 1.1,
+   "tracking": 0,
+   "color": "secondary",
+   "frame": {
+    "x": 718,
+    "y": 1005,
+    "w": 1500,
+    "h": 1500
+   }
+  },
+  {
+   "id": "photo",
+   "tool": "photo-print",
+   "preset": "grains",
+   "parameters": {},
+   "fit": "contain",
+   "frame": {
+    "x": 640,
+    "y": 190,
+    "w": 940,
+    "h": 880
+   }
+  },
+  {
+   "id": "v1",
+   "text": "五位舞者　五十五分钟",
+   "face": "hanText",
+   "size": 92,
+   "leading": 1.2,
+   "tracking": 0,
+   "color": "secondary",
+   "frame": {
+    "x": -160,
+    "y": 1000,
+    "w": 300,
+    "h": 1500
+   },
+   "vertical": true
+  },
+  {
+   "id": "v2",
+   "text": "地板会响",
+   "face": "hanText",
+   "size": 92,
+   "leading": 1.2,
+   "tracking": 0,
+   "color": "secondary",
+   "frame": {
+    "x": 1160,
+    "y": 64,
+    "w": 300,
+    "h": 1500
+   },
+   "vertical": true
+  },
+  {
+   "id": "v3",
+   "text": "无中场",
+   "face": "hanText",
+   "size": 92,
+   "leading": 1.2,
+   "tracking": 0,
+   "color": "secondary",
+   "frame": {
+    "x": -160,
+    "y": 64,
+    "w": 300,
+    "h": 1500
+   },
+   "vertical": true
+  },
+  {
+   "id": "en",
+   "text": "Before\nLanding",
+   "face": "newsreader",
+   "size": 126,
+   "leading": 0.95,
+   "tracking": -40,
+   "color": "ink",
+   "frame": {
+    "x": 1106,
+    "y": 1010,
+    "w": 1500,
+    "h": 1500
+   }
+  },
+  {
+   "id": "days",
+   "text": "9.10\n9.11\n9.12",
+   "face": "interTight",
+   "size": 150,
+   "leading": 0.9,
+   "tracking": -30,
+   "color": "ink",
+   "frame": {
+    "x": 1106,
+    "y": 1590,
+    "w": 1500,
+    "h": 1500
+   }
+  },
+  {
+   "id": "late",
+   "text": "迟到不能入场。\n全场只有一次\n真正落地。",
+   "face": "hanText",
+   "size": 40,
+   "leading": 1.4,
+   "tracking": 0,
+   "color": "ink",
+   "frame": {
+    "x": 330,
+    "y": 770,
+    "w": 1500,
+    "h": 1500
+   }
+  },
+  {
+   "id": "crew",
+   "text": "编舞 林又\n声音 何以安\n灯光 陈拾\n\n南站旧候车厅\n19:45 开演",
+   "face": "hanText",
+   "size": 32,
+   "leading": 1.5,
+   "tracking": 0,
+   "color": "ink",
+   "frame": {
+    "x": 330,
+    "y": 1000,
+    "w": 1500,
+    "h": 1500
+   }
+  }
+ ]
+}

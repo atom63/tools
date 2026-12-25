@@ -3,6 +3,7 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { FRAME_RANGES, isPage, pagePalettes, OVERRIDE_RANGES, resolvePage, TEXT_DEFAULTS, TEXT_RANGES } from '../src/page/resolve'
 import { EFFECTS } from '../src/effects/effects'
 import { FOLD_AMOUNT, FOLD_DEPTH, FOLD_GROUND, FOLD_LINES, FOLD_THICKNESS } from '../src/fold/fold'
+import { ACRYLIC, ACRYLICS, TOUCHES } from '../src/acrylic/acrylic'
 import { FINISHES, LIGHT_AT, PATTERNS, reliefRange, SHEET_FINISHES, TINTS } from '../src/finish/finish'
 import { PAPER_AMOUNT, PAPER_KINDS, PAPER_SEED } from '../src/paper/paper'
 import { CORNER_RANGE, MOVE_RANGES, MOVES, PAGE_TARGETS } from '../src/page/motion'
@@ -180,6 +181,7 @@ export function describePage() {
     separation: { inks: ['palette', ...RISO_INKS.map(({ id }) => id)], defaults: DEFAULT_SEPARATION, ranges: SEPARATION_LIMITS },
     paper: { kinds: PAPER_KINDS, amount: PAPER_AMOUNT, seed: PAPER_SEED },
     finish: { element: FINISHES, sheet: SHEET_FINISHES, tints: TINTS, patterns: PATTERNS, relief: { foil: reliefRange('foil'), holo: reliefRange('holo'), uv: reliefRange('uv'), emboss: reliefRange('emboss') }, light: LIGHT_AT },
+    acrylic: { kinds: ACRYLICS, ranges: ACRYLIC, touch: TOUCHES },
     photos: 'data URLs by file name; `axis pack` writes them, `axis unpack` takes them out',
     sheets: { fields: SHEET_FIELDS, side: ['front', 'back'] },
     fold: { maxLines: FOLD_LINES, minDepth: FOLD_DEPTH, amount: FOLD_AMOUNT, thickness: FOLD_THICKNESS, ground: FOLD_GROUND },

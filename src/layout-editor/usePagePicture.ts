@@ -18,12 +18,12 @@ const REST = 500
 
 /** The front of a page as its export draws it, `side` px long: its effects, paper and folds too. */
 export async function pageCanvas(page: ResolvedPage, pictures: Record<string, Picture>, side = SIDE): Promise<HTMLCanvasElement> {
-  const { print: svg, width, height, finishes } = renderPage(sideOf(page, 'front'), pictures, { frames: await framesAt(page, page.t) })
+  const { print: svg, width, height, finishes, acrylics } = renderPage(sideOf(page, 'front'), pictures, { frames: await framesAt(page, page.t) })
   const scale = side / Math.max(width, height)
   const [w, h] = [Math.round(width * scale), Math.round(height * scale)]
   const separation = pageSeparation(page, scale)
   const canvas = await rasterise(separation ? await separatedFrameSvg(svg, w, h, separation) : svg, w, h)
-  const pass = effectPass(page, page.t, finishes)
+  const pass = effectPass(page, page.t, finishes, acrylics)
   if (pass && effectsSupported()) await applyEffects(canvas, pass, page.fold && (await backCanvas(page, pictures, scale)))
   return canvas
 }

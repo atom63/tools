@@ -32,17 +32,17 @@ const KEPT_PX = 6e6
 /** Draws the masks a pass reads at the size of its picture. */
 async function drawMasks({ steps }: EffectPass, { width, height }: HTMLCanvasElement): Promise<EffectMasks> {
   const masks: EffectMasks = {}
-  for (const { mask } of steps) {
-    if (!mask || masks[mask.svg]) continue
-    const key = `${width} ${height} ${mask.svg}`
+  for (const svg of steps.flatMap(({ mask, over }) => [mask?.svg, over])) {
+    if (!svg || masks[svg]) continue
+    const key = `${width} ${height} ${svg}`
     let canvas = drawn.get(key)
     if (!canvas) {
       canvas = Object.assign(document.createElement('canvas'), { width, height })
-      await drawSvg(canvas.getContext('2d')!, mask.svg, width, height)
+      await drawSvg(canvas.getContext('2d')!, svg, width, height)
     }
     drawn.delete(key)
     if (width * height <= KEPT_PX) drawn.set(key, canvas)
-    masks[mask.svg] = canvas
+    masks[svg] = canvas
   }
   for (const key of [...drawn.keys()].slice(0, -DRAWN)) drawn.delete(key)
   return masks

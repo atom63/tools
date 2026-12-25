@@ -2,6 +2,7 @@ import type { SeparationConfig } from '../separation/settings'
 import type { ConfigIssue, ConfigOutput, ImageRef, ResolvedConfig } from '../config/types'
 import type { EffectId, EffectValues } from '../effects/effects'
 import type { FoldValues } from '../fold/fold'
+import type { Acrylic } from '../acrylic/acrylic'
 import type { Finish, SheetFinish } from '../finish/finish'
 import type { PaperValues } from '../paper/paper'
 import type { FilmValues, WearValues } from '../surface/surface'
@@ -217,6 +218,11 @@ export interface ShapeElement extends InFrame {
   textOver?: TextColor
   /** How the box of its paths meets its frame: whole inside it, filling it with the rest cut off, or drawn out to it. */
   fit?: ShapeFit
+  /**
+   * The shape is a piece of acrylic over the finished page: what is behind it shows through, what is in front of it is
+   * printed on it. Its first colour is the acrylic's. Pixels: an SVG shows the shape translucent.
+   */
+  acrylic?: Pick<Acrylic, 'kind'> & Partial<Acrylic>
 }
 
 /** A colour of the palette, or `#rrggbb` where the shape has its own. */
@@ -268,7 +274,7 @@ export interface ResolvedShape {
 
 export type ResolvedElement = { id: string; frame?: Frame; align: Align; anchor: Align; split?: true; overprint?: true; side?: 'back'; finish?: Finish } & (
   | { kind: 'graphic'; config: ResolvedConfig; ownPalette: boolean; fit: Fit }
-  | { kind: 'shape'; shape: ResolvedShape; fit: ShapeFit }
+  | { kind: 'shape'; shape: ResolvedShape; fit: ShapeFit; acrylic?: Acrylic }
   | { kind: 'text'; text: ResolvedText }
   | { kind: 'sheet'; sheet: ResolvedPage; flip: boolean }
 )

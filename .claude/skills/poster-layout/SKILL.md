@@ -1,6 +1,6 @@
 ---
 name: poster-layout
-description: Lay out a poster or a page of type and pictures in ATOM63 Tools - pick a composition, set the grid, rank the text, make variants, check the result. Use when asked to make, vary or critique a poster layout (排版, 版式, 海报, 构图, 抄版式, 变版), to copy the layout of a reference, or when changing the layout engine in src/tools/layout.
+description: Lay out a poster or a page of type and pictures in ATOM63 Tools - pick a composition, set the grid, rank the text, make variants, check the result. Use when asked to make, vary or critique a poster layout (排版, 版式, 海报, 构图, 抄版式, 变版), when asked for dense mode, dense layout or dense fx (dense 排法, 高密度海报, 纸面效果, 叠加), for a one-line request that names a formula (公式: 拆开看 X, 假装是 X, A 当 B, 满色大字, 错版, 烫金, 胶带, 封膜, fx, deco), to copy the layout of a reference, or when changing the layout engine in src/tools/layout.
 ---
 
 # Poster layout
@@ -9,6 +9,8 @@ A layout is decided in this order: where the blocks stand, then the grid that ho
 colour. The output is a page file (`axis/2`, format in `docs/AGENT.md`), whose frames are grid columns and rows,
 so a composition can be written, rendered and moved without guessing pixels.
 
+- [formulas.md](./formulas.md): short names for ideas, looks, fx and deco. **When a request names one, or reads like
+  「点子 + 视觉 + fx + deco，题目 XX，N 张」, start with `axis formulas "<the request>"`.**
 - [compositions.md](./compositions.md): 24 compositions in seven families, with grid frames to start from.
 - [copy.json](./copy.json): 12 sets of invented poster copy for tests, each with dates, hours, place, facts and a programme.
 - [font-pairs.md](./font-pairs.md): the font pairs a review kept and dropped, by face name. Pick from it before you pair faces yourself.
@@ -16,6 +18,9 @@ so a composition can be written, rendered and moved without guessing pixels.
 - [examples/](./examples): one page file per family. Copy one and change it.
 - [shapes/](./shapes): twelve type-led posters: a flat shape, the type on it and a paper, in one page file each. The nearest
   thing here to a finished level, so look at two of them before you start.
+- [dense-mode.md](./dense-mode.md): **dense mode**, for a poster rich in content, with a structure made by its picture. Read it when
+  the user asks for it by name, and for a one-line request read with `formulas.md`. [place.mjs](./place.mjs) places its many texts by their ink, and
+  [dense-fx.md](./dense-fx.md) stacks paper, print, pieces, finish, wear and film ("dense fx"); [dense-finishes.md](./dense-finishes.md) has the finishing modes that go with it (copy, foil, carton, stickers, tape, plastic …).
 - [check-type.mjs](./check-type.mjs): finds small text that a shape's edge cuts or crowds, and type that vanishes into a shape.
 
 ## How far to trust a rule

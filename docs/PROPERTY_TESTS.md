@@ -144,6 +144,10 @@ group to its shapes and mixes colours another way inside a filter.
 Data Chart (`data-chart.ts`): no type runs out of the frame whatever the rows, bars and time bars are
 to scale, and spans of time side by side never overlap; a parted table keeps its middle clear, and one in one half the
 other half.
+Pattern Ground (`pattern-ground.ts`): shifted by whole numbers it is the same picture, it moves
+in between, and in a braid, rings or parts a word shares no colour with the ground round it. Merged
+Outline (`merged-outline.ts`): pushed by whole numbers it is the same picture, every letter is drawn and stays on the page, and
+one band more is one more to see.
 
 Overlay Sheet (`overlay-sheet.ts`): at every height the rows can be read, no text lies over another, a long
 line is not made smaller by the layout for low sheets, and another preset brings its own words.

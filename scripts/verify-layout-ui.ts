@@ -1388,7 +1388,9 @@ try {
   await page.goto(`${url}#/library?poster=${encodeURIComponent('dense/last-boat')}`)
   await page.getByRole('dialog').getByRole('button', { name: 'Remix' }).click()
   await page.waitForFunction(() => document.title === 'Last boat | ATOM63')
-  await page.locator('[data-element="pic1"] image').waitFor({ timeout: 90_000 })
+  // Its paper is drawn on a canvas over the elements, so the photo is there without being seen itself.
+  await page.locator('[data-element="pic1"] image').waitFor({ state: 'attached', timeout: 90_000 })
+  await page.locator('.layout-canvas__art[data-covered]').waitFor({ state: 'attached' })
   assert.equal(await count(), listed + 1, 'a remixed poster is a page of its own')
   await page.goto(`${url}#/library`)
   await page.getByRole('searchbox', { name: 'Search posters' }).fill('dense boat')

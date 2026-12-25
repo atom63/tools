@@ -1,13 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { svgImageUrl } from '../engine/svgImage'
 import { changingPictures, elementRequest, elementSvg, frameOf, inkBounds, pictureOf, type Frame, type Picture } from '../page/render'
 import type { ResolvedElement, ResolvedPage } from '../page/types'
 import { outputKey, renderOutput } from '../render/outputs'
-import { isAbort } from '../render/pool'
+import { isAbort, renderPool, type RenderLane } from '../render/pool'
 import { getToolImageInfo } from '../tools/image/store'
-import { MAX_TIMELINE_FRAMES } from '../tools/timeline'
+import { frameCount, frameTime, MAX_TIMELINE_FRAMES } from '../tools/timeline'
 import type { ToolInputValues } from '../tools/types'
 import type { Pixels } from './generate'
+import { frameToShow, PlayAhead } from './playAhead'
+import { useFrame, useRange, type Playhead } from './playhead'
 import { drawSheet, sheetGraphics } from './sheetPictures'
 
 type Graphic = Extract<ResolvedElement, { kind: 'graphic' }>
@@ -68,55 +70,135 @@ export interface ShownFrame extends Frame {
 }
 
 /**
- * The pictures that change inside, as they are at a loop position. While the next drawing is on its way the last one
- * stays up, and one that comes after a later one is passed over: a slow tool plays at the pace its worker keeps.
+ * The pictures that change inside, as they are at the playhead. While the next drawing is on its way the last one stays
+ * up. Playing asks for the frames ahead in all the workers, half as fine from the tools that can.
  */
-export function useFramePictures(page: ResolvedPage | undefined, t: number): Record<string, ShownFrame> {
+export function useFramePictures(page: ResolvedPage | undefined, playhead: Playhead, playing: boolean): Record<string, ShownFrame> {
+  const frame = useFrame(playhead)
+  const stretch = useRange(playhead)
   const kept = useRef(new Map<string, ShownFrame>())
   const asked = useRef(0)
+  const costs = useRef(new Map<string, number>())
   const [shown, setShown] = useState<Record<string, { frame: ShownFrame; order: number }>>({})
-  const wanted = useMemo(() => {
-    if (!page) return []
-    return changingPictures(page).map((element) => {
-      const { id, config } = element
-      const request = elementRequest(page, element, elementInputs(element).inputs, t)
-      return { id, tool: config.tool.id, request, key: outputKey(config.tool.id, request) }
-    })
-  }, [page, t])
+  const changing = useMemo(() => (page ? changingPictures(page) : []), [page])
 
+  /** Draws a frame and keeps it, decoded, so the canvas never shows a gap between two drawings. */
+  const load = useCallback(async (id: string, tool: string, request: ReturnType<typeof elementRequest>, key: string, lane: RenderLane, signal: AbortSignal) => {
+    const place = `${id} ${key}`
+    const drawn = frameOf(await renderOutput(tool, request, { lane, signal, key }), request)
+    const made = { ...drawn, href: shownFrom(id, drawn) }
+    try {
+      const image = new Image()
+      image.src = made.href
+      await image.decode()
+      signal.throwIfAborted()
+    } catch (error) {
+      URL.revokeObjectURL(made.href)
+      throw error
+    }
+    const before = kept.current.get(place)
+    if (before) URL.revokeObjectURL(made.href)
+    else kept.current.set(place, made)
+    return before ?? made
+  }, [])
+
+  // At rest: the drawing of this moment, on the stage's own worker.
+  const still = playing ? undefined : frame
   useEffect(() => {
+    if (!page || still === undefined) return
     const order = ++asked.current
     const controller = new AbortController()
-    for (const { id, tool, request, key } of wanted) {
-      const place = `${id} ${key}`
-      const show = (frame: ShownFrame) => setShown((current) => ((current[id]?.order ?? 0) > order ? current : { ...current, [id]: { frame, order } }))
-      const before = kept.current.get(place)
-      if (before) {
-        show(before)
-        continue
-      }
-      renderOutput(tool, request, { lane: 0, signal: controller.signal, key }).then(
-        async (output) => {
-          const drawn = frameOf(output, request)
-          const frame = kept.current.get(place) ?? { ...drawn, href: shownFrom(id, drawn) }
-          kept.current.set(place, frame)
-          for (const [old, { href }] of kept.current) {
-            if (kept.current.size <= MAX_TIMELINE_FRAMES) break
-            kept.current.delete(old)
-            URL.revokeObjectURL(href)
-          }
-          // Decoded first, so the canvas never shows a gap between two drawings.
-          const image = new Image()
-          image.src = frame.href
-          await image.decode()
-          show(frame)
-        },
-      ).catch(() => {
-        // Overtaken, or the tool cannot draw it: the still picture says so.
-      })
+    const t = momentOf(page, still)
+    for (const element of changing) {
+      const { id, config } = element
+      const request = elementRequest(page, element, elementInputs(element).inputs, t)
+      const key = outputKey(config.tool.id, request)
+      const show = (next: ShownFrame) => setShown((current) => ((current[id]?.order ?? 0) > order ? current : { ...current, [id]: { frame: next, order } }))
+      const before = kept.current.get(`${id} ${key}`)
+      if (before) show(before)
+      else
+        load(id, config.tool.id, request, key, 0, controller.signal).then(
+          (next) => {
+            forget(kept.current, (place) => place !== `${id} ${key}`)
+            show(next)
+          },
+          () => {
+            // Overtaken, or the tool cannot draw it: the still picture says so.
+          },
+        )
     }
     return () => controller.abort()
-  }, [wanted])
+  }, [page, changing, still, load])
+
+  useEffect(() => {
+    if (!page || !playing) return
+    const controller = new AbortController()
+    const count = frameCount(page.timeline)
+    const { start, end } = stretch ?? { start: 0, end: count - 1 }
+    const range = { start: Math.min(start, count - 1), end: Math.max(Math.min(start, count - 1), Math.min(end, count - 1)) }
+    const own = new Set<string>()
+    const pool = renderPool()
+    const share = Math.max(1, Math.floor(pool.parallelism / Math.max(1, changing.length)))
+    // Pictures in the library get a worker between the frames.
+    const lanes = () => (pool.previewsWait ? Math.max(1, share - 1) : share)
+    // Frames of the page as it was make way; past what is kept, frames would be drawn over and over.
+    const room = () => {
+      forget(kept.current, (place) => !own.has(place))
+      return kept.current.size < MAX_TIMELINE_FRAMES
+    }
+    const players = changing.map((element) => {
+      const { id, config } = element
+      const { inputs } = elementInputs(element)
+      const asks = new Map<number, { request: ReturnType<typeof elementRequest>; key: string }>()
+      const askOf = (at: number) => {
+        const known = asks.get(at)
+        if (known) return known
+        const request = elementRequest(page, element, inputs, momentOf(page, at))
+        if (config.tool.drafts) request.draft = true
+        const ask = { request, key: outputKey(config.tool.id, request) }
+        asks.set(at, ask)
+        own.add(`${id} ${ask.key}`)
+        return ask
+      }
+      const has = (at: number) => kept.current.has(`${id} ${askOf(at).key}`)
+      const show = () => {
+        const at = frameToShow(range, playhead.get(), has)
+        const next = at === undefined ? undefined : kept.current.get(`${id} ${askOf(at).key}`)
+        if (next) setShown((current) => (current[id]?.frame === next ? current : { ...current, [id]: { frame: next, order: ++asked.current } }))
+      }
+      const ahead = new PlayAhead({
+        range,
+        fps: page.timeline.fps,
+        lanes,
+        room,
+        cost: costs.current.get(id),
+        has,
+        draw: async (at) => {
+          const { request, key } = askOf(at)
+          await load(id, config.tool.id, request, key, 1, controller.signal)
+          show()
+        },
+      })
+      return { id, ahead, show }
+    })
+    const tick = () => {
+      for (const { ahead, show } of players) {
+        show()
+        ahead.tick(playhead.get())
+      }
+    }
+    tick()
+    const leave = playhead.subscribe(tick)
+    const known = costs.current
+    return () => {
+      leave()
+      controller.abort()
+      for (const { id, ahead } of players) {
+        ahead.stop()
+        known.set(id, ahead.cost)
+      }
+    }
+  }, [page, changing, playing, playhead, stretch, load])
 
   useEffect(() => {
     const drawings = kept.current
@@ -126,7 +208,19 @@ export function useFramePictures(page: ResolvedPage | undefined, t: number): Rec
     }
   }, [])
 
-  return useMemo(() => Object.fromEntries(wanted.flatMap(({ id }) => (shown[id] ? [[id, shown[id].frame]] : []))), [wanted, shown])
+  return useMemo(() => Object.fromEntries(changing.flatMap(({ id }) => (shown[id] ? [[id, shown[id].frame]] : []))), [changing, shown])
+}
+
+const momentOf = ({ timeline }: ResolvedPage, frame: number) => frameTime(timeline, Math.min(frame, frameCount(timeline) - 1))
+
+/** Lets go of the oldest drawings over the number that is kept, of those that `may` go. */
+function forget(kept: Map<string, ShownFrame>, may: (place: string) => boolean) {
+  for (const [place, { href }] of kept) {
+    if (kept.size < MAX_TIMELINE_FRAMES) return
+    if (!may(place)) continue
+    kept.delete(place)
+    URL.revokeObjectURL(href)
+  }
 }
 
 /** What a tool draws for an element, with its ink measured. */

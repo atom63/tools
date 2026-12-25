@@ -1,6 +1,7 @@
 # Three looks, taken apart
 
 What makes each look work, read from published posters (Ref), and how to build it here (Ours, not reviewed yet).
+`"look": "lines"`, `"tiles"` or `"glass"` in `layout` has `axis generate` lay one of them over an arrangement (docs/AGENT.md).
 Take one or two of the moves for a subject that asks for them; do not copy a whole poster.
 
 ## Experimental grid

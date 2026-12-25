@@ -78,6 +78,10 @@ the page, the picture standing among the rows, and so on), each in several pairs
 `"style": "plain"` keeps a page with a chart to the plain arrangements. Rows can be typed in `layout.rows`, as a Data Chart's
 are, and the page then gets a chart of its own. Rows and picture are both optional, and the picture may be a photo, a
 cut-out or an illustration; on `9:16` keep the words short.
+`"look"` in `layout` lays one thing over every arrangement: `glass` (a pane of ribbed glass from an edge of the page into the picture,
+under the small type), `tiles` (the picture's photo as printed tiles over it) or `lines` (construction lines). It goes with both
+styles, and is taken off again when the key is. Tiles need a framed picture made from a photo; `--series` leaves the look out.
+
 `layout.meta` is split at ` · ` into facts, the first of them the date set large, and `layout.body` at empty lines into notes,
 a short first line being a note's head. No word is left out. The
 chart takes the kind, run, fill and face that suit the place. A locked element, a second chart, text of your own beside the
@@ -334,7 +338,7 @@ A page file has `"format": "axis/2"`. It lists elements from back to front: pict
   as pictures. A middle panel is seen from one side at a time, so keep large type to one side of it. `#/layout?sample=sheets`
   is an example.
 - `layout` is the recipe the layout editor's "Generate" works from: `title`, `subtitle`, `meta`, `body`, the
-  `picture` it places, the `style` (`plain` or `dense`) and `rows` of a dense poster, the `pick` it is at and the text elements it `made`. It draws nothing: the elements hold the
+  `picture` it places, the `style` (`plain` or `dense`), the `look` (`glass`, `tiles` or `lines`), the `rows` of a dense poster, the `pick` it is at and the text elements it `made`. It draws nothing: the elements hold the
   result, so leave it out of a page written by hand. `axis generate` reads it too.
 
 For which frames to choose, see the `poster-layout` skill (`.claude/skills/poster-layout/SKILL.md`): 24 compositions

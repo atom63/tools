@@ -65,7 +65,14 @@ export const constructTool: ToolDefinition = {
   palettes: photoPalettes,
   presets: [preset('edges', 'studio-white'), preset('nodes', 'ref-grey-blue', { [REACH]: 0.5, [COLOR]: 'ink' }), preset('measure', 'ref-grey-black', { [REACH]: 0.3 }), preset('rays', 'ref-white-red')],
   // It covers the whole page; its frame is where the lines are cut.
-  piece: { size: (_parameters, { width, height }) => ({ w: width, h: height, turn: 0 }) },
+  piece: {
+    size: (_parameters, { width, height }) => ({ w: width, h: height, turn: 0 }),
+    // Without elements there are no lines: the blocks of its own picture, to be moved or replaced.
+    under: ({ width, height }) => ({
+      elements: SAMPLE.map(({ at: [x, y, w, h], role }, i) => ({ id: `block-${i + 1}`, shape: [{ d: `M${fmt((x - w / 2) * width)} ${fmt((y - h / 2) * height)}h${fmt(w * width)}v${fmt(h * height)}h${fmt(-w * width)}z`, fill: role }] })),
+      overrides: Object.fromEntries(SAMPLE.map(({ turn }, i) => [`block-${i + 1}`, { opacity: 0.22, ...(turn ? { rotate: turn } : {}) }])),
+    }),
+  },
   run: render,
   summarize: (stats) => [{ label: 'svg', value: `${Math.round((stats.svgBytes ?? 0) / 1024)} KB` }],
 }

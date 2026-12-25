@@ -20,6 +20,7 @@ import { copyTracks, dropLostTracks, elementOf } from '../page/motion'
 import { DENSE_FACES, densePosters, denseWords, type DensePoster } from './dense'
 import { lightness, type DensePictures } from './densePage'
 import { freeId, isGraphic, without } from './document'
+import { solid, specks, withLook } from './looks'
 
 /*
  * The layout engine as the editor's "generate": the page's words and its picture go in, and the engine's
@@ -134,7 +135,9 @@ export interface SeriesRule {
 export const SERIES_KINDS = [...AROUND_KINDS, ...LAYERED]
 export type SeriesKind = AroundKind | (typeof LAYERED)[number]
 
-export type Refusal = 'title' | 'lockedTitle' | 'missing' | 'room' | 'dense'
+export type Refusal = 'title' | 'lockedTitle' | 'missing' | 'room' | 'dense' | 'look'
+/** Every arrangement that fits, each written down when it is asked for, from 0. */
+type Arranged = { count: number; at: (index: number) => AxisPage } | { refused: Refusal; missing?: string }
 export type Generated = { page: AxisPage; pick: number; count: number } | { refused: Refusal; missing?: string }
 
 const overlap = (a: Box, b: Box) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b
@@ -375,6 +378,40 @@ function bodyFrame(grid: PageGrid, heights: Map<number, number>, edges: number[]
  * picture without a frame is the page's ground and is set over. `pixels` are those of the layout's picture.
  */
 export function generateLayout(source: AxisPage, page: ResolvedPage, layers: Layer[], pick: number, pixels?: Pixels, series?: SeriesRule): Generated {
+  const all = arrange(source, page, layers, pixels, series)
+  if ('refused' in all) return all
+  const wrap = (count: number) => (((Math.round(pick) - 1) % count) + count) % count
+  const { look, made = {} } = page.layout ?? {}
+  // One part of a look that is locked keeps the rest of it.
+  const looks = Object.entries(made).filter(([, part]) => part === 'look')
+  const own = looks.some(([id]) => page.overrides[id]?.locked) ? looks : []
+  // The pages of a series are arranged only; a look that is locked stays as it is.
+  if (!look || series || own.length) {
+    const index = wrap(all.count)
+    const next = all.at(index)
+    const kept = own.length ? { ...next, layout: { ...next.layout, made: { ...next.layout?.made, ...Object.fromEntries(own) } } } : next
+    return { page: keepMoves(source, kept), pick: index + 1, count: all.count }
+  }
+  const chosen = page.layout?.picture
+  const picture = chosen !== undefined && page.overrides[chosen]?.hidden ? undefined : chosen
+  const size = RATIO_SIZES[page.canvas]
+  const shown = layers.find(({ id }) => id === picture)
+  const unplaced = source.elements.find(({ id }) => id === picture)
+  const stood = shown ? { x: Math.round(shown.box.x), y: Math.round(shown.box.y), w: Math.round(shown.box.w), h: Math.round(shown.box.h) } : undefined
+  const laid = Array.from({ length: all.count }, (_, index) => {
+    const arranged = all.at(index)
+    const left = !!unplaced && arranged.elements.includes(unplaced)
+    return withLook(look, { page: arranged, grid: page.grid, size, picture, stood: left ? stood : undefined, turned: left && !!shown?.rotate, index }, page)
+  }).filter((one) => one !== undefined)
+  if (!laid.length) return { refused: 'look' }
+  // Tiles too small to be seen are taken only where there is nothing else.
+  const roomy = look === 'tiles' ? laid.filter((one) => !specks(one, size)) : laid
+  const looked = roomy.length ? roomy : laid
+  const index = wrap(looked.length)
+  return { page: keepMoves(source, { ...looked[index], layout: { ...looked[index].layout, pick: index + 1 } }), pick: index + 1, count: looked.length }
+}
+
+function arrange(source: AxisPage, page: ResolvedPage, layers: Layer[], pixels?: Pixels, series?: SeriesRule): Arranged {
   const c = scaleOf(page)
   const layout = page.layout ?? {}
   const locked = (id: string) => !!page.overrides[id]?.locked
@@ -397,8 +434,13 @@ export function generateLayout(source: AxisPage, page: ResolvedPage, layers: Lay
   let art: Art | undefined
   if (picture && pixels) {
     const canvas = { width: pixels.width, height: pixels.height }
-    const occupancy = pixelOccupancy(pixels)
-    const ink = artInk(occupancy, canvas)
+    let occupancy = pixelOccupancy(pixels)
+    let ink = artInk(occupancy, canvas)
+    if (ink && layout.look === 'tiles' && !series) {
+      const own = Math.min(canvas.width, canvas.height) / PAGE
+      occupancy = pixelOccupancy(solid(pixels, scaled(ink, own)))
+      ink = artInk(occupancy, canvas)
+    }
     if (ink) art = { ink, occupancy, canvas }
   }
   const read = art
@@ -421,8 +463,7 @@ export function generateLayout(source: AxisPage, page: ResolvedPage, layers: Lay
   if (dense && 'missing' in dense) {
     if (layout.style === 'dense') return { refused: 'missing', missing: dense.missing }
   } else if (dense) {
-    const index = (((Math.round(pick) - 1) % dense.length) + dense.length) % dense.length
-    return { page: keepMoves(source, setDense(source, dense[index], replaced, index + 1)), pick: index + 1, count: dense.length }
+    return { count: dense.length, at: (index) => setDense(source, dense[index], replaced, index + 1) }
   }
   if (layout.style === 'dense' && !series) return { refused: 'dense' }
   let stays = standing(art && picture)
@@ -442,7 +483,8 @@ export function generateLayout(source: AxisPage, page: ResolvedPage, layers: Lay
     const { w } = frameRect(page.grid, { columns: [1, columns], rows: [1, 1] })
     return [columns, setText(body, { x: 0, y: 0, w, h: 1 }, 'start', 'start').over.h + 1]
   }) : [])
-  const all = clean.flatMap((item): (Arrangement & { body?: { frame: Frame; low: boolean } })[] => {
+  // Tiles would hide a title that stands behind the picture.
+  const all = clean.filter(({ front }) => !front || layout.look !== 'tiles').flatMap((item): (Arrangement & { body?: { frame: Frame; low: boolean } })[] => {
     if (!words.body || item.whole) return [item]
     const boxes = item.runs.map(abs)
     const blocked = (rect: Rect) => {
@@ -455,52 +497,54 @@ export function generateLayout(source: AxisPage, page: ResolvedPage, layers: Lay
   })
   if (!all.length) return { refused: 'room' }
 
-  const index = (((Math.round(pick) - 1) % all.length) + all.length) % all.length
-  const chosen = all[index]
-  const { roles } = page.palette
-  const colours = runColours(roles)
+  return { count: all.length, at: (index) => write(all[index], index) }
 
-  const overrides = { ...source.overrides }
-  for (const id of replaced) delete overrides[id]
-  // A chart that was drawn for a dark panel or a photo goes back to the page's own ink.
-  const dressed = new Set(made.filter(([, part]) => part === 'rows').map(([id]) => id))
-  let elements = source.elements.filter(({ id }) => !replaced.has(id)).map((element) => (dressed.has(element.id) && isGraphic(element) ? { ...element, parameters: { ...element.parameters, 'chart.fill': 'open' } } : element))
-  if (art && picture && pixels && chosen.art) {
-    const own = Math.min(pixels.width, pixels.height) / PAGE
-    const { x, y, q } = chosen.art
-    const { x: left, y: top, w, h } = layers.flatMap((layer) => (layer.id === picture && layer.kind === 'graphic' ? [layer.picture.ink] : []))[0]
-    const frame = { x: Math.round((x + (left / own - art.ink.l) * q) * c), y: Math.round((y + (top / own - art.ink.t) * q) * c), w: Math.round((w / own) * q * c), h: Math.round((h / own) * q * c) }
-    elements = elements.map((element) => (element.id === picture && isGraphic(element) ? without({ ...element, frame, fit: undefined }) : element))
-    // The engine places the picture whole and upright.
-    const { opacity } = overrides[picture] ?? {}
-    delete overrides[picture]
-    if (opacity !== undefined) overrides[picture] = { opacity }
-  }
+  function write(chosen: (typeof all)[number], index: number): AxisPage {
+    const { roles } = page.palette
+    const colours = runColours(roles)
 
-  const names: Record<string, MadePart> = Object.fromEntries(made.filter(([, part]) => (kept as Set<string>).has(part)))
-  const texts: TextElement[] = []
-  const add = (part: LayoutText, element: Omit<TextElement, 'id'>) => {
-    const id = freeId({ ...source, elements: [...elements, ...texts] }, part)
-    names[id] = part
-    // What the printer does to the title stays with the title.
-    const was = Object.entries(source.layout?.made ?? {}).findLast(([, made]) => made === part)?.[0]
-    const { finish, overprint } = source.elements.find((item) => item.id === was) ?? {}
-    texts.push({ id, ...element, ...(finish ? { finish } : {}), ...(overprint ? { overprint } : {}) })
-  }
-  for (const run of chosen.runs) {
-    add(partOf(run, words), frameRun(run, alignOf(run, chosen.runs), c, colours))
-    if (run.back && colours.thinned) overrides[texts.at(-1)!.id] = { opacity: colours.thinned }
-  }
-  if (chosen.body) add('body', without({ text: words.body, face: body.face, size: body.size, leading: body.leading, frame: chosen.body.frame, anchor: chosen.body.low ? ('end' as const) : undefined }))
+    const overrides = { ...source.overrides }
+    for (const id of replaced) delete overrides[id]
+    // A chart that was drawn for a dark panel or a photo goes back to the page's own ink.
+    const dressed = new Set(made.filter(([, part]) => part === 'rows').map(([id]) => id))
+    let elements = source.elements.filter(({ id }) => !replaced.has(id)).map((element) => (dressed.has(element.id) && isGraphic(element) ? { ...element, parameters: { ...element.parameters, 'chart.fill': 'open' } } : element))
+    if (art && picture && pixels && chosen.art) {
+      const own = Math.min(pixels.width, pixels.height) / PAGE
+      const { x, y, q } = chosen.art
+      const { x: left, y: top, w, h } = layers.flatMap((layer) => (layer.id === picture && layer.kind === 'graphic' ? [layer.picture.ink] : []))[0]
+      const frame = { x: Math.round((x + (left / own - art.ink.l) * q) * c), y: Math.round((y + (top / own - art.ink.t) * q) * c), w: Math.round((w / own) * q * c), h: Math.round((h / own) * q * c) }
+      elements = elements.map((element) => (element.id === picture && isGraphic(element) ? without({ ...element, frame, fit: undefined }) : element))
+      // The engine places the picture whole and upright.
+      const { opacity } = overrides[picture] ?? {}
+      delete overrides[picture]
+      if (opacity !== undefined) overrides[picture] = { opacity }
+    }
 
-  const at = chosen.front ? elements.findIndex(({ id }) => id === picture) : elements.length
-  const next: AxisPage = without({
-    ...source,
-    elements: elements.toSpliced(at, 0, ...texts),
-    overrides: Object.keys(overrides).length ? overrides : undefined,
-    layout: { ...layout, pick: index + 1, made: names },
-  })
-  return { page: keepMoves(source, next), pick: index + 1, count: all.length }
+    const names: Record<string, MadePart> = Object.fromEntries(made.filter(([, part]) => (kept as Set<string>).has(part)))
+    const texts: TextElement[] = []
+    const add = (part: LayoutText, element: Omit<TextElement, 'id'>) => {
+      const id = freeId({ ...source, elements: [...elements, ...texts] }, part)
+      names[id] = part
+      // What the printer does to the title stays with the title.
+      const was = Object.entries(source.layout?.made ?? {}).findLast(([, made]) => made === part)?.[0]
+      const { finish, overprint } = source.elements.find((item) => item.id === was) ?? {}
+      texts.push({ id, ...element, ...(finish ? { finish } : {}), ...(overprint ? { overprint } : {}) })
+    }
+    for (const run of chosen.runs) {
+      add(partOf(run, words), frameRun(run, alignOf(run, chosen.runs), c, colours))
+      if (run.back && colours.thinned) overrides[texts.at(-1)!.id] = { opacity: colours.thinned }
+    }
+    if (chosen.body) add('body', without({ text: words.body, face: body.face, size: body.size, leading: body.leading, frame: chosen.body.frame, anchor: chosen.body.low ? ('end' as const) : undefined }))
+
+    const at = chosen.front ? elements.findIndex(({ id }) => id === picture) : elements.length
+    const next: AxisPage = without({
+      ...source,
+      elements: elements.toSpliced(at, 0, ...texts),
+      overrides: Object.keys(overrides).length ? overrides : undefined,
+      layout: { ...layout, pick: index + 1, made: names },
+    })
+    return next
+  }
 }
 
 const CHART = 'data-chart'
@@ -547,7 +591,8 @@ interface Dense {
  * for it. Every other picture on it is a small piece. Undefined where it is neither, has something else that stays, or no such poster holds.
  */
 function denseLayout(source: AxisPage, page: ResolvedPage, layers: Layer[], words: Record<LayoutText, string>, replaced: Set<string>, picture?: string, art?: Art, pixels?: Pixels): Dense[] | { missing: string } | undefined {
-  const locked = (id: string) => !!page.overrides[id]?.locked
+  // What is left of a look is one that is locked.
+  const locked = (id: string) => !!page.overrides[id]?.locked || page.layout?.made?.[id] === 'look'
   const shown = layers.filter(({ id }) => !replaced.has(id) && isFramedOrText(page, id))
   const graphics = shown.filter((layer) => layer.kind === 'graphic')
   const charts = source.elements.flatMap((element) => (isGraphic(element) && element.tool === CHART && shown.some(({ id }) => id === element.id) ? [element] : []))
@@ -563,10 +608,10 @@ function denseLayout(source: AxisPage, page: ResolvedPage, layers: Layer[], word
   const ink = art?.ink
   // A whole photo is a scene, not a subject, and so is a picture with ink all over.
   const shows = page.elements.flatMap((element) => (element.id === picture && element.kind === 'graphic' ? [element.config.parameters] : []))[0]
-  const scene = !!ink && (shows?.['mask.view'] === 'photo' || shows?.['print.area'] === 'whole' || ink.n > 0.97 * (ink.r - ink.l) * (ink.b - ink.t))
+  const scene = !!ink && page.layout?.look !== 'tiles' && (shows?.['mask.view'] === 'photo' || shows?.['print.area'] === 'whole' || ink.n > 0.97 * (ink.r - ink.l) * (ink.b - ink.t))
   const pieces = small.flatMap((layer) => (layer.kind === 'graphic' ? [boxInk(layer.picture.ink)] : []))
   const { posters } = densePosters(denseWords(words, rows), { width, height }, page.grid.margin, { ...roles, accent: roles.accent ?? roles.ink, secondary: roles.secondary ?? roles.ink }, { main: ink, scene, pieces, tones: scene && ink && pixels ? tonesOf(pixels, ink) : undefined }, MOST)
-  const whole = posters.filter((poster) => poster.pieces.length === pieces.length && !poster.texts.some((text) => lacks(text).length))
+  const whole = posters.filter((poster) => !(poster.art?.front && page.layout?.look === 'tiles') && poster.pieces.length === pieces.length && !poster.texts.some((text) => lacks(text).length))
   // Every arrangement fails for a character that no face of it has: say which.
   const missing = [...new Set(posters.flatMap(({ texts }) => texts.flatMap(lacks)))]
   if (!whole.length && missing.length) return { missing: missing.join(' ') }
@@ -629,9 +674,12 @@ function keepMoves(source: AxisPage, next: AxisPage): AxisPage {
   const moving = new Set(source.timeline?.tracks.map(({ target }) => elementOf(target)))
   if (!moving.size) return next
   const before = Object.entries(source.layout?.made ?? {}).filter(([id]) => moving.has(id))
-  let page = next
+  // A new look has the id of the one before: what moved a parameter of another tool goes.
+  const toolOf = (from: AxisPage, id: string) => from.elements.flatMap((element) => (element.id === id && isGraphic(element) ? [element.tool] : []))[0]
+  const other = new Set(Object.entries(next.layout?.made ?? {}).flatMap(([id, part]) => (part === 'look' && toolOf(source, id) !== toolOf(next, id) ? [id] : [])))
+  let page = other.size && next.timeline ? { ...next, timeline: { ...next.timeline, tracks: next.timeline.tracks.filter(({ target }) => !other.has(elementOf(target) ?? '')) } } : next
   for (const [id, part] of Object.entries(next.layout?.made ?? {})) {
-    const like = moving.has(id) ? undefined : before.findLast(([, was]) => was === part)
+    const like = moving.has(id) || part === 'look' ? undefined : before.findLast(([, was]) => was === part)
     if (like) page = copyTracks(page, like[0], id)
   }
   return dropLostTracks(page)

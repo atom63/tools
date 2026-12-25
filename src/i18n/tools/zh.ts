@@ -1030,6 +1030,59 @@ export const zhTools: ToolTexts = {
         "fruit": "RIPE · 贴纸"
       }
     },
+    "type-void": {
+      "name": "空心字",
+      "description": "几个大字围着一个空的形状，从形状撑到纸边。空的地方靠近哪边，那边的字就压短，另一边拉长。每半边三到六个字最好认。",
+      "inputs": {
+        "word": "字（上下各一半）"
+      },
+      "params": {
+        "void.shape": {
+          "label": "空的形状",
+          "options": {
+            "circle": "圆",
+            "square": "方",
+            "flower": "花",
+            "star": "星",
+            "diamond": "菱形"
+          }
+        },
+        "void.size": {
+          "label": "大小"
+        },
+        "void.away": {
+          "label": "偏离",
+          "hint": "空的形状离中间多远。0 是正中间。"
+        },
+        "void.orbit": {
+          "label": "绕行",
+          "hint": "空的形状往哪边偏，一圈是 1，字跟着变长变短。推到整数，画面和 0 一样，所以能无缝循环。偏离是 0 的时候不动。"
+        },
+        "void.look": {
+          "label": "样子",
+          "options": {
+            "letters": "只有字",
+            "cells": "每个字一块颜色"
+          }
+        },
+        "void.face": {
+          "label": "字体",
+          "options": {
+            "heavy": "粗黑",
+            "narrow": "窄体",
+            "wide": "宽体",
+            "black": "特粗",
+            "hanWide": "中文宽体"
+          }
+        }
+      },
+      "presets": {
+        "open": "OPEN SPACE · 圆",
+        "moon": "MOON · 只有字",
+        "table": "ROUND TABLE · 花",
+        "door": "下雨了 别出门 · 方"
+      }
+    },
     "pattern-ground": {
       "name": "图案底",
       "description": "条纹、编带、色环、几何零件和地层五种满版图案，可以藏一个字：字里的条纹转向、颜色换掉，或者地层错位。",

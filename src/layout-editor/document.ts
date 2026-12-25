@@ -3,7 +3,7 @@ import type { PageGrid } from '../page/grid'
 import { copyTracks, dropInnerTracks, dropLostTracks } from '../page/motion'
 import { LAYOUT_TEXTS, type AxisPage, type Frame, type GraphicElement, type Override, type ShapeElement, type SheetElement, type TextElement } from '../page/types'
 import { isCjk } from '../tools/layout/typeset'
-import { defaultRatio } from '../tools/ratios'
+import { defaultRatio, RATIO_SIZES } from '../tools/ratios'
 import { PALETTE_PARAMETER } from '../tools/request'
 import type { ToolDefinition, ToolPreset } from '../tools/types'
 import { fitFrame } from './frames'
@@ -31,11 +31,14 @@ export function toolPage(tool: ToolDefinition, { preset: named, seed }: { preset
   const preset = tool.presets.find(({ id }) => id === named) ?? tool.presets[0]
   // A preset that names no palette is drawn in the tool's own.
   const palette = preset?.parameters[PALETTE_PARAMETER] ?? tool.parameters.find(({ id }) => id === PALETTE_PARAMETER)?.defaultValue
+  const canvas = defaultRatio(tool)
+  const under = tool.piece?.under?.(RATIO_SIZES[canvas])
   return {
     ...emptyPage(),
-    canvas: defaultRatio(tool),
+    canvas,
     ...(typeof palette === 'string' && tool.palettes.some(({ id }) => id === palette) ? { palette } : {}),
-    elements: [without({ id: tool.id, tool: tool.id, preset: preset?.id, seed: seed === 1 ? undefined : seed, inputs: ownWords(tool, preset) })],
+    ...(under?.overrides ? { overrides: under.overrides } : {}),
+    elements: [...(under?.elements ?? []), without({ id: tool.id, tool: tool.id, preset: preset?.id, seed: seed === 1 ? undefined : seed, inputs: ownWords(tool, preset) })],
   }
 }
 
@@ -94,7 +97,10 @@ export function removeElement(page: AxisPage, id: string): AxisPage {
   if (!page.layout) return next
   // The layout forgets it too, so the next run neither replaces nor places what is gone.
   const { picture, made } = page.layout
-  return { ...next, layout: without({ ...page.layout, picture: picture === id ? undefined : picture, made: made && Object.fromEntries(Object.entries(made).filter(([key]) => key !== id)) }) }
+  const left = { ...next, layout: without({ ...page.layout, picture: picture === id ? undefined : picture, made: made && Object.fromEntries(Object.entries(made).filter(([key]) => key !== id)) }) }
+  // Tiles and the ground they lie on go together.
+  const other = made?.[id] === 'look' ? Object.entries(made).find(([key, part]) => part === 'look' && key !== id)?.[0] : undefined
+  return other ? removeElement(left, other) : left
 }
 
 /** What the layout is generated from, after the words of an element it made were changed by hand: the next run keeps the change. */
@@ -102,7 +108,7 @@ function rewordLayout(page: AxisPage, id: string, text: string): AxisPage['layou
   const { layout } = page
   const part = layout?.made?.[id]
   const element = page.elements.find((item) => item.id === id)
-  if (!layout || !part || part === 'shape' || part === 'rows' || !element || !isText(element)) return layout
+  if (!layout || !part || part === 'shape' || part === 'rows' || part === 'look' || !element || !isText(element)) return layout
   const old = element.text.trim().split(/\s+/).map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
   const words = new RegExp(old.join('\\s+'), 'i')
   // Some of the small text comes from another field.

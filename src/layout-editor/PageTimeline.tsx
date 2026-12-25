@@ -1,6 +1,6 @@
 import { Button, ToggleGroup, ToggleGroupItem } from '@atom63/ui-react'
 import { ChevronRight, Eye, EyeOff, Pause, Play, Plus, X } from 'lucide-react'
-import { Fragment, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import { SelectField } from '../components/fields'
 import { Hint } from '../components/Hint'
 import { KeyButton } from '../components/KeyButton'
@@ -124,6 +124,7 @@ function curveShape(ease: Ease, kind: SegmentKind) {
 /** Runs the playhead; on its own, so that a frame does not draw the timeline again. */
 function Player({ playhead, playing, count, fps, range }: { playhead: Playhead; playing: boolean; count: number; fps: number; range?: LoopRange }) {
   usePlayhead(playing, Math.min(useFrame(playhead), count - 1), count, fps, playhead.seek, range)
+  useEffect(() => playhead.keepTo(range), [playhead, range])
   return null
 }
 

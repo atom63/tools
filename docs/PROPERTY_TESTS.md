@@ -92,7 +92,8 @@ engine sets a subtitle in a Latin face; such a subtitle now goes with the small 
 posters, asked for by name or made because the page has rows: every word and picture is there, and no type stands on other type
 or on the rows. While it was written it found a third note left out without a word, a title down the side broken in two, and two
 lines of a title on each other where one has letters that reach higher. Another says what rows may be drawn as: bars only for
-amounts of one unit, after three days, one week and one month were drawn as 3, 1 and 1. A third holds a
+amounts of one unit, after three days, one week and one month were drawn as 3, 1 and 1. Another
+lays a look (glass, tiles, lines) over an arrangement: one of it, small type above it, and nothing left once it is taken off. A third holds a
 series: the pages share one arrangement, its faces and one title size, and each keeps its own words and palette.
 
 Old files with type (`typed-config.ts`): over every tool, size, palette and generated words, a file that lays type over
@@ -134,13 +135,21 @@ whole rings from any push. Type Cone (`type-cone.ts`): a whole turn is the same 
 the loop closes. Type Flake (`type-flake.ts`): three turns on it is the same picture, a turn ends as the next begins, and every
 arm has another face after a change. In every face of the two a mark is a mere stroke and a letter with arms is not.
 
+Playing (`play-ahead.ts`): a picture that draws slower than the loop plays is shown in even steps from the first round,
+no frame is asked for twice, and none outside the stretch that is played.
+
+Sticker (`sticker.ts`): a long line is broken between words where that sets it larger, and no character is lost.
+The shadows of the pieces have room in their masks, and only a plain shape is filtered: Safari's engine cuts a masked
+group to its shapes and mixes colours another way inside a filter.
+
 Data Chart (`data-chart.ts`): no type runs out of the frame whatever the rows, bars and time bars are
 to scale, and spans of time side by side never overlap; a parted table keeps its middle clear, and one in one half the
 other half.
 Pattern Ground (`pattern-ground.ts`): shifted by whole numbers it is the same picture, it moves
 in between, and in a braid, rings or parts a word shares no colour with the ground round it. Merged
 Outline (`merged-outline.ts`): pushed by whole numbers it is the same picture, every letter is drawn and stays on the page, and
-one band more is one more to see.
+one band more is one more to see. Type Void (`type-void.ts`): a whole orbit is the same picture, every letter is drawn inside the
+margin and none reaches into the empty shape.
 Lettering (`lettering.ts`): whatever the word, style and surprise, the picture is on its canvas and
 fills it one way, its box is that of its ink, the rows of a word come out one width, and a bar across a box is let loose at one end by exactly
 the slit's width, or not at all where only a stub would be left. Rows and the Latin line never overlap, and a character no face has is

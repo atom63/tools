@@ -128,7 +128,7 @@ export const properties: Property[] = [
         const resolved = page && resolvePage(page, tools)
         assert(!!resolved && 'elements' in resolved && !resolved.issues.length, `${what}: the page has issues ${JSON.stringify(resolved?.issues)}`)
         if (!resolved || !('elements' in resolved)) continue
-        const [{ id }] = resolved.elements
+        const id = resolved.elements.find((element) => element.kind === 'graphic' && element.config.tool.id === tool.id)?.id ?? ''
         assert(resolved.timeline.seconds === seconds && resolved.timeline.tracks.length === 2, `${what}: the loop changed`)
         for (let frame = 0; frame < seconds * 30; frame += 1) {
           const t = frame / (seconds * 30)

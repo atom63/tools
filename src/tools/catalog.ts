@@ -35,6 +35,7 @@ export const TOOL_CATALOG: ToolCatalogEntry[] = [
   { toolId: 'drawing', number: 24 },
   { toolId: 'merged-outline', number: 25, preview: { parameterId: 'merge.push', to: 1 } },
   { toolId: 'lettering', number: 26, preview: { parameterId: 'lettering.lean', to: 0.3 } },
+  { toolId: 'type-void', number: 27, preview: { parameterId: 'void.orbit', to: 1 } },
 ]
 
 export function catalogEntry(toolId: string) {

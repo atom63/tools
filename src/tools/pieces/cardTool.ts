@@ -4,7 +4,7 @@ import { PALETTE_PARAMETER } from '../request'
 import { toolRng } from '../seed'
 import type { ToolDefinition, ToolOutput, ToolRunRequest } from '../types'
 import { CARD_SHAPES, cardOutline, FLUTE_PX, FLUTES, flutes, GRAIN, grain, type CardShape } from './card'
-import { cast, contrast, fmt, pictureSvg, type Box } from './draw'
+import { cast, contrast, fmt, pictureSvg, shadowRoom, type Box } from './draw'
 
 const SHAPE = 'card.shape'
 const TALL = 'card.tall'
@@ -77,7 +77,7 @@ function render(request: ToolRunRequest): ToolOutput {
   // The cut side shows along the edges away from the light, lighter than the face where the knife opened the pulp.
   const angle = ((70 - turn) * Math.PI) / 180
   const off = (by: number) => `translate(${fmt(by * s * Math.cos(angle))} ${fmt(by * s * Math.sin(angle))})`
-  const side = `<g mask="url(#beside)"><path d="${d}" filter="url(#far)" /><path d="${d}" filter="url(#near)" /><path d="${d}" fill="${face}" stroke="${face}" stroke-width="${fmt(s)}" transform="${off(thick)}" /><path d="${d}" fill="#120c06" fill-opacity=".34" transform="${off(thick)}" /><path d="${d}" fill="#fff" fill-opacity=".22" transform="${off(thick * 0.45)}" /></g>`
+  const side = `<g mask="url(#beside)">${shadowRoom(all)}<path d="${d}" filter="url(#far)" /><path d="${d}" filter="url(#near)" /><path d="${d}" fill="${face}" stroke="${face}" stroke-width="${fmt(s)}" transform="${off(thick)}" /><path d="${d}" fill="#120c06" fill-opacity=".34" transform="${off(thick)}" /><path d="${d}" fill="#fff" fill-opacity=".22" transform="${off(thick * 0.45)}" /></g>`
   const rim = (color: string, opacity: number, wide: number, by: number) => `<path d="${d}" fill="none" stroke="${color}" stroke-opacity="${opacity}" stroke-width="${fmt(wide * s)}" transform="${off(by)}" />`
   // On a page the page itself is drawn through it; alone, a ring lies under it to show that it is not solid.
   const wide = Math.min(ink.w, ink.h)

@@ -118,6 +118,11 @@ for (const tool of tools) {
     const { ink } = tapeTool.run({ ...buildToolRequest(tapeTool, { seed: 1 }), place: { turn: 30, w, h } })
     if (Math.abs(ink!.w / ink!.h - w / h) > 0.01) throw new Error(`tape: a frame of ${w} by ${h} gets a piece of ${ink!.w} by ${ink!.h}`)
   }
+  const { dataChartTool } = await import('../src/tools/data-chart')
+  for (const [w, h] of [[1300, 500], [400, 1500]]) {
+    const { ink, stats } = dataChartTool.run({ ...buildToolRequest(dataChartTool, { seed: 1 }), place: { turn: 0, w, h } })
+    if (Math.abs(ink!.w / ink!.h - w / h) > 0.01 || stats.over > 1) throw new Error(`data-chart: a frame of ${w} by ${h} gets ${ink!.w} by ${ink!.h}, ${stats.over} px over`)
+  }
   for (const [w, h] of [[1400, 1880], [900, 400]]) {
     const { ink } = cardTool.run({ ...buildToolRequest(cardTool, { seed: 1 }), place: { turn: 0, w, h } })
     if (Math.abs(ink!.w / ink!.h - w / h) > 0.01) throw new Error(`cut-card: a frame of ${w} by ${h} gets a card of ${ink!.w} by ${ink!.h}`)

@@ -2,7 +2,7 @@ import { useI18n } from '../../i18n/context'
 import { cropKey } from '../../tools/image/crop'
 import { DEFAULT_MASK_CHOKE, DEFAULT_MASK_DEFRINGE, maskChokeKey, maskDefringeKey, maskToleranceKey } from '../../tools/request'
 import { numberOr, type ToolSession } from '../../hooks/useToolSession'
-import { TextField } from '../fields'
+import { TextareaField, TextField } from '../fields'
 import { ImageInput } from '../ImageInput'
 import type { WorkspaceFile } from '../../workspace/useWorkspaceFile'
 
@@ -33,6 +33,15 @@ export function ToolInputs({ session, workspace }: { session: ToolSession; works
             onToleranceChange={(value) => session.setInput(maskToleranceKey(input.id), String(value))}
             onChokeChange={(value) => session.setInput(maskChokeKey(input.id), String(value))}
             onDefringeChange={(value) => session.setInput(maskDefringeKey(input.id), String(value))}
+          />
+        ) : input.multiline ? (
+          <TextareaField
+            key={input.id}
+            id={`tool-input-${input.id}`}
+            label={input.label}
+            maxRows={14}
+            value={session.state.inputs[input.id] ?? ''}
+            onChange={(value) => session.setInput(input.id, Array.from(value).slice(0, input.maxLength).join(''))}
           />
         ) : (
           <TextField

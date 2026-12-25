@@ -226,7 +226,7 @@ export const sheetTool: ToolDefinition = {
     { id: 'inventory', label: '清单 · 捡来的', inputs: own({ list: '石头\n门把手\n半张车票\n一只左手手套\n钥匙\n牙齿\n纽扣\n弹珠\n信', note: 'Found, Not Made\n7.17 到 7.25，13:00 到 21:00\n桥洞下，靠南第二个' }), parameters: { [FOLLOW]: false, [PALETTE_PARAMETER]: 'ref-lemon-black' } },
   ],
   // As high as its box in the page's own ratio (the margins are even).
-  piece: { sheet: true, size: (_parameters, page) => ({ w: 940, h: (940 * (page.height - 2 * MARGIN * Math.min(page.width, page.height))) / (page.width - 2 * MARGIN * Math.min(page.width, page.height)), turn: 5 }), words: followed },
+  piece: { sheet: true, size: (_parameters, page) => ({ w: 940, h: (940 * (page.height - 2 * MARGIN * Math.min(page.width, page.height))) / (page.width - 2 * MARGIN * Math.min(page.width, page.height)), turn: 5 }), words: followed, alone: SAMPLE },
   seedless: true,
   run: render,
   summarize: (stats) => [{ label: 'svg', value: `${Math.round((stats.svgBytes ?? 0) / 1024)} KB` }],

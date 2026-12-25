@@ -111,6 +111,8 @@ export interface ToolOutput {
   ink?: { x: number; y: number; w: number; h: number }
   /** What lies under the picture on a page shows softened inside this path (own px): a translucent sheet. `blur` is in own px; `off` is a picture that is white where the sheet stands off the page and blurs it more. With `through`, a card in the colour `ground` shows whatever is not the page's ground as one colour, `ink`. */
   backdrop?: { d: string; blur: number; off?: { href: string; x: number; y: number; w: number; h: number }; through?: { ground: string; ink: string } }
+  /** Characters of the person's words that no face of the tool has, so they are not in the picture. */
+  missing?: string[]
   /** Numeric diagnostics for harness checks and quality reports (e.g. glyphCount). */
   stats: Record<string, number>
   /**
@@ -204,9 +206,9 @@ export interface ToolDefinition {
   /**
    * A thing that lies on the finished page (tape, a sticker, a sheet), and how it comes onto one: its size in page px,
    * and its turn; `margin` is the page's own. `cut` = the parameter its frame stands in for: how long it is cut. `sheet` = it is a
-   * paper of its own, so the marks of the page's paper stop at its edge. `fills` = it covers its frame, as a tape does and a clip does not. `words` = its empty texts take the page's own.
+   * paper of its own, so the marks of the page's paper stop at its edge. `fills` = it covers its frame, as a tape does and a clip does not. `words` = its empty texts take the page's own; `alone` = what it says on a page that starts with it, where there is nothing to take.
    */
-  piece?: { size: (parameters: ToolParameterValues, page: { width: number; height: number; margin: number }) => { w: number; h: number; turn: number }; cut?: string; sheet?: true; fills?: (parameters: ToolParameterValues) => boolean; words?: (inputs: ToolInputValues, parameters: ToolParameterValues, page: { text: string; size: number }[]) => ToolInputValues }
+  piece?: { size: (parameters: ToolParameterValues, page: { width: number; height: number; margin: number }) => { w: number; h: number; turn: number }; cut?: string; sheet?: true; fills?: (parameters: ToolParameterValues) => boolean; words?: (inputs: ToolInputValues, parameters: ToolParameterValues, page: { text: string; size: number }[]) => ToolInputValues; alone?: ToolInputValues }
   /** Every seed draws the same picture, so nobody is offered another one. */
   seedless?: true
   /** Up to four stat tiles for the UI. */

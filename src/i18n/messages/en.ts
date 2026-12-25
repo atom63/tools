@@ -156,6 +156,7 @@ export const en: Messages = {
   'upload.formats': 'JPG · PNG · WebP · or drop on the canvas',
   'upload.empty': 'Pick or upload an image. A white or plain backdrop works best; a transparent PNG uses its alpha.',
   'upload.failed': 'Could not read the image: {error}',
+  'upload.unreadable': 'this file does not open. JPG, PNG, WebP, AVIF and GIF work.',
   'upload.notImage': 'Not an image file ({type})',
 
   'crop.title': 'Crop',

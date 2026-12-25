@@ -1387,6 +1387,9 @@ try {
     await page.locator('.library input[type=file]').setInputFiles({ name: `${hue}.png`, mimeType: 'image/png', buffer })
     await page.locator('.library-grid').getByRole('button', { name: `${hue}.png` }).waitFor({ timeout: 30_000 })
   }
+  // A file that is no picture is refused in the page's own words.
+  await page.locator('.library input[type=file]').setInputFiles({ name: 'broken.png', mimeType: 'image/png', buffer: Buffer.from('not a picture') })
+  await page.locator('.library').getByText('this file does not open').waitFor()
   await upload(0)
   await settled()
   const withPhoto = await page.evaluate(() => location.hash)
@@ -1404,6 +1407,15 @@ try {
   await page.locator('.layout-layer__name').first().click()
   assert.equal(await page.getByText('This browser no longer has').count(), 0, 'the photo of an older page is lost')
   ok('an older page keeps its photo')
+
+  // A picture that is asked for a character its faces lack says which.
+  await page.goto('about:blank')
+  await page.goto(`${url}#/layout?tool=glyph-fill`)
+  await page.locator('#tool-input-container').fill('🎄')
+  await page.locator('.layout-notices').getByText('🎄').waitFor({ timeout: 30_000 })
+  await page.locator('#tool-input-container').fill('木')
+  await page.locator('.layout-notices').waitFor({ state: 'detached' })
+  ok('a character no face has is named')
 
   // An exported page carries its photo: another browser opens it with the photo, and draws the same.
   {

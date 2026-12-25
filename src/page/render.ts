@@ -32,6 +32,8 @@ export interface Picture extends Pick<ToolOutput, 'svg' | 'width' | 'height'> {
   plain?: true
   /** What lies under it shows softened inside this path (own px). */
   backdrop?: ToolOutput['backdrop']
+  /** Characters it was asked for and has no glyph of. */
+  missing?: string[]
 }
 
 export interface PageOutput {
@@ -158,7 +160,7 @@ export async function prepareText(page: ResolvedPage, loadAsset: ToolAssetLoader
 }
 
 /** What a tool drew, as an element's picture; its ink is the tool's word or, until it is measured, the canvas inside the margins. */
-export const pictureOf = ({ svg, width, height, ink, backdrop }: ToolOutput, { palette, canvas }: ToolRunRequest): Picture => ({
+export const pictureOf = ({ svg, width, height, ink, backdrop, missing }: ToolOutput, { palette, canvas }: ToolRunRequest): Picture => ({
   svg,
   width,
   height,
@@ -166,6 +168,7 @@ export const pictureOf = ({ svg, width, height, ink, backdrop }: ToolOutput, { p
   ink: { ...(ink ?? canvas.content) },
   ...(ink ? { exact: true as const } : {}),
   ...(backdrop ? { backdrop } : {}),
+  ...(missing ? { missing } : {}),
 })
 
 /** Runs the tools of the page's visible pictures. Call `preparePage` first. */
@@ -287,6 +290,7 @@ export function composePage(page: ResolvedPage, pictures: Record<string, Picture
     if (element.kind === 'graphic' || element.kind === 'sheet') {
       const picture = pictures[id]
       if (!picture) continue
+      if (picture.missing) notices.push({ id, kind: 'missing', text: picture.missing.join(' ') })
       // A sheet is as large as it lies now: while a hand folds it, its picture is still of a moment ago, and keeps to the same top edge.
       const ink = element.kind === 'sheet' && !picture.open ? lyingBox(element.sheet) : framed || picture.open ? picture.ink : { x: 0, y: 0, w: picture.width, h: picture.height }
       const from = element.kind === 'sheet' ? picture.ink : ink

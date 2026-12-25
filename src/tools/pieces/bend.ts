@@ -1,3 +1,4 @@
+import { noteMissing } from '../missing'
 import { parsePath, writePath, type PathPoint, type Segment } from '../../shape/path'
 import { getFace, loadFaces, type FaceName } from '../layout/face'
 import type { ToolAssetLoader } from '../types'
@@ -81,7 +82,10 @@ export function letterIn(char: string, face: FaceName, behind: FaceName = FACES.
   const font = own?.glyph(char) ? own : getFace(behind)
   const glyph = font?.glyph(char)
   const outline = glyph?.bounds && parsePath(glyph.d)
-  if (!glyph?.bounds || !outline) return undefined
+  if (!glyph?.bounds || !outline) {
+    noteMissing(char)
+    return undefined
+  }
   const { x0, x1, y0, y1 } = glyph.bounds
   // Marks keep their height on the line; letters and characters fill it.
   const tall = font?.glyph('H')?.bounds ?? glyph.bounds

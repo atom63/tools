@@ -1,3 +1,4 @@
+import { noteMissing } from '../../missing'
 import { getFace, type FaceName, type FaceGlyph } from '../face'
 import { isSymbol, SYMBOL_CLASS, symbolGlyph, type SymbolLines } from './symbols'
 
@@ -538,6 +539,7 @@ export class TypeDrawer {
   /** A run's characters one by one, where they stand: what draws each, and the box of its ink. */
   glyphs(run: TypeRun): { char: string; use: string; box?: { x: number; y: number; w: number; h: number } }[] {
     const k = run.size / 1000
+    missingIn(run).forEach(noteMissing)
     return place(run).map((p) => {
       const char = p.char ?? ''
       if (!p.glyph.d) return { char, use: '' }

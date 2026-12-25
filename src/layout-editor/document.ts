@@ -26,12 +26,14 @@ export function emptyPage(): AxisPage {
 /** A page that shows a tool as its own page does: its first preset over the whole page, in the tool's ratio and the preset's palette. */
 export function toolPage(tool: ToolDefinition, { preset: named, seed }: { preset?: string; seed?: number } = {}): AxisPage {
   const preset = tool.presets.find(({ id }) => id === named) ?? tool.presets[0]
-  const palette = preset?.parameters[PALETTE_PARAMETER]
+  const says = Object.values(preset?.inputs ?? {}).some((text) => text.trim())
+  // A preset that names no palette is drawn in the tool's own.
+  const palette = preset?.parameters[PALETTE_PARAMETER] ?? tool.parameters.find(({ id }) => id === PALETTE_PARAMETER)?.defaultValue
   return {
     ...emptyPage(),
     canvas: defaultRatio(tool),
     ...(typeof palette === 'string' && tool.palettes.some(({ id }) => id === palette) ? { palette } : {}),
-    elements: [without({ id: tool.id, tool: tool.id, preset: preset?.id, seed: seed === 1 ? undefined : seed })],
+    elements: [without({ id: tool.id, tool: tool.id, preset: preset?.id, seed: seed === 1 ? undefined : seed, inputs: says ? undefined : tool.piece?.alone })],
   }
 }
 

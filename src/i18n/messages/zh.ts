@@ -158,6 +158,7 @@ export const zh = {
   'upload.formats': 'JPG · PNG · WebP · 可拖到画布',
   'upload.empty': '选择或上传一张图片。白底或纯色背景效果最好，透明 PNG 直接用透明通道。',
   'upload.failed': '图片读取失败：{error}',
+  'upload.unreadable': '这个文件打不开。支持 JPG、PNG、WebP、AVIF 和 GIF。',
   'upload.notImage': '不是图片文件（{type}）',
 
   'crop.title': '裁切',

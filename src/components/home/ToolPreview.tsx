@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useI18n } from '../../i18n/context'
 import { renderOutput } from '../../render/outputs'
 import { renderPool } from '../../render/pool'
+import { previewCanvas } from '../../render/previewCanvas'
 import { rasterise } from '../../render/rasterise'
-import { makeToolCanvas } from '../../tools/canvas'
 import type { ToolCatalogEntry } from '../../tools/catalog'
 import { buildToolRequest, defaultToolParameters } from '../../tools/request'
 import { evaluateTimeline, type Timeline } from '../../tools/timeline'
@@ -37,7 +37,7 @@ function previewTimeline(entry: ToolCatalogEntry, parameters: ReturnType<typeof 
 }
 
 /**
- * Renders the first `count` frames of a tool's loop with its first preset, at a small canvas. Every frame is
+ * Renders the first `count` frames of a tool's loop with its first preset. Every frame is
  * an ordinary tool run, so the preview is what the tool makes, not a recording. Frames render in the worker
  * pool a few at a time and land in order; the first one is the tool's still.
  */
@@ -45,9 +45,8 @@ async function renderFrames(tool: ToolDefinition, entry: ToolCatalogEntry, count
   const preset = tool.presets[0]
   const parameters = { ...defaultToolParameters(tool), ...preset?.parameters }
   const timeline = previewTimeline(entry, parameters)
-  const full = tool.canvas ?? { width: 1600, height: 1600, marginRatio: 0.08 }
-  const height = Math.round((WIDTH * full.height) / full.width)
-  const canvas = makeToolCanvas(WIDTH, height, full.marginRatio ?? 0.08)
+  const canvas = previewCanvas(tool)
+  const height = Math.round((WIDTH * canvas.height) / canvas.width)
   const start = cache.get(tool.id)?.frames.length ?? 0
   const frame = (index: number) => {
     const at = evaluateTimeline(tool, timeline, { seed: 1, parameters }, index / frameCount(entry))

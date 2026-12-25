@@ -202,8 +202,10 @@ export function printPhoto(photo: RasterImage, width: number, height: number, st
   // The photo's own darkest and lightest places are the ends, so a flat photo prints as strongly as a hard one.
   // On the pressed sheet the subject may be a small figure on much snow, so there even a small share counts.
   const end = method === 'cotton' ? 0.0005 : 0.01
-  const low = shareBelow(lightness, there, end)
-  const high = Math.max(low + 0.3, shareBelow(lightness, there, 1 - end))
+  const dark = shareBelow(lightness, there, end)
+  const high = Math.min(1, Math.max(dark + 0.3, shareBelow(lightness, there, 1 - end)))
+  // A photo that is nearly all white has no dark end, so it prints next to nothing, not a slab of ink.
+  const low = Math.min(dark, high - 0.3)
   const { move } = settings
   const moved = !!move && Math.hypot(...move) >= 2
   if (moved) {

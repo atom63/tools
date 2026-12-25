@@ -99,8 +99,9 @@ function useUploads(): Uploads {
       setList((now) => [{ key: image.key, label: image.label, href: image.href }, ...now.filter(({ key }) => key !== image.key)].slice(0, KEPT_UPLOADS))
       setState({ busy: false })
       return image.key
-    } catch (caught) {
-      setState({ busy: false, error: caught instanceof Error ? caught.message : String(caught) })
+    } catch {
+      // The browser says it in English and in its own terms.
+      setState({ busy: false, error: t('upload.unreadable') })
       return undefined
     }
   }

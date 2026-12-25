@@ -1036,6 +1036,71 @@ export const zhTools: ToolTexts = {
         "receipt": "空白小票"
       }
     },
+    "cut-card": {
+      "name": "裁切卡纸",
+      "description": "一张手工裁出形状的半透明卡纸，压在大字上，下面的字透成浅色。",
+      "inputs": {},
+      "params": {
+        "palette.preset": {
+          "hint": "只有底色跟着变，卡纸是它自己的颜色。"
+        },
+        "card.shape": {
+          "label": "形状",
+          "hint": "随机裁：换一个 seed 就换一个形状。",
+          "options": {
+            "garment": "衣片",
+            "step": "缺角",
+            "stairs": "台阶",
+            "flag": "旗",
+            "comb": "开缝",
+            "bite": "楔口",
+            "free": "随机裁"
+          }
+        },
+        "card.tall": {
+          "label": "高宽比",
+          "hint": "高是宽的几倍。放到画面上以后由框决定。"
+        },
+        "card.crooked": {
+          "label": "手裁感",
+          "hint": "0 是用尺子裁的。"
+        },
+        "card.stock": {
+          "label": "材质",
+          "options": {
+            "corrugated": "瓦楞",
+            "board": "再生纸板",
+            "smooth": "光面卡纸"
+          }
+        },
+        "card.color": {
+          "label": "颜色",
+          "options": {
+            "brown": "棕",
+            "grey": "灰",
+            "white": "白",
+            "black": "黑",
+            "red": "红",
+            "yellow": "黄",
+            "green": "绿",
+            "blue": "蓝"
+          }
+        },
+        "card.clear": {
+          "label": "透出",
+          "hint": "卡纸下面的画面有多清楚。深色卡纸透成浅色，浅色卡纸透成深色。"
+        }
+      },
+      "presets": {
+        "garment": "衣片",
+        "step": "缺角",
+        "stairs": "台阶",
+        "flag": "旗",
+        "comb": "开缝",
+        "bite": "楔口",
+        "free": "随机裁"
+      }
+    },
     "overlay-sheet": {
       "name": "叠纸",
       "description": "一张小一号的半透明纸盖在画面上，用同样的内容排另一套版。",

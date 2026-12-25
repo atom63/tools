@@ -109,8 +109,8 @@ export interface ToolOutput {
   height: number
   /** The box the picture stands by, own px, where its pixels would not tell: a shadow is outside it, clear film is in it. */
   ink?: { x: number; y: number; w: number; h: number }
-  /** What lies under the picture on a page shows softened inside this path (own px): a translucent sheet. `blur` is in own px; `off` is a picture that is white where the sheet stands off the page and blurs it more. */
-  backdrop?: { d: string; blur: number; off?: { href: string; x: number; y: number; w: number; h: number } }
+  /** What lies under the picture on a page shows softened inside this path (own px): a translucent sheet. `blur` is in own px; `off` is a picture that is white where the sheet stands off the page and blurs it more. With `through`, a card in the colour `ground` shows whatever is not the page's ground as one colour, `ink`. */
+  backdrop?: { d: string; blur: number; off?: { href: string; x: number; y: number; w: number; h: number }; through?: { ground: string; ink: string } }
   /** Numeric diagnostics for harness checks and quality reports (e.g. glyphCount). */
   stats: Record<string, number>
   /**

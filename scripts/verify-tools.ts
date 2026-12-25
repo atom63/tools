@@ -97,7 +97,8 @@ for (const tool of tools) {
   const { stickerTool } = await import('../src/tools/pieces/stickerTool')
   const { sheetTool, sheetWords } = await import('../src/tools/pieces/sheetTool')
   const { objectTool } = await import('../src/tools/pieces/objectTool')
-  for (const tool of [tapeTool, stickerTool, sheetTool, objectTool]) {
+  const { cardTool } = await import('../src/tools/pieces/cardTool')
+  for (const tool of [tapeTool, stickerTool, sheetTool, objectTool, cardTool]) {
     for (const preset of tool.presets) {
       await tool.prepareFor?.(preset.parameters, readToolAsset, preset.inputs)
       const { ink, width, height, stats } = run(tool, 1, preset.inputs, preset.parameters)
@@ -116,6 +117,24 @@ for (const tool of tools) {
   for (const [w, h] of [[336, 104], [900, 100], [120, 500]]) {
     const { ink } = tapeTool.run({ ...buildToolRequest(tapeTool, { seed: 1 }), place: { turn: 30, w, h } })
     if (Math.abs(ink!.w / ink!.h - w / h) > 0.01) throw new Error(`tape: a frame of ${w} by ${h} gets a piece of ${ink!.w} by ${ink!.h}`)
+  }
+  for (const [w, h] of [[1400, 1880], [900, 400]]) {
+    const { ink } = cardTool.run({ ...buildToolRequest(cardTool, { seed: 1 }), place: { turn: 0, w, h } })
+    if (Math.abs(ink!.w / ink!.h - w / h) > 0.01) throw new Error(`cut-card: a frame of ${w} by ${h} gets a card of ${ink!.w} by ${ink!.h}`)
+  }
+  // However a card is cut, its outline reaches all four sides and never crosses itself, or a piece would fall out of it.
+  const { CARD_SHAPES, cardOutline } = await import('../src/tools/pieces/card')
+  const { toolRng } = await import('../src/tools/seed')
+  const side = ([ax, ay]: number[], [bx, by]: number[], [cx, cy]: number[]) => Math.sign((bx - ax) * (cy - ay) - (by - ay) * (cx - ax))
+  for (const shape of CARD_SHAPES) {
+    for (let seed = 1; seed <= (shape === 'free' ? 2000 : 100); seed++) {
+      const cut = cardOutline(shape, 1, toolRng(seed, undefined))
+      const [xs, ys] = [cut.map(([x]) => x), cut.map(([, y]) => y)]
+      if ([Math.min(...xs), Math.min(...ys), Math.max(...xs) - 1, Math.max(...ys) - 1].some((off) => Math.abs(off) > 1e-9)) throw new Error(`cut-card ${shape} ${seed}: does not fill its frame`)
+      const edges = cut.map((from, i) => [from, cut[(i + 1) % cut.length]])
+      const crosses = edges.some(([a, b], i) => edges.some(([c, d], j) => j > i + 1 && !(i === 0 && j === edges.length - 1) && side(a, b, c) !== side(a, b, d) && side(c, d, a) !== side(c, d, b)))
+      if (crosses || cut.length < 6) throw new Error(`cut-card ${shape} ${seed}: its outline crosses itself or has no cut`)
+    }
   }
   const words = sheetWords([{ text: '落地', size: 760 }, { text: '之前', size: 760 }, { text: 'Before\nLanding', size: 60 }, { text: '周五\n周六\n周日', size: 40 }, { text: '南站旧候车厅', size: 30 }])
   const wanted = { title: '落地之前', latin: 'Before Landing', list: '周五\n周六\n周日', note: '南站旧候车厅', mark: '' }

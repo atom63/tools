@@ -240,6 +240,11 @@ A page file has `"format": "axis/2"`. It lists elements from back to front: pict
   as long as you like). An `overlay-sheet` shows what is under it softened, and with `sheet.follow` (the default) its empty
   fields take the page's own words in another layout; write `title`, `latin`, `list` (two spaces split a row into two
   columns), `note` and `mark` for words of its own, related to the poster's but not the same.
+- A `cut-card` is a card cut into a shape that carries the layout: put very large type first, the card over it, then the
+  small type on the card, in a colour that reads on it. Whatever is under the card shows through in one pale colour (dark on a light card),
+  so keep that type large. `card.shape` is `garment`, `step`, `stairs`, `flag`, `comb`, `bite` or `free`, which is another shape
+  for every `seed`; `card.stock` and `card.color` are what it is made of. It is cut to its frame. Hang the small type from its cuts, wholly on the card:
+  `axis inspect` does not know where the card's edge is, so look at the PNG.
 - `fold` pleats the page as one thin sheet, after the paper and its wear: `{ "lines": [{ "at", "depth" }], "amount", "thickness", "ground" }`.
   Write the page as the open sheet. `at` is a fold in canvas px from the top; the strip of `depth` px under it turns back,
   and as much again lies beneath the panel above, so a closed fold hides `2 × depth` px from `at` down. Up to four lines,

@@ -168,6 +168,7 @@ export function cornersPoster(text: TypeText, ink: ArtInk, page: { width: number
   const room = (B - T - 2 * STEP.section - CORNERS_PICTURE * H) / 2
   if (room <= 0) return undefined
   for (let i = 0; i < 4 && tall() > room; i += 1) scale(room / tall())
+  if (text.most && title[0].size > text.most.title) scale(text.most.title / title[0].size)
   for (const run of title) run.size = Math.round(run.size * 100) / 100
   for (const [i, run] of title.entries()) {
     const k = inkOf(run)
@@ -238,7 +239,7 @@ export function surroundPoster(text: TypeText, ink: ArtInk, page: { width: numbe
   const title: TypeRun = { role: 'title', text: name, face: faces.titles[0], wide: faces.wide, size: 100, x: 0, y: 0, group: 'title' }
   for (let i = 0; i < 4; i += 1) {
     const k = inkOf(title)
-    size(title, Math.min((SURROUND_TITLE.wide * (R - L)) / (k.r - k.l), (SURROUND_TITLE.tall * H) / (k.b - k.t)))
+    size(title, Math.min((SURROUND_TITLE.wide * (R - L)) / (k.r - k.l), (SURROUND_TITLE.tall * H) / (k.b - k.t), (text.most?.title ?? Infinity) / title.size))
   }
   const tk = inkOf(title)
   title.x = Math.round(L - tk.l)
@@ -287,7 +288,7 @@ export function surroundPoster(text: TypeText, ink: ArtInk, page: { width: numbe
     const mid = (room.l + room.r) / 2
     art = { x: Math.min(room.r - aw * q, Math.max(room.l, mid - ((aw * q) / 2 + (ink.mx - ink.l) * q) / 2)), y: (band.t + band.b) / 2 - (ah * q) / 2, q }
     const long = lk.b - lk.t
-    const k = Math.min((ah * q) / long, most / (lk.r - lk.l))
+    const k = Math.min((ah * q) / long, most / (lk.r - lk.l), (text.most?.latin ?? Infinity) / turned.size)
     if (k * turned.size < CORNER_SMALL) { turned.size = CORNER_SMALL; break }
     if (Math.abs(k - 1) < 0.004) break
     size(turned, k)
@@ -340,7 +341,7 @@ export function halfSurroundPoster(text: TypeText, ink: ArtInk, page: { width: n
   const title: TypeRun = { role: 'title', text: name, face: faces.titles[0], wide: faces.wide, size: 100, x: 0, y: 0, group: 'title' }
   for (let i = 0; i < 4; i += 1) {
     const k = inkOf(title)
-    size(title, Math.min((HALF_TITLE.wide * (R - L)) / (k.r - k.l), (HALF_TITLE.tall * H) / (k.b - k.t)))
+    size(title, Math.min((HALF_TITLE.wide * (R - L)) / (k.r - k.l), (HALF_TITLE.tall * H) / (k.b - k.t), (text.most?.title ?? Infinity) / title.size))
   }
   const tk = inkOf(title)
   title.x = Math.round(L - tk.l)
@@ -349,7 +350,7 @@ export function halfSurroundPoster(text: TypeText, ink: ArtInk, page: { width: n
   const above: TypeRun = { role: 'latin', text: latin, face: faces.latin, size: CORNER_SMALL, x: 0, y: 0, group: 'latin' }
   for (let i = 0; i < 4; i += 1) {
     const k = inkOf(above)
-    size(above, Math.min((tb.r - tb.l) / (k.r - k.l), (tb.b - tb.t) / SURROUND_LATIN / (k.b - k.t)))
+    size(above, Math.min((tb.r - tb.l) / (k.r - k.l), (tb.b - tb.t) / SURROUND_LATIN / (k.b - k.t), (text.most?.latin ?? Infinity) / above.size))
   }
   if (above.size < CORNER_SMALL) above.size = CORNER_SMALL
   const ak = inkOf(above)
@@ -424,7 +425,7 @@ export function edgePoster(text: TypeText, ink: ArtInk, page: { width: number; h
   const title: TypeRun = { role: 'title', text: name, face: faces.titles[0], wide: faces.wide, size: 100, x: 0, y: 0, group: 'title' }
   for (let i = 0; i < 4; i += 1) {
     const k = inkOf(title)
-    size(title, Math.min((EDGE_TITLE.wide * (R - L)) / (k.r - k.l), (EDGE_TITLE.tall * H) / (k.b - k.t)))
+    size(title, Math.min((EDGE_TITLE.wide * (R - L)) / (k.r - k.l), (EDGE_TITLE.tall * H) / (k.b - k.t), (text.most?.title ?? Infinity) / title.size))
   }
   const tk = inkOf(title)
   title.x = Math.round(L - tk.l)
@@ -433,7 +434,7 @@ export function edgePoster(text: TypeText, ink: ArtInk, page: { width: number; h
   const under: TypeRun = { role: 'latin', text: latin, face: faces.latin, size: CORNER_SMALL, x: 0, y: 0, group: 'latin' }
   for (let i = 0; i < 4; i += 1) {
     const k = inkOf(under)
-    size(under, Math.min((tb.r - tb.l) / (k.r - k.l), (tb.b - tb.t) / SURROUND_LATIN / (k.b - k.t)))
+    size(under, Math.min((tb.r - tb.l) / (k.r - k.l), (tb.b - tb.t) / SURROUND_LATIN / (k.b - k.t), (text.most?.latin ?? Infinity) / under.size))
   }
   if (under.size < CORNER_SMALL) under.size = CORNER_SMALL
   const uk = inkOf(under)
@@ -501,7 +502,7 @@ export function diagonalPoster(text: TypeText, ink: ArtInk, page: { width: numbe
   const title: TypeRun = { role: 'title', text: name, face: faces.titles[0], wide: faces.wide, size: 100, x: 0, y: 0, group: 'title' }
   for (let i = 0; i < 4; i += 1) {
     const k = inkOf(title)
-    size(title, Math.min((DIAGONAL_TITLE.wide * (R - L)) / (k.r - k.l), (DIAGONAL_TITLE.tall * H) / (k.b - k.t)))
+    size(title, Math.min((DIAGONAL_TITLE.wide * (R - L)) / (k.r - k.l), (DIAGONAL_TITLE.tall * H) / (k.b - k.t), (text.most?.title ?? Infinity) / title.size))
   }
   const tk = inkOf(title)
   title.x = Math.round(R - tk.r)
@@ -510,7 +511,7 @@ export function diagonalPoster(text: TypeText, ink: ArtInk, page: { width: numbe
   const above: TypeRun = { role: 'latin', text: latin, face: faces.latin, size: CORNER_SMALL, x: 0, y: 0, group: 'latin' }
   for (let i = 0; i < 4; i += 1) {
     const k = inkOf(above)
-    size(above, Math.min((tb.r - tb.l) / (k.r - k.l), (tb.b - tb.t) / SURROUND_LATIN / (k.b - k.t)))
+    size(above, Math.min((tb.r - tb.l) / (k.r - k.l), (tb.b - tb.t) / SURROUND_LATIN / (k.b - k.t), (text.most?.latin ?? Infinity) / above.size))
   }
   if (above.size < CORNER_SMALL) above.size = CORNER_SMALL
   const ak = inkOf(above)
@@ -579,7 +580,7 @@ export function curvePoster(text: TypeText, ink: ArtInk, page: { width: number; 
   const title: TypeRun = { role: 'title', text: name, face: faces.titles[0], wide: faces.wide, size: 100, x: 0, y: 0, group: 'title' }
   for (let i = 0; i < 4; i += 1) {
     const k = inkOf(title)
-    size(title, Math.min((CURVE_TITLE.wide * (R - L)) / (k.r - k.l), (CURVE_TITLE.tall * H) / (k.b - k.t)))
+    size(title, Math.min((CURVE_TITLE.wide * (R - L)) / (k.r - k.l), (CURVE_TITLE.tall * H) / (k.b - k.t), (text.most?.title ?? Infinity) / title.size))
   }
   const tk = inkOf(title)
   title.x = Math.round(L - tk.l)
@@ -588,7 +589,7 @@ export function curvePoster(text: TypeText, ink: ArtInk, page: { width: number; 
   const under: TypeRun = { role: 'latin', text: latin, face: faces.latin, size: CORNER_SMALL, x: 0, y: 0, group: 'latin' }
   for (let i = 0; i < 4; i += 1) {
     const k = inkOf(under)
-    size(under, Math.min((tb.r - tb.l) / (k.r - k.l), (tb.b - tb.t) / SURROUND_LATIN / (k.b - k.t)))
+    size(under, Math.min((tb.r - tb.l) / (k.r - k.l), (tb.b - tb.t) / SURROUND_LATIN / (k.b - k.t), (text.most?.latin ?? Infinity) / under.size))
   }
   if (under.size < CORNER_SMALL) under.size = CORNER_SMALL
   const uk = inkOf(under)

@@ -541,3 +541,14 @@ A list of small text as the ground was tried and left out: under a title nobody 
 `npm run verify:layered-posters` renders every kind for twelve texts at 4:5, 3:4, 1:1 and 9:16 and checks on pixels that the ink keeps
 the margins, that the two texts meet and only where the kind says, that the small text lies on nothing but in the press, and
 that at least a third of every line behind is in view. The property is `type-layered.ts`.
+
+## A series
+
+系列 (`generateSeries` in `src/layout-editor/series.ts`, `axis generate … --series`): several pages with one arrangement, so
+that they are read as one set. What is shared is what the eye compares from poster to poster: the arrangement, the
+faces, the margin and the title's size. Every page is arranged once by itself, the smallest title becomes the most any title may
+have (`TypeText.most`), and the pages are arranged again until the sizes are one. Round a picture the subtitle
+follows the same rule; in type over type it is as large as its words let it be. Words, picture and palette differ.
+
+An arrangement that one of the pages has no room for is left out for all of them. The arrangements are those with a
+fixed place for each part: the six round a picture, and the four with type over type.

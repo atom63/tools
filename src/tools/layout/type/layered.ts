@@ -96,7 +96,7 @@ function cross(text: TypeText, page: Page, a: Area, f: InterlockFaces): TypeLayo
         for (let k = 0; k < rows.length; k += 1) {
           let s = 100
           for (let i = 0; i < 3; i += 1) s = (s * (rows[k].y - a.T)) / tall(run('title', cols[long], f.titles[0], s, { vertical: true }))
-          s = Math.floor(s * 10) / 10
+          s = Math.min(Math.floor(s * 10) / 10, text.most?.title ?? Infinity)
           if (s < cap * 1.05 || s > page.width * ([...title].length === 2 ? 0.56 : 0.4)) continue
           const han = cols.map((c) => run('title', c, f.titles[0], s, { vertical: true, group: 'title' }))
           let right = a.R
@@ -121,14 +121,14 @@ function cross(text: TypeText, page: Page, a: Area, f: InterlockFaces): TypeLayo
 }
 
 /** The title in rows of one size that fill the width, no character cut from its word. */
-function titleRows(title: string, face: FaceName, width: number, most: number, more: Partial<TypeRun>): TypeRun[] {
+function titleRows({ title, most: shared }: TypeText, face: FaceName, width: number, most: number, more: Partial<TypeRun>): TypeRun[] {
   const chars = [...title.replace(/\s/g, '')].length
   let best: TypeRun[] = []
   for (let n = 1; n <= Math.min(3, Math.max(1, Math.floor(chars / 2))); n += 1) {
     const rows = titlePieces(title, n)
     if (rows.length !== n || (n > 1 && rows.some((r) => [...r].length < 2))) continue
     let size = sizeFor(rows, face, width)
-    size = Math.min(size, (most - (n - 1) * STEP.item) / n / (tall(run('title', rows[0], face, 100)) / 100))
+    size = Math.min(size, shared?.title ?? Infinity, (most - (n - 1) * STEP.item) / n / (tall(run('title', rows[0], face, 100)) / 100))
     if (best.length && size <= best[0].size * 1.05) continue
     best = rows.map((r) => run('title', r, face, Math.floor(size * 10) / 10, more))
   }
@@ -144,7 +144,7 @@ function cover(text: TypeText, page: Page, a: Area, f: InterlockFaces): TypeLayo
   const words = text.subtitle.split(/\s+/).filter(Boolean)
   if (words.length < 2) return []
   const out: TypeLayout[] = []
-  const rows = titleRows(text.title, f.titles[0], a.W, 0.56 * a.H, { group: 'title' })
+  const rows = titleRows(text, f.titles[0], a.W, 0.56 * a.H, { group: 'title' })
   if (!rows.length) return out
   stackRows(rows, a.L, a.T, STEP.item)
   const first = [...rows[0].text]
@@ -195,7 +195,7 @@ function ground(text: TypeText, page: Page, a: Area, f: InterlockFaces): TypeLay
     hang(back[0], { t: Math.max(a.T, abs(back[0]).t) })
     for (let k = 1; k < n - 1; k += 1) {
       for (const share of [1, 0.84]) {
-        const rows = titleRows(text.title, f.titles[0], a.W * share, 0.5 * a.H, { group: 'title' })
+        const rows = titleRows(text, f.titles[0], a.W * share, 0.5 * a.H, { group: 'title' })
         if (!rows.length) continue
         stackRows(rows, a.L, 0, STEP.item)
         const u = union(rows.map(abs))
@@ -227,7 +227,7 @@ function press(text: TypeText, page: Page, a: Area, f: InterlockFaces): TypeLayo
   const notes = [text.subtitle, info.join('\u3000')].filter(Boolean)
   if (!notes.length) return out
   for (const share of [1, 0.86]) {
-    const rows = titleRows(text.title, f.titles[0], a.W * share, 0.62 * a.H, { group: 'title', back: true })
+    const rows = titleRows(text, f.titles[0], a.W * share, 0.62 * a.H, { group: 'title', back: true })
     if (!rows.length) continue
     const sets = rows.length > 1 ? [[notes[0]], notes[1] ? info : []] : [[...(text.subtitle ? [text.subtitle] : []), ...info]]
     const A = tall(rows[0])

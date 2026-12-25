@@ -1,4 +1,5 @@
 import { BODY_GAP, GENERATE_FACES, generateLayout, pixelOccupancy, readLayoutFrom, type Pixels } from '../../src/layout-editor/generate'
+import { generateSeries } from '../../src/layout-editor/series'
 import { composePage, inkBounds, type Layer, type Picture } from '../../src/page/render'
 import { resolvePage } from '../../src/page/resolve'
 import type { AxisPage, ResolvedPage } from '../../src/page/types'
@@ -33,6 +34,21 @@ const input = fc.record({
   picture: fc.boolean(),
   lock: fc.constantFrom('none', 'picture', 'note'),
   pick: fc.integer({ min: 1, max: 30 }),
+})
+
+const SERIES_TEXTS = [
+  ['末班船', 'Last Boat Out', '露天放映 · 5.14 · 七号码头'],
+  ['落地之前', 'Before Landing', '现代舞 · 9.10 · 南站旧候车厅'],
+  ['活水', 'Running Water', '水墨动画展 · 4.3 · 河下街'],
+  ['五座山一个人', 'Five Hills, One Walker', '徒步摄影展 · 10.01 · 半山邮局'],
+  ['今天没有人来', 'Nobody Came Today', '短篇小说朗读 · 12.22 · 书报亭'],
+]
+const seriesInput = fc.record({
+  texts: fc.shuffledSubarray(SERIES_TEXTS, { minLength: 2, maxLength: 4 }),
+  canvas: fc.constantFrom('4:5' as const, '3:4' as const, '1:1' as const, '9:16' as const),
+  margin: fc.constantFrom(64, 96, 128),
+  ink: fc.array(fc.tuple(share, share, share, share), { minLength: 4, maxLength: 4 }),
+  picture: fc.boolean(),
 })
 
 function picture([x, y, w, h]: [number, number, number, number]): { picture: Picture; pixels: Pixels } {
@@ -128,6 +144,53 @@ export const properties: Property[] = [
         assert('page' in again && JSON.stringify(again.page) === JSON.stringify(got.page), 'asked again, the same arrangement differs')
       })
       assert(made > 0, 'no page was arranged')
+    },
+  },
+  {
+    name: 'layout series: the pages of a series share one arrangement, its faces and one title size, each opens clean with its own words, picture and palette, and the same again when asked again',
+    fix: 'no past bug: written with `axis generate --series`',
+    async check() {
+      await Promise.all([loadFaces(GENERATE_FACES, readToolAsset, SERIES_TEXTS.flat().join('')), loadPhrases(readToolAsset)])
+      const seen = new Set<string>()
+      const palettes = ['ref-black-white', 'ref-cream-blue', 'ref-orange-black', 'ref-grey-red']
+      holds(seriesInput, 12, ({ texts, canvas, margin, ink, picture: with_ }) => {
+        const drawn = ink.map(picture)
+        const sources = texts.map(([title, subtitle, meta], i): AxisPage => ({
+          format: 'axis/2',
+          canvas,
+          palette: palettes[i],
+          grid: { margin },
+          elements: with_ ? [{ id: 'art', tool: 'contour', frame: { columns: [2, 8], rows: [3, 9] } }] : [],
+          layout: { title, subtitle, meta, ...(with_ ? { picture: 'art' } : {}) },
+        }))
+        const pictures = (i: number) => (with_ ? { art: drawn[i].picture } : {})
+        const run = () => generateSeries(sources.map((source, i) => ({ source, page: read(source), layers: composePage(read(source), pictures(i)).layers, pixels: with_ ? drawn[i].pixels : undefined })))
+        const all = run()
+        for (const { kind, pages } of all) {
+          seen.add(kind)
+          assert(pages.length === texts.length, `${kind}: ${pages.length} pages of ${texts.length}`)
+          const type = pages.map((made, i) => {
+            const page = read(made)
+            const { layers, notices } = composePage(page, pictures(i))
+            assert(!notices.length, `${kind} ${i}: ${JSON.stringify(notices)}`)
+            assert(made.palette === palettes[i], `${kind} ${i} lost its palette`)
+            const { area } = page.grid
+            for (const { id, box } of layers) if (page.layout?.made?.[id]) assert(box.x >= area.x - 6 && box.x + box.w <= area.x + area.w + 6 && box.y >= area.y - 6 && box.y + box.h <= area.y + area.h + 40, `${kind} ${i}: ${id} leaves the margins`)
+            const set = page.elements.flatMap((element) => (element.kind === 'text' ? [{ part: page.layout!.made![element.id], ...element.text }] : []))
+            const said = set.map(({ text }) => text).join('')
+            for (const word of [...texts[i][0], ...texts[i][2].split(' · ')]) assert(said.includes(word), `${kind} ${i}: ${word} is lost`)
+            return set
+          })
+          for (const part of with_ ? ['title', 'subtitle'] : ['title']) {
+            const own = type.flat().filter((text) => text.part === part)
+            const sizes = own.map(({ size }) => size)
+            assert(Math.max(...sizes) - Math.min(...sizes) < 1, `${kind}: the ${part} is set at ${sizes.join(', ')}`)
+            assert(new Set(own.map(({ face }) => face)).size === 1, `${kind}: the ${part} has more than one face`)
+          }
+        }
+        assert(JSON.stringify(run()) === JSON.stringify(all), 'the same pages gave another series')
+      })
+      assert(seen.size >= 5, `only ${[...seen].join(', ')} came out`)
     },
   },
 ]

@@ -123,6 +123,15 @@ interface Arrangement {
   whole?: boolean
 }
 
+const AROUND_KINDS = Object.keys(AROUND) as AroundKind[]
+/** What the pages of a series share: one arrangement, and the largest title and subtitle, canvas px. */
+export interface SeriesRule {
+  kind: SeriesKind
+  most?: { title: number; latin: number }
+}
+export const SERIES_KINDS = [...AROUND_KINDS, ...LAYERED]
+export type SeriesKind = AroundKind | (typeof LAYERED)[number]
+
 export type Refusal = 'title' | 'lockedTitle' | 'missing' | 'room'
 export type Generated = { page: AxisPage; pick: number; count: number } | { refused: Refusal; missing?: string }
 
@@ -154,8 +163,8 @@ function placed(runs: TypeRun[], size: { width: number; height: number }, margin
  * The poster with the type all round the picture, of one kind: with the running text's lines in its blocks where
  * they are short and few enough for all of them to be set, else without it.
  */
-function around(kind: AroundKind, words: Record<LayoutText, string>, size: { width: number; height: number }, margin: number, ink: ArtInk): Arrangement[] {
-  const set = (body: string) => AROUND[kind](typeText({ ...words, body }), ink, size, margin)
+function around(kind: AroundKind, words: Record<LayoutText, string>, size: { width: number; height: number }, margin: number, ink: ArtInk, most?: { title: number; latin: number }): Arrangement[] {
+  const set = (body: string) => AROUND[kind]({ ...typeText({ ...words, body }), most }, ink, size, margin)
   const { info, date } = typeText({ ...words, body: '' })
   /** The blocks take so many lines: a poster that leaves one of the small text's out is none. */
   const says = (poster: PicturePoster | undefined, lines: string[]) => {
@@ -170,7 +179,7 @@ function around(kind: AroundKind, words: Record<LayoutText, string>, size: { wid
 }
 
 /** Every arrangement that fits the page and keeps clear of what stays on it. */
-function arrangements(page: ResolvedPage, words: Record<LayoutText, string>, stays: Stay[], art?: Art): Arrangement[] {
+function arrangements(page: ResolvedPage, words: Record<LayoutText, string>, stays: Stay[], art?: Art, series?: SeriesRule): Arrangement[] {
   const c = scaleOf(page)
   const { width, height } = RATIO_SIZES[page.canvas]
   const size = { width: Math.round(width / c), height: Math.round(height / c) }
@@ -189,8 +198,13 @@ function arrangements(page: ResolvedPage, words: Record<LayoutText, string>, sta
     return out
   }
 
+  const most = series?.most && { title: series.most.title / c, latin: series.most.latin / c }
   let lists: Arrangement[][]
-  if (art) {
+  if (series) {
+    lists = art
+      ? AROUND_KINDS.filter((kind) => kind === series.kind).map((kind) => around(kind, words, size, margin, art.ink, most))
+      : LAYERED.filter((kind) => kind === series.kind).map((kind) => layeredLayouts(kind, { ...typeText(fields), most }, size, margin, LAYERED_FACES, 2).map(({ runs }) => ({ runs })))
+  } else if (art) {
     const mask = artMask(art.occupancy, art.canvas, art.ink)
     const cut = (kind: 'crop' | 'behind') =>
       each((pick) => {
@@ -204,7 +218,7 @@ function arrangements(page: ResolvedPage, words: Record<LayoutText, string>, sta
       }),
       cut('crop'),
       cut('behind'),
-      ...(Object.keys(AROUND) as AroundKind[]).map((kind) => around(kind, words, size, margin, art.ink)),
+      ...AROUND_KINDS.map((kind) => around(kind, words, size, margin, art.ink)),
     ]
   } else {
     const text = typeText(fields)
@@ -352,7 +366,7 @@ function bodyFrame(grid: PageGrid, heights: Map<number, number>, edges: number[]
  * Locked elements, and every element the layout does not name, stay as they are and are kept clear of; a
  * picture without a frame is the page's ground and is set over. `pixels` are those of the layout's picture.
  */
-export function generateLayout(source: AxisPage, page: ResolvedPage, layers: Layer[], pick: number, pixels?: Pixels): Generated {
+export function generateLayout(source: AxisPage, page: ResolvedPage, layers: Layer[], pick: number, pixels?: Pixels, series?: SeriesRule): Generated {
   const c = scaleOf(page)
   const layout = page.layout ?? {}
   const locked = (id: string) => !!page.overrides[id]?.locked
@@ -392,12 +406,12 @@ export function generateLayout(source: AxisPage, page: ResolvedPage, layers: Lay
       })
   if (picture && locked(picture)) art = undefined
   let stays = standing(art && picture)
-  let found = arrangements(page, words, stays, art)
+  let found = arrangements(page, words, stays, art, series)
   // Where the engine has no poster for the picture (a wide page), it stays and the words go round it.
   if (!found.length && art) {
     art = undefined
     stays = standing()
-    found = arrangements(page, words, stays)
+    found = arrangements(page, words, stays, undefined, series)
   }
   const clean = found.filter(({ runs }) => !runs.some((run) => missingIn(run).length))
   if (found.length && !clean.length) return { refused: 'missing', missing: [...new Set(found[0].runs.flatMap(missingIn))].join(' ') }

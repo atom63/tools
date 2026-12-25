@@ -59,6 +59,11 @@ title, a framed picture is placed with it, locked elements and what `layout` doe
 `--pick n` starts at the n-th arrangement; the last line says how many there are. They differ in arrangement
 only: write versions that differ in idea by hand.
 
+`axis generate a.axis.json b.axis.json c.axis.json --series` arranges several pages as one series: for every
+arrangement all of them have, `<page>-<arrangement>.axis.json` for each. They share the arrangement, the faces, the margin and one title
+size, that of the page with the least room for it; words, picture and palette stay each page's own. Give every page the
+same canvas and margin, a title, a Latin subtitle and small text, and a picture to all of them or to none.
+
 On the studio's first page a reviewer marks each version yes or no, and a no can say what it is about: `structure`, `picture`,
 `cutout`, `copy` or `paper`. `axis verdicts [folder | file ...]` prints them. Several can be a yes: go on with every one
 of them, and do not narrow a round to one version unless you are asked to. A no without a reason says only that; do not guess one.

@@ -11,7 +11,7 @@ import { lazySession } from './browser'
 import { isPage, resolvePage } from '../src/page/resolve'
 import { effectPass, pageMoves } from '../src/page/effects'
 import { describePage, loadPage, packPage, unpackPage } from './page'
-import { changesText, generatePages, inspectPage, pageChanges, verdictLines } from './loop'
+import { changesText, generatePages, generateSeriesPages, inspectPage, pageChanges, verdictLines } from './loop'
 import { formatIssues, loadConfig, renderSvg, toolSize } from './load'
 import { pageSeparation } from '../src/page/plates'
 import { printedPage, separatedPngs, separationOptions } from './separate'
@@ -193,9 +193,16 @@ function countFlag(flags: Record<string, string | true>, name: string) {
 
 export async function generateCommand(argv: string[], io: CliIO) {
   const { positional, flags } = parseArgs(argv)
-  if (positional.length !== 1) throw new Error('axis generate needs one page file')
+  if (flags.series ? positional.length < 2 : positional.length !== 1) throw new Error(flags.series ? 'axis generate --series needs two page files or more' : 'axis generate needs one page file')
+  if (flags.series && (flags.pick || flags.count)) throw new Error('--series writes every arrangement the pages share, so it takes no --pick or --count')
   const session = lazySession()
   try {
+    if (flags.series) {
+      const all = await generateSeriesPages(positional.map((path) => resolve(io.cwd, path)), { force: !!flags.force }, session.get)
+      for (const { paths } of all) for (const path of paths) io.stdout(`${path}\n`)
+      io.stderr(`${all.length} arrangements for ${positional.length} pages: ${all.map(({ kind }) => kind).join(', ')}\n`)
+      return 0
+    }
     const { written, of } = await generatePages(resolve(io.cwd, positional[0]), { pick: countFlag(flags, 'pick'), count: countFlag(flags, 'count'), force: !!flags.force }, session.get)
     for (const { path } of written) io.stdout(`${path}\n`)
     io.stderr(`${written.length} of ${of} arrangements\n`)

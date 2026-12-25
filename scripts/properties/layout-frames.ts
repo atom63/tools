@@ -1,5 +1,6 @@
 import { addElement, commit, duplicateElement, emptyPage, redo, refitFrames, removeElement, setFrame, shiftElement, startHistory, undo } from '../../src/layout-editor/document'
 import { drawFrame, frameAt, freeFrame, HANDLES, moveFrame, onGrid, resizeFrame, roomFor, snapFrame, turnBack, turnBy } from '../../src/layout-editor/frames'
+import { regrid } from '../../src/layout-editor/regrid'
 import { frameRect, GRID_RANGES, pageGrid, type PageGrid } from '../../src/page/grid'
 import { resolvePage } from '../../src/page/resolve'
 import type { AxisPage, Frame } from '../../src/page/types'
@@ -153,5 +154,20 @@ export const properties: Property[] = [
         }
       })
     },
+  },
+  {
+    name: 'layout frames: a card with one margin all round keeps it on another canvas or grid, and one put elsewhere stays',
+    fix: 'the card kept its old height on a square canvas and ran off it',
+    check: () =>
+      holds(fc.record({ from: grids, to: grids }), 300, ({ from, to }) => {
+        const start = { ...emptyPage(), canvas: from.ratio, grid: from.settings }
+        const { area } = from.grid
+        const off = { ...area, w: area.w - 20 }
+        const page = setFrame(addElement(addElement(start, { id: 'card', tool: 'cut-card', frame: { ...area } }), { id: 'moved', tool: 'cut-card', frame: { ...area } }), 'moved', off)
+        const next = regrid(to.ratio, to.settings)(page)
+        const frame = (id: string) => next.overrides?.[id]?.frame ?? next.elements.find((element) => element.id === id)!.frame
+        assert(same(frame('card'), to.grid.area), `the card lies at ${JSON.stringify(frame('card'))}, not ${JSON.stringify(to.grid.area)}`)
+        assert(same(frame('moved'), off), 'a card that a hand placed is moved')
+      }),
   },
 ]

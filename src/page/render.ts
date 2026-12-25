@@ -341,20 +341,41 @@ export function layerTransform({ frame, rotate, shift, zoom }: Pick<Layer, 'fram
 /** How much deeper the blur is where a translucent sheet stands off the page. */
 const STANDS_OFF = 3
 
+/** The steps of the tables that measure how far a colour is from the ground, and the distance that still counts as the ground. */
+const APART_STEPS = 32
+const APART_FROM = 0.02
+
+/** How opaque a colour is by its distance, in even steps from none to the furthest: a pale colour shows well, and type on a coloured shape still stands out of it. */
+const APART_SHOWS = [0, 0.35, 0.55, 0.7, 0.82, 0.92, 1]
+
+/** Filter steps that turn a drawing into one colour, as opaque as it differs from the ground in all channels together. */
+function apartFrom(ground: string, ink: string): string {
+  const parts = (color: string) => [1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16) / 255)
+  const tables = parts(ground).map((own, i) => `<feFunc${'RGB'[i]} type="table" tableValues="${Array.from({ length: APART_STEPS + 1 }, (_, k) => fmt(Math.abs(k / APART_STEPS - own))).join(' ')}" />`)
+  const color = parts(ink).map((value) => `0 0 0 0 ${fmt(value)}`)
+  return `<feFlood flood-color="${ground}" result="ground" /><feMerge><feMergeNode in="ground" /><feMergeNode in="SourceGraphic" /></feMerge><feComponentTransfer>${tables.join('')}</feComponentTransfer><feColorMatrix values="${color.join(' ')} 0.35 0.35 0.35 0 ${-APART_FROM}" /><feComponentTransfer><feFuncA type="table" tableValues="${APART_SHOWS.join(' ')}" /></feComponentTransfer>`
+}
+
 /** Where a translucent element shows what is under it, softened. `under` is the id of the group that holds all of that. */
 export function backdropSvg(layer: Layer, { palette, canvas }: Pick<ResolvedPage, 'palette' | 'canvas'>, under: string, frame?: Pick<Frame, 'backdrop'>): string {
   const backdrop = layer.kind === 'graphic' && (frame ?? layer.picture).backdrop
   if (layer.kind !== 'graphic' || !backdrop) return ''
   const { width, height } = RATIO_SIZES[canvas]
-  const { d, blur, off } = backdrop
+  const { d, blur, off, through } = backdrop
   const lies = `${layerTransform(layer)} translate(${fmt(layer.x)} ${fmt(layer.y)}) scale(${Number(layer.scale.toFixed(5))})`.trim()
   const [clip, soft] = [`${under}__sheet`, `${under}__soft`]
   const deep = blur * layer.scale * layer.zoom
   const region = `filterUnits="userSpaceOnUse" x="0" y="0" width="${width}" height="${height}"`
+  const shown = layer.opacity < 1 ? ` opacity="${fmt(layer.opacity)}"` : ''
+  const cut = `<clipPath id="${clip}"><path d="${d}" transform="${lies}" /></clipPath>`
+  if (through) {
+    const softened = deep > 0.05 ? `<feGaussianBlur stdDeviation="${fmt(deep)}" />` : ''
+    return `<defs>${cut}<filter id="${soft}" ${region} color-interpolation-filters="sRGB">${apartFrom(palette.roles.background, through.ink)}${softened}</filter></defs><g clip-path="url(#${clip})"${shown}><rect width="${width}" height="${height}" fill="${through.ground}" /><use href="#${under}" filter="url(#${soft})" /></g>`
+  }
   // Where the sheet stands off, the page is blurred once more, much deeper, and laid over through the sheet's own mask.
   const far = off && deep > 0.05 ? { mask: `${under}__off`, soft: `${under}__far` } : undefined
   const more = far && off ? `<filter id="${far.soft}" ${region}><feGaussianBlur stdDeviation="${fmt(deep * STANDS_OFF)}" /></filter><mask id="${far.mask}" maskUnits="userSpaceOnUse" x="0" y="0" width="${width}" height="${height}"><image x="${fmt(off.x)}" y="${fmt(off.y)}" width="${fmt(off.w)}" height="${fmt(off.h)}" preserveAspectRatio="none" transform="${lies}" href="${off.href}" /></mask>` : ''
-  return `<defs><clipPath id="${clip}"><path d="${d}" transform="${lies}" /></clipPath><filter id="${soft}" ${region}><feGaussianBlur stdDeviation="${fmt(deep)}" /></filter>${more}</defs><g clip-path="url(#${clip})"${layer.opacity < 1 ? ` opacity="${fmt(layer.opacity)}"` : ''}><rect width="${width}" height="${height}" fill="${palette.roles.background}" /><use href="#${under}"${deep > 0.05 ? ` filter="url(#${soft})"` : ''} />${far ? `<g mask="url(#${far.mask})"><use href="#${under}" filter="url(#${far.soft})" /></g>` : ''}</g>`
+  return `<defs>${cut}<filter id="${soft}" ${region}><feGaussianBlur stdDeviation="${fmt(deep)}" /></filter>${more}</defs><g clip-path="url(#${clip})"${shown}><rect width="${width}" height="${height}" fill="${palette.roles.background}" /><use href="#${under}"${deep > 0.05 ? ` filter="url(#${soft})"` : ''} />${far ? `<g mask="url(#${far.mask})"><use href="#${under}" filter="url(#${far.soft})" /></g>` : ''}</g>`
 }
 
 type ShapeLayer = Extract<Layer, { kind: 'shape' }>

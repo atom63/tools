@@ -2,9 +2,9 @@ import { createHashHistory, createRootRoute, createRoute, createRouter, Navigate
 import { Suspense } from 'react'
 import { latestPage, newPageId } from './lib/keptPages'
 import { readLastTool } from './lib/lastTool'
-import { validateLayoutSearch, validateToolSearch, validateWorkSearch } from './lib/routes'
+import { validateLayoutSearch, validateLibrarySearch, validateToolSearch, validateWorkSearch } from './lib/routes'
 import { workspaceEnabled } from './workspace/api'
-import { IndexRoute, LayoutRoute, ToolRoute, ToolWithId, WorkRoute, WorkspaceRoute } from './pages/routes'
+import { IndexRoute, LayoutRoute, LibraryRoute, ToolRoute, ToolWithId, WorkRoute, WorkspaceRoute } from './pages/routes'
 
 /*
  * Two levels, after the `@atom63/create` app starter: the index is home, and each page of the layout
@@ -61,8 +61,10 @@ const layoutRoute = createRoute({
   component: LayoutRoute,
 })
 
+const libraryRoute = createRoute({ getParentRoute: () => rootRoute, path: '/library', validateSearch: validateLibrarySearch, component: LibraryRoute })
+
 export const router = createRouter({
-  routeTree: rootRoute.addChildren([indexRoute, toolRoute, lastToolRoute, layoutRoute, ...(import.meta.env.AXIS_WORKSPACE ? [toolsIndexRoute, workRoute] : [])]),
+  routeTree: rootRoute.addChildren([indexRoute, toolRoute, lastToolRoute, layoutRoute, libraryRoute, ...(import.meta.env.AXIS_WORKSPACE ? [toolsIndexRoute, workRoute] : [])]),
   history: createHashHistory(),
   defaultPendingMinMs: 0,
 })

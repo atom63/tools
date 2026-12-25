@@ -1,12 +1,14 @@
 import { Button, DropdownMenuItem } from '@atom63/ui-react'
 import { AppView } from '@atom63/ui-react/layout'
-import { Files, FolderOpen, LayoutTemplate, Plus, Shapes } from 'lucide-react'
+import { Files, FolderOpen, Images, Plus, Shapes } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Brand } from '../components/Brand'
 import { CommandPalette, type PaletteItem } from '../components/CommandPalette'
 import { HomeTile } from '../components/home/HomeTile'
 import { SamplePreview } from '../components/home/SamplePreview'
 import { ToolPreview } from '../components/home/ToolPreview'
+import { PosterTile } from '../components/library/PosterTile'
+import { usePosterViewer } from '../components/library/usePosterViewer'
 import { RAIL_WIDTH, StudioRail } from '../components/StudioRail'
 import { TopBar } from '../components/TopBar'
 import { useCompact } from '../hooks/useCompact'
@@ -17,7 +19,8 @@ import { pageContent } from '../layout-editor/storage'
 import { usePages } from '../layout-editor/usePages'
 import { newPageId, pagePicture } from '../lib/keptPages'
 import { PAGE_SAMPLES } from '../lib/pageSamples'
-import { newPageHref, pageHref, samplePageHref, toolHref } from '../lib/routes'
+import { LIBRARY_HREF, newPageHref, pageHref, posterHref, samplePageHref, toolHref } from '../lib/routes'
+import { LIBRARY, libraryPicks } from '../library'
 import { tools as toolDefinitions } from '../tools'
 import { TOOL_CATALOG } from '../tools/catalog'
 import { workspaceEnabled } from '../workspace/api'
@@ -29,10 +32,14 @@ interface IndexPageProps {
 
 /** With the blank page this fills whole rows of two, three, four and six; the rest open on request. */
 const SHOWN = 11
+/** Posters of the library shown here: whole rows of two, three, four and six. */
+const PICKS = libraryPicks(12)
+/** The samples with a tile: what a page does that no tool's picture shows. */
+const PAGE_TILES = PAGE_SAMPLES.filter((sample) => sample !== 'lamp')
 
 /**
  * Home: the pages kept in this browser, the one changed last first, then what a new page can start from: a
- * tool's picture or a sample. The local workspace, where the layout
+ * poster of the library, or a tool's picture with the newest tool first. The local workspace, where the layout
  * editor does not work yet, shows the tools alone and opens each one's own page.
  */
 export function IndexPage({ lastToolId }: IndexPageProps) {
@@ -42,14 +49,15 @@ export function IndexPage({ lastToolId }: IndexPageProps) {
   const [all, setAll] = useState(false)
   const [blankId, setBlankId] = useState(newPageId)
   const picker = useRef<HTMLInputElement>(null)
-  const { pages, nameOf, openFile, actions, dialog } = usePages()
+  const { pages, nameOf, openFile, openPage, actions, dialog } = usePages()
+  const { show, viewer } = usePosterViewer(PICKS, openPage)
   const editing = !workspaceEnabled
   const kept = editing ? pages.filter(pageContent).sort((a, b) => b.at - a.at) : []
   /** The parts of the page the rail goes to, by the id of their heading. */
   const parts = [
     ...(kept.length ? [{ id: 'home-mine', label: t('page.library.pages'), icon: Files }] : []),
-    { id: 'home-start', label: t('page.library.graphics'), icon: Shapes },
-    { id: 'home-samples', label: t('index.samples.short'), icon: LayoutTemplate },
+    { id: 'home-library', label: t('library.short'), icon: Images },
+    { id: 'home-start', label: t('index.tools'), icon: Shapes },
   ]
   const here = useSectionInView(editing ? parts.map(({ id }) => id) : [])
   const tools = toolDefinitions.map(localize)
@@ -59,7 +67,7 @@ export function IndexPage({ lastToolId }: IndexPageProps) {
     window.location.assign(href)
   }
 
-  const toolTiles = TOOL_CATALOG.flatMap((entry) => {
+  const toolTiles = TOOL_CATALOG.toReversed().flatMap((entry) => {
     const tool = tools.find((item) => item.id === entry.toolId)
     if (!tool) return []
     return [
@@ -88,10 +96,12 @@ export function IndexPage({ lastToolId }: IndexPageProps) {
           { id: 'action:new', group: 'actions' as const, label: t('page.new'), run: actions.create },
           { id: 'action:open', group: 'actions' as const, label: t('index.openFile'), run: () => picker.current?.click() },
           ...kept.map(({ id }) => ({ id: `page:${id}`, group: 'actions' as const, label: nameOf(id), path: t('index.mine'), run: () => actions.show(id) })),
+          { id: 'action:library', group: 'actions' as const, label: t('library.title'), run: () => go(LIBRARY_HREF) },
           ...PAGE_SAMPLES.map((sample) => ({ id: `sample:${sample}`, group: 'actions' as const, label: t(`index.sample.${sample}`), path: t('index.start'), run: () => go(samplePageHref(sample)) })),
         ]
       : []),
     ...(lastTool ? [{ id: 'action:continue', group: 'actions' as const, label: t('index.continue', { name: lastTool.name }), path: t('index.tools'), run: () => go(toolHref(lastTool.id)) }] : []),
+    ...(editing ? LIBRARY.map(({ key, name, set }) => ({ id: `poster:${key}`, group: 'posters' as const, label: name, path: locale === 'zh' ? set.zh : set.name, keywords: `${set.name} ${set.zh}`, run: () => go(posterHref(key)) })) : []),
     { id: 'action:language', group: 'actions', label: LOCALE_SWITCH_LABELS[locale === 'zh' ? 'en' : 'zh'], run: () => setLocale(locale === 'zh' ? 'en' : 'zh') },
     ...TOOL_CATALOG.flatMap(({ toolId }) => {
       const tool = tools.find((item) => item.id === toolId)
@@ -140,6 +150,23 @@ export function IndexPage({ lastToolId }: IndexPageProps) {
             </ul>
           </section>
         ) : null}
+        {editing ? (
+          <section className="home__section" aria-labelledby="home-library">
+            <div className="home__heading">
+              <h2 id="home-library">{t('library.title')}</h2>
+              <div className="home__actions">
+                <Button variant="ghost" tone="muted" size="sm" render={<a href={LIBRARY_HREF} />}>
+                  {t('index.library.all', { count: LIBRARY.length })}
+                </Button>
+              </div>
+            </div>
+            <ul className="home__tiles home__library">
+              {PICKS.map((poster, at) => (
+                <PosterTile key={poster.key} poster={poster} note={locale === 'zh' ? poster.set.zh : poster.set.name} onOpen={(from) => show(at, from)} />
+              ))}
+            </ul>
+          </section>
+        ) : null}
         <section className="home__section" aria-labelledby="home-start">
           <div className="home__heading">
             <h2 id="home-start">{t(editing ? 'index.start' : 'index.tools')}</h2>
@@ -147,26 +174,19 @@ export function IndexPage({ lastToolId }: IndexPageProps) {
           <ul className="home__tiles home__tools">
             {editing && !kept.length ? blank : null}
             {toolTiles}
+            {editing
+              ? PAGE_TILES.map((sample) => (
+                  <HomeTile
+                    key={sample}
+                    href={samplePageHref(sample)}
+                    name={t(`index.sample.${sample}`)}
+                    note={compact ? undefined : t(`index.sample.${sample}.line`)}
+                    picture={(active) => <SamplePreview sample={sample} playing={active} />}
+                  />
+                ))
+              : null}
           </ul>
         </section>
-        {editing ? (
-          <section className="home__section" aria-labelledby="home-samples">
-            <div className="home__heading">
-              <h2 id="home-samples">{t('index.samples')}</h2>
-            </div>
-            <ul className="home__tiles home__samples">
-              {PAGE_SAMPLES.map((sample) => (
-                <HomeTile
-                  key={sample}
-                  href={samplePageHref(sample)}
-                  name={t(`index.sample.${sample}`)}
-                  note={t(`index.sample.${sample}.line`)}
-                  picture={(active) => <SamplePreview sample={sample} playing={active} />}
-                />
-              ))}
-            </ul>
-          </section>
-        ) : null}
       </div>
       {/* eslint-disable-next-line atom63/no-raw-control -- the browser's file picker; the button above opens it */}
       <input
@@ -181,6 +201,7 @@ export function IndexPage({ lastToolId }: IndexPageProps) {
         }}
       />
       {dialog}
+      {viewer}
     </>
   )
 

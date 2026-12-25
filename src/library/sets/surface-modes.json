@@ -1,0 +1,62 @@
+{
+  "id": "surface-modes",
+  "name": "Stickers, tape and film",
+  "zh": "贴纸胶带塑料",
+  "made": "2026-12-25",
+  "posters": [
+    {
+      "id": "diecut",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "shrink",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "electric",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "washi",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "sleeve",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "specimen",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "torn",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "dots",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "scuffed",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    }
+  ]
+}

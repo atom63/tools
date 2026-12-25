@@ -1,0 +1,61 @@
+{
+  "id": "dense-2",
+  "name": "Dense Posters 2",
+  "zh": "密集海报 二",
+  "made": "2026-12-25",
+  "posters": [
+    {
+      "id": "left-hand",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "side-b",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "one-character",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "rejects",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "library-staying-up",
+      "width": 1080,
+      "height": 1350
+    },
+    {
+      "id": "meet-me-on-the-roof",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "you-first",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "moved-out",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "learn-it-by-mouth",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    }
+  ]
+}

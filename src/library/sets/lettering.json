@@ -1,0 +1,62 @@
+{
+  "id": "lettering",
+  "name": "Lettering",
+  "zh": "标题字",
+  "made": "2026-12-25",
+  "posters": [
+    {
+      "id": "south-wind-day",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "rain-is-on-its-way",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "open-until-four",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "tell-me-later",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "free-fall",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "no-sleep-tonight",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "against-the-stream",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "summer-only",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "half-a-beat-behind",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    }
+  ]
+}

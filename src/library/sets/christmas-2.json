@@ -1,0 +1,53 @@
+{
+  "id": "christmas-2",
+  "name": "Christmas",
+  "zh": "圣诞",
+  "made": "2026-12-25",
+  "posters": [
+    {
+      "id": "mind-the-tree",
+      "width": 1080,
+      "height": 1350
+    },
+    {
+      "id": "one-a-year",
+      "width": 1080,
+      "height": 1350
+    },
+    {
+      "id": "untangle-first",
+      "width": 1080,
+      "height": 1350
+    },
+    {
+      "id": "step-seven",
+      "width": 1080,
+      "height": 1350
+    },
+    {
+      "id": "left-looking",
+      "width": 1080,
+      "height": 1350
+    },
+    {
+      "id": "nine-pairs",
+      "width": 1080,
+      "height": 1350
+    },
+    {
+      "id": "off-duty",
+      "width": 1080,
+      "height": 1350
+    },
+    {
+      "id": "take-your-time",
+      "width": 1080,
+      "height": 1350
+    },
+    {
+      "id": "one-each",
+      "width": 1080,
+      "height": 1350
+    }
+  ]
+}

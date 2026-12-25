@@ -1,0 +1,97 @@
+{
+  "id": "three-styles",
+  "name": "Three styles",
+  "zh": "三种风格",
+  "made": "2026-12-25",
+  "posters": [
+    {
+      "id": "crows",
+      "width": 1080,
+      "height": 1350
+    },
+    {
+      "id": "long-stretch",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "thanks-withered",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "last-bus",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "all-your-fault",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "rising-tide",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "next-room",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "still-burning",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "line-busy",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "hold-your-breath",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "count-the-pieces",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "a-little-off",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "thirteenth-step",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "standing-asleep",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "moon-far",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "id": "acrylic",
+  "name": "Acrylic sheets",
+  "zh": "亚克力板",
+  "made": "2026-12-25",
+  "posters": [
+    {
+      "id": "frosted-leaning",
+      "width": 1080,
+      "height": 1350
+    },
+    {
+      "id": "dyed",
+      "width": 1080,
+      "height": 1350
+    },
+    {
+      "id": "frosted-strip",
+      "width": 1080,
+      "height": 1350
+    },
+    {
+      "id": "dyed-fingerprints",
+      "width": 1080,
+      "height": 1350
+    },
+    {
+      "id": "scratches-fingerprints",
+      "width": 1080,
+      "height": 1350
+    },
+    {
+      "id": "clear-and-frosted",
+      "width": 1080,
+      "height": 1350
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "id": "ideas",
+  "name": "Ideas",
+  "zh": "点子配方",
+  "made": "2026-12-25",
+  "posters": [
+    {
+      "id": "blind-as-timetable",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "pretend-blister-pack",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "type-does-it",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "all-the-same-but-one",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "from-shut-to-open",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "take-it-apart",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    }
+  ]
+}

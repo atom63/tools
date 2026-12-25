@@ -1362,8 +1362,26 @@ try {
   if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, 'mineList.png') })
   ok('home names, copies and deletes pages, and brings one back')
 
+  // A poster of the library is shown large, by its address too, and Remix opens a copy of its page with its photos.
+  await page.locator('.home__library .home-tile__link').first().click()
+  await page.getByRole('dialog').waitFor()
+  await page.keyboard.press('Escape')
+  await page.getByRole('dialog').waitFor({ state: 'detached' })
+  await page.goto(`${url}#/library?poster=${encodeURIComponent('dense/last-boat')}`)
+  await page.getByRole('dialog').getByRole('button', { name: 'Remix' }).click()
+  await page.waitForFunction(() => document.title === 'Last boat | ATOM63')
+  await page.locator('[data-element="pic1"] image').waitFor({ timeout: 90_000 })
+  assert.equal(await count(), listed + 1, 'a remixed poster is a page of its own')
+  await page.goto(`${url}#/library`)
+  await page.getByRole('searchbox', { name: 'Search posters' }).fill('dense boat')
+  assert.deepEqual(await page.locator('.home-tile__name').allTextContents(), ['Last boat', 'Last boat'])
+  await page.goto(url)
+  await homeMenu('Last boat', 'Delete page')
+  await tile('Last boat').first().waitFor({ state: 'detached' })
+  ok('the library shows its posters large and opens them as pages')
+
   // A sample opens as a new page that is not kept until it changes; a file is kept at once.
-  await page.locator('.home__samples').getByRole('link', { name: /^Folded sample/ }).click()
+  await page.locator('.home__tools').getByRole('link', { name: /^Folded sample/ }).click()
   await page.waitForFunction(() => document.querySelectorAll('[data-element]').length > 5, undefined, { timeout: 30_000 })
   assert.equal(await count(), listed, 'a sample nobody changed is kept')
   await page.goto(url)

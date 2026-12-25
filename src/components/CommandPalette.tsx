@@ -18,7 +18,7 @@ import {
 import { Fragment, useEffect, useLayoutEffect, useRef } from 'react'
 import { useI18n } from '../i18n/context'
 
-export type PaletteGroupId = 'tools' | 'steps' | 'parameters' | 'presets' | 'actions'
+export type PaletteGroupId = 'tools' | 'steps' | 'parameters' | 'presets' | 'actions' | 'posters'
 
 export interface PaletteItem {
   id: string
@@ -38,7 +38,7 @@ interface PaletteGroup {
   items: PaletteItem[]
 }
 
-const ORDER: PaletteGroupId[] = ['actions', 'tools', 'steps', 'parameters', 'presets']
+const ORDER: PaletteGroupId[] = ['actions', 'tools', 'steps', 'parameters', 'presets', 'posters']
 
 interface CommandPaletteProps {
   open: boolean

@@ -1,0 +1,40 @@
+{
+  "id": "directions-layered",
+  "name": "Three directions, layered",
+  "zh": "三个方向 叠材质",
+  "made": "2026-12-25",
+  "posters": [
+    {
+      "id": "falling",
+      "width": 1080,
+      "height": 1350
+    },
+    {
+      "id": "inside",
+      "width": 1080,
+      "height": 1350
+    },
+    {
+      "id": "afternoon",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "wind",
+      "width": 1080,
+      "height": 1350
+    },
+    {
+      "id": "snow",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "letters",
+      "width": 1080,
+      "height": 1350
+    }
+  ]
+}

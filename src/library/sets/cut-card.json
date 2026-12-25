@@ -1,0 +1,32 @@
+{
+  "id": "cut-card",
+  "name": "Cut card",
+  "zh": "裁切卡纸",
+  "made": "2026-12-25",
+  "posters": [
+    {
+      "id": "moving-out",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "comb",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "stairs",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "free",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    }
+  ]
+}

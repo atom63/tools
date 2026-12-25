@@ -1,0 +1,94 @@
+{
+  "id": "looks",
+  "name": "Looks",
+  "zh": "视觉配方",
+  "made": "2026-12-25",
+  "posters": [
+    {
+      "id": "solid-colour",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "swiss-grid",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "two-ink-overprint",
+      "width": 1080,
+      "height": 1350
+    },
+    {
+      "id": "ribbed-glass",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "colour-blocks",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "blueprint-file",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "collage",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "night-screen",
+      "width": 1080,
+      "height": 1350
+    },
+    {
+      "id": "pattern-ground",
+      "width": 1080,
+      "height": 1350
+    },
+    {
+      "id": "diagonal-reverse",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "poetry-white",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "crowd-tiles",
+      "width": 1080,
+      "height": 1350
+    },
+    {
+      "id": "x1-eyes-night",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "x2-eyes-two-ink",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "x3-eyes-swiss",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    }
+  ]
+}

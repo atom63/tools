@@ -1,0 +1,62 @@
+{
+  "id": "christmas",
+  "name": "Christmas, quiet",
+  "zh": "圣诞 安静版",
+  "made": "2026-12-25",
+  "posters": [
+    {
+      "id": "mind-the-tree",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "one-a-year",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "untangle-first",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "step-seven",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "left-looking",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "nine-pairs",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "off-duty",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "take-your-time",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "one-each",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    }
+  ]
+}

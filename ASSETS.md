@@ -8,6 +8,7 @@ The code in this repository is under the [MIT License](./LICENSE). That licence 
 | Sample photos | `public/samples/`, `.claude/skills/poster-layout/pictures/` | Made with an image generation model from the prompts in `scripts/samples/PROMPTS.md`, `scripts/samples/batch-2.json` and `.claude/skills/poster-layout/pictures/manifest.json`. |
 | Small objects | `public/objects/` | Photos made the same way (`scripts/samples/batch-2.json`), cut out by `scripts/samples/cut_objects.py`. |
 | Material plates | `public/materials/` | Rendered or computed by the scripts in `scripts/materials/`. |
+| Poster library | `public/library/` | Posters made with this studio. The pictures in them were made with image generation models or drawn by scripts. |
 | Example pages | `public/pages/` | Pictures of pages made with this studio. |
 | The Atom63 name, logo and marks | `public/favicons/`, `public/og.png`, wherever they appear | Not licensed for use in other products. |
 

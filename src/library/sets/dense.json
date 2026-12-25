@@ -1,0 +1,62 @@
+{
+  "id": "dense",
+  "name": "Dense Posters",
+  "zh": "密集海报",
+  "made": "2026-12-24",
+  "posters": [
+    {
+      "id": "last-boat",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "keep-left",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "five-hills",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "before-landing",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "last-moon",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "sleeping-upright",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "break-it",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "fifty-metres",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "no-answer",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    }
+  ]
+}

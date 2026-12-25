@@ -1,0 +1,68 @@
+{
+  "id": "shadow",
+  "name": "Shadow came first",
+  "zh": "影子先到",
+  "made": "2026-12-24",
+  "posters": [
+    {
+      "id": "shadow-enters",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "title-casts",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "runner",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "four-corners",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "four-hours",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "door",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "in-bloom",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "varnish",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "stairs",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "red-horse",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    }
+  ]
+}

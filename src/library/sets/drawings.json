@@ -1,0 +1,61 @@
+{
+  "id": "drawings",
+  "name": "Drawings",
+  "zh": "插图",
+  "made": "2026-12-25",
+  "posters": [
+    {
+      "id": "stood-up",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "squeeze-in",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "open-at-dark",
+      "width": 1080,
+      "height": 1350
+    },
+    {
+      "id": "low-notes",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "knit-until-spring",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "flowers-inside",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "skip-monday",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "while-hot",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "count-to-100",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    }
+  ]
+}

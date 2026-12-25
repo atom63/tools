@@ -1,6 +1,6 @@
 import { Button, Card, DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@atom63/ui-react'
 import { Ellipsis } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useState, type MouseEvent, type ReactNode } from 'react'
 import { useI18n } from '../../i18n/context'
 
 interface HomeTileProps {
@@ -14,7 +14,7 @@ interface HomeTileProps {
   menu?: ReactNode
   /** No picture yet: the frame is drawn as an empty place. */
   blank?: boolean
-  onFollow?: () => void
+  onFollow?: (event: MouseEvent<HTMLElement>) => void
 }
 
 /** Something to open, as its picture with its name under it. */

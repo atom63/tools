@@ -1,0 +1,80 @@
+{
+  "id": "type-over-type",
+  "name": "Type over type",
+  "zh": "字压字",
+  "made": "2026-12-24",
+  "posters": [
+    {
+      "id": "before-landing",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "last-boat-out",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "five-hills-one-walker",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "break-it-make-it-again",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "keep-the-change",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "take-it-apart-first",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "leave-the-books-behind",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "overtime-until-dawn",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "lend-me-the-moon",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "nothing-happened-today",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "do-not-look-back",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "rare-please",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    }
+  ]
+}

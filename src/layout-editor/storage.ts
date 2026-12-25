@@ -4,11 +4,13 @@ import { pageGrid } from '../page/grid'
 import { resolvePage } from '../page/resolve'
 import type { AxisPage, GraphicElement } from '../page/types'
 import { tools } from '../tools'
+import { startOf } from '../tools/catalog'
 import { ratioForSize, type RatioId } from '../tools/ratios'
 import { PALETTE_PARAMETER } from '../tools/request'
 import type { ToolDefinition } from '../tools/types'
 import { carryOver, type Carried } from './carryOver'
-import { addElement, configElement, emptyPage, isSheet, isText, toolPage, without } from './document'
+import { addElement, configElement, emptyPage, isGraphic, isSheet, isText, toolPage, without } from './document'
+import { photoRef } from './photo'
 
 /** A page file's content, or undefined when it cannot be drawn. */
 export function readPage(raw: unknown): AxisPage | undefined {
@@ -33,15 +35,21 @@ export function startPage(id: string, fresh: AxisPage = emptyPage()): AxisPage {
   return (kept && pageContent(kept)) ?? fresh
 }
 
-/** What a new page that names a tool starts with: its picture, on one of its presets and at a seed when they are named too. */
+/** What a new page that names a tool starts with: the picture it starts from, or one of its presets, and at a seed when they are named. */
 export function startWithTool(toolId: string | undefined, picture: { preset?: string; seed?: number } = {}): AxisPage | undefined {
   const tool = tools.find((item) => item.id === toolId)
-  return tool && toolPage(tool, picture)
+  if (!tool || picture.preset) return tool && toolPage(tool, picture)
+  const { preset, inputs } = startOf(tool)
+  const page = toolPage(tool, { ...picture, preset: preset?.id })
+  if (!inputs) return page
+  const put = Object.fromEntries(Object.entries(inputs).map(([id, value]) => [id, value.startsWith('sample:') ? photoRef(value) : value]))
+  return { ...page, elements: page.elements.map((element) => (isGraphic(element) ? { ...element, inputs: { ...element.inputs, ...put } } : element)) }
 }
 
 /** A page that is a tool's configuration, in its own ratio and palette and moving as it did; undefined when it cannot be drawn. */
 export function configPage(config: AxisConfig, carried?: Carried): AxisPage | undefined {
-  const start = startWithTool(config.tool)
+  const tool = tools.find(({ id }) => id === config.tool)
+  const start = tool && toolPage(tool)
   if (!start) return undefined
   const palette = config.parameters?.[PALETTE_PARAMETER]
   const page = { ...start, canvas: ratioForSize(config.canvas) ?? start.canvas, ...(typeof palette === 'string' ? { palette } : {}), elements: [] }

@@ -1,0 +1,54 @@
+{
+  "id": "patterns",
+  "name": "Patterns",
+  "zh": "图案",
+  "made": "2026-12-25",
+  "posters": [
+    {
+      "id": "fault",
+      "width": 1080,
+      "height": 1350
+    },
+    {
+      "id": "knots",
+      "width": 1080,
+      "height": 1350
+    },
+    {
+      "id": "echo",
+      "width": 1080,
+      "height": 1350
+    },
+    {
+      "id": "crossing",
+      "width": 1080,
+      "height": 1350
+    },
+    {
+      "id": "blocks",
+      "width": 1080,
+      "height": 1350
+    },
+    {
+      "id": "half",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "melt",
+      "width": 1080,
+      "height": 1350
+    },
+    {
+      "id": "groove",
+      "width": 1080,
+      "height": 1350
+    },
+    {
+      "id": "lot",
+      "width": 1080,
+      "height": 1350
+    }
+  ]
+}

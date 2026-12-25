@@ -1,0 +1,62 @@
+{
+  "id": "print-modes",
+  "name": "Print modes",
+  "zh": "印刷模式",
+  "made": "2026-12-25",
+  "posters": [
+    {
+      "id": "copy",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "sealed",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "foil",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "street",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "pocket",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "blueprint",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "carton",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "misprint",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "signal",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    }
+  ]
+}

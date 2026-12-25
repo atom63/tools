@@ -183,6 +183,8 @@ export interface TextElement extends InFrame {
   /** Em size, canvas px. */
   size?: number
   color?: TextColor
+  /** The colour that text in front of this text takes where the two overlap, as on a shape. Absent = it keeps its own. */
+  textOver?: TextColor
   /** Line step as a multiple of the size. */
   leading?: number
   /** Extra space between characters, thousandths of an em. */
@@ -244,7 +246,7 @@ export interface Override {
   locked?: boolean
 }
 
-export type ResolvedText = Required<Omit<TextElement, 'id' | keyof InFrame>>
+export type ResolvedText = Required<Omit<TextElement, 'id' | 'textOver' | keyof InFrame>> & Pick<TextElement, 'textOver'>
 
 /** Paths as they are drawn, and the box they take. */
 export interface ResolvedShape {

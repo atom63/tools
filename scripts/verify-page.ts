@@ -909,6 +909,15 @@ try {
     assert.deepEqual(at(await shot([{ ...half, textOver: undefined }, line]), 700, row), rgb(roles.ink), 'type keeps its colour where the shape asks for none')
     const covered = await shot([half, { id: 'patch', shape: [{ d: 'M600 0H700V2000H600Z', fill: 'secondary' }] }, line])
     assert.deepEqual([at(covered, 650, row), at(covered, 550, row)], [rgb(roles.ink), rgb(roles.background)], 'a later shape hides the one behind it')
+    // A text turns the text in front of it as a shape does, on its letters alone, also cut at the letters' edge.
+    const under = { ...line, id: 'under', text: '丨', textOver: 'accent' }
+    const stem = dark(await shot([under]))
+    const [stemX, stemY] = [Math.round((stem.x0 + stem.x1) / 2), Math.round((stem.y0 + stem.y1) / 2)]
+    const crossed = await shot([under, line])
+    assert.ok(stem.y0 < row - 60 && stem.y1 > row + 60, 'the two strokes cross')
+    assert.deepEqual([at(crossed, stemX, row), at(crossed, stem.x0 - 100, row), at(crossed, stemX, Math.min(stemY, stroke.y0 - 60))], [rgb(roles.accent), rgb(roles.ink), rgb(roles.ink)], 'the type turns on the letters behind it and nowhere else')
+    assert.deepEqual(at(await shot([{ ...under, textOver: undefined }, line]), stemX, row), rgb(roles.ink), 'type keeps its colour on a text that asks for none')
+    assert.deepEqual(paths(page({ elements: [{ ...under, textOver: 'teal' }] }), 'warning'), ['elements.0.textOver'])
     const going = await shot([half, line], { timeline: track, t: 0.25 })
     assert.deepEqual([at(going, 900, row), at(going, 1100, row), at(going, 150, 100)], [rgb(roles.background), rgb(roles.ink), rgb(roles.background)], 'the turn does not go along with the shape')
     // On the shape no rim of the type's own colour is left round it: what is not the turned colour is the shape's.

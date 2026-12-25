@@ -46,6 +46,20 @@ export function TextLook({ id, text, palette, onChange, onPreview, bare }: TextL
         />
       ) : null}
       {bare ? color : <ControlRow label={t('page.color')}>{color}</ControlRow>}
+      {bare ? null : (
+        <ControlRow label={t('page.shape.textOver')}>
+          <ColorSwatches
+            id={`${id}-text-over`}
+            label={t('page.shape.textOver')}
+            value={text.textOver}
+            none={t('page.shape.textOwn')}
+            palette={palette}
+            onPreview={(next) => onPreview(next && { textOver: next })}
+            onChange={(next) => onChange({ textOver: next })}
+            onNone={() => onChange({ textOver: undefined })}
+          />
+        </ControlRow>
+      )}
       {bare ? <NumberInput letter={t('page.size')} {...size} /> : <NumberRow {...size} />}
     </>
   )

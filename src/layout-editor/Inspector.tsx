@@ -149,7 +149,7 @@ function PlacePanel({ editor: { page, resolved, layers, edit, preview, setDraft 
 }
 
 /** What is set back with a text's style; its words, its size and its place stay. */
-const STYLE = ['face', 'color', 'leading', 'tracking', 'vertical', 'outline'] as const
+const STYLE = ['face', 'color', 'textOver', 'leading', 'tracking', 'vertical', 'outline'] as const
 
 function TextPanel({ editor: { edit, preview, resolved }, element: { id, text } }: { editor: LayoutEditor; element: Text }) {
   const { t } = useI18n()

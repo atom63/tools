@@ -92,6 +92,7 @@ npm run verify:leaks            # no secrets, local paths or private links in th
 npm run verify:craft            # stylesheets follow the Atom63 craft rules (no literal colours, logical properties, public tokens)
 npm run verify:determinism      # same inputs -> same SVG
 npm run verify:tools            # every tool: determinism, parameter extremes, presets, limits
+npm run verify:layered-posters  # type over type at every page format, measured on pixels (Chromium)
 npm run verify:properties       # every past bug fix as a property over generated inputs (fast-check; docs/PROPERTY_TESTS.md)
 npm run verify:page             # axis/2 pages: the grid, frames, text and every tool as an element (Chromium)
 npm run verify:config           # axis/1 configurations: resolving, validation, sparse writing

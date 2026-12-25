@@ -148,7 +148,7 @@ A page file has `"format": "axis/2"`. It lists elements from back to front: pict
   covers the page, margins included. A `palette.preset` in its `parameters` keeps it in its own palette. It
   carries no type, caption or grain.
 - Text takes `face`, `size` (px), `color` (a palette role), `leading`, `tracking` (thousandths of an em),
-  `vertical` and `outline`. `axis describe page` lists the faces; the picked poster faces are named in
+  `vertical`, `outline` and `textOver`, the colour that text in front of it takes on its letters, as on a shape. `axis describe page` lists the faces; the picked poster faces are named in
   `src/tools/layout/face.ts` (`PICKED_LATIN`, `PICKED_HAN`). `bebas` and `bartle` have capitals only, and `qiji`
   writes many Simplified characters in their old form (点 as 點). It wraps at the frame, between words. Text that does not fit is drawn whole, with a warning that
   says by how much; a word that has to be cut is named too.
@@ -257,7 +257,7 @@ A page file has `"format": "axis/2"`. It lists elements from back to front: pict
   `picture` it places, the `pick` it is at and the text elements it `made`. It draws nothing: the elements hold the
   result, so leave it out of a page written by hand. Editor only; the CLI does not generate.
 
-For which frames to choose, see the `poster-layout` skill (`.claude/skills/poster-layout/SKILL.md`): 20 compositions
+For which frames to choose, see the `poster-layout` skill (`.claude/skills/poster-layout/SKILL.md`): 24 compositions
 as grid frames, the layout rules and example pages to copy.
 
 ## Variants and batches

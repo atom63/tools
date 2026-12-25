@@ -127,7 +127,7 @@ export const properties: Property[] = [
         const place = (box: Layer['box']) => ({ frame: box, box, rotate: 0, opacity: 1, shift: { x: 0, y: 0 }, zoom: 1, clipped: false })
         const layers = page.elements.map((element) => ({ ...place(element.kind === 'shape' ? element.shape.box : { x: 0, y: 0, w: 0, h: 0 }), kind: 'shape', id: element.id, shape: element.kind === 'shape' ? element.shape : undefined, x: 0, y: 0, scale: { x: 1, y: 1 } }) as Layer)
         const place0 = Math.min(at, layers.length)
-        const { masks, over } = textTurns(layers.toSpliced(place0, 0, { ...place({ x: text, y: 20, w: 200, h: 40 }), kind: 'text', id: 't', runs: [], color: '#000000' }), page, (id) => id)
+        const { masks, over } = textTurns(layers.toSpliced(place0, 0, { ...place({ x: text, y: 20, w: 200, h: 40 }), kind: 'text', id: 't', runs: [], color: '#000000' }), page, (id) => id, () => '')
         const want = xs.slice(0, place0).flatMap(({ x, asks }, i) => (asks && x < text + 200 && text < x + 100 ? [`s${i}`] : []))
         assert((over.t?.turns ?? []).map(({ mask }) => mask.split('__')[0]).join() === want.join(), 'the wrong shapes turn it')
         for (const { mask } of over.t?.turns ?? []) assert(masks.includes(`<mask id="${mask}"`), 'a mask is missing')

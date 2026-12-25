@@ -24,6 +24,10 @@ export interface TypeRun {
   vertical?: boolean
   outline?: boolean
   accent?: boolean
+  /** The text behind another one (layered.ts): drawn in the back colour. */
+  back?: boolean
+  /** The text in front of this one takes a third colour where the two overlap (layered.ts). */
+  crossed?: boolean
   /**
    * Horizontal scale of the glyphs and their advances (a condensed Song is .72): horizontal runs and the
    * upright characters of a vertical run. Turned pieces keep their width.

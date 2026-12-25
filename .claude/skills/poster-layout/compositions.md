@@ -1,6 +1,6 @@
-# The 20 compositions
+# The compositions
 
-Twenty compositions named in published layout guides, in six families of our own.
+Twenty compositions named in published layout guides, in six families of our own, and four with type over type.
 Frames are for the default 4:5 grid (12 columns × 15 rows), as `columns / rows`. They are our translation of the
 diagrams' proportions to that grid, so treat them as a first draft to adjust.
 
@@ -49,6 +49,17 @@ A page file can make all of them.
 | Repeat 重复 | 3 × 3 equal cells, or one word many times, each a little different | Outside the repeated field | Repeat something that changes, such as a colour that deepens (Ours). Repeating the title block with its information row was rejected in review | no |
 | Scatter 散点 | 5 to 9 of a kind, in clearly different sizes, some off the page | One calm block | Products, food, play. Vary size and density, or it looks spilled | no |
 | Radial 放射 | Strips from one centre | At the centre or on the strips | Music, energy. The centre belongs to the title | no |
+
+## Layers 叠压: two texts in one place
+
+A Han title and a Latin one, told apart by script and colour (docs/LAYOUT_OPTICAL.md, "Type over type"). No picture. All from Generate.
+
+| Composition | Han title | Latin title | Use, and watch for | Engine |
+| --- | --- | --- | --- | --- |
+| Cross 相交 | A column from the top right | Rows from the bottom left | They meet once, on one character. Give the lower text `textOver` | yes (Generate) |
+| Cover 盖住 | Across the head | A column of words under its foot, in the back colour | Only the first word is half hidden | yes (Generate) |
+| Ground 垫底 | Over a middle row | Capitals from margin to margin, in the back colour | Three words or more. Small text in the gaps, never on a letter | yes (Generate) |
+| Press 压印 | In the back colour | Small, in the ink, into the title's foot | The small text has to stay readable on the title | yes (Generate) |
 
 ## Density 密度: all of the page, or almost none
 

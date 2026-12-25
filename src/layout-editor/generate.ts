@@ -3,10 +3,12 @@ import { frameRect } from '../page/grid'
 import { INK_FROM, type Layer } from '../page/render'
 import { TEXT_DEFAULTS } from '../page/resolve'
 import { setText } from '../page/text'
-import { LAYOUT_TEXTS, type Align, type AxisPage, type Frame, type LayoutText, type PageLayout, type ResolvedPage, type ResolvedText, type TextElement } from '../page/types'
+import { LAYOUT_TEXTS, type Align, type AxisPage, type Frame, type LayoutText, type PageLayout, type ResolvedPage, type ResolvedText, type TextColor, type TextElement } from '../page/types'
 import type { FaceName } from '../tools/layout/face'
 import { artInk, artMask, contrastRatio } from '../tools/layout/layer'
 import { cutPoster, overLockups, picturePoster, TYPE_FACES, typeLayouts, type ArtInk } from '../tools/layout/type'
+import { AROUND, bodyLines, hasMainVisual, type AroundKind } from '../tools/layout/type/picture'
+import { LAYERED, LAYERED_FACES, layeredLayouts } from '../tools/layout/type/layered'
 import { interlockLockups } from '../tools/layout/type/interlock'
 import { abs, hash, PAGE, rank, relationError, STEP, TOL, union, type Box } from '../tools/layout/type/common'
 import { missingIn, type TypeRun } from '../tools/layout/type/setter'
@@ -30,7 +32,7 @@ const scaleOf = (page: ResolvedPage) => Math.min(RATIO_SIZES[page.canvas].width,
 const TYPE_ONLY = ['interlock', 'stepped', 'vertical', 'foot'] as const
 /** Running text: the size of the engine's small text, on a line step for reading. */
 const BODY: ResolvedText = { ...TEXT_DEFAULTS, text: '', face: 'hanText', size: 16, leading: 1.6 }
-export const GENERATE_FACES: FaceName[] = [...new Set<FaceName>([...TYPE_ONLY.flatMap((kind) => TYPE_FACES[kind]), BODY.face])]
+export const GENERATE_FACES: FaceName[] = [...new Set<FaceName>([...TYPE_ONLY.flatMap((kind) => TYPE_FACES[kind]), ...LAYERED_FACES.titles, LAYERED_FACES.latin, LAYERED_FACES.info, BODY.face])]
 /** How many arrangements a run goes through at most. */
 export const MOST = 24
 /** Widths of a lockup beside something that stays, as shares of the page's short side: the engine's own, then narrower. */
@@ -117,6 +119,8 @@ interface Arrangement {
   art?: { x: number; y: number; q: number }
   /** The picture lies over the type. */
   front?: boolean
+  /** The running text is among the runs, a line each, so it needs no frame of its own. */
+  whole?: boolean
 }
 
 export type Refusal = 'title' | 'lockedTitle' | 'missing' | 'room'
@@ -144,6 +148,19 @@ function placed(runs: TypeRun[], size: { width: number; height: number }, margin
   const xs = [margin - box.l, size.width - margin - box.r, (size.width - box.l - box.r) / 2]
   const ys = [margin - box.t, size.height - margin - box.b, (size.height - box.t - box.b) / 2]
   return ys.flatMap((dy) => xs.map((dx) => runs.map((run) => ({ ...run, x: run.x + dx, y: run.y + dy }))))
+}
+
+/**
+ * The poster with the type all round the picture, of one kind: with the running text's lines in its blocks where
+ * they are short and few enough for all of them to be set, else without it.
+ */
+function around(kind: AroundKind, words: Record<LayoutText, string>, size: { width: number; height: number }, margin: number, ink: ArtInk): Arrangement[] {
+  const set = (body: string) => AROUND[kind](typeText({ ...words, body }), ink, size, margin)
+  const full = words.body ? set(words.body) : undefined
+  const said = full && plain(full.runs.map(({ text }) => text).join(''))
+  const whole = !!said && bodyLines(words.body).every((line) => said.includes(plain(line)))
+  const poster = whole ? full : set('')
+  return poster && hasMainVisual(kind, poster, ink, size) ? [{ runs: poster.runs, art: poster.art, whole }] : []
 }
 
 /** Every arrangement that fits the page and keeps clear of what stays on it. */
@@ -181,11 +198,15 @@ function arrangements(page: ResolvedPage, words: Record<LayoutText, string>, sta
       }),
       cut('crop'),
       cut('behind'),
+      ...(Object.keys(AROUND) as AroundKind[]).map((kind) => around(kind, words, size, margin, art.ink)),
     ]
   } else {
-    const whole = TYPE_ONLY.map((kind) => typeLayouts(kind, fields, size.width / size.height).map(({ runs }) => ({ runs })))
-    // Beside something that stays, a lockup also stands at the edges of the type area.
     const text = typeText(fields)
+    const whole = [
+      ...TYPE_ONLY.map((kind) => typeLayouts(kind, fields, size.width / size.height).map(({ runs }) => ({ runs }))),
+      ...LAYERED.map((kind) => layeredLayouts(kind, text, size, margin, LAYERED_FACES, 2).map(({ runs }) => ({ runs }))),
+    ]
+    // Beside something that stays, a lockup also stands at the edges of the type area.
     const narrow = NARROWER.flatMap((share) => rank(interlockLockups(text, size, share * PAGE, hash(`beside|${fields.title}|${share}`) % 100000).filter((layout) => relationError(layout.runs, layout.relations) <= TOL / 2), 2))
     const lockups = stays.length ? [...overLockups(fields, size, margin), ...narrow].map(({ runs }) => runs) : []
     lists = stays.length ? [...lockups.map((runs) => placed(runs, size, margin).map((at) => ({ runs: at }))), ...whole] : whole
@@ -221,16 +242,57 @@ const plain = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''
 /** Which of the words a run carries: the engine may set them in capitals, split them or put a mark before them. */
 function partOf(run: TypeRun, words: Record<LayoutText, string>): LayoutText {
   const text = plain(run.text)
+  if (run.role === 'info' && !plain(words.meta).includes(text) && bodyLines(words.body).some((line) => plain(line) === text)) return 'body'
   const by = { title: 'title', latin: 'subtitle', info: 'meta', date: 'meta', row: undefined } as const
   return by[run.role] ?? (['title', 'subtitle', 'meta'] as const).find((part) => text && plain(words[part]).includes(text)) ?? 'meta'
 }
 
+/** What the runs of an arrangement are drawn in, on the page's palette. */
+interface RunColours {
+  /** The accent shows on the ground. */
+  accent: boolean
+  /** Of the text behind another, and how opaque it is there. */
+  back: TextColor
+  thinned?: number
+  /** Of what a text shares with the one it crosses. */
+  crossing: TextColor
+}
+
+function runColours(roles: ResolvedPage['palette']['roles']): RunColours {
+  const { ink, background } = roles
+  const between = (a: string, b: string) => contrastRatio(a, b) ?? 0
+  const spare = (['accent', 'secondary'] as const).flatMap((role) => (roles[role] ? [{ role, color: roles[role] }] : []))
+  // Text behind another shows on the ground and leaves the ink on it readable; with no such colour it is the ink, thinned.
+  const back = spare.find(({ color }) => between(color, ink) >= 3 && between(color, background) >= 1.25)?.role
+  const thinned = back ? undefined : ([0.5, 0.45, 0.4, 0.35, 0.3, 0.25, 0.2, 0.15].find((share) => between(mixed(background, ink, share), ink) >= 3) ?? 0.1)
+  // The crossing is told from both the ink and the ground by its colour, or else it is the ground.
+  const far = ({ color }: { color: string }) => Math.min(colourDistance(color, ink), colourDistance(color, background))
+  const crossing = spare.filter((item) => far(item) > 0.2).sort((a, b) => far(b) - far(a))[0]?.role ?? 'background'
+  return { accent: !!roles.accent && between(roles.accent, background) >= 3, back: back ?? 'ink', thinned, crossing }
+}
+
+/** How far apart two colours look: the distance in OKLab. */
+function colourDistance(a: string, b: string) {
+  const [p, q] = [a, b].map((hex) => {
+    const [r, g, v] = [1, 3, 5].map((i) => {
+      const s = parseInt(hex.slice(i, i + 2), 16) / 255
+      return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
+    })
+    const [l, m, n] = [0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * v, 0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * v, 0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * v].map(Math.cbrt)
+    return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * n, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * n, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * n]
+  })
+  return Math.hypot(...p.map((value, i) => value - q[i]))
+}
+
+/** The colour `b` leaves on `a` at an opacity of `share`. */
+const mixed = (a: string, b: string, share: number) => `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - share) + parseInt(b.slice(i, i + 2), 16) * share).toString(16).padStart(2, '0')).join('')}`
+
 /** The frame that sets a run where the engine set it: the text's ink on the run's ink, its frame no wider than one line needs. */
-function frameRun(run: TypeRun, align: Align, c: number, accent: boolean): Omit<TextElement, 'id'> {
+function frameRun(run: TypeRun, align: Align, c: number, colours: RunColours): Omit<TextElement, 'id'> {
   const ink = abs(run)
   const target: Rect = { x: ink.l * c, y: ink.t * c, w: (ink.r - ink.l) * c, h: (ink.b - ink.t) * c }
   const size = Math.round(run.size * c * 10) / 10
-  const text: ResolvedText = { ...TEXT_DEFAULTS, text: run.text, face: run.face, size, tracking: Math.round(((run.tracking ?? 0) / run.size) * 1000), vertical: !!run.vertical, outline: !!run.outline, leading: 1.2, color: accent && run.accent ? 'accent' : 'ink' }
+  const text: ResolvedText = { ...TEXT_DEFAULTS, text: run.text, face: run.face, size, tracking: Math.round(((run.tracking ?? 0) / run.size) * 1000), vertical: !!run.vertical, outline: !!run.outline, leading: 1.2, color: run.back ? colours.back : colours.accent && run.accent ? 'accent' : 'ink', textOver: run.crossed ? colours.crossing : undefined }
   const along = run.vertical ? target.h : target.w
   const set = (length: number) => setText(text, run.vertical ? { x: 0, y: 0, w: 1, h: length } : { x: 0, y: 0, w: length, h: 1 }, align, 'start')
   let length = Math.ceil(along) + 1
@@ -244,8 +306,8 @@ function frameRun(run: TypeRun, align: Align, c: number, accent: boolean): Omit<
   const x = target.x - at.box.x + (run.vertical ? 0 : (target.w - at.box.w) * share)
   const y = target.y - at.box.y + (run.vertical ? (target.h - at.box.h) * share : 0)
   const frame = { x: Math.round(x), y: Math.round(y), w: run.vertical ? depth : length, h: run.vertical ? length : depth }
-  const { face, color, tracking, vertical, outline } = text
-  return without({ text: run.text, face, size, color: color === 'ink' ? undefined : color, tracking: tracking || undefined, vertical: vertical || undefined, outline: outline || undefined, frame, align: align === 'start' ? undefined : align })
+  const { face, color, textOver, tracking, vertical, outline } = text
+  return without({ text: run.text, face, size, color: color === 'ink' ? undefined : color, textOver, tracking: tracking || undefined, vertical: vertical || undefined, outline: outline || undefined, frame, align: align === 'start' ? undefined : align })
 }
 
 /** Which end of a line stands on the lockup's shared edge: the one that must not move when the words change. */
@@ -340,7 +402,7 @@ export function generateLayout(source: AxisPage, page: ResolvedPage, layers: Lay
     return [columns, setText(body, { x: 0, y: 0, w, h: 1 }, 'start', 'start').over.h + 1]
   }) : [])
   const all = clean.flatMap((item): (Arrangement & { body?: { frame: Frame; low: boolean } })[] => {
-    if (!words.body) return [item]
+    if (!words.body || item.whole) return [item]
     const boxes = item.runs.map(abs)
     const blocked = (rect: Rect) => {
       const box = scaled({ l: rect.x, r: rect.x + rect.w, t: rect.y, b: rect.y + rect.h }, 1 / c)
@@ -355,7 +417,7 @@ export function generateLayout(source: AxisPage, page: ResolvedPage, layers: Lay
   const index = (((Math.round(pick) - 1) % all.length) + all.length) % all.length
   const chosen = all[index]
   const { roles } = page.palette
-  const accent = !!roles.accent && (contrastRatio(roles.accent, roles.background) ?? 0) >= 3
+  const colours = runColours(roles)
 
   const overrides = { ...source.overrides }
   for (const id of replaced) delete overrides[id]
@@ -382,7 +444,10 @@ export function generateLayout(source: AxisPage, page: ResolvedPage, layers: Lay
     const finish = source.elements.find((item) => item.id === was)?.finish
     texts.push({ id, ...element, ...(finish ? { finish } : {}) })
   }
-  for (const run of chosen.runs) add(partOf(run, words), frameRun(run, alignOf(run, chosen.runs), c, accent))
+  for (const run of chosen.runs) {
+    add(partOf(run, words), frameRun(run, alignOf(run, chosen.runs), c, colours))
+    if (run.back && colours.thinned) overrides[texts.at(-1)!.id] = { opacity: colours.thinned }
+  }
   if (chosen.body) add('body', without({ text: words.body, face: body.face, size: body.size, leading: body.leading, frame: chosen.body.frame, anchor: chosen.body.low ? ('end' as const) : undefined }))
 
   const at = chosen.front ? elements.findIndex(({ id }) => id === picture) : elements.length

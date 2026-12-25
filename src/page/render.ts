@@ -2,6 +2,7 @@ import { CAPTION_INPUT } from '../tools/annotation'
 import { loadFaces, type FaceName } from '../tools/layout/face'
 import { loadPhrases } from '../tools/layout/phrases'
 import { foldsOn, lyingBox, splitOf } from '../fold/fold'
+import { FLAT_SHOWS, type Acrylic, type AcrylicPlate } from '../acrylic/acrylic'
 import { isBlind, type Finish, type FinishPlate } from '../finish/finish'
 import { missingIn, TypeDrawer, type TypeRun } from '../tools/layout/type/setter'
 import { RATIO_SIZES, toolCanvas } from '../tools/ratios'
@@ -12,7 +13,7 @@ import { frameRect, type Rect } from './grid'
 import { Letters, pageWithin, type LettersAt } from './letters'
 import { innerAt, innerTracks, lettersTarget, moveLayers, scrambles } from './motion'
 import { findTrack } from '../tools/timeline'
-import { shapeBody, shapeCore, shapeFrame } from '../shape/shape'
+import { shapeBody, shapeColors, shapeCore, shapeFrame } from '../shape/shape'
 import type { Corners } from '../shape/warp'
 import type { Align, ResolvedElement, ResolvedPage, ResolvedShape, TextColor } from './types'
 import { setText } from './text'
@@ -36,10 +37,12 @@ export interface Picture extends Pick<ToolOutput, 'svg' | 'width' | 'height'> {
 
 export interface PageOutput {
   svg: string
-  /** The page as the press inks it, for what is drawn in pixels: what is embossed blind is not on it. Else the same as `svg`. */
+  /** The page as the press inks it, for what is drawn in pixels: what is embossed blind is not on it, nor are pieces of acrylic and what lies in front of them. Else the same as `svg`. */
   print: string
   /** The finishes on the page, back to front, each with the plate that says where it goes. */
   finishes: FinishPlate[]
+  /** The pieces of acrylic, back to front, each with its outline and what is printed on it. */
+  acrylics: AcrylicPlate[]
   width: number
   height: number
   /** Every visible element, back to front, where the layout puts it: its frame and the box its ink takes; and its turn about the frame's centre. */
@@ -261,7 +264,7 @@ export type Layer = {
   finish?: Finish
 } & (
   | { kind: 'graphic'; picture: Picture; x: number; y: number; scale: number }
-  | { kind: 'shape'; shape: ResolvedShape; x: number; y: number; scale: { x: number; y: number }; /** Where its corners are pulled to; `shape` and `box` have it in them. */ corners?: Corners }
+  | { kind: 'shape'; shape: ResolvedShape; acrylic?: Acrylic; x: number; y: number; scale: { x: number; y: number }; /** Where its corners are pulled to; `shape` and `box` have it in them. */ corners?: Corners }
   | { kind: 'text'; runs: TypeRun[]; color: string; /** What text in front of it turns to on its letters. */ textOver?: TextColor; /** Its letters on their way in or out. */ letters?: LettersAt }
 )
 
@@ -304,7 +307,7 @@ export function composePage(page: ResolvedPage, pictures: Record<string, Picture
       const scale = !framed || !fits.some(Boolean) ? { x: 1, y: 1 } : element.fit === 'stretch' ? { x: fits[0] || 1, y: fits[1] || 1 } : { x: even, y: even }
       const [w, h] = [own.w * scale.x, own.h * scale.y]
       const box = framed ? { x: frame.x + (frame.w - w) * SHARE[align], y: frame.y + (frame.h - h) * SHARE[anchor], w, h } : own
-      layers.push({ kind: 'shape', id, frame, box, ...extras(box), rotate, opacity, shift: { x: 0, y: 0 }, zoom: 1, clipped: element.fit === 'cover' && !!framed, shape: element.shape, x: box.x - own.x * scale.x, y: box.y - own.y * scale.y, scale })
+      layers.push({ kind: 'shape', id, frame, box, ...extras(box), rotate, opacity, shift: { x: 0, y: 0 }, zoom: 1, clipped: element.fit === 'cover' && !!framed, shape: element.shape, ...(element.acrylic ? { acrylic: element.acrylic } : {}), x: box.x - own.x * scale.x, y: box.y - own.y * scale.y, scale })
       continue
     }
     const set = setText(element.text, frame, align, anchor)
@@ -396,6 +399,9 @@ export function shapeSvg({ shape, x, y, scale }: ShapeLayer, roles: ResolvedPage
   const still = !x && !y && scale.x === 1 && scale.y === 1
   return still ? body : `<g transform="translate(${fmt(x)} ${fmt(y)}) scale(${Number(scale.x.toFixed(5))} ${Number(scale.y.toFixed(5))})">${body}</g>`
 }
+
+/** A shape as a drawing without pixels has it: a piece of acrylic is only translucent there. */
+export const flatShape = (layer: ShapeLayer, roles: ResolvedPage['palette']['roles']) => (layer.acrylic ? `<g opacity="${FLAT_SHOWS}">${shapeSvg(layer, roles)}</g>` : shapeSvg(layer, roles))
 
 /** The upright box round an element as it is moved, turned and cut at a fold. */
 function reach({ frame, box, rotate, shift, zoom, split }: Layer): Rect {
@@ -544,7 +550,7 @@ export function pageDrawer(page: ResolvedPage, pictures: Record<string, Picture>
     layer.kind === 'graphic'
       ? drawn(layer, layer.picture)
       : layer.kind === 'shape'
-        ? shapeSvg(layer, page.palette.roles)
+        ? flatShape(layer, page.palette.roles)
         : layer.runs.map((run) => type.draw(run, layer.color)).join(''),
   )
   // Only a text whose letters move is taken apart.
@@ -556,9 +562,12 @@ export function pageDrawer(page: ResolvedPage, pictures: Record<string, Picture>
   const clips = layers.flatMap(({ id, frame, clipped }) => (clipped ? [`<clipPath id="${id}__frame"><rect x="${fmt(frame.x)}" y="${fmt(frame.y)}" width="${fmt(frame.w)}" height="${fmt(frame.h)}" /></clipPath>`] : []))
   const cuts = [...new Set(layers.flatMap(({ split }) => (split ? [split.at] : [])))].map((at) => splitClips(at, size).map(({ id, y, h }) => `<clipPath id="${id}"><rect x="${-size.width}" y="${fmt(y)}" width="${3 * size.width}" height="${fmt(h)}" /></clipPath>`).join(''))
   const defs = `${type.defsSvg()}${clips.join('')}${cuts.join('')}`
-  const head = `<svg xmlns="http://www.w3.org/2000/svg" width="${size.width}" height="${size.height}" viewBox="0 0 ${size.width} ${size.height}">
-<defs>${defs}</defs>
+  const root = `<svg xmlns="http://www.w3.org/2000/svg" width="${size.width}" height="${size.height}" viewBox="0 0 ${size.width} ${size.height}">
+<defs>${defs}</defs>`
+  const head = `${root}
 <rect width="100%" height="100%" fill="${page.palette.roles.background}" />`
+  /** Where the pieces of acrylic are in the list: from the first on, nothing is printed on the page itself. */
+  const pieces = layers.flatMap((layer, index) => (layer.kind === 'shape' && layer.acrylic ? [index] : []))
   const finished = layers.some(({ finish }) => finish)
   const blind = new Set(layers.flatMap(({ id, finish }) => (isBlind(finish) ? [id] : [])))
   const flats = finished ? ['#000', ...CHANNELS].map((color) => flatFilter(color, size)).join('') : ''
@@ -580,7 +589,7 @@ export function pageDrawer(page: ResolvedPage, pictures: Record<string, Picture>
         const through = (mask: string, body: string) => `<g mask="url(#${mask})">${placed(body)}</g>`
         return `<g data-element="${id}"${opacity < 1 ? ` opacity="${fmt(opacity)}"` : ''}>${through(turned.own, lettered(layer) ?? bodies[index])}${turned.turns.map(({ color, mask }, copy) => through(mask, lettered(layer, color, `__copy${copy}`) ?? copies.get(`${id} ${color}`)!)).join('')}</g>`
       }
-      return stand(layer, layer.kind === 'graphic' && frames[id] ? drawn(layer, frames[id]) : layer.kind === 'shape' && layer.corners ? shapeSvg(layer, page.palette.roles) : (lettered(layer) ?? bodies[index]))
+      return stand(layer, layer.kind === 'graphic' && frames[id] ? drawn(layer, frames[id]) : layer.kind === 'shape' && layer.corners ? flatShape(layer, page.palette.roles) : (lettered(layer) ?? bodies[index]))
     })
     // Under a translucent sheet, all that lies there is one group, so it can be drawn once more through the sheet.
     const body = (written: string[], without?: Set<string>) => written.reduce((below, element, index) => {
@@ -590,16 +599,16 @@ export function pageDrawer(page: ResolvedPage, pictures: Record<string, Picture>
       if (through) return `<g id="${under}">${below}</g>\n${cutAt(moved[index].split, size, through)}\n${element}`
       return below ? `${below}\n${element}` : element
     }, '')
-    /** The page, but for the elements in `without`: they turn no text either. */
-    const write = (without?: Set<string>) => {
+    /** The page, but for the elements in `without`: they turn no text either. `on` is another ground. */
+    const write = (without?: Set<string>, on = head) => {
       const turns = textTurns(without ? moved.filter(({ id }) => !without.has(id)) : moved, page, (id) => `${id}__frame`, (layer, color, copy) => lettered(layer, color, copy) ?? layer.runs.map((run) => type.draw(run, color)).join(''))
-      return `${head}${turns.masks ? `\n<defs>${turns.masks}</defs>` : ''}
+      return `${on}${turns.masks ? `\n<defs>${turns.masks}</defs>` : ''}
 ${body(writeAll(turns), without)}${options.guides ? `\n${guides(page)}` : ''}
 </svg>`
     }
     const svg = write()
     const finishes = finished
-      ? finishPlates(moved, page, defs + flats, (layer, index, color) => {
+      ? finishPlates(moved.slice(0, pieces[0]), page, defs + flats, (layer, index, color) => {
           if (layer.kind === 'text') return stand(layer, lettered(layer, color, `__plate${color.slice(1)}`) ?? layer.runs.map((run) => type.draw(run, color)).join(''))
           if (layer.kind === 'shape') return stand(layer, shapeSvg(layer, page.palette.roles, shapeBody(layer.shape, page.palette.roles, color)))
           // A sheet's drawing is a large PNG, and its outline is all a plate needs.
@@ -611,7 +620,22 @@ ${body(writeAll(turns), without)}${options.guides ? `\n${guides(page)}` : ''}
           return `${sheet}<g filter="url(#flat-${color.slice(1)})">${stand(layer, frames[layer.id] ? drawn(layer, frame) : bodies[index])}</g>`
         })
       : []
-    return { svg, print: blind.size ? write(blind) : svg, finishes, ...size, placed: moved.map(({ id, frame, box, rotate }) => ({ id, frame, box, rotate })), notices }
+    const acrylics = pieces.flatMap((at, index): AcrylicPlate[] => {
+      const layer = moved[at]
+      if (layer.kind !== 'shape' || !layer.acrylic) return []
+      const next = pieces[index + 1] ?? moved.length
+      const outline = `<svg xmlns="http://www.w3.org/2000/svg" width="${size.width}" height="${size.height}" viewBox="0 0 ${size.width} ${size.height}"><defs>${clips.join('')}${cuts.join('')}</defs><rect width="100%" height="100%" fill="#000" />${stand(layer, shapeSvg(layer, page.palette.roles, shapeBody(layer.shape, page.palette.roles, '#f00')))}</svg>`
+      const over = next > at + 1 ? write(new Set(moved.flatMap(({ id }, index) => (index > at && index < next ? [] : [id]))), root) : undefined
+      const { box, frame, shift, zoom, rotate } = layer
+      const turn = (rotate * Math.PI) / 180
+      // It turns and grows about its frame's middle, wherever in the frame it stands.
+      const [x, y] = [(box.x + box.w / 2 - frame.x - frame.w / 2) * zoom, (box.y + box.h / 2 - frame.y - frame.h / 2) * zoom]
+      const middle = { x: frame.x + frame.w / 2 + shift.x + x * Math.cos(turn) - y * Math.sin(turn), y: frame.y + frame.h / 2 + shift.y + x * Math.sin(turn) + y * Math.cos(turn) }
+      const [color] = shapeColors(layer.shape.parts)
+      return [{ acrylic: layer.acrylic, colour: color[0] === '#' ? color : (page.palette.roles[color as TextColor] ?? page.palette.roles.ink), outline, ...(over ? { over } : {}), box: { x: middle.x - box.w / 2, y: middle.y - box.h / 2, w: box.w, h: box.h }, turn, zoom }]
+    })
+    const apartFromPage = new Set([...blind, ...moved.slice(pieces[0] ?? moved.length).map(({ id }) => id)])
+    return { svg, print: apartFromPage.size ? write(apartFromPage) : svg, finishes, acrylics, ...size, placed: moved.map(({ id, frame, box, rotate }) => ({ id, frame, box, rotate })), notices }
   }
 }
 

@@ -6,7 +6,7 @@ import { GRAIN_PARAMETER, PALETTE_PARAMETER } from '../tools/request'
 import type { ToolDefinition, ToolPalettePreset } from '../tools/types'
 import { CAPTION_INPUT } from '../tools/annotation'
 import { readShape } from '../shape/shape'
-import { readEffects, readFinish, readFold, readFilm, readLight, readPaper, readSheetFinish, readWear } from './effects'
+import { readAcrylic, readEffects, readFinish, readFold, readFilm, readLight, readPaper, readSheetFinish, readWear } from './effects'
 import { GRID_RANGES, pageGrid, type PageGrid } from './grid'
 import { readTimeline } from './motion'
 import { readPhoto } from './photos'
@@ -152,9 +152,12 @@ function readFlat(raw: Record<string, unknown>, grid: PageGrid, at: string, issu
   const shape = readShape(raw, at, issues)
   if (!shape) return undefined
   const warn = (path: string, message: string) => issues.push({ level: 'warning', path: `${at}.${path}`, message })
-  for (const key of Object.keys(raw)) if (!['shape', 'textOver', 'fit'].includes(key) && !FRAME_KEYS.has(key)) warn(key, 'not a field of a shape element; ignored')
+  for (const key of Object.keys(raw)) if (!['shape', 'textOver', 'fit', 'acrylic'].includes(key) && !FRAME_KEYS.has(key)) warn(key, 'not a field of a shape element; ignored')
   if (raw.fit !== undefined && !SHAPE_FITS.includes(raw.fit as ShapeFit)) warn('fit', `must be one of ${SHAPE_FITS.join(', ')}; the default stays`)
-  return { kind: 'shape', ...readInFrame(raw, grid, 'center', at, issues), fit: SHAPE_FITS.find((item) => item === raw.fit) ?? 'contain', shape }
+  const placed = readInFrame(raw, grid, 'center', at, issues)
+  const acrylic = readAcrylic(raw.acrylic, `${at}.acrylic`, issues)
+  if (acrylic && placed.side) warn('acrylic', 'nothing on the back of a page is acrylic; ignored')
+  return { kind: 'shape', ...placed, ...(acrylic && !placed.side ? { acrylic } : {}), fit: SHAPE_FITS.find((item) => item === raw.fit) ?? 'contain', shape }
 }
 
 function readOverrides(raw: unknown, ids: Set<string>, grid: PageGrid, issues: ConfigIssue[]): Record<string, Override> {
@@ -251,7 +254,13 @@ function readSheets(raw: unknown, tools: ToolDefinition[], issues: ConfigIssue[]
     for (const key of Object.keys(given)) if (!SHEET_KEYS.has(key)) issues.push({ level: 'warning', path: `${at}.${key}`, message: `not one of ${[...SHEET_KEYS].join(', ')}; ignored` })
     const sheet = resolvePage({ format: PAGE_FORMAT, ...Object.fromEntries(Object.entries(given).filter(([key]) => SHEET_KEYS.has(key))) }, tools)
     for (const issue of sheet.issues) issues.push({ ...issue, path: `${at}.${issue.path}` })
-    if ('elements' in sheet) sheets.set(name, sheet)
+    if (!('elements' in sheet)) continue
+    for (const element of sheet.elements) {
+      if (element.kind !== 'shape' || !element.acrylic) continue
+      issues.push({ level: 'warning', path: `${at}.${element.id}.acrylic`, message: 'acrylic lies on the page, not on a sheet; ignored' })
+      delete element.acrylic
+    }
+    sheets.set(name, sheet)
   }
   return sheets
 }

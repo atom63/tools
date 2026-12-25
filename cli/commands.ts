@@ -262,11 +262,11 @@ async function renderPageFile(file: string, flags: Record<string, string | true>
     await writeFile(path, content)
     io.stdout(`${path}\n`)
   }
-  const { svg, print, finishes } = draw()
-  const effects = effectPass(page, page.t, finishes)
+  const { svg, print, finishes, acrylics } = draw()
+  const effects = effectPass(page, page.t, finishes, acrylics)
   if (asked ? flags.svg === true : page.output.svg) {
     await write(join(outDir, `${name}.svg`), svg)
-    if (effects) io.stderr(`${name}.svg: effects, paper, finishes, wear, folds and film are pixels, so the SVG is without them; the PNG and the MP4 have them\n`)
+    if (effects) io.stderr(`${name}.svg: effects, paper, finishes, wear, folds, film and acrylic are pixels, so the SVG is without them (acrylic is a translucent shape there); the PNG and the MP4 have them\n`)
   }
   if (png) {
     const [w, h] = [width * png.scale, height * png.scale]
@@ -282,8 +282,8 @@ async function renderPageFile(file: string, flags: Record<string, string | true>
     const chromium = await session.get()
     const separation = pageSeparation(page, size.width / width)
     const frame = async (t: number) => {
-      const { print, finishes } = draw(t)
-      const effects = effectPass(page, t, finishes)
+      const { print, finishes, acrylics } = draw(t)
+      const effects = effectPass(page, t, finishes, acrylics)
       return separation ? (await printedPage(print, size.width, size.height, separation, chromium, effects, back, false)).png : chromium.rasterize(print, size.width, size.height, effects, back)
     }
     await encodeTimeline(page.timeline, frame, path, pageMoves(page))

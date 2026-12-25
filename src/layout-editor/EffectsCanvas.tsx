@@ -70,8 +70,8 @@ export function EffectsCanvas({ page, whole, pictures, frames, placed, frame, op
     const state = pump.current
     state.next = async () => {
       const t = frame / frameCount(page.timeline)
-      const { print: svg, width, height, finishes } = draw(t, frames)
-      const pass = effectPass(open ? { ...page, fold: undefined } : whole, t, finishes)
+      const { print: svg, width, height, finishes, acrylics } = draw(t, frames)
+      const pass = effectPass(open ? { ...page, fold: undefined } : whole, t, finishes, acrylics)
       if (!glass.current) return
       const scale = playing ? PLAYING : 1
       const separation = pageSeparation(page, scale)

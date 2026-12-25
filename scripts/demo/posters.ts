@@ -4,6 +4,9 @@ import { MOTION } from '../../src/motion/tokens'
 import type { AxisPage } from '../../src/page/types'
 import boat from './pages/boat.axis.json' with { type: 'json' }
 import bowl from './pages/bowl.axis.json' with { type: 'json' }
+import call from './pages/photo.axis.json' with { type: 'json' }
+import card from './pages/card.axis.json' with { type: 'json' }
+import foil from './pages/foil.axis.json' with { type: 'json' }
 import fold from './pages/fold.axis.json' with { type: 'json' }
 import index from './pages/index.axis.json' with { type: 'json' }
 import landing from './pages/landing.axis.json' with { type: 'json' }
@@ -259,6 +262,24 @@ async function shape(d: Director, name: string) {
   await d.hold(300)
 }
 
+/** Waits for a tool's picture, which a worker draws; the video cuts the wait short. */
+async function printed(d: Director) {
+  await d.page.waitForTimeout(300)
+  await settled(d.page)
+  await d.hold(500)
+}
+/** Looks something up in the library. */
+async function find(d: Director, words: string) {
+  await tap(d, d.page.getByRole('searchbox', { name: 'Search graphics' }))
+  await write(d, words)
+  await d.hold(400)
+}
+/** Takes an option of a select. */
+async function choose(d: Director, field: string, option: RegExp) {
+  await tap(d, d.page.locator(field))
+  await tap(d, d.page.getByRole('option', { name: option }))
+  await drawn(d)
+}
 /** Lets go of what is chosen: a press beside the page. */
 async function rest(d: Director) {
   await pick(d, -160, 900)
@@ -279,6 +300,18 @@ async function paper(d: Director, name: string) {
   await tap(d, tile(d, name))
   await d.page.locator('.layout-canvas__art[data-covered]').waitFor({ state: 'attached', timeout: 30_000 })
   await d.hold(600)
+}
+
+/** Wears the sheet, from the paper's settings further down the library. */
+async function used(d: Director) {
+  // The library grows while its papers are drawn, which moves everything below them.
+  await d.page.waitForFunction(() => [...document.querySelectorAll<HTMLCanvasElement>('.library-paper')].every(({ width }) => width !== 300))
+  await d.page.waitForTimeout(300)
+  const wear = d.page.getByRole('switch', { name: 'Used' })
+  await reveal(d, wear)
+  await d.page.waitForTimeout(200)
+  await tap(d, wear)
+  await drawn(d)
 }
 
 async function colours(d: Director, name: RegExp) {
@@ -536,8 +569,7 @@ export const posterScenes: Scene[] = [
       await rest(d)
       await library(d, 'Paper')
       await d.hold(500)
-      await tap(d, d.page.getByRole('switch', { name: 'Used' }))
-      await drawn(d)
+      await used(d)
       await slide(d, d.page.locator('#layout-wear-dirt'), [0.5, 0.12], 900)
       await slide(d, d.page.locator('#layout-wear-wear'), [0.5, 0.95], 900)
       await d.hold(300)
@@ -590,8 +622,7 @@ export const posterScenes: Scene[] = [
     setup: editor('index', index, 'None'),
     async run(d) {
       await d.hold(300)
-      await tap(d, d.page.getByRole('switch', { name: 'Used' }))
-      await drawn(d)
+      await used(d)
       await slide(d, d.page.locator('#layout-wear-dirt'), [0.5, 0.12], 900)
       await slide(d, d.page.locator('#layout-fold-amount'), [0.01, 1], 1700)
       await d.hold(600)
@@ -605,6 +636,93 @@ export const posterScenes: Scene[] = [
       await d.hold(500)
       await d.click(d.page.getByRole('button', { name: 'Open and close' }))
       await play(d, 1.5)
+    },
+  },
+  {
+    id: 'tool-foil',
+    title: '只写一个字 One Character: gold foil under a moving light',
+    setup: editor('foil', foil),
+    async run(d) {
+      await d.hold(400)
+      await pick(d, 740, 1300)
+      await tap(d, d.page.getByRole('button', { name: 'All settings' }))
+      await d.hold(200)
+      await tap(d, d.page.getByRole('button', { name: 'Holo foil', exact: true }))
+      await drawn(d)
+      await tap(d, d.page.getByRole('button', { name: 'Foil', exact: true }))
+      await drawn(d)
+      await slide(d, d.page.locator('#layout-finish-relief'), [0.65, 0.98], 1000)
+      await slide(d, d.page.locator('#layout-light'), [0.5, 0.1, 0.9], 2000)
+      await tap(d, d.page.getByRole('button', { name: 'Sweep the light' }))
+      await d.hold(300)
+      await paper(d, 'Xuan paper')
+      await rest(d)
+      await play(d, 1)
+    },
+  },
+  {
+    id: 'tool-card',
+    title: '裁一次量两次 Cut Once: a card cut by chance, laid over the type',
+    setup: editor('card', card),
+    async run(d) {
+      await d.hold(400)
+      await find(d, 'cut card')
+      await tap(d, tile(d, /Free cut/))
+      await drawn(d)
+      for (let i = 0; i < 3; i += 1) {
+        await tap(d, d.page.locator('.context-bar').getByRole('button', { name: 'Shuffle' }))
+        await drawn(d)
+      }
+      await tap(d, d.page.getByRole('button', { name: 'All settings' }))
+      await choose(d, '#param-card-color', /Black/)
+      await tap(d, d.page.getByRole('button', { name: 'Smooth card' }))
+      await drawn(d)
+      await slide(d, d.page.locator('#param-card-clear'), [0.6, 0.15, 0.4], 1800)
+      // Down through the layers until the small type lies on the card.
+      await library(d, 'Layers')
+      for (let i = 0; i < 4; i += 1) {
+        await tap(d, d.page.getByRole('button', { name: 'Send backward' }))
+        await d.hold(200)
+      }
+      await d.hold(400)
+      await tap(d, timeline(d).getByRole('button', { name: 'Entrance', exact: true }))
+      await tap(d, timeline(d).getByRole('button', { name: 'Drop', exact: true }))
+      await curve(d, 'Bounce')
+      await rest(d)
+      await play(d, 0.6)
+    },
+  },
+  {
+    id: 'tool-photo',
+    title: '没人接 No Answer: a photo printed into the poster',
+    setup: editor('photo', call),
+    async run(d) {
+      await d.hold(400)
+      await library(d, 'Photos')
+      await d.click(tile(d, /Phone off the hook/))
+      await drawn(d)
+      await corner(d, 0, 930, -6)
+      await corner(d, 7, 1550, 1230)
+      await d.hold(300)
+      // The same photo, now as ink, in one way of printing after another.
+      await library(d, 'Graphics')
+      await find(d, 'photo print')
+      await tap(d, tile(d, /Stipple/))
+      await printed(d)
+      await tap(d, d.page.getByRole('button', { name: 'All settings' }))
+      for (const way of [/Coarse dots/, /Photocopy/]) {
+        await choose(d, '#param-print-method', way)
+        await settled(d.page)
+        await d.hold(200)
+      }
+      await library(d, 'Paper')
+      await used(d)
+      await slide(d, d.page.locator('#layout-wear-wear'), [0.5, 0.22], 1000)
+      // The phone falls into the picture.
+      await tap(d, timeline(d).getByRole('button', { name: 'Entrance', exact: true }))
+      await tap(d, timeline(d).getByRole('button', { name: 'Drop', exact: true }))
+      await rest(d)
+      await play(d, 0.6)
     },
   },
 ]

@@ -166,7 +166,7 @@ export const photoPrintTool: ToolDefinition = {
       defaultValue: 'auto',
     },
     { id: TONE, kind: 'range', label: '墨量 Ink', hint: '往右墨更多，往左露出更多纸。', min: -1, max: 1, step: 0.05, defaultValue: 0 },
-    { id: CELL, kind: 'range', label: '网点大小 Dot size', hint: '网点、颗粒和错版的大小。', min: 0.5, max: 4, step: 0.1, defaultValue: 1 },
+    { id: CELL, kind: 'range', label: '网点大小 Dot size', hint: '网点、颗粒和错版的大小；用线画的印法是线和线的间距。', min: 0.5, max: 4, step: 0.1, defaultValue: 1 },
     {
       id: MOVE,
       kind: 'select',

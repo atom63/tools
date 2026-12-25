@@ -1309,7 +1309,7 @@ export const enTools: ToolTexts = {
         },
         "print.cell": {
           "label": "Dot size",
-          "hint": "The size of the dots, the grain and the slips between plates."
+          "hint": "The size of the dots, the grain and the slips between plates; for the methods drawn in lines, how far apart the lines are."
         },
         "print.move": {
           "label": "Movement",

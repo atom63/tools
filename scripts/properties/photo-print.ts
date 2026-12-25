@@ -70,4 +70,18 @@ export const properties: Property[] = [
         assert(onDark ? lit > 2 * dark : dark > 2 * lit, `a bar ${thick} wide moved ${far}: ${dark} of ink on its dark half, ${lit} on its light one`)
       }),
   },
+  {
+    name: 'photo print: more ink makes the one line thicker where it lies and does not move it',
+    fix: 'the spiral was wound from a middle that moved with the ink',
+    check: () =>
+      holds(fc.record({ from: fc.integer({ min: 0, max: 40 }), dark: fc.integer({ min: 0, max: 120 }), pale: fc.integer({ min: 150, max: 255 }), less: fc.double({ min: -1, max: 0, noNaN: true }), more: fc.double({ min: 0.1, max: 1, noNaN: true }) }), 30, ({ from, dark, pale, less, more }) => {
+        const size = 64
+        const data = new Uint8ClampedArray(size * size * 4).fill(255)
+        // A grey ramp with a dark band, off the middle.
+        for (let i = 0; i < size * size; i += 1) data.fill(i % size >= from && i % size < from + 12 ? dark : pale - Math.floor(i / size), i * 4, i * 4 + 3)
+        const print = (tone: number) => printPhoto({ width: size, height: size, data } as never, size, size, { x: 0, y: 0, s: 1 }, undefined, { method: 'spiral', subject: false, detail: 1, tone, cell: 1, seed: 1, ink: [0, 0, 0], ground: [1, 1, 1] })[0].cover
+        const [thin, thick] = [print(less), print(more)]
+        assert(thin.every((value, i) => value <= thick[i] + 1), 'a place that has ink loses it when there is more')
+      }),
+  },
 ]

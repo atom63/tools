@@ -1309,7 +1309,7 @@ export const zhTools: ToolTexts = {
         },
         "print.cell": {
           "label": "网点大小",
-          "hint": "网点、颗粒和错版的大小。"
+          "hint": "网点、颗粒和错版的大小；用线画的印法是线和线的间距。"
         },
         "print.move": {
           "label": "拖影",

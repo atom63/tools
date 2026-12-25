@@ -403,20 +403,26 @@ export function printPhoto(photo: RasterImage, width: number, height: number, st
       })]
     }
     case 'spiral': {
-      // One line, wound from the middle of the ink to the corners: thin where the photo is light, but never broken off.
-      const pitch = 13 * cell * FINE
-      const tones = soft(toned(1.1), 1.6)
+      // One line, wound from the middle of the picture's weight to the corners: thin where little ink is asked for, but never broken off.
+      const pitch = 12 * cell * FINE
+      // Read as softly as the line is wide, or the photo's texture would tear its edge.
+      const tones = soft(toned(1.1), Math.max(1.2, 1.9 * settings.cell))
       let [sum, left, top] = [0, 0, 0]
       for (let i = 0; i < tones.length; i += 1) {
-        const weight = tones[i] * there[i]
+        // Without the tone, so more ink makes the line thicker and does not move it.
+        const weight = even[i] * there[i]
         sum += weight
         left += weight * (i % width)
         top += weight * Math.floor(i / width)
       }
       const [cx, cy] = sum ? [(left / sum) * FINE, (top / sum) * FINE] : [wide / 2, tall / 2]
-      return [plate(ink, tones, (value, x, y) => {
+      const least = settings.subject ? 0.24 : 0.1
+      // Two fine pixels of paper stay between the turns.
+      const most = Math.min(0.94, 1 - 2 / pitch)
+      return [plate(ink, tones, (value, x, y, index) => {
         const turns = Math.hypot(x - cx, y - cy) / pitch - Math.atan2(y - cy, x - cx) / (2 * Math.PI)
-        return ((0.1 + 0.84 * value) / 2 - Math.abs(turns - Math.floor(turns) - 0.5)) * pitch + 0.5
+        const low = floor(least, index)
+        return ((low + (most - low) * value) / 2 - Math.abs(turns - Math.floor(turns) - 0.5)) * pitch + 0.5
       })]
     }
     case 'pearl':

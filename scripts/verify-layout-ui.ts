@@ -946,8 +946,10 @@ try {
   const board = await drawnNow()
   await sheets.getByRole('button', { name: 'Sweep the light' }).click()
   assert.deepEqual((await kept()).timeline!.tracks.at(-1)!.keys.map(({ t, value }) => [t, value]), [[0, -1], [0.5, 1]])
-  await page.waitForTimeout(600)
-  assert.notEqual(await drawnNow(), board, 'the board does not answer the light')
+  // Without a graphics card a frame of the board can take longer than any fixed wait, so it is asked for until it changes.
+  let swept = await drawnNow()
+  for (const end = Date.now() + 10_000; swept === board && Date.now() < end; swept = await drawnNow()) await page.waitForTimeout(200)
+  assert.notEqual(swept, board, 'the board does not answer the light')
   assert.ok((await timeline.innerText()).includes('Light'), 'the light has no row')
   if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, 'finish-sheet.png') })
   await sheets.getByRole('button', { name: 'None', exact: true }).click()

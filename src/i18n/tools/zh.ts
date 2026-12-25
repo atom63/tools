@@ -265,6 +265,9 @@ export const zhTools: ToolTexts = {
       "sample:wave": "浪"
     },
     "stats": {
+      "ribs": "棱数",
+      "tiles": "格子",
+      "changed": "换掉",
       "glyphs": "字数",
       "rings": "圈数",
       "plates": "印版",
@@ -288,6 +291,7 @@ export const zhTools: ToolTexts = {
       "max stretch": "最大拉伸",
       "colours": "颜色",
       "regions": "分区",
+      "rows": "行数",
       "glyph tiles": "字纹",
       "cells": "格数",
       "layout": "版式",
@@ -355,12 +359,13 @@ export const zhTools: ToolTexts = {
         },
         "mask.view": {
           "label": "显示",
-          "hint": "看抠图结果的方式；检查模式用棋盘格暴露毛边。",
+          "hint": "看抠图结果的方式；检查模式用棋盘格暴露毛边；整张照片不抠图，保留原色。",
           "options": {
             "cutout": "抠图",
             "silhouette": "剪影",
             "outline": "轮廓",
-            "check": "检查"
+            "check": "检查",
+            "photo": "整张照片"
           }
         }
       },
@@ -582,7 +587,7 @@ export const zhTools: ToolTexts = {
       "description": "按图片里的东西编一面店招墙：店名拉伸撑满每块招牌，可以放在物体身后，或拼成物体的剪影。",
       "inputs": {
         "subject": "主体图片",
-        "words": "店名词（空 = 按图片；第一个词是主体，其余是品类）"
+        "words": "店名词，主体写在最前"
       },
       "params": {
         "palette.preset": {
@@ -904,6 +909,76 @@ export const zhTools: ToolTexts = {
         "cone": "甜筒"
       }
     },
+    "data-chart": {
+      "name": "数据图",
+      "description": "几行字排成表格、时间轴、柱状图、赛道或网格，长短按真实数据算。",
+      "inputs": {
+        "rows": "内容（两个空格分列，行首 * 突出，# 是表头）"
+      },
+      "params": {
+        "palette.preset": {
+          "hint": "字、柱子和底色。"
+        },
+        "chart.kind": {
+          "label": "结构",
+          "hint": "同样几行字，换一种排法。时间轴读第一列的时间，柱状图读名字后面的第一个数字。",
+          "options": {
+            "table": "表格",
+            "timeline": "时间轴",
+            "bars": "柱状图",
+            "lanes": "赛道",
+            "grid": "网格"
+          }
+        },
+        "chart.run": {
+          "label": "方向",
+          "hint": "表格总是一行一条；「分开」把字放到两边，中间空给图片；「左半」「右半」把字放在一边，线继续穿过另一边。",
+          "options": {
+            "across": "横",
+            "down": "竖",
+            "parted": "分开",
+            "start": "左半",
+            "end": "右半"
+          }
+        },
+        "chart.fill": {
+          "label": "填充",
+          "hint": "单色只用墨，反白只用纸的颜色，放在色块或照片上。",
+          "options": {
+            "open": "线",
+            "solid": "实心",
+            "mono": "单色",
+            "reversed": "反白"
+          }
+        },
+        "chart.line": {
+          "label": "线粗",
+          "hint": "分开两行、两格的线。"
+        },
+        "chart.face": {
+          "label": "字体",
+          "options": {
+            "sans": "黑体",
+            "narrow": "窄体",
+            "wide": "宽体",
+            "mono": "等宽",
+            "serif": "宋体"
+          }
+        },
+        "chart.grow": {
+          "label": "画出",
+          "hint": "从 0 到 1 一行一行画出来，可以放到时间轴上。"
+        }
+      },
+      "presets": {
+        "table": "表格 · 末班船",
+        "timeline": "时间轴 · 一晚上",
+        "bars": "柱状图 · 咖啡",
+        "lanes": "赛道 · 夜游",
+        "grid": "网格 · 做面包",
+        "day": "竖时间轴 · 一晚上"
+      }
+    },
     "type-flake": {
       "name": "字雪花",
       "description": "每条臂上写同一个词，一次转一条臂，转到一半换一套字体，外面一圈圈等距的线往外走。",
@@ -1034,6 +1109,156 @@ export const zhTools: ToolTexts = {
         "hang-tag": "吊牌",
         "stamp": "空白邮票",
         "receipt": "空白小票"
+      }
+    },
+    "ribbed-glass": {
+      "name": "长虹玻璃",
+      "description": "一块压花玻璃盖在画面上，下面的照片和字被一条条棱折开。",
+      "inputs": {},
+      "params": {
+        "palette.preset": {
+          "hint": "只有底色跟着变，玻璃没有自己的颜色。"
+        },
+        "glass.kind": {
+          "label": "花纹",
+          "options": {
+            "reeds": "竖棱",
+            "steps": "横棱",
+            "waves": "水波",
+            "blocks": "方格"
+          }
+        },
+        "glass.rib": {
+          "label": "棱宽",
+          "hint": "一条棱有多宽，画面像素。"
+        },
+        "glass.bend": {
+          "label": "折射",
+          "hint": "往右，下面的画面被折开得更远。"
+        },
+        "glass.frost": {
+          "label": "磨砂",
+          "hint": "玻璃后面有多糊。"
+        },
+        "glass.fade": {
+          "label": "渐入",
+          "hint": "从左边（横棱是从上边）起，用多长一段从平玻璃过渡到压花。0 是一刀切。"
+        },
+        "glass.tall": {
+          "label": "高宽比",
+          "hint": "高是宽的几倍。放到画面上以后由框决定。"
+        }
+      },
+      "presets": {
+        "reeds": "竖棱",
+        "fine": "细棱",
+        "fade": "竖棱渐入",
+        "steps": "横棱",
+        "waves": "水波",
+        "blocks": "方格"
+      }
+    },
+    "photo-tiles": {
+      "name": "宫格照片",
+      "description": "一张照片切成宫格，用一两种油墨印：有的格子留在原位，有的换成特写、反色或色块。",
+      "inputs": {
+        "subject": "照片"
+      },
+      "params": {
+        "palette.preset": {
+          "hint": "墨色、第二色和底色。"
+        },
+        "tiles.columns": {
+          "label": "列数",
+          "hint": "横向切成几格，行数跟着算。"
+        },
+        "tiles.change": {
+          "label": "替换",
+          "hint": "多少格子换成特写、反色或色块。0 是完整的照片。"
+        },
+        "tiles.gap": {
+          "label": "缝",
+          "hint": "格子之间露出多少底色。"
+        },
+        "tiles.method": {
+          "label": "印法",
+          "options": {
+            "grit": "胶印颗粒",
+            "copier": "复印",
+            "newsprint": "粗网点",
+            "stipple": "散点",
+            "laid": "刻线"
+          }
+        },
+        "tiles.tone": {
+          "label": "墨量",
+          "hint": "往右墨更多，往左露出更多纸。"
+        },
+        "tiles.cut": {
+          "label": "切法",
+          "hint": "等分、不等分，或者每格都是整张照片。",
+          "options": {
+            "even": "等分",
+            "uneven": "不等分",
+            "repeat": "重复"
+          }
+        }
+      },
+      "presets": {
+        "runner": "奔跑 · 五列",
+        "swimmer": "游泳的人 · 蓝",
+        "dancer": "舞者 · 两列",
+        "wave": "浪 · 细格",
+        "crowd": "重复 · 奔跑",
+        "uneven": "不等分 · 楼梯"
+      }
+    },
+    "construction": {
+      "name": "构造线",
+      "description": "把版面自己的结构画出来：边线、节点、尺寸或射线，都从画面上的元素算出来，元素动，线跟着动。",
+      "inputs": {},
+      "params": {
+        "palette.preset": {
+          "hint": "线的颜色从配色里取。"
+        },
+        "lines.style": {
+          "label": "画法",
+          "options": {
+            "edges": "边线",
+            "nodes": "节点",
+            "measure": "尺寸",
+            "rays": "射线"
+          }
+        },
+        "lines.count": {
+          "label": "元素数",
+          "hint": "从最大的元素数起，给几个画线。"
+        },
+        "lines.reach": {
+          "label": "延伸",
+          "hint": "线超出元素多远，1 是一直到纸边。"
+        },
+        "lines.weight": {
+          "label": "线宽"
+        },
+        "lines.color": {
+          "label": "颜色",
+          "options": {
+            "accent": "强调色",
+            "ink": "墨色",
+            "secondary": "第二色"
+          }
+        },
+        "lines.numbers": {
+          "label": "数字",
+          "hint": "写上真实的位置、尺寸或角度，单位是画面像素和度。"
+        }
+      },
+      "presets": {
+        "edges": "边线",
+        "nodes": "节点",
+        "measure": "尺寸",
+        "rays": "射线"
       }
     },
     "cut-card": {
@@ -1173,6 +1398,7 @@ export const zhTools: ToolTexts = {
             "paper": "跟随纸张",
             "duotone": "双色调",
             "stipple": "散点",
+            "grit": "胶印颗粒",
             "riso": "孔版",
             "xuan": "水墨",
             "map": "平涂分色",
@@ -1236,7 +1462,8 @@ export const zhTools: ToolTexts = {
         "night-boat": "墙贴 · 夜里的船",
         "umbrella": "压凹 · 雪里的伞",
         "moving": "双色调 · 拖影",
-        "grains": "散点 · 舞者"
+        "grains": "散点 · 舞者",
+        "grit": "胶印颗粒 · 奔跑"
       }
     },
   }

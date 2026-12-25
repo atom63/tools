@@ -1,6 +1,6 @@
 import { photoPalettes } from '../image/palettes'
 import { loadFaces, type FaceName } from '../layout/face'
-import { FACES, FACE_LABELS, letterIn, moved, plainer, type TypeFace } from '../pieces/bend'
+import { FACES, FACE_LABELS, hasLetter, letterIn, moved, plainer, type TypeFace } from '../pieces/bend'
 import { writePath, type PathPoint } from '../../shape/path'
 import { contrast, fmt } from '../pieces/draw'
 import { PALETTE_PARAMETER } from '../request'
@@ -43,7 +43,7 @@ const TWIG = 24
 /** The share of the gap a line takes nearest the flake, and where along the first gap it comes out of it. */
 const THICK = 0.6
 const COMES_OUT = 0.32
-const STROKE = { wide: 0.45, out: 2 }
+const STROKE_OUT = 2
 /** How far the outline the pens follow may leave the letters'. */
 const PLAINER = 0.8
 
@@ -91,7 +91,8 @@ function render(request: ToolRunRequest): ToolOutput {
   const { turned, changed, size } = flakeAt(turn)
 
   const accent = contrast(palette.accent, palette.background) < 2 ? palette.ink : palette.accent
-  const chars = [...(inputs.word ?? '').replace(/\s+/g, '')].filter((char) => facesFor(parameters[FACE], inputs.word ?? '').some((face) => letterIn(char, face)))
+  const faces = facesFor(parameters[FACE], inputs.word ?? '')
+  const chars = [...(inputs.word ?? '').replace(/\s+/g, '')].filter((char) => hasLetter(char, faces))
   const room = (OUTER - INNER) / Math.max(1, chars.length)
   const high = room - (chars.length > 1 ? BETWEEN : 0)
   const every = 360 / arms
@@ -109,7 +110,7 @@ function render(request: ToolRunRequest): ToolOutput {
       const foot = INNER + room * i
       // As wide as the wedge is at every height, so the word opens outwards and never meets its neighbour.
       const wedge = (out: number) => (80 + 0.29 * out) * (6 / arms)
-      const share = letter.wide < STROKE.wide ? Math.min(1, (letter.wide * high * STROKE.out) / wedge(foot + high / 2)) : 1
+      const share = letter.stroke ? Math.min(1, (letter.wide * high * STROKE_OUT) / wedge(foot + high / 2)) : 1
       letters += 1
       return [moved(letter.outline, ({ x, y }): PathPoint => {
         const out = foot + high * (1 - y)

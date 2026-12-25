@@ -10,7 +10,7 @@ import { readEffects, readFinish, readFold, readFilm, readLight, readPaper, read
 import { GRID_RANGES, pageGrid, type PageGrid } from './grid'
 import { readTimeline } from './motion'
 import { readPhoto } from './photos'
-import { ALIGNS, FITS, LAYOUT_TEXTS, PAGE_FORMAT, SHAPE_FITS, SHEET_FIELDS, TEXT_COLORS, type Align, type Fit, type Frame, type LayoutText, type Override, type PageGridSettings, type PageLayout, type ResolvedElement, type ResolvedPage, type ResolvedText, type ShapeFit } from './types'
+import { ALIGNS, FITS, LAYOUT_STYLES, LAYOUT_TEXTS, PAGE_FORMAT, SHAPE_FITS, SHEET_FIELDS, TEXT_COLORS, type Align, type Fit, type Frame, type LayoutStyle, type LayoutText, type Override, type PageGridSettings, type PageLayout, type ResolvedElement, type ResolvedPage, type ResolvedText, type ShapeFit } from './types'
 
 const PAGE_KEYS = new Set(['format', 'canvas', 'palette', 'grid', 'elements', 'overrides', 'layout', 'timeline', 'effects', 'paper', 'finish', 'light', 'wear', 'fold', 'film', 't', 'output', 'sheets', 'mono', 'photos'])
 /** What a sheet that lies on a page can have. */
@@ -19,7 +19,7 @@ const SHEET_KEYS = new Set<string>(SHEET_FIELDS)
 const PLANNED_KEYS = new Set(['text'])
 /** Fields of an `axis/1` file that a picture element takes, and its own. */
 const CONFIG_KEYS = new Set(['tool', 'preset', 'seed', 'inputs', 'parameters', 'canvas'])
-const FRAME_KEYS = new Set(['id', 'frame', 'align', 'anchor', 'split', 'side', 'finish'])
+const FRAME_KEYS = new Set(['id', 'frame', 'align', 'anchor', 'split', 'overprint', 'side', 'finish'])
 const LAYOUT_MODE = 'layout.mode'
 /** Letters, digits and dashes: the id also prefixes the element's SVG ids, which end the prefix with `__`. */
 const ID = /^[a-z][a-z0-9-]*$/
@@ -92,9 +92,10 @@ function readInFrame(raw: Record<string, unknown>, grid: PageGrid, fallback: Ali
   }
   const frame = raw.frame === undefined ? undefined : readFrame(raw.frame, grid, `${at}.frame`, issues)
   if (raw.split !== undefined && typeof raw.split !== 'boolean') issues.push({ level: 'warning', path: `${at}.split`, message: 'must be true or false; ignored' })
+  if (raw.overprint !== undefined && typeof raw.overprint !== 'boolean') issues.push({ level: 'warning', path: `${at}.overprint`, message: 'must be true or false; ignored' })
   if (raw.side !== undefined && raw.side !== 'front' && raw.side !== 'back') issues.push({ level: 'warning', path: `${at}.side`, message: 'must be front or back; it is on the front' })
   const finish = readFinish(raw.finish, `${at}.finish`, issues)
-  return { ...(raw.side === 'back' ? { side: 'back' as const } : {}), id: raw.id as string, ...(frame ? { frame } : {}), ...(finish ? { finish } : {}), align: pick('align'), anchor: pick('anchor'), ...(raw.split === true ? { split: true as const } : {}) }
+  return { ...(raw.side === 'back' ? { side: 'back' as const } : {}), id: raw.id as string, ...(frame ? { frame } : {}), ...(finish ? { finish } : {}), align: pick('align'), anchor: pick('anchor'), ...(raw.split === true ? { split: true as const } : {}), ...(raw.overprint === true ? { overprint: true as const } : {}) }
 }
 
 function readGraphic(raw: Record<string, unknown>, page: RatioId, grid: PageGrid, at: string, tools: ToolDefinition[], issues: ConfigIssue[]): ResolvedElement | undefined {
@@ -200,6 +201,12 @@ function readLayout(raw: unknown, elements: ResolvedElement[], issues: ConfigIss
     if (LAYOUT_TEXTS.includes(key as LayoutText)) {
       if (typeof value === 'string') layout[key as LayoutText] = value
       else warn(`layout.${key}`, 'must be text')
+    } else if (key === 'rows') {
+      if (typeof value === 'string') layout.rows = value
+      else warn('layout.rows', 'must be text')
+    } else if (key === 'style') {
+      if (LAYOUT_STYLES.includes(value as LayoutStyle)) layout.style = value as LayoutStyle
+      else warn('layout.style', `one of ${LAYOUT_STYLES.join(', ')}`)
     } else if (key === 'picture') {
       if (kindOf(value) === 'graphic') layout.picture = value as string
       else warn('layout.picture', 'not the id of a picture element')
@@ -208,11 +215,11 @@ function readLayout(raw: unknown, elements: ResolvedElement[], issues: ConfigIss
       else warn('layout.pick', 'must be a whole number from 1')
     } else if (key === 'made' && isRecord(value)) {
       const made = Object.entries(value).filter(([id, part]) => {
-        const ok = kindOf(id) === 'text' && LAYOUT_TEXTS.includes(part as LayoutText)
-        if (!ok) warn(`layout.made.${id}`, `needs the id of a text element and one of ${LAYOUT_TEXTS.join(', ')}`)
+        const ok = part === 'shape' ? kindOf(id) === 'shape' : part === 'rows' ? kindOf(id) === 'graphic' : kindOf(id) === 'text' && LAYOUT_TEXTS.includes(part as LayoutText)
+        if (!ok) warn(`layout.made.${id}`, `needs the id of a text element and one of ${LAYOUT_TEXTS.join(', ')}, or of a shape and "shape", or of a data-chart and "rows"`)
         return ok
       })
-      layout.made = Object.fromEntries(made) as Record<string, LayoutText>
+      layout.made = Object.fromEntries(made) as PageLayout['made']
     } else warn(`layout.${key}`, 'not understood')
   }
   return layout

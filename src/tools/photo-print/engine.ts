@@ -7,8 +7,8 @@ import type { RasterImage } from '../image/raster'
  */
 export const FINE = 2
 
-/** Ways to print that belong to no paper: the photo in the page's own colours, and grain alone. */
-export const OWN_METHODS = ['duotone', 'stipple'] as const
+/** Ways to print that belong to no paper: the photo in the page's own colours, grain alone, and a worn hard plate. */
+export const OWN_METHODS = ['duotone', 'stipple', 'grit'] as const
 export type PrintMethod = PaperKind | (typeof OWN_METHODS)[number]
 
 /** Where the photo stands: the photo pixel at unit (x, y) is `(x - this.x) / s`. */
@@ -36,6 +36,8 @@ export interface PrintSettings {
   ground: number[]
   /** The second drum's colour, where there is one. */
   second?: number[]
+  /** The photo's darkest and lightest places (`photoEnds`), where only a part of it is printed; else they are the part's own. */
+  ends?: [number, number]
 }
 
 export interface Plate {
@@ -49,6 +51,13 @@ export interface Plate {
 const clamp = (value: number, low = 0, high = 1) => (value < low ? low : value > high ? high : value)
 const LUMA = [0.3, 0.59, 0.11]
 export const light = (color: ArrayLike<number>) => LUMA[0] * color[0] + LUMA[1] * color[1] + LUMA[2] * color[2]
+
+/** `Float32Array.from` with a function walks an iterator and is several times slower. */
+function mapped(from: Float32Array, to: (value: number, index: number) => number): Float32Array {
+  const out = new Float32Array(from.length)
+  for (let i = 0; i < from.length; i += 1) out[i] = to(from[i], i)
+  return out
+}
 
 /** Three box blurs, close to a Gaussian of this sigma. */
 function blur(from: Float32Array, width: number, height: number, sigma: number): Float32Array {
@@ -175,6 +184,13 @@ function shareBelow(values: Float32Array, counted: Float32Array, share: number):
   return 1
 }
 
+/** The light of a photo's darkest and lightest places, less a hundredth at each end. */
+export function photoEnds({ width, height, data }: RasterImage): [number, number] {
+  const lightness = Float32Array.from({ length: width * height }, (_, i) => (LUMA[0] * data[i * 4] + LUMA[1] * data[i * 4 + 1] + LUMA[2] * data[i * 4 + 2]) / 255)
+  const there = Float32Array.from({ length: width * height }, (_, i) => data[i * 4 + 3] / 255)
+  return [shareBelow(lightness, there, 0.01), shareBelow(lightness, there, 0.99)]
+}
+
 /** Grain from the seed: whole-number hashes, the same everywhere. */
 function speck(x: number, y: number, seed: number) {
   let h = Math.imul(x, 0x27d4eb2d) ^ Math.imul(y, 0x165667b1) ^ Math.imul(seed, 0x9e3779b1)
@@ -202,8 +218,10 @@ export function printPhoto(photo: RasterImage, width: number, height: number, st
   // The photo's own darkest and lightest places are the ends, so a flat photo prints as strongly as a hard one.
   // On the pressed sheet the subject may be a small figure on much snow, so there even a small share counts.
   const end = method === 'cotton' ? 0.0005 : 0.01
-  const low = shareBelow(lightness, there, end)
-  const high = Math.max(low + 0.3, shareBelow(lightness, there, 1 - end))
+  const dark = settings.ends?.[0] ?? shareBelow(lightness, there, end)
+  const high = Math.min(1, Math.max(dark + 0.3, settings.ends?.[1] ?? shareBelow(lightness, there, 1 - end)))
+  // A photo that is nearly all white has no dark end, so it prints next to nothing, not a slab of ink.
+  const low = Math.min(dark, high - 0.3)
   const { move } = settings
   const moved = !!move && Math.hypot(...move) >= 2
   if (moved) {
@@ -212,7 +230,7 @@ export function printPhoto(photo: RasterImage, width: number, height: number, st
     const trail = drag(shares, width, height, move)
     for (let i = 0; i < there.length; i += 1) there[i] = STILL * shares[i] + (1 - STILL) * trail[i]
     for (const field of lean ? [lightness, lean] : [lightness]) {
-      const dragged = drag(Float32Array.from(field, (value, i) => value * shares[i]), width, height, move)
+      const dragged = drag(mapped(field, (value, i) => value * shares[i]), width, height, move)
       for (let i = 0; i < field.length; i += 1) if (there[i]) field[i] = (STILL * shares[i] * field[i] + (1 - STILL) * dragged[i]) / there[i]
     }
   }
@@ -220,7 +238,7 @@ export function printPhoto(photo: RasterImage, width: number, height: number, st
   // A receipt and a carbon copy turn any ink dark, and a black card prints the ink of a plain light page in its light.
   const plain = light(ground) > 0.5 && Math.max(...ground) - Math.min(...ground) < 0.12
   const onDark = method === 'thermal' || method === 'carbon' ? false : light(ink) > light(ground) || (method === 'black' && plain)
-  const even = Float32Array.from(lightness, (value) => {
+  const even = mapped(lightness, (value) => {
     const level = clamp((value - low) / (high - low))
     return onDark ? level : 1 - level
   })
@@ -285,7 +303,7 @@ export function printPhoto(photo: RasterImage, width: number, height: number, st
   const soft = (field: Float32Array, sigma: number) => blur(field, width, height, sigma * detail)
   /** The least ink of a cut-out: less where it is only a trail. */
   const floor = (least: number, index: number) => (moved ? least * there[index] : least)
-  const toned = (power: number) => Float32Array.from(even, (value) => value ** (power * more))
+  const toned = (power: number) => mapped(even, (value) => value ** (power * more))
 
   switch (method) {
     case 'riso': {
@@ -324,7 +342,7 @@ export function printPhoto(photo: RasterImage, width: number, height: number, st
       const dots = screen(7, 45)
       const ink1 = toned(1.1)
       const near = soft(ink1, 2)
-      return [plate(ink, soft(Float32Array.from(ink1, (value, i) => (near[i] < 0.17 ? 0 : value)), 0.8), dots)]
+      return [plate(ink, soft(mapped(ink1, (value, i) => (near[i] < 0.17 ? 0 : value)), 0.8), dots)]
     }
     case 'copier': {
       // Toner or none. The line between them follows the light around it, so a dark corner keeps its shapes.
@@ -339,7 +357,7 @@ export function printPhoto(photo: RasterImage, width: number, height: number, st
     }
     case 'cotton': {
       // The sheet is the ground. Of a whole photo only the stronger half is printed, or its backdrop would grey the paper.
-      const drawn = soft(Float32Array.from(even, (value) => (settings.subject ? 0.12 + 0.86 * value ** (1.2 * more) : clamp((value - 0.45) / 0.5) ** more)), 0.5)
+      const drawn = soft(mapped(even, (value) => (settings.subject ? 0.12 + 0.86 * value ** (1.2 * more) : clamp((value - 0.45) / 0.5) ** more)), 0.5)
       if (!lean) return [{ ...plate(ink, drawn, (value) => value), smooth: true }]
       const warm = soft(lean, 0.7)
       return [
@@ -402,6 +420,21 @@ export function printPhoto(photo: RasterImage, width: number, height: number, st
         return share > 0.04 && speck(Math.floor(x / size), Math.floor(y / size), seed) < share ? 1 : 0
       })]
     }
+    case 'grit': {
+      // A photo pushed to flat ink and bare paper, as on a cheap two-colour poster. What lies between breaks up into clumps of
+      // grain, the line follows the light around it so that folds and faces stay, and the flat ink has pinholes from a dirty plate.
+      const size = 1.3 * cell * FINE
+      const around = soft(even, 26)
+      return [
+        plate(ink, soft(even, 0.7), (value, x, y, index) => {
+          const own = value - around[index]
+          const from = 0.55 * (value - 0.5) + 1.15 * own + 0.2 * tone
+          const broken = (0.075 * grain(x, y, size, seed) + 0.05 * grain(x, y, size * 3.1, seed + 7)) * (1 - 0.75 * Math.abs(2 * value - 1))
+          const hole = value > 0.5 && speck(Math.floor(x / size / 1.4), Math.floor(y / size / 1.4), seed + 13) < 0.006 ? 1 : 0
+          return (from + broken) * 7 + 0.5 - hole * 6
+        }),
+      ]
+    }
     case 'pearl':
       return [plate(ink, soft(toned(1.05), 0.5), screen(4.5, 45))]
     case 'thermal':
@@ -410,7 +443,7 @@ export function printPhoto(photo: RasterImage, width: number, height: number, st
       return [{ ...plate(ink, soft(toned(1.15), 0.5), (value) => (value - 0.06) / 0.94), smooth: true }]
     case 'blueprint': {
       // What is printed turns white on this paper, so the photo's light is printed and it comes out the right way round.
-      const lit = soft(Float32Array.from(even, (value) => (onDark ? value : 1 - value) ** (1.6 * more)), 0.5)
+      const lit = soft(mapped(even, (value) => (onDark ? value : 1 - value) ** (1.6 * more)), 0.5)
       return [{ ...plate(ink, lit, (value) => 0.96 * value), smooth: true }]
     }
   }

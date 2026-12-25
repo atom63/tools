@@ -69,6 +69,12 @@ property fails with the fix reverted before committing.
 | cut-out halo | `mask.ts`: no shown pixel of a synthetic cut-out carries more than 75% backdrop, photos 120–1300 px | fails (pure backdrop) |
 | backdrop pockets | `mask.ts`: windows of backdrop under the old 0.4% floor inside a lattice are cut out, the bars kept | fails |
 | automatic tolerance eats a pale subject (white koi on white) | `mask.ts`: a disc with a saturated core, a cream body 8–16 Lab units from the backdrop and a soft rim keeps 95% of its cream pixels at the automatic tolerance | fails (the cream body is cut) |
+| Pages of seven tools opened in white and black, not in the colours of their tile | `tool-pages.ts`: a page opened from a tool is in the palette of the picture that opened it, for every preset | fails (`tape`, `sticker`, …) |
+| Overlay Sheet opened as an empty sheet | `tool-pages.ts`: a page opened from a tool that sets the page's words has words to show | fails |
+| Tiles carried a line of caption that the page left out, so Micrographics opened in another arrangement | `tool-pages.ts`: neither a tile nor the page opened from it has a caption | fails |
+| Emoji and Arabic vanished from a picture without a word | `tool-pages.ts`: a character no face has is named, however often the picture is drawn, and nothing else is | new code |
+| Hairlines of the ground between the strips of a page shown small | `photo-slice.ts`: strips that did not move apart are one, each runs on under the next, and behind them on a photo lies the photo | fails |
+| A photo that is nearly all white came out as solid ink | `photo-print.ts`: such a photo prints nearly nothing, by five methods | fails (100% ink) |
 | photos printed as negatives on papers that turn the ink (the ten papers) | `photo-print.ts`: a receipt and a carbon copy take ink where the photo is dark, a black card and a blueprint where it is light, any palette | fails (`thermal` on a dark ground) |
 | photos a page file carries (no past bug) | `page-photos.ts`: a page packed and unpacked elsewhere names the same bytes and writes over nothing; a carried photo's name never leaves the folder or makes anything but a photo file | the name rule fails without it (`.bashrc`) |
 | `axis diff` (no past bug) | `page-diff.ts`: the same page has no change; one element moved, resized in type, added, taken off or reordered is named once and alone, moved by the studio or in the file; one key deep in a timeline is named by its track and time | new code |
@@ -82,7 +88,11 @@ grid snaps back to the same cells, and any run of edits leaves a page that opens
 "Generate" (`layout-generate.ts`) likewise: over generated words, pictures, margins and locks, every arrangement opens
 without a complaint, sets its type whole and inside the margins, keeps clear of what stays, leaves locked elements as
 they were and comes out the same when asked again. While it was written it found a Chinese subtitle refused because the
-engine sets a subtitle in a Latin face; such a subtitle now goes with the small text. A second property there holds a
+engine sets a subtitle in a Latin face; such a subtitle now goes with the small text. A second property holds the dense
+posters, asked for by name or made because the page has rows: every word and picture is there, and no type stands on other type
+or on the rows. While it was written it found a third note left out without a word, a title down the side broken in two, and two
+lines of a title on each other where one has letters that reach higher. Another says what rows may be drawn as: bars only for
+amounts of one unit, after three days, one week and one month were drawn as 3, 1 and 1. A third holds a
 series: the pages share one arrangement, its faces and one title size, and each keeps its own words and palette.
 
 Old files with type (`typed-config.ts`): over every tool, size, palette and generated words, a file that lays type over
@@ -122,7 +132,16 @@ nearest weight, a sum typed in a number field is worked out as written, and a va
 Type Rings (`type-rings.ts`): a whole push is the same picture, nothing jumps where the loop closes, and one press moves it by
 whole rings from any push. Type Cone (`type-cone.ts`): a whole turn is the same picture, and every word is back in its place before
 the loop closes. Type Flake (`type-flake.ts`): three turns on it is the same picture, a turn ends as the next begins, and every
-arm has another face after a change.
+arm has another face after a change. In every face of the two a mark is a mere stroke and a letter with arms is not.
+
+Data Chart (`data-chart.ts`): no type runs out of the frame whatever the rows, bars and time bars are
+to scale, and spans of time side by side never overlap; a parted table keeps its middle clear, and one in one half the
+other half.
+
+Overlay Sheet (`overlay-sheet.ts`): at every height the rows can be read, no text lies over another, a long
+line is not made smaller by the layout for low sheets, and another preset brings its own words.
+
+The picture an image element is given (`svg-image.ts`): every outline used again is written out in its place and order.
 
 The page effects (`page-effects.ts`): whatever a file asks for, the shader gets numbers in range, the page reads back what
 it holds, and the ripple closes its loop. The paper in the same module: numbers in range, a light sheet on every palette,

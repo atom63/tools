@@ -1,4 +1,5 @@
-import { BODY_GAP, GENERATE_FACES, generateLayout, pixelOccupancy, readLayoutFrom, type Pixels } from '../../src/layout-editor/generate'
+import { kindsOf, titleLines } from '../../src/layout-editor/denseWords'
+import { BODY_GAP, GENERATE_FACES, generateFaces, generateLayout, pixelOccupancy, readLayoutFrom, type Pixels } from '../../src/layout-editor/generate'
 import { generateSeries } from '../../src/layout-editor/series'
 import { composePage, inkBounds, type Layer, type Picture } from '../../src/page/render'
 import { resolvePage } from '../../src/page/resolve'
@@ -7,6 +8,7 @@ import { tools } from '../../src/tools'
 import { loadFaces } from '../../src/tools/layout/face'
 import { AROUND } from '../../src/tools/layout/type/picture'
 import { loadPhrases } from '../../src/tools/layout/phrases'
+import { RATIO_SIZES } from '../../src/tools/ratios'
 import { readToolAsset } from '../toolAssets'
 import { assert, fc, holds, type Property } from './harness'
 
@@ -55,6 +57,29 @@ const seriesInput = fc.record({
   picture: fc.boolean(),
 })
 
+/** Rows of each kind the chart tells apart: amounts, times, and words alone. */
+const ROWS = {
+  amounts: 'Ines  12 min\nTobias  19 min\n* Heron  97 min\nLeo  8 min\nJudge  3 min',
+  times: '揉面  22:00-22:40  手要凉\n第一次发  22:40-0:10  可以聊天\n* 包黄油  0:10-2:00  最难的一步\n进炉  5:20-6:30  天亮就能吃',
+  words: 'Bench  Patient  Trouble\n1  Tin walker  Lost its key\n2  Drum bear  Only drums left\n* 3  Old No. 7  Says it is fine\n4  Blue train  Afraid of tunnels',
+}
+const NOTES = ['The rules\nOne foot down, the other wherever you like. Wobbling is allowed.', '要带什么\n一条围裙，和一个可以明天再回的消息。', 'Bring\nDry socks, a flask, and somebody patient to hold the watch.']
+const denseInput = fc.record({
+  title: fc.constantFrom('Stand\nStill', '慢慢\n发开', 'Tired\nRobots', 'Slow Lane', '150 SUMMERS', 'ChatGPT时代', '2026 新年', 'MOON 夜读'),
+  subtitle: fc.constantFrom('A repair night for toys', '一只可颂要花一整夜', 'Everything made from one fallen oak'),
+  meta: fc.constantFrom('7 March · Sunday, from 06:30 · Mill weir', '1 月 17 日 · 周日 22:00 到天亮 · 旧锅炉房 · 每人 38 元'),
+  notes: fc.shuffledSubarray(NOTES, { minLength: 1 }),
+  rows: fc.constantFrom(...(Object.keys(ROWS) as (keyof typeof ROWS)[])),
+  canvas: fc.constantFrom('4:5' as const, '3:4' as const, '9:16' as const),
+  margin: fc.constantFrom(64, 96),
+  ink: fc.tuple(share, share, share, share),
+  picture: fc.boolean(),
+  pieces: fc.integer({ min: 0, max: 2 }),
+  /** Where the rows come from: a Data Chart on the page, the layout's own words, or nowhere. */
+  from: fc.constantFrom('chart' as const, 'typed' as const, 'none' as const),
+  pick: fc.integer({ min: 1, max: 24 }),
+})
+
 function picture([x, y, w, h]: [number, number, number, number]): { picture: Picture; pixels: Pixels } {
   const [width, height] = [400, 500]
   const data = new Uint8ClampedArray(width * height * 4).fill(255)
@@ -76,6 +101,27 @@ const read = (page: AxisPage): ResolvedPage => {
 const apart = (a: Layer['box'], b: Layer['box'], gap: number) => a.x >= b.x + b.w + gap || b.x >= a.x + a.w + gap || a.y >= b.y + b.h + gap || b.y >= a.y + a.h + gap
 
 export const properties: Property[] = [
+  {
+    name: 'dense words: rows are bars only when they count one thing, and a short Chinese title never leaves one character to a line',
+    fix: 'three days, one week and one month were drawn as bars of 3, 1 and 1, the hours a show starts at as amounts, and a title broke after its first character',
+    async check() {
+      await loadPhrases(readToolAsset)
+      const unit = fc.constantFrom('km', 'days', 'week', 'months', 'kg', '小时', '岁')
+      holds(fc.record({ units: fc.array(unit, { minLength: 2, maxLength: 6 }), numbers: fc.array(fc.integer({ min: 2, max: 60 }), { minLength: 6, maxLength: 6 }) }), 60, ({ units, numbers }) => {
+        const bars = kindsOf(units.map((one, i) => `Row ${'abcdef'[i]}  ${numbers[i]} ${one}`).join('\n')).includes('bars')
+        assert(bars === (new Set(units).size === 1), `${units}: ${bars ? 'bars' : 'no bars'}`)
+      })
+      assert(kindsOf('Chair  1 week\nRadio  2 weeks').includes('bars'), 'one week and two weeks are one unit')
+      assert(!kindsOf('Fri 4  19:00\nSat 12  20:00').includes('bars'), 'hours of the day are no amounts')
+      const word = fc.constantFrom('夜跑', '到', '海', '没', '寄出', '的', '信', '水面', '以下', '花期', '记得', '最后', '一跳')
+      holds(fc.record({ words: fc.array(word, { minLength: 1, maxLength: 4 }), most: fc.integer({ min: 1, max: 3 }) }), 100, ({ words, most }) => {
+        const title = words.join('')
+        const lines = titleLines(title, most)
+        assert(lines.join('') === title && lines.length <= most, `${title} is set as ${lines}`)
+        if (title.length > 1 && title.length <= 6) assert(lines.every((line) => line.length > 1), `${title} leaves one character alone: ${lines}`)
+      })
+    },
+  },
   {
     name: 'layout generate: every arrangement is a page that opens clean, with its type whole and inside the margins, clear of what stays, the locked elements untouched, and the same again when asked again',
     fix: 'no past bug: written with "generate" in the layout editor',
@@ -102,7 +148,7 @@ export const properties: Property[] = [
         const run = (from: AxisPage, at: number) => generateLayout(from, read(from), composePage(read(from), pictures).layers, at, with_ ? drawn.pixels : undefined)
         const got = run(source, pick)
         if ('refused' in got) {
-          assert(got.refused === 'room', `refused: ${got.refused}`)
+          assert(got.refused === (from === 'chart' ? 'room' : 'dense'), `refused: ${got.refused}`)
           return
         }
         made += 1
@@ -146,8 +192,73 @@ export const properties: Property[] = [
         }
         const again = run(got.page, got.pick)
         assert('page' in again && JSON.stringify(again.page) === JSON.stringify(got.page), 'asked again, the same arrangement differs')
+        // How the title is printed stays with it from one arrangement to the next.
+        const isTitle = (from: AxisPage, id: string) => from.layout!.made![id] === 'title'
+        const inked = run({ ...got.page, elements: got.page.elements.map((element) => (isTitle(got.page, element.id) ? { ...element, finish: { kind: 'foil' as const }, overprint: true } : element)) }, (got.pick % got.count) + 1)
+        assert('page' in inked && inked.page.elements.filter(({ id }) => isTitle(inked.page, id)).every((element) => element.finish?.kind === 'foil' && element.overprint), 'the title lost its finish or its overprint')
       }, { examples: [SENTENCE] })
       assert(made > 0, 'no page was arranged')
+    },
+  },
+  {
+    name: 'layout generate: a page with rows keeps every word, its type whole, inside the page and clear of the rows and of other type, every picture on it, and is the same again when asked again',
+    fix: 'while it was written: the third note was left out without a word where the room was short, and a title set down the side broke in two',
+    async check() {
+      const chartPage = { format: 'axis/2', elements: [{ id: 'rows', tool: 'data-chart' }] } as AxisPage
+      await Promise.all([loadFaces(generateFaces(chartPage), readToolAsset, '慢慢发开'), loadPhrases(readToolAsset)])
+      let dense = 0
+      const flat = (text: string) => text.replace(/\s/g, '').toLowerCase()
+      holds(denseInput, 10, ({ title, subtitle, meta, notes, rows, canvas, margin, ink, picture: with_, pieces, from, pick }) => {
+        const drawn = picture(ink)
+        const small = Array.from({ length: pieces }, (_, i) => `piece-${i}`)
+        const ids = [...(with_ ? ['art'] : []), ...small]
+        const pictures = Object.fromEntries([...ids, 'rows'].map((id) => [id, drawn.picture]))
+        const source: AxisPage = {
+          format: 'axis/2',
+          canvas,
+          grid: { margin },
+          elements: [
+            ...ids.map((id) => ({ id, tool: 'contour', frame: { columns: [2, 8], rows: [3, 9] } }) as const),
+            ...(from === 'chart' ? [{ id: 'rows', tool: 'data-chart', inputs: { rows: ROWS[rows] }, frame: { columns: [1, 12], rows: [8, 12] } } as const] : []),
+          ],
+          layout: { title, subtitle, meta, body: notes.join('\n\n'), ...(with_ ? { picture: 'art' } : {}), ...(from === 'chart' ? {} : { style: 'dense' as const }), ...(from === 'typed' ? { rows: ROWS[rows] } : {}) },
+        }
+        const run = (at: AxisPage) => generateLayout(at, read(at), composePage(read(at), pictures).layers, pick, with_ ? drawn.pixels : undefined)
+        const got = run(source)
+        if ('refused' in got) {
+          assert(got.refused === (from === 'chart' ? 'room' : 'dense'), `refused: ${got.refused}`)
+          return
+        }
+        const page = read(got.page)
+        const { layers, notices } = composePage(page, pictures)
+        assert(!notices.length, `the type does not fit its frames: ${JSON.stringify(notices)}`)
+        for (const id of [...ids, ...(from === 'none' ? [] : ['rows'])]) assert(layers.some((layer) => layer.id === id), `${id} is gone`)
+        const said = flat(page.elements.flatMap((element) => (element.kind === 'text' ? [element.text.text] : [])).join(''))
+        for (const words of [...(title.match(/[A-Za-z0-9]+|[^\sA-Za-z0-9]/g) ?? []), subtitle, ...meta.split(' · '), ...notes.flatMap((note) => note.split('\n'))]) assert(said.includes(flat(words)), `${words} is lost`)
+        for (const word of title.match(/[A-Za-z0-9]+/g) ?? []) assert(page.elements.some((element) => element.kind === 'text' && element.text.text.toLowerCase().includes(word.toLowerCase())), `${word} is broken in two`)
+        // Without room for a dense poster the page is arranged as one without rows is.
+        const chart = got.page.elements.find(({ id }) => id === 'rows')
+        if (from !== 'none' && (!chart || !('parameters' in chart) || !chart.parameters?.['chart.kind'])) return
+        dense += 1
+        const type = layers.filter(({ id }) => !['shape', 'rows'].includes(page.layout?.made?.[id] ?? 'shape'))
+        const { width, height } = RATIO_SIZES[canvas]
+        for (const one of type) {
+          assert(one.box.x >= 0 && one.box.y >= 0 && one.box.x + one.box.w <= width && one.box.y + one.box.h <= height, `${one.id} leaves the page: ${JSON.stringify(one.box)}`)
+          for (const other of type) assert(one === other || apart(one.box, other.box, 0), `${one.id} stands on ${other.id}`)
+          const frame = page.elements.find(({ id }) => id === 'rows')?.frame
+          if (frame && 'x' in frame) assert(apart(one.box, frame, 0), `${one.id} stands on the rows`)
+        }
+        const again = run(got.page)
+        assert('page' in again && JSON.stringify(again.page) === JSON.stringify(got.page), 'asked again, the same arrangement differs')
+        // Made plain again, the chart leaves the panel or the photo it was coloured for.
+        const plain = run({ ...got.page, layout: { ...got.page.layout, style: 'plain' } })
+        const after = 'page' in plain ? plain.page.elements.find(({ id }) => id === 'rows') : undefined
+        assert(!after || !('parameters' in after) || !['mono', 'reversed'].includes(String(after.parameters?.['chart.fill'])), 'the chart keeps the colour of a panel that is gone')
+        // Its rows taken away, the page is one without rows.
+        const bare = run({ ...got.page, elements: got.page.elements.map((element) => (element.id === 'rows' && 'tool' in element ? { ...element, inputs: { rows: '' } } : element)) })
+        assert('page' in bare || bare.refused !== 'dense' || from === 'none', 'without its rows the page is refused')
+      })
+      assert(dense > 0, 'no dense page was arranged')
     },
   },
   {

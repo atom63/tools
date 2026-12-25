@@ -59,6 +59,19 @@ title, a framed picture is placed with it, locked elements and what `layout` doe
 `--pick n` starts at the n-th arrangement; the last line says how many there are. They differ in arrangement
 only: write versions that differ in idea by hand.
 
+With `"style": "dense"` in `layout`, or one `data-chart` on the page, `axis generate` makes dense posters: sixteen skeletons
+(a photo as the ground with the words on it, two fields of colour, bands across the paper, the title on plates or filling
+the page, the picture standing among the rows, and so on), each in several pairs of faces; the most fitting come first.
+`"style": "plain"` keeps a page with a chart to the plain arrangements. Rows can be typed in `layout.rows`, as a Data Chart's
+are, and the page then gets a chart of its own. Rows and picture are both optional, and the picture may be a photo, a
+cut-out or an illustration; on `9:16` keep the words short.
+`layout.meta` is split at ` · ` into facts, the first of them the date set large, and `layout.body` at empty lines into notes,
+a short first line being a note's head. No word is left out. The
+chart takes the kind, run, fill and face that suit the place. A locked element, a second chart, text of your own beside the
+arranged words, a very long body or `--series` brings back the arrangements for a page without rows. `layout.picture` is the main picture; every other framed
+graphic becomes a small piece placed in free room. A photo shown whole (`subject-mask` with `mask.view: photo`, or
+`photo-print` with `print.area: whole`) is a scene: it fills its place and may run off the paper, as a very large subject does.
+
 `axis generate a.axis.json b.axis.json c.axis.json --series` arranges several pages as one series: for every
 arrangement all of them have, `<page>-<arrangement>.axis.json` for each. They share the arrangement, the faces, the margin and one title
 size, that of the page with the least room for it; words, picture and palette stay each page's own. Give every page the
@@ -236,6 +249,14 @@ A page file has `"format": "axis/2"`. It lists elements from back to front: pict
 - Rings of type that push outward are the `type-rings` tool. Key `<id>.parameters.rings.push` from any value to a whole number more, with its last key on the last frame at the end value, and the loop has no seam.
 - Words that turn round a cone are the `type-cone` tool: a space starts the next tier, up to eight. Key `<id>.parameters.cone.turn` by a whole number with a `linear` curve; the tiers ease by themselves.
 - A word on the arms of a snowflake is the `type-flake` tool. Key `<id>.parameters.flake.turn` by 3 (or 6, 9, 12) with a `linear` curve: the faces come round again after three turns.
+- Information with a structure is the `data-chart` tool: type the rows in `inputs.rows`, one to a line, two spaces between
+  columns, `*` in front of the row that stands out and `#` in front of a line of headings. `chart.kind` is `table`, `timeline` (the first column
+  is a time, `19:30`, or a span, `19:30-21:00`; dates such as `3月5日`, `Mar 5` or `2026-03-05`, years and plain numbers work too; a row without one stands under the scale), `bars` (the first number after the name is measured, from 0; `0:58.2` counts as a time, `1.2万` as 12,000), `lanes` (a number, a name, then the rest) or
+  `grid` (one cell a row). `chart.run` is `across`, `down` or, for a table, `parted` (the words at the two sides, the middle left to a picture that stands
+  on the lines), `start` or `end` (the words in that half, the lines running on through the other, behind a picture), `chart.fill` `open`, `solid`, `mono` (the ink alone, on a panel) or `reversed` (the paper's colour, on a photo or a dark panel), `chart.line` the line in canvas px,
+  `chart.face` `sans`, `narrow`, `wide`, `mono` or `serif`. Type is as large as the `frame` lets it be, so give it one and
+  change its proportion to change the type. Lines and bars are to scale, so type real numbers. Small type is about half as large as the names, so look at the PNG
+  when the rows are long. Key `<id>.parameters.chart.grow` from 0 to 1 to draw it row by row.
 - Tape, stickers, small objects and an overlay sheet are pictures by tools (`tape`, `sticker`, `object`, `overlay-sheet`) that lie on the finished
   page: put them last in `elements`, with a frame in canvas px and a `rotate` in `overrides`. They move, turn and scale on
   the timeline like any element, and they are in the SVG. A tape is cut to its frame (about 104 px wide on a 1600 px page,
@@ -248,6 +269,21 @@ A page file has `"format": "axis/2"`. It lists elements from back to front: pict
   for every `seed`, or one of `stairs`, `step`, `flag`, `comb` and `bite`; `card.stock` and `card.color` are what it is made of. It is cut to its frame: centre it, with
   one margin on all four sides (the page less 96 px a side). Hang the small type from its cuts, wholly on the card:
   `axis inspect` does not know where the card's edge is, so look at the PNG.
+- A `ribbed-glass` refracts whatever lies under it: put the photo and the large type first, the glass over part of them, then
+  the small type, which must stay readable, on top. `glass.kind` is `reeds`, `steps`, `waves` or `blocks`; `glass.rib` is in page px.
+  Leave a part of the title outside the glass, or nobody can read it. The refraction is an SVG displacement filter, so another
+  SVG reader than a browser may show the page unbent.
+- `photo-tiles` cuts a photo into square tiles: give it a frame of whole tiles (a square frame with `"canvas": "1:1"`), and a
+  subject that still reads in pieces. `tiles.cut` is `even`, `uneven` (cells of unequal
+  width and height) or `repeat` (the whole photo again in every cell, for a crowd). `tiles.change` is the share of tiles that show a detail, a negative or a flat colour.
+- `construction` has no picture of its own: it draws lines from the boxes of the page's other elements, the largest
+  `lines.count` of them. Frame it to the whole page. A line stops short of small type (up to 100 px) and goes on
+  behind it; count only the large elements, or small ones get lines along their own edges.
+  Numbers are real (page px or degrees) and are left out where they would lie on an element.
+- `"overprint": true` on any element prints it in ink that lets through what is under it: a blue cat over an orange word
+  makes a third, darker colour where they meet, as in two-colour offset. Where the palette's ink is
+  paler than its ground the colours add as light instead. It needs two clear colours, neither near black; the paler one
+  goes underneath. A white accent on a coloured ground disappears: printed ink cannot be paler than its paper. Not for small text over a picture.
 - `fold` pleats the page as one thin sheet, after the paper and its wear: `{ "lines": [{ "at", "depth" }], "amount", "thickness", "ground" }`.
   Write the page as the open sheet. `at` is a fold in canvas px from the top; the strip of `depth` px under it turns back,
   and as much again lies beneath the panel above, so a closed fold hides `2 × depth` px from `at` down. Up to four lines,
@@ -267,7 +303,7 @@ A page file has `"format": "axis/2"`. It lists elements from back to front: pict
   as pictures. A middle panel is seen from one side at a time, so keep large type to one side of it. `#/layout?sample=sheets`
   is an example.
 - `layout` is the recipe the layout editor's "Generate" works from: `title`, `subtitle`, `meta`, `body`, the
-  `picture` it places, the `pick` it is at and the text elements it `made`. It draws nothing: the elements hold the
+  `picture` it places, the `style` (`plain` or `dense`) and `rows` of a dense poster, the `pick` it is at and the text elements it `made`. It draws nothing: the elements hold the
   result, so leave it out of a page written by hand. `axis generate` reads it too.
 
 For which frames to choose, see the `poster-layout` skill (`.claude/skills/poster-layout/SKILL.md`): 24 compositions

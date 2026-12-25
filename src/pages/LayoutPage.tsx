@@ -56,7 +56,7 @@ import { separatedFrameSvg } from '../separation/browser'
 import type { AxisPage, Frame, ShapeElement } from '../page/types'
 import { readSvgShapes } from '../shape/svg'
 import { isAbort, renderPool } from '../render/pool'
-import { tools } from '../tools'
+import { findTool, tools } from '../tools'
 import { TOOL_CATALOG } from '../tools/catalog'
 import { registerToolImageInfo, toolImageInfo } from '../tools/image/store'
 import { RATIO_SIZES } from '../tools/ratios'
@@ -99,8 +99,9 @@ function useUploads(): Uploads {
       setList((now) => [{ key: image.key, label: image.label, href: image.href }, ...now.filter(({ key }) => key !== image.key)].slice(0, KEPT_UPLOADS))
       setState({ busy: false })
       return image.key
-    } catch (caught) {
-      setState({ busy: false, error: caught instanceof Error ? caught.message : String(caught) })
+    } catch {
+      // The browser says it in English and in its own terms.
+      setState({ busy: false, error: t('upload.unreadable') })
       return undefined
     }
   }
@@ -152,7 +153,8 @@ interface EditorProps extends LayoutPageProps {
 function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: askedTab, onTab, closed, onClosed, compact }: EditorProps) {
   const { t, tool: localize } = useI18n()
   const elementName = useElementName()
-  const wide = useMediaQuery('(min-width: 64rem)')
+  // Room for the library, the page and the settings side by side: with less, the page would be the smallest of the three.
+  const wide = useMediaQuery('(min-width: 80rem)')
   const editor = useLayoutEditor(id, () => (sample ? pageSample(sample, t) : startWithTool(tool, { preset, seed })), () => toast.error(t('page.notKept'), { id: 'not-kept' }), source)
   usePagePicture(editor, !source)
   const uploads = useUploads()
@@ -269,7 +271,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
     else if (item.kind === 'shape') frame = middleOf(columns, rows)
     else {
       const taken = elements.flatMap((element) => {
-        const own = overrides[element.id]?.hidden || element.kind === 'shape' || (element.kind === 'graphic' && element.config.tool.piece) ? undefined : (overrides[element.id]?.frame ?? element.frame)
+        const own = overrides[element.id]?.hidden || element.kind === 'shape' || (element.kind === 'graphic' && element.config.tool.piece && !element.config.tool.piece.printed) ? undefined : (overrides[element.id]?.frame ?? element.frame)
         return own ? [frameRect(grid, own)] : []
       })
       frame = roomFor(grid, taken)
@@ -653,7 +655,10 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
     tool: wanted,
     onAdd: place,
     onDrawing: placeDrawing,
-    onSwap: (tool, preset) => chosen && edit((now) => swapGraphic(now, chosen.id, tool, preset, photoInput(tool))),
+    onSwap: (id, preset) => {
+      const tool = findTool(id)
+      if (chosen && tool) edit((now) => swapGraphic(now, chosen.id, tool, preset, photoInput(id)))
+    },
     onPhoto: setPhoto,
   }
 

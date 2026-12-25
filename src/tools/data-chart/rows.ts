@@ -48,6 +48,15 @@ export const isFigure = (cell = '') => /^[^\p{L}]*\d[^\p{L}]*\p{L}{0,3}$/u.test(
 /** Starts with its number, whatever follows it. */
 export const isAmount = (cell = '') => /^[^\p{L}\d]*\d/u.test(cell)
 
+/**
+ * Lines typed with one space or a comma before their number, `Mon 12` or `周一，12 杯`, as a name and a number. Where a line
+ * has columns, or starts with its number, they stay as they are: `Room 12` is then a name.
+ */
+export function withAmounts(rows: string[][]): string[][] {
+  if (rows.some((cells) => cells.length > 1 || isAmount(cells[0]))) return rows
+  return rows.map((cells) => /^(.*\p{L}.*?)[\s,:，：、]+([-−]?[^\p{L}\d\s]?(?:\d{1,3}(?: \d{3})+|\d\S*)(?:\s\p{L}+)?)$/u.exec(cells[0])?.slice(1) ?? cells)
+}
+
 /** The column that says what a row is, leaving out `without`: in a numbered list the second. */
 export function nameAt(cells: string[], without: number): number {
   const left = cells.map((_, i) => i).filter((i) => i !== without)
@@ -61,7 +70,7 @@ export interface Span {
   to: number
 }
 
-/** How times are written: 19:30, counted in minutes; 3月5日 or 2026-03-05, in days; or a year or any other number. */
+/** How times are written: 19:30, counted in minutes; 3月5日, 3/5 or 2026-03-05, in days; or a year or any other number. */
 export type TimeKind = 'clock' | 'date' | 'number'
 
 export interface Times {
@@ -77,11 +86,14 @@ const MONTH = String.raw`(${MONTHS.join('|')})[a-z]*\.?`
 const DATE = new RegExp(String.raw`(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?!\d)|(?:(\d{4})年)?(\d{1,2})月(?:(\d{1,2})[日号]?)?|(\d{1,2})[日号]|\b${MONTH}\s?(\d{1,2})(?!\d)|(\d{1,2})\s?${MONTH}`, 'gi')
 const CLOCK = /(\d{1,2})(?::(\d{2}))?\s?(am|pm)?(?![a-z])/gi
 const COUNT = new RegExp(String.raw`(?<![\d.])-?(?:\d{1,3}(?:,\d{3})+(?!\d)|\d+(?:\.\d+)?)`, 'g')
+/** 3/14 or 12/31/2025, which is a date only where a cell says no more than that, or from one to another: 3/4 of a page is not. */
+const SLASHED = String.raw`(1[0-2]|0?[1-9])/(3[01]|[12]\d|0?[1-9])(?:/(\d{4}))?`
+const SLASHED_CELL = new RegExp(String.raw`^\s*${SLASHED}(?:\s?-\s?${SLASHED})?\s*$`)
 /** A year for dates without one; a leap year, so that every day exists. */
 const SOME_YEAR = 2024
 
 const isClock = (cell: string) => /\d:\d{2}|\d\s?[ap]m\b/i.test(plain(cell))
-const isDate = (cell: string) => cell.search(DATE) >= 0
+const isDate = (cell: string) => cell.search(DATE) >= 0 || SLASHED_CELL.test(cell)
 
 const kindOf = (cells: string[]): TimeKind => (cells.some(isClock) ? 'clock' : cells.some((cell) => isDate(plain(cell))) ? 'date' : 'number')
 
@@ -90,6 +102,11 @@ export const timesAt = (rows: string[][]): number => Math.max(0, Array.from({ le
 
 function datesIn(cell: string): number[] {
   let [year, month] = [SOME_YEAR, 1]
+  if (SLASHED_CELL.test(cell))
+    return [...cell.matchAll(new RegExp(SLASHED, 'g'))].map(([, m, d, y]) => {
+      year = Number(y ?? year)
+      return Date.UTC(year, Number(m) - 1, Number(d)) / 864e5
+    })
   return [...cell.matchAll(DATE)].map(([, y1, m1, d1, y2, m2, d2, d3, m4, d4, d5, m5]) => {
     year = Number(y1 ?? y2 ?? year)
     const named = m4 ?? m5

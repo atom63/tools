@@ -28,9 +28,13 @@ export function layoutFaces(titleFace: TitleFace, displayFrom: number): LabelFac
   return { regular: chain(regular, hanText), bold: chain(bold, hanDisplay), light: chain(light, hanText), hanDisplay, hanText, displayFrom }
 }
 
-/** The first face that has a character draws it. */
+/** The first face that has a character of its own draws it; what stands behind every face comes last. */
 function chain(first: TextFace, then: TextFace): TextFace {
-  return { name: first.name, unitsPerEm: first.unitsPerEm, glyph: (char) => first.glyph(char) ?? then.glyph(char) }
+  const glyph = (char: string) => {
+    const own = first.glyph(char)
+    return own && !own.borrowed ? own : (then.glyph(char) ?? own)
+  }
+  return { name: first.name, unitsPerEm: first.unitsPerEm, glyph }
 }
 
 /** One face for wrapping body text: Han from the text sans, the rest from the mono, as TextKit draws them. */

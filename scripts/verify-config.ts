@@ -270,7 +270,7 @@ check('ratio table', () => {
 
 check('tool ratios', () => {
   for (const tool of tools) {
-    assert.equal(defaultRatio(tool), ['glyph-fill', 'tape', 'sticker', 'object', 'data-chart'].includes(tool.id) ? '1:1' : '4:5', tool.id)
+    assert.equal(defaultRatio(tool), ['glyph-fill', 'tape', 'sticker', 'object', 'drawing', 'data-chart'].includes(tool.id) ? '1:1' : '4:5', tool.id)
     const ratios = toolRatios(tool)
     assert.ok(ratios.includes(defaultRatio(tool)), tool.id)
     assert.deepEqual(ratios, [...ratios].sort((a, b) => RATIO_IDS.indexOf(a) - RATIO_IDS.indexOf(b)), tool.id)

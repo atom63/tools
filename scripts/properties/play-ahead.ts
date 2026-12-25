@@ -76,20 +76,23 @@ export const properties: Property[] = [
       }),
   },
   {
-    name: 'play ahead: a photo print drawn half as fine for a playing loop has the same ink',
+    name: 'play ahead: a photo print and photo tiles drawn half as fine for a playing loop have the same size, and the print the same ink',
     fix: 'the first round of a loop showed a slow tool about once a second',
     check: async () => {
-      const tool = findTool('photo-print')!
       const inputs = { subject: 'sample:chair' }
-      await tool.prepare?.(readToolAsset)
-      for (const way of ['riso', 'copier', 'stipple', 'xuan']) {
-        const parameters = { ...defaultToolParameters(tool), 'print.method': way }
+      const ways = [...['riso', 'copier', 'stipple', 'xuan'].map((way) => ['photo-print', 'print.method', way]), ...['grit', 'newsprint'].map((way) => ['photo-tiles', 'tiles.method', way])]
+      for (const [id, parameter, way] of ways) {
+        const tool = findTool(id)!
+        await tool.prepare?.(readToolAsset)
+        const parameters = { ...defaultToolParameters(tool), [parameter]: way }
         await tool.prepareFor?.(parameters, readToolAsset, inputs)
         const request = buildToolRequest(tool, { seed: 1, ratio: '4:5', inputs, parameters })
         const [fine, draft] = [tool.run(request), tool.run({ ...request, draft: true })]
-        assert(draft.width === fine.width && draft.height === fine.height, `${way}: another size`)
-        assert(Math.abs(draft.stats.inkShare - fine.stats.inkShare) < 0.03, `${way}: ink on ${draft.stats.inkShare} of the page, and on ${fine.stats.inkShare} at rest`)
-        assert(draft.svg.length < fine.svg.length * 0.6, `${way}: no lighter`)
+        assert(draft.width === fine.width && draft.height === fine.height, `${id} ${way}: another size`)
+        if (fine.stats.inkShare !== undefined) assert(Math.abs(draft.stats.inkShare - fine.stats.inkShare) < 0.03, `${way}: ink on ${draft.stats.inkShare} of the page, and on ${fine.stats.inkShare} at rest`)
+        const places = (svg: string) => [...svg.matchAll(/<path d="([^"]+)"/g)].map(([, d]) => d).join()
+        assert(places(draft.svg) === places(fine.svg), `${id} ${way}: other tiles`)
+        assert(draft.svg.length < fine.svg.length * 0.6, `${id} ${way}: no lighter`)
       }
     },
   },

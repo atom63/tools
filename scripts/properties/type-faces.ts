@@ -1,3 +1,4 @@
+import { layoutFaces } from '../../src/tools/layout/measure'
 import { FACE_NAMES, getFace, loadFaces, nameAsset, type FaceName } from '../../src/tools/layout/face'
 import { INTERLOCK_STYLES } from '../../src/tools/layout/type/interlock'
 import { readToolAsset } from '../toolAssets'
@@ -76,6 +77,17 @@ export const properties: Property[] = [
         const lacks = [...SIMPLIFIED, ...TRADITIONAL, ...MARKS].filter((char) => !getFace(face)?.glyph(char)?.bounds)
         assert(!lacks.length, `${face} draws nothing for ${lacks.join(' ')}`)
       }
+    },
+  },
+  {
+    name: 'type faces: every face draws accents, the letters of Polish or Turkish and a euro sign',
+    fix: 'CAFÉ lost its É in the Chinese faces and in five tools, and no face had € or ł',
+    check: async () => {
+      await loadFaces(FACE_NAMES, readToolAsset)
+      for (const name of FACE_NAMES) for (const char of 'ÀÉÑÖØßçñöŁłŒœŠšžğıİ€™•–') assert(getFace(name)?.glyph(char)?.bounds, `${name} has no ${char}`)
+      // The label faces have no quotation marks: those of a Chinese line are the Chinese face's, a full square wide.
+      const { regular, hanText } = layoutFaces('hei', 100)!
+      for (const char of '“”‘’') assert(regular.glyph(char)?.advance === hanText?.glyph(char)?.advance, `${char} of a Chinese line is narrow`)
     },
   },
 ]

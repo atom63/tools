@@ -17,12 +17,16 @@ from collections import Counter
 
 from fontTools.pens.recordingPen import RecordingPen
 from fontTools import subset
+from fontTools.merge import Merger
 from fontTools.ttLib import TTFont
 from fontTools.ttLib.removeOverlaps import removeOverlaps
 from fontTools.varLib import instancer
 
 OUT = "public/fonts"
 LATIN = set(range(0x20, 0x7F)) | set(range(0xA0, 0x100)) | {ord(c) for c in "×→←↑↓↗↘↙↖▶●○◯△▲■□◆◇★☆♪·°—–…‰±①②③④⑤⑥⑦⑧⑨“”‘’"}
+# What the Chinese files lack, the accents beside those of pinyin, and what every file lacks: the letters of Polish, Czech,
+# Turkish and the like, and a few signs.
+MORE = set(range(0xA1, 0x180)) - {0xAD} | set(range(0x218, 0x21C)) | {ord(c) for c in "€™•‚„‹›†‡′″–—‘’“”…"}
 CJK_PUNCT = set(range(0x3000, 0x3040)) | set(range(0xFF01, 0xFF5F))
 
 
@@ -138,6 +142,14 @@ def latin(name, folder):
         shutil.copy(f"{base}/LICENSE", f"{OUT}/{family}-LICENSE.txt")
 
 
+def more(folder):
+    """What stands behind every face for a letter such as É or ł and for a euro sign, cut from two of the Latin ones."""
+    for name, package, weight in [("MoreSans-Regular", "inter-tight", 400), ("MoreSans-Bold", "inter-tight", 700), ("MoreSans-Black", "inter-tight", 900), ("MoreSerif-Regular", "newsreader", 400), ("MoreSerif-Bold", "newsreader", 800)]:
+        # A package keeps the letters in one file and most of the signs in another.
+        merged = Merger().merge([f"{folder}/@fontsource/{package}/files/{package}-{part}-{weight}-normal.woff2" for part in ("latin", "latin-ext")])
+        write(merged, MORE, f"{OUT}/{name}.woff", name)
+
+
 def han(name, folder):
     file, label = HAN_FACES[name]
     path = f"{folder}/{file}"
@@ -157,5 +169,6 @@ if __name__ == "__main__":
     os.makedirs(f"{OUT}/names", exist_ok=True)
     if not only:
         punctuation()
+        more(latin_folder)
     for name in only or [*LATIN_FACES, *HAN_FACES]:
         latin(name, latin_folder) if name in LATIN_FACES else han(name, han_folder)

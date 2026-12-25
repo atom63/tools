@@ -913,7 +913,7 @@ export const zhTools: ToolTexts = {
       "name": "数据图",
       "description": "几行字排成表格、时间轴、柱状图、赛道或网格，长短按真实数据算。",
       "inputs": {
-        "rows": "内容（两个空格分列，行首 * 突出，# 是表头）"
+        "rows": "内容（两个空格分列，* 突出，# 表头）"
       },
       "params": {
         "palette.preset": {

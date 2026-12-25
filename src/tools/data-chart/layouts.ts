@@ -1,6 +1,6 @@
 import { contrast, fmt, readable, type Box } from '../pieces/draw'
 import { TypeDrawer } from '../layout/type/setter'
-import { isAmount, isFigure, nameAt, numberIn, readTimes, sayTime, sideBySide, ticks, timesAt, type Row, type Rows, type Span } from './rows'
+import { isAmount, isFigure, nameAt, numberIn, readTimes, sayTime, sideBySide, ticks, timesAt, withAmounts, type Row, type Rows, type Span } from './rows'
 import { longOf, setLine, type Line, type Voice } from './type'
 
 /*
@@ -409,14 +409,19 @@ function timeline(board: Board, { rows }: Rows) {
 function bars(board: Board, { rows }: Rows) {
   const { w, h, look } = board
   const { voice, down, line, colors } = look
-  const items = rows.map(({ cells, marked }) => {
+  const typed = withAmounts(rows.map(({ cells }) => cells))
+  const read = rows.map(({ marked }, i) => {
+    const cells = typed[i]
     const named = nameAt(cells, -1)
     // What is measured is the first number after the name, before a name's own number.
     const after = (is: (cell: string) => boolean) => cells.findIndex((cell, i) => i > named && is(cell))
     const found = after(isAmount) >= 0 ? after(isAmount) : after((cell) => numberIn(cell) !== undefined)
     const at = found < 0 && cells.length === 1 && isAmount(cells[0]) ? 0 : found
-    return { ...said(cells, at), value: cells[at] ?? '', amount: numberIn(cells[at]) ?? 0, marked }
+    return { ...said(cells, at), value: cells[at] ?? '', amount: numberIn(cells[at]), marked }
   })
+  // Without one number there is nothing to measure; what the rows say is still said, as a table's.
+  if (read.every(({ amount }) => amount === undefined)) return table(board, { rows })
+  const items = read.map((item) => ({ ...item, amount: item.amount ?? 0 }))
   const [low, top] = [Math.min(0, ...items.map(({ amount }) => amount)), Math.max(0, ...items.map(({ amount }) => amount))]
   const most = top - low || 1
   const filled = fills(look, items.some(({ marked }) => marked))
@@ -481,9 +486,10 @@ function lanes(board: Board, { rows }: Rows) {
   const [length, step] = down ? [h, w / rows.length] : [w, h / rows.length]
   const line = Math.min(look.line, step * 0.15)
   // Its number or its first word stands at the start, what it is runs along it, and the rest stands at the far end.
+  // A lane that runs down is narrow, so only short numbers stand upright in them: in all of them, or in none.
+  const short = !down || rows.every(({ cells }) => cells.length < 2 || !isFigure(cells[0]) || cells[0].length <= 8)
   const items = rows.map(({ cells, marked }) => {
-    // A lane that runs down is narrow, so only a short number stands upright in it.
-    const headed = cells.length > 1 && isFigure(cells[0]) && (!down || cells[0].length <= 4)
+    const headed = cells.length > 1 && isFigure(cells[0]) && short
     return { lead: headed ? cells[0] : '', name: cells[headed ? 1 : 0] ?? '', rest: cells.slice(headed ? 2 : 1), marked }
   })
   const pad = Math.min(step * 0.2, length * 0.05)

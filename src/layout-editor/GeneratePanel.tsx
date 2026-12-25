@@ -9,7 +9,7 @@ import { fetchToolAsset } from '../tools/assets'
 import { loadFaces } from '../tools/layout/face'
 import { loadPhrases } from '../tools/layout/phrases'
 import { isGraphic } from './document'
-import { GENERATE_FACES, generateLayout, readLayoutFrom, type Pixels } from './generate'
+import { generateFaces, generateLayout, readLayoutFrom, type Pixels } from './generate'
 import type { LayoutEditor } from './useLayoutEditor'
 import { picturePixels } from './usePagePictures'
 
@@ -48,7 +48,7 @@ export function GeneratePanel({ editor }: { editor: LayoutEditor }) {
     setBusy(true)
     setProblem(undefined)
     try {
-      await loadFaces(GENERATE_FACES, fetchToolAsset, Object.values(layout).filter((value) => typeof value === 'string').join(''))
+      await loadFaces(generateFaces(latest.current.page), fetchToolAsset, Object.values(layout).filter((value) => typeof value === 'string').join(''))
       // Chinese titles break between words.
       await loadPhrases()
       const shown = picture ? latest.current.pictures[picture] : undefined

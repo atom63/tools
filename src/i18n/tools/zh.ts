@@ -356,12 +356,13 @@ export const zhTools: ToolTexts = {
         },
         "mask.view": {
           "label": "显示",
-          "hint": "看抠图结果的方式；检查模式用棋盘格暴露毛边。",
+          "hint": "看抠图结果的方式；检查模式用棋盘格暴露毛边；整张照片不抠图，保留原色。",
           "options": {
             "cutout": "抠图",
             "silhouette": "剪影",
             "outline": "轮廓",
-            "check": "检查"
+            "check": "检查",
+            "photo": "整张照片"
           }
         }
       },

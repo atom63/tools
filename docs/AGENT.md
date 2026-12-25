@@ -59,6 +59,13 @@ title, a framed picture is placed with it, locked elements and what `layout` doe
 `--pick n` starts at the n-th arrangement; the last line says how many there are. They differ in arrangement
 only: write versions that differ in idea by hand.
 
+With one `data-chart` on the page, `axis generate` makes dense posters: six skeletons (title across the head, down the
+side, under hanging rows, beside a giant picture, in two corners, or the rows as the subject), each in several voices.
+`layout.meta` is split at ` · ` into facts, the first of them the date set large, and `layout.body` at empty lines into notes,
+a short first line being a note's head. No word is left out. `layout.picture` is the main picture; every other framed
+graphic becomes a small piece placed in free room. A photo shown whole (`subject-mask` with `mask.view: photo`, or
+`photo-print` with `print.area: whole`) is a scene: it fills its place and may run off the paper.
+
 `axis generate a.axis.json b.axis.json c.axis.json --series` arranges several pages as one series: for every
 arrangement all of them have, `<page>-<arrangement>.axis.json` for each. They share the arrangement, the faces, the margin and one title
 size, that of the page with the least room for it; words, picture and palette stay each page's own. Give every page the

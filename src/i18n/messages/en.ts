@@ -744,7 +744,7 @@ export const en: Messages = {
   'page.generate.next': 'Next',
   'page.generate.at': 'No. {pick}',
   'page.generate.of': '{pick} / {count}',
-  'page.generate.hint': 'Locked elements stay. The rest is placed again, and you can undo it.',
+  'page.generate.hint': 'Locked elements stay. The rest is placed again, and you can undo it. With a Data Chart on the page the words are set as groups: · parts the small text, an empty line parts the body.',
   'page.generate.refused.title': 'Write a title first.',
   'page.generate.refused.lockedTitle': 'The title is locked. Unlock it to arrange the page again.',
   'page.generate.refused.missing': 'The faces have no {text}.',

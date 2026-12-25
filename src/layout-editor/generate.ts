@@ -16,7 +16,9 @@ import { typeText } from '../tools/layout/type/text'
 import { createOccupancy, type Occupancy } from '../tools/occupancy'
 import { RATIO_SIZES } from '../tools/ratios'
 import { isCjk } from '../tools/layout/typeset'
+import type { Voice } from '../tools/data-chart/type'
 import { copyTracks, dropLostTracks, elementOf } from '../page/motion'
+import { DENSE_FACES, densePosters, denseWords, type DensePoster } from './dense'
 import { freeId, isGraphic, without } from './document'
 
 /*
@@ -382,6 +384,7 @@ export function generateLayout(source: AxisPage, page: ResolvedPage, layers: Lay
   const kept = new Set(made.filter(([id]) => locked(id)).map(([, part]) => part))
   const words = Object.fromEntries(LAYOUT_TEXTS.map((part) => [part, kept.has(part) ? '' : part === 'body' ? (layout.body ?? '').trim() : oneLine(layout[part] ?? '')])) as Record<LayoutText, string>
   if (!words.title) return { refused: 'title' }
+  const said = { ...words }
   // The engine's subtitle is a Latin line in a Latin face: a Chinese one is set with the small text.
   if ([...words.subtitle].some(isCjk)) {
     words.meta = kept.has('meta') ? '' : [words.subtitle, words.meta].filter(Boolean).join(' · ')
@@ -413,6 +416,11 @@ export function generateLayout(source: AxisPage, page: ResolvedPage, layers: Lay
   if (picture && locked(picture)) art = undefined
   // The pages of a series share where the picture stands as well: none keeps its own, and none goes without.
   if (series && (series.kind in AROUND ? !art : picture)) return { refused: 'room' }
+  const dense = series ? undefined : denseLayout(source, page, layers, said, replaced, picture, art)
+  if (dense) {
+    const index = (((Math.round(pick) - 1) % dense.length) + dense.length) % dense.length
+    return { page: keepMoves(source, setDense(source, page, dense[index], replaced, index + 1)), pick: index + 1, count: dense.length }
+  }
   let stays = standing(art && picture)
   let found = arrangements(page, words, stays, art, series)
   // Where the engine has no poster for the picture (a wide page), it stays and the words go round it.
@@ -487,6 +495,90 @@ export function generateLayout(source: AxisPage, page: ResolvedPage, layers: Lay
     layout: { ...layout, pick: index + 1, made: names },
   })
   return { page: keepMoves(source, next), pick: index + 1, count: all.length }
+}
+
+const CHART = 'data-chart'
+const DENSE_VOICES: Voice[] = ['sans', 'narrow', 'wide', 'serif']
+
+/** The faces a page needs to be arranged: those of the dense posters only where it has rows. */
+export const generateFaces = (page: AxisPage): FaceName[] => (page.elements.some((element) => isGraphic(element) && element.tool === CHART) ? [...new Set([...GENERATE_FACES, ...DENSE_FACES])] : GENERATE_FACES)
+
+/** A picture known by its box alone. */
+function boxInk({ w, h }: Rect): ArtInk {
+  return { l: 0, t: 0, r: w, b: h, top: new Float32Array(), bottom: new Float32Array(), n: w * h * 0.6, mx: w / 2, my: h / 2, inks: () => true }
+}
+
+interface Dense {
+  poster: DensePoster
+  chart: string
+  picture?: string
+  pieces: string[]
+}
+
+/**
+ * A page with rows says a lot: its words stand in groups round them (dense.ts). Every other picture on it is a
+ * small piece. Undefined where the page has no rows, has something else that stays, or no such poster holds.
+ */
+function denseLayout(source: AxisPage, page: ResolvedPage, layers: Layer[], words: Record<LayoutText, string>, replaced: Set<string>, picture?: string, art?: Art): Dense[] | undefined {
+  const locked = (id: string) => !!page.overrides[id]?.locked
+  const shown = layers.filter(({ id }) => !replaced.has(id) && isFramedOrText(page, id))
+  const graphics = shown.filter((layer) => layer.kind === 'graphic')
+  const charts = source.elements.flatMap((element) => (isGraphic(element) && element.tool === CHART && shown.some(({ id }) => id === element.id) ? [element] : []))
+  if (charts.length !== 1 || shown.some((layer) => locked(layer.id) || layer.kind !== 'graphic')) return undefined
+  const [chart] = charts
+  const rows = page.elements.flatMap((element) => (element.id === chart.id && element.kind === 'graphic' ? [element.config.texts.rows ?? ''] : []))[0]
+  if (!rows?.trim() || (picture && !art)) return undefined
+  const small = graphics.filter(({ id }) => id !== chart.id && id !== picture)
+  const { width, height } = RATIO_SIZES[page.canvas]
+  const ink = art?.ink
+  // A whole photo is a scene, not a subject, and so is a picture with ink all over.
+  const shows = page.elements.flatMap((element) => (element.id === picture && element.kind === 'graphic' ? [element.config.parameters] : []))[0]
+  const scene = !!ink && (shows?.['mask.view'] === 'photo' || shows?.['print.area'] === 'whole' || ink.n > 0.97 * (ink.r - ink.l) * (ink.b - ink.t))
+  const pieces = small.flatMap((layer) => (layer.kind === 'graphic' ? [boxInk(layer.picture.ink)] : []))
+  const { posters } = densePosters(denseWords(words, rows), { width, height }, page.grid.margin, DENSE_VOICES, { main: ink, scene, pieces })
+  const whole = posters.filter((poster) => poster.pieces.length === pieces.length && !poster.texts.some(({ text }) => missingIn({ role: 'row', text: text.text, face: text.face, size: text.size, x: 0, y: 0 }).length))
+  return whole.length ? whole.slice(0, MOST).map((poster) => ({ poster, chart: chart.id, picture, pieces: small.map(({ id }) => id) })) : undefined
+}
+
+/** The page with a dense poster's frames: the pictures under the words, unless the main one lies over the title. */
+function setDense(source: AxisPage, page: ResolvedPage, { poster, chart, picture, pieces }: Dense, replaced: Set<string>, pick: number): AxisPage {
+  const { roles } = page.palette
+  const accent = !!roles.accent && (contrastRatio(roles.accent, roles.background) ?? 0) >= 3
+  const overrides = { ...source.overrides }
+  for (const id of replaced) delete overrides[id]
+  const frames = new Map<string, Rect>([[chart, poster.chart.frame], ...(picture && poster.art ? [[picture, poster.art.ink] as const] : []), ...poster.pieces.map(({ index, ink }) => [pieces[index], ink] as const)])
+  for (const id of frames.keys()) {
+    const { opacity } = overrides[id] ?? {}
+    delete overrides[id]
+    if (opacity !== undefined) overrides[id] = { opacity }
+  }
+  const elements = source.elements.flatMap((element) => {
+    if (replaced.has(element.id)) return []
+    const frame = frames.get(element.id)
+    if (!frame || !isGraphic(element)) return [element]
+    const fit = element.id === picture && poster.art?.scene ? ('cover' as const) : undefined
+    return [without({ ...element, frame, fit, ...(element.id === chart ? { parameters: { ...element.parameters, ...poster.chart.parameters } } : {}) })]
+  })
+  const made: Record<string, LayoutText> = {}
+  const texts: TextElement[] = []
+  for (const { part, text, frame, align } of poster.texts) {
+    const id = freeId({ ...source, elements: [...elements, ...texts] }, part)
+    made[id] = part
+    const was = Object.entries(source.layout?.made ?? {}).findLast(([, one]) => one === part)?.[0]
+    const finish = source.elements.find((item) => item.id === was)?.finish
+    const color = text.color === 'accent' && !accent ? 'ink' : text.color
+    texts.push(without({ id, text: text.text, face: text.face, size: text.size, leading: text.leading, color: color === 'ink' ? undefined : color, vertical: text.vertical || undefined, align: align === 'start' ? undefined : align, frame, finish }) as TextElement)
+  }
+  const is = (id?: string) => elements.filter((element) => element.id === id)
+  const own = new Set([chart, picture, ...pieces])
+  const main = is(picture)
+  const front = !!poster.art?.front
+  return without({
+    ...source,
+    elements: [...elements.filter(({ id }) => !own.has(id)), ...(front ? [] : main), ...is(chart), ...texts, ...(front ? main : []), ...pieces.flatMap((id) => is(id))],
+    overrides: Object.keys(overrides).length ? overrides : undefined,
+    layout: { ...source.layout, pick, made },
+  })
 }
 
 /** The new elements move as those they replace: one more line of the title than before enters as the title's last did. */

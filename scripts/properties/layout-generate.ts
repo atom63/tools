@@ -1,4 +1,4 @@
-import { BODY_GAP, GENERATE_FACES, generateLayout, pixelOccupancy, readLayoutFrom, type Pixels } from '../../src/layout-editor/generate'
+import { BODY_GAP, GENERATE_FACES, generateFaces, generateLayout, pixelOccupancy, readLayoutFrom, type Pixels } from '../../src/layout-editor/generate'
 import { generateSeries } from '../../src/layout-editor/series'
 import { composePage, inkBounds, type Layer, type Picture } from '../../src/page/render'
 import { resolvePage } from '../../src/page/resolve'
@@ -7,6 +7,7 @@ import { tools } from '../../src/tools'
 import { loadFaces } from '../../src/tools/layout/face'
 import { AROUND } from '../../src/tools/layout/type/picture'
 import { loadPhrases } from '../../src/tools/layout/phrases'
+import { RATIO_SIZES } from '../../src/tools/ratios'
 import { readToolAsset } from '../toolAssets'
 import { assert, fc, holds, type Property } from './harness'
 
@@ -53,6 +54,27 @@ const seriesInput = fc.record({
   margin: fc.constantFrom(64, 96, 128),
   ink: fc.array(fc.tuple(share, share, share, share), { minLength: 4, maxLength: 4 }),
   picture: fc.boolean(),
+})
+
+/** Rows of each kind the chart tells apart: amounts, times, and words alone. */
+const ROWS = {
+  amounts: 'Ines  12 min\nTobias  19 min\n* Heron  97 min\nLeo  8 min\nJudge  3 min',
+  times: '揉面  22:00-22:40  手要凉\n第一次发  22:40-0:10  可以聊天\n* 包黄油  0:10-2:00  最难的一步\n进炉  5:20-6:30  天亮就能吃',
+  words: 'Bench  Patient  Trouble\n1  Tin walker  Lost its key\n2  Drum bear  Only drums left\n* 3  Old No. 7  Says it is fine\n4  Blue train  Afraid of tunnels',
+}
+const NOTES = ['The rules\nOne foot down, the other wherever you like. Wobbling is allowed.', '要带什么\n一条围裙，和一个可以明天再回的消息。', 'Bring\nDry socks, a flask, and somebody patient to hold the watch.']
+const denseInput = fc.record({
+  title: fc.constantFrom('Stand\nStill', '慢慢\n发开', 'Tired\nRobots', 'Slow Lane', '150 SUMMERS'),
+  subtitle: fc.constantFrom('A repair night for toys', '一只可颂要花一整夜', 'Everything made from one fallen oak'),
+  meta: fc.constantFrom('7 March · Sunday, from 06:30 · Mill weir', '1 月 17 日 · 周日 22:00 到天亮 · 旧锅炉房 · 每人 38 元'),
+  notes: fc.shuffledSubarray(NOTES, { minLength: 1 }),
+  rows: fc.constantFrom(...(Object.keys(ROWS) as (keyof typeof ROWS)[])),
+  canvas: fc.constantFrom('4:5' as const, '3:4' as const, '9:16' as const),
+  margin: fc.constantFrom(64, 96),
+  ink: fc.tuple(share, share, share, share),
+  picture: fc.boolean(),
+  pieces: fc.integer({ min: 0, max: 2 }),
+  pick: fc.integer({ min: 1, max: 24 }),
 })
 
 function picture([x, y, w, h]: [number, number, number, number]): { picture: Picture; pixels: Pixels } {
@@ -148,6 +170,60 @@ export const properties: Property[] = [
         assert('page' in again && JSON.stringify(again.page) === JSON.stringify(got.page), 'asked again, the same arrangement differs')
       }, { examples: [SENTENCE] })
       assert(made > 0, 'no page was arranged')
+    },
+  },
+  {
+    name: 'layout generate: a page with rows keeps every word, its type whole, inside the page and clear of the rows and of other type, every picture on it, and is the same again when asked again',
+    fix: 'while it was written: the third note was left out without a word where the room was short, and a title set down the side broke in two',
+    async check() {
+      const chartPage = { format: 'axis/2', elements: [{ id: 'rows', tool: 'data-chart' }] } as AxisPage
+      await Promise.all([loadFaces(generateFaces(chartPage), readToolAsset, '慢慢发开'), loadPhrases(readToolAsset)])
+      let dense = 0
+      const flat = (text: string) => text.replace(/\s/g, '').toLowerCase()
+      holds(denseInput, 10, ({ title, subtitle, meta, notes, rows, canvas, margin, ink, picture: with_, pieces, pick }) => {
+        const drawn = picture(ink)
+        const small = Array.from({ length: pieces }, (_, i) => `piece-${i}`)
+        const ids = [...(with_ ? ['art'] : []), ...small]
+        const pictures = Object.fromEntries([...ids, 'rows'].map((id) => [id, drawn.picture]))
+        const source: AxisPage = {
+          format: 'axis/2',
+          canvas,
+          grid: { margin },
+          elements: [
+            ...ids.map((id) => ({ id, tool: 'contour', frame: { columns: [2, 8], rows: [3, 9] } }) as const),
+            { id: 'rows', tool: 'data-chart', inputs: { rows: ROWS[rows] }, frame: { columns: [1, 12], rows: [8, 12] } },
+          ],
+          layout: { title, subtitle, meta, body: notes.join('\n\n'), ...(with_ ? { picture: 'art' } : {}) },
+        }
+        const run = (from: AxisPage) => generateLayout(from, read(from), composePage(read(from), pictures).layers, pick, with_ ? drawn.pixels : undefined)
+        const got = run(source)
+        if ('refused' in got) {
+          assert(got.refused === 'room', `refused: ${got.refused}`)
+          return
+        }
+        const page = read(got.page)
+        const { layers, notices } = composePage(page, pictures)
+        assert(!notices.length, `the type does not fit its frames: ${JSON.stringify(notices)}`)
+        for (const id of [...ids, 'rows']) assert(layers.some((layer) => layer.id === id), `${id} is gone`)
+        const said = flat(page.elements.flatMap((element) => (element.kind === 'text' ? [element.text.text] : [])).join(''))
+        for (const words of [...title.split('\n'), subtitle, ...meta.split(' · '), ...notes.flatMap((note) => note.split('\n'))]) assert(said.includes(flat(words)), `${words} is lost`)
+        // Without room for a dense poster the page is arranged as one without rows is.
+        const chart = got.page.elements.find(({ id }) => id === 'rows')
+        if (!chart || !('parameters' in chart) || !chart.parameters?.['chart.kind']) return
+        dense += 1
+        const type = layers.filter(({ id }) => page.layout?.made?.[id])
+        const held = layers.find(({ id }) => id === 'rows')!
+        const { width, height } = RATIO_SIZES[canvas]
+        for (const one of type) {
+          assert(one.box.x >= 0 && one.box.y >= 0 && one.box.x + one.box.w <= width && one.box.y + one.box.h <= height, `${one.id} leaves the page: ${JSON.stringify(one.box)}`)
+          for (const other of type) assert(one === other || apart(one.box, other.box, 0), `${one.id} stands on ${other.id}`)
+          const { frame } = page.elements.find(({ id }) => id === held.id)!
+          if (frame) assert(apart(one.box, frame, 0), `${one.id} stands on the rows`)
+        }
+        const again = run(got.page)
+        assert('page' in again && JSON.stringify(again.page) === JSON.stringify(got.page), 'asked again, the same arrangement differs')
+      })
+      assert(dense > 0, 'no dense page was arranged')
     },
   },
   {

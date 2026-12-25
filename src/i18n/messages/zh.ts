@@ -746,7 +746,7 @@ export const zh = {
   'page.generate.next': '下一种',
   'page.generate.at': '第 {pick} 种',
   'page.generate.of': '{pick} / {count}',
-  'page.generate.hint': '锁定的元素不动，其余重新摆放，可以撤销。',
+  'page.generate.hint': '锁定的元素不动，其余重新摆放，可以撤销。页面上有「数据图」时文字会分组排：小字用 · 分开，正文用空行分段。',
   'page.generate.refused.title': '先写一个标题。',
   'page.generate.refused.lockedTitle': '标题锁定了。解锁后才能重新排版。',
   'page.generate.refused.missing': '标题字体里没有这些字：{text}',

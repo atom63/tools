@@ -82,7 +82,9 @@ grid snaps back to the same cells, and any run of edits leaves a page that opens
 "Generate" (`layout-generate.ts`) likewise: over generated words, pictures, margins and locks, every arrangement opens
 without a complaint, sets its type whole and inside the margins, keeps clear of what stays, leaves locked elements as
 they were and comes out the same when asked again. While it was written it found a Chinese subtitle refused because the
-engine sets a subtitle in a Latin face; such a subtitle now goes with the small text. A second property there holds a
+engine sets a subtitle in a Latin face; such a subtitle now goes with the small text. A second property holds the dense
+posters of a page with rows: every word and picture is there, and no type stands on other type or on the rows. While it was
+written it found a third note left out without a word, and a title down the side broken in two. A third holds a
 series: the pages share one arrangement, its faces and one title size, and each keeps its own words and palette.
 
 Old files with type (`typed-config.ts`): over every tool, size, palette and generated words, a file that lays type over

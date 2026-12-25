@@ -7,7 +7,7 @@ import { placeSubject } from '../image-stretch/engine'
 import { GRAIN_PARAMETER, PALETTE_PARAMETER } from '../request'
 import type { ToolDefinition, ToolOutput, ToolRunRequest } from '../types'
 
-const VIEWS = ['cutout', 'silhouette', 'outline', 'check'] as const
+const VIEWS = ['cutout', 'silhouette', 'outline', 'check', 'photo'] as const
 type View = (typeof VIEWS)[number]
 
 const SOURCE_CODES = { alpha: 1, backdrop: 2, full: 3 } as const
@@ -25,9 +25,10 @@ function render(request: ToolRunRequest): ToolOutput {
   }
   const view = (VIEWS as readonly string[]).includes(String(parameters['mask.view'])) ? (parameters['mask.view'] as View) : 'cutout'
   const { image, mask } = subject
-  // The check view shows the whole photo; the others frame the subject.
+  // The check view and the photo itself are whole; the others frame the subject.
+  const whole = view === 'check' || view === 'photo'
   const placement =
-    view === 'check'
+    whole
       ? (() => {
           const box = canvas.content
           const s = Math.min(box.w / image.width, box.h / image.height)
@@ -44,6 +45,8 @@ function render(request: ToolRunRequest): ToolOutput {
     body = `<g transform="${transform}"><path d="${subject.path}" fill="${palette.ink}" fill-rule="evenodd" /></g>`
   } else if (view === 'outline') {
     body = `<g transform="${transform}"><g opacity="0.16"><use href="#sm-cut" /></g><path d="${subject.path}" fill="none" stroke="${palette.ink}" stroke-width="${outlineWidth}" stroke-linejoin="round" /></g>`
+  } else if (view === 'photo') {
+    body = `<g transform="${transform}"><use href="#sm-src" /></g>`
   } else {
     // Photo, with everything outside the mask washed in the accent colour.
     const frame = `M0 0H${image.width}V${image.height}H0Z`
@@ -64,7 +67,7 @@ ${post.overlay}
 </svg>`
 
   const occupancy = createOccupancy(canvas.width, canvas.height)
-  if (view === 'check') stampRect(occupancy, placement.x, placement.y, image.width * placement.s, image.height * placement.s)
+  if (whole) stampRect(occupancy, placement.x, placement.y, image.width * placement.s, image.height * placement.s)
   else stampSubject(occupancy, subject, placement)
   return {
     svg,
@@ -95,11 +98,11 @@ export const subjectMaskTool: ToolDefinition = {
   parameters: [
     {
       id: 'mask.view',
-      hint: '看抠图结果的方式；检查模式用棋盘格暴露毛边。',
+      hint: '看抠图结果的方式；检查模式用棋盘格暴露毛边；整张照片不抠图，保留原色。',
       kind: 'select',
       label: '显示 View',
       options: [...VIEWS],
-      optionLabels: { cutout: '抠图 Cutout', silhouette: '剪影 Silhouette', outline: '轮廓 Outline', check: '检查 Check' },
+      optionLabels: { cutout: '抠图 Cutout', silhouette: '剪影 Silhouette', outline: '轮廓 Outline', check: '检查 Check', photo: '整张照片 Photo' },
       defaultValue: 'cutout',
     },
     {

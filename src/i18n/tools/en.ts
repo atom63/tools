@@ -356,12 +356,13 @@ export const enTools: ToolTexts = {
         },
         "mask.view": {
           "label": "View",
-          "hint": "How to view the cut-out. Check shows a checkerboard that exposes rough edges.",
+          "hint": "How to view the cut-out. Check shows a checkerboard that exposes rough edges. Whole photo keeps the background and its own colours.",
           "options": {
             "cutout": "Cutout",
             "silhouette": "Silhouette",
             "outline": "Outline",
-            "check": "Check"
+            "check": "Check",
+            "photo": "Whole photo"
           }
         }
       },

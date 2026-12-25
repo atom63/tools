@@ -62,7 +62,7 @@ const NEIGHBOURS: [number, number][] = (() => {
 })()
 
 /** The used roles' plates, in `PLATE_ROLES` order. */
-export function unmix(raster: Raster, palette: SeparationPalette): Plate[] {
+export function unmix(raster: Raster, palette: SeparationPalette, over?: SeparationOptions['over']): Plate[] {
   const { width, height, data } = raster
   const bg = channels(palette.background)
   const roles: PlateRole[] = []
@@ -83,6 +83,9 @@ export function unmix(raster: Raster, palette: SeparationPalette): Plate[] {
   const dirs = colours.map((c) => [c[0] - bg[0], c[1] - bg[1], c[2] - bg[2]])
   const lengths2 = dirs.map((d) => d[0] * d[0] + d[1] * d[1] + d[2] * d[2])
   const longest = lengths2.map((_, i) => i).sort((a, b) => lengths2[b] - lengths2[a])
+
+  // The colours that two overprinted inks make together: they are on both plates.
+  const pairs = over ? colours.flatMap((a, i) => colours.slice(i + 1).map((b, j) => ({ both: [i, i + 1 + j], colour: a.map((v, ch) => (over === 'multiply' ? (v * b[ch]) / 255 : 255 - ((255 - v) * (255 - b[ch])) / 255)) }))) : []
 
   // Pixel i composited over the paper, into `p`.
   const p = [0, 0, 0]
@@ -114,6 +117,15 @@ export function unmix(raster: Raster, palette: SeparationPalette): Plate[] {
       solid[i] = best
       coverage[best][i] = 255
       used[best] = 1
+      continue
+    }
+    const pair = pairs.find(({ colour }) => distance(p, colour) <= SOLID)
+    if (pair) {
+      solid[i] = pair.both[0]
+      for (const k of pair.both) {
+        coverage[k][i] = 255
+        used[k] = 1
+      }
     }
   }
 
@@ -289,13 +301,15 @@ export interface SeparationOptions {
   seed: number
   /** Raster px per canvas px; multiplies misregistration and cell. */
   scale: number
+  /** Set when the picture has overprinted ink: how two inks mix in it. */
+  over?: 'multiply' | 'screen'
 }
 
 /** Plates (clean, halftoned when on) and their overprint preview. */
 export function separate(raster: Raster, options: SeparationOptions): { plates: { role: PlateRole; raster: Raster }[]; preview: Raster } {
-  const { palette, settings, seed, scale } = options
+  const { palette, settings, seed, scale, over } = options
   const { width, height } = raster
-  const plates = unmix(raster, palette).map((plate) =>
+  const plates = unmix(raster, palette, over).map((plate) =>
     settings.halftone
       ? { role: plate.role, coverage: halftone(plate.coverage, width, height, PLATE_ANGLES[plate.role], settings.halftone.cell * scale) }
       : plate,

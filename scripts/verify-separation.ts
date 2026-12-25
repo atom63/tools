@@ -129,6 +129,17 @@ await check('tie goes to the neighbouring solid role', () => {
   assert.equal(cov(plates, 'secondary', 7)[1], 0)
 })
 
+await check('where two overprinted inks meet, both plates print', () => {
+  for (const over of ['multiply', 'screen'] as const) {
+    const both = hex([0, 1, 2].map((ch) => {
+      const [a, b] = [rgb(P.accent)[ch], rgb(P.secondary!)[ch]]
+      return Math.round(over === 'multiply' ? (a * b) / 255 : 255 - ((255 - a) * (255 - b)) / 255)
+    }) as [number, number, number])
+    const plates = unmix(row(P.accent, both, P.secondary!, bg), P, over)
+    assert.deepEqual([cov(plates, 'ink', 4), cov(plates, 'accent', 4), cov(plates, 'secondary', 4)], [[0, 0, 0, 0], [255, 255, 0, 0], [0, 255, 255, 0]], over)
+  }
+})
+
 await check('no neighbour: the longer line wins', () => {
   const plates = unmix(row(P.ink, bg, bg, bg, X, bg, bg, bg, T.secondary!), T)
   near(cov(plates, 'ink', 9)[4], 64, 1, 'ink')

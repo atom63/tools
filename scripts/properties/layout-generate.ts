@@ -146,6 +146,10 @@ export const properties: Property[] = [
         }
         const again = run(got.page, got.pick)
         assert('page' in again && JSON.stringify(again.page) === JSON.stringify(got.page), 'asked again, the same arrangement differs')
+        // How the title is printed stays with it from one arrangement to the next.
+        const isTitle = (from: AxisPage, id: string) => from.layout!.made![id] === 'title'
+        const inked = run({ ...got.page, elements: got.page.elements.map((element) => (isTitle(got.page, element.id) ? { ...element, finish: { kind: 'foil' as const }, overprint: true } : element)) }, (got.pick % got.count) + 1)
+        assert('page' in inked && inked.page.elements.filter(({ id }) => isTitle(inked.page, id)).every((element) => element.finish?.kind === 'foil' && element.overprint), 'the title lost its finish or its overprint')
       }, { examples: [SENTENCE] })
       assert(made > 0, 'no page was arranged')
     },

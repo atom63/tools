@@ -470,8 +470,8 @@ export function generateLayout(source: AxisPage, page: ResolvedPage, layers: Lay
     names[id] = part
     // What the printer does to the title stays with the title.
     const was = Object.entries(source.layout?.made ?? {}).findLast(([, made]) => made === part)?.[0]
-    const finish = source.elements.find((item) => item.id === was)?.finish
-    texts.push({ id, ...element, ...(finish ? { finish } : {}) })
+    const { finish, overprint } = source.elements.find((item) => item.id === was) ?? {}
+    texts.push({ id, ...element, ...(finish ? { finish } : {}), ...(overprint ? { overprint } : {}) })
   }
   for (const run of chosen.runs) {
     add(partOf(run, words), frameRun(run, alignOf(run, chosen.runs), c, colours))

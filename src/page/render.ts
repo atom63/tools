@@ -12,6 +12,7 @@ import { buildToolRequest, PALETTE_PARAMETER } from '../tools/request'
 import type { ToolAssetLoader, ToolInputValues, ToolOutput, ToolRunRequest } from '../tools/types'
 import { frameRect, type Rect } from './grid'
 import { Letters, pageWithin, type LettersAt } from './letters'
+import { inkMix } from './plates'
 import { innerAt, innerTracks, lettersTarget, moveLayers, scrambles } from './motion'
 import { findTrack } from '../tools/timeline'
 import { shapeBody, shapeCore, shapeFrame } from '../shape/shape'
@@ -278,8 +279,7 @@ export function composePage(page: ResolvedPage, pictures: Record<string, Picture
   const { roles } = page.palette
   const layers: Layer[] = []
   const notices: Notice[] = []
-  const ground = [1, 3, 5].map((at) => parseInt(roles.background.slice(at, at + 2), 16))
-  const mixes = 0.3 * ground[0] + 0.59 * ground[1] + 0.11 * ground[2] > 100 ? ('multiply' as const) : ('screen' as const)
+  const mixes = inkMix(roles)
   for (const element of visible(page)) {
     const { id, align, anchor } = element
     const { frame: moved, rotate = 0, opacity = 1 } = page.overrides[id] ?? {}
@@ -421,10 +421,12 @@ export function backdropSvg(layer: Layer, { palette, canvas }: Pick<ResolvedPage
     const back = undone(layer)
     return `<defs>${cut}${bendFilter(soft, bend, blur)}</defs><g clip-path="url(#${clip})"${shown}><g transform="${lies}"><g filter="url(#${soft})"><g transform="${back}">${mirrored(layer, `<rect width="${width}" height="${height}" fill="${palette.roles.background}" /><use href="#${under}" />`, { width, height }, (bend.by + 3 * blur) * layer.scale * layer.zoom, `${under}__page`)}</g></g></g></g>`
   }
+  // With its ground, which overprinted ink mixes with.
+  const page = `<rect width="${width}" height="${height}" fill="${palette.roles.background}" /><use href="#${under}" />`
   // Where the sheet stands off, the page is blurred once more, much deeper, and laid over through the sheet's own mask.
   const far = off && deep > 0.05 ? { mask: `${under}__off`, soft: `${under}__far` } : undefined
   const more = far && off ? `<filter id="${far.soft}" ${region}><feGaussianBlur stdDeviation="${fmt(deep * STANDS_OFF)}" /></filter><mask id="${far.mask}" maskUnits="userSpaceOnUse" x="0" y="0" width="${width}" height="${height}"><image x="${fmt(off.x)}" y="${fmt(off.y)}" width="${fmt(off.w)}" height="${fmt(off.h)}" preserveAspectRatio="none" transform="${lies}" href="${off.href}" /></mask>` : ''
-  return `<defs>${cut}<filter id="${soft}" ${region}><feGaussianBlur stdDeviation="${fmt(deep)}" /></filter>${more}</defs><g clip-path="url(#${clip})"${shown}><rect width="${width}" height="${height}" fill="${palette.roles.background}" /><use href="#${under}"${deep > 0.05 ? ` filter="url(#${soft})"` : ''} />${far ? `<g mask="url(#${far.mask})"><use href="#${under}" filter="url(#${far.soft})" /></g>` : ''}</g>`
+  return `<defs>${cut}<filter id="${soft}" ${region}><feGaussianBlur stdDeviation="${fmt(deep)}" /></filter>${more}</defs><g clip-path="url(#${clip})"${shown}><rect width="${width}" height="${height}" fill="${palette.roles.background}" /><g${deep > 0.05 ? ` filter="url(#${soft})"` : ''}>${page}</g>${far ? `<g mask="url(#${far.mask})"><g filter="url(#${far.soft})">${page}</g></g>` : ''}</g>`
 }
 
 /**
@@ -575,8 +577,8 @@ function finishPlates(layers: Layer[], { canvas }: Pick<ResolvedPage, 'canvas'>,
     const body = layers.map((layer, index) => {
       if (index < shared[0].from) return ''
       const channel = shared.findIndex((group) => group.layers.has(layer))
-      // Nothing is printed where it is embossed blind, so that hides nothing.
-      return channel < 0 && (deep(shared[0]) || isBlind(layer.finish)) ? '' : drawn(layer, index, CHANNELS[channel] ?? '#000')
+      // Nothing is printed where it is embossed blind, so that hides nothing, and an overprint lets the finish through.
+      return channel < 0 && (deep(shared[0]) || isBlind(layer.finish) || layer.over) ? '' : drawn(layer, index, CHANNELS[channel] ?? '#000')
     })
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><defs>${defs}</defs><rect width="100%" height="100%" fill="#000" />${body.join('')}</svg>`
     return shared.map(({ finish, layers, from }, channel) => {

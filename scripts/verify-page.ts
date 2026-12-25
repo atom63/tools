@@ -685,6 +685,36 @@ try {
     }
   })
 
+  await check('an overprint in ink paler than the ground still shows', async () => {
+    const block = { id: 'over', shape: [{ d: 'M0 0H100V100H0Z', fill: 'ink' }], frame: { x: 200, y: 500, w: 800, h: 800 }, overprint: true }
+    for (const palette of ['ref-rose-cream', 'ref-cream-blue', 'ref-black-yellow-orange']) {
+      const { svg } = await draw(page({ palette, elements: [block] } as never))
+      const { data, width } = await pixels(svg, '4:5')
+      const at = (x: number, y: number) => [0, 1, 2].map((ch) => data[(y * width + x) * 4 + ch])
+      const apart = at(300, 450).reduce((sum, v, ch) => sum + Math.abs(v - at(50, 50)[ch]), 0)
+      assert.ok(apart > 60, `${palette}: the block is ${apart} from its ground`)
+    }
+  })
+
+  await check('an overprint mixes with the ground behind an overlay sheet too, and leaves the foil under it', async () => {
+    const block = (id: string, fill: string, x: number, more = {}) => ({ id, shape: [{ d: 'M0 0H100V100H0Z', fill }], frame: { x, y: 500, w: 800, h: 800 }, ...more })
+    const sheet = { id: 'sheet', tool: 'overlay-sheet', parameters: { 'sheet.follow': false, 'sheet.thick': 'thin' }, frame: { x: 200, y: 500, w: 1100, h: 800 } }
+    const behind = async (overprint: boolean) => {
+      const { svg } = await draw(page({ palette: 'ref-orange-black', elements: [block('over', 'secondary', 400, { overprint }), sheet] } as never))
+      const { data, width } = await pixels(svg, '4:5')
+      return [0, 1, 2].map((ch) => data[(450 * width + 400) * 4 + ch])
+    }
+    const [mixed, solid] = [await behind(true), await behind(false)]
+    assert.ok(mixed.reduce((sum, v, ch) => sum + Math.abs(v - solid[ch]), 0) > 8, `behind the sheet the overprint is ${mixed}, solid ink ${solid}`)
+    const foil = async (overprint: boolean) => {
+      const { finishes } = await draw(page({ elements: [block('under', 'accent', 200, { finish: { kind: 'foil' } }), block('over', 'secondary', 600, { overprint })] } as never))
+      const { data, width } = await pixels(finishes[0].svg, '4:5')
+      return Math.max(...data.subarray((450 * width + 400) * 4, (450 * width + 400) * 4 + 3))
+    }
+    assert.ok((await foil(true)) > 200, 'an overprint cuts a hole in the foil under it')
+    assert.ok((await foil(false)) < 50, 'solid ink leaves the foil under it bare')
+  })
+
   const inkOnPage = async (svg: string) => {
     const { data, width, height } = await pixels(svg, '4:5', 1)
     const ink = inkBounds(data, width, height, '#FFFFFF')

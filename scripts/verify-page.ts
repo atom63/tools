@@ -227,7 +227,7 @@ await check('a card shows what is under it in one colour of its own, and the gro
     return rows[4]
   }
   assert.ok((await under('brown')) > 0.7 && (await under('black')) > 0.7, 'a dark card does not show it pale')
-  assert.ok((await under('white')) < 0.2, 'a light card shows it pale, so not at all')
+  assert.ok((await under('white')) < 0.2 && (await under('grey')) < 0.2, 'a light card shows it pale, so hardly at all')
 })
 await check('the paper knows where a sheet lies, as it is turned, hidden and moved', () => {
   const sheet = { id: 'sheet', tool: 'overlay-sheet', align: 'center', anchor: 'center', frame: { x: 400, y: 500, w: 800, h: 1000 } }

@@ -48,7 +48,7 @@ function render(request: ToolRunRequest): ToolOutput {
   const shape = CARD_SHAPES.find((item) => item === parameters[SHAPE]) ?? CARD_SHAPES[0]
   const { fluted, bits, thick } = STOCKS[parameters[STOCK] as Stock] ?? STOCKS.corrugated
   const face = COLORS[parameters[COLOR] as Color] ?? COLORS.blue
-  const through = contrast(face, '#ffffff') > 1.9 ? THROUGHS.pale : THROUGHS.dark
+  const through = contrast(face, '#ffffff') > 2.6 ? THROUGHS.pale : THROUGHS.dark
   const clear = number(CLEAR, 0.6)
   const turn = place?.turn ?? 0
 

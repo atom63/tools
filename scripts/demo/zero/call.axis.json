@@ -1,0 +1,219 @@
+{
+ "format": "axis/2",
+ "canvas": "4:5",
+ "palette": "ref-orange-black",
+ "elements": [
+  {
+   "id": "photo",
+   "tool": "subject-mask",
+   "preset": "cutout",
+   "inputs": {
+    "subject": {
+     "sample": "phone-off"
+    }
+   },
+   "fit": "contain",
+   "frame": {
+    "x": 930,
+    "y": -6,
+    "w": 620,
+    "h": 1236
+   }
+  },
+  {
+   "id": "no",
+   "text": "NO",
+   "face": "interTightBold",
+   "size": 480,
+   "leading": 1.1,
+   "tracking": -55,
+   "color": "accent",
+   "frame": {
+    "x": 52,
+    "y": 1135,
+    "w": 1500,
+    "h": 1500
+   }
+  },
+  {
+   "id": "answer",
+   "text": "ANSWER",
+   "face": "interTightBold",
+   "size": 378,
+   "leading": 1.1,
+   "tracking": -60,
+   "color": "accent",
+   "frame": {
+    "x": 52,
+    "y": 1514,
+    "w": 1500,
+    "h": 1500
+   }
+  },
+  {
+   "id": "zh",
+   "text": "没人接",
+   "face": "hanSans",
+   "size": 236,
+   "leading": 1.1,
+   "tracking": 0,
+   "color": "ink",
+   "frame": {
+    "x": 770,
+    "y": 1262,
+    "w": 1500,
+    "h": 1500
+   }
+  },
+  {
+   "id": "when",
+   "text": "12.02\nNINE\nONE\n\n13.02–\nOPEN\nFROM\nTILL",
+   "face": "interTightBold",
+   "size": 56,
+   "leading": 0.98,
+   "tracking": -20,
+   "color": "accent",
+   "frame": {
+    "x": 64,
+    "y": 60,
+    "w": 1500,
+    "h": 1500
+   }
+  },
+  {
+   "id": "till",
+   "text": "19:00\nPHONES\nRINGS\n\n29.03\n11:00\nTHE LAST\nCALL",
+   "face": "interTightBold",
+   "size": 56,
+   "leading": 0.98,
+   "tracking": -20,
+   "color": "accent",
+   "frame": {
+    "x": 290,
+    "y": 60,
+    "w": 1500,
+    "h": 1500
+   }
+  },
+  {
+   "id": "what",
+   "text": "声音装置\n老电话局\n二楼机房",
+   "face": "hanTextBold",
+   "size": 50,
+   "leading": 1.25,
+   "tracking": 0,
+   "color": "accent",
+   "frame": {
+    "x": 630,
+    "y": 64,
+    "w": 1500,
+    "h": 1500
+   }
+  },
+  {
+   "id": "note",
+   "text": "不知道哪部，\n不知道是谁，\n响了请接。",
+   "face": "hanText",
+   "size": 32,
+   "leading": 1.5,
+   "tracking": 0,
+   "color": "accent",
+   "frame": {
+    "x": 630,
+    "y": 340,
+    "w": 1500,
+    "h": 1500
+   }
+  },
+  {
+   "id": "n",
+   "text": "01\n02\n03\n04\n05\n06\n07\n08\n09",
+   "face": "hanText",
+   "size": 32,
+   "leading": 1.5,
+   "tracking": 0,
+   "color": "accent",
+   "frame": {
+    "x": 64,
+    "y": 640,
+    "w": 1500,
+    "h": 1500
+   }
+  },
+  {
+   "id": "zhs",
+   "text": "母亲\n房东\n打错的\n自己\n没说话\n天气\n快递\n以前的人\n你",
+   "face": "hanText",
+   "size": 32,
+   "leading": 1.5,
+   "tracking": 0,
+   "color": "accent",
+   "frame": {
+    "x": 140,
+    "y": 640,
+    "w": 1500,
+    "h": 1500
+   }
+  },
+  {
+   "id": "ens",
+   "text": "Mother\nLandlord\nWrong number\nMyself\nSilence\nThe weather\nA parcel\nAn old friend\nYou",
+   "face": "hanText",
+   "size": 32,
+   "leading": 1.5,
+   "tracking": 0,
+   "color": "accent",
+   "frame": {
+    "x": 320,
+    "y": 640,
+    "w": 1500,
+    "h": 1500
+   }
+  },
+  {
+   "id": "mins",
+   "text": "4:12\n0:31\n0:08\n1:36\n5:40\n1:00\n0:19\n3:24\n?",
+   "face": "hanText",
+   "size": 32,
+   "leading": 1.5,
+   "tracking": 0,
+   "color": "accent",
+   "frame": {
+    "x": 630,
+    "y": 640,
+    "w": 1500,
+    "h": 1500
+   }
+  },
+  {
+   "id": "who",
+   "text": "何以安　许知　林又",
+   "face": "hanTextBold",
+   "size": 56,
+   "leading": 1.1,
+   "tracking": 0,
+   "color": "accent",
+   "frame": {
+    "x": 64,
+    "y": 1880,
+    "w": 1500,
+    "h": 1500
+   }
+  },
+  {
+   "id": "by",
+   "text": "ANSWER BY 29.03",
+   "face": "interTightBold",
+   "size": 56,
+   "leading": 1.1,
+   "tracking": 0,
+   "color": "accent",
+   "frame": {
+    "x": 1052,
+    "y": 1880,
+    "w": 1500,
+    "h": 1500
+   }
+  }
+ ]
+}

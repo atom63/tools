@@ -587,7 +587,7 @@ export const zhTools: ToolTexts = {
       "description": "按图片里的东西编一面店招墙：店名拉伸撑满每块招牌，可以放在物体身后，或拼成物体的剪影。",
       "inputs": {
         "subject": "主体图片",
-        "words": "店名词（空 = 按图片；第一个词是主体，其余是品类）"
+        "words": "店名词，主体写在最前"
       },
       "params": {
         "palette.preset": {
@@ -979,6 +979,106 @@ export const zhTools: ToolTexts = {
         "day": "竖时间轴 · 一晚上"
       }
     },
+    "merged-outline": {
+      "name": "融边字",
+      "description": "字和小图形外面套一圈圈等宽的色带，挨得近的融成一块，最外圈就是这个词自己的形状。",
+      "inputs": {
+        "word": "字（空格换行）"
+      },
+      "params": {
+        "merge.bands": {
+          "label": "圈数",
+          "hint": "字外面有几圈颜色。每两圈之后空一圈，露出底色。"
+        },
+        "merge.width": {
+          "label": "带宽"
+        },
+        "merge.loose": {
+          "label": "松散",
+          "hint": "0 是排整齐，越大每个字越歪、大小越不同。"
+        },
+        "merge.shapes": {
+          "label": "小图形",
+          "options": {
+            "mixed": "混合",
+            "none": "没有",
+            "dots": "圆点",
+            "sparks": "星光",
+            "flowers": "花",
+            "drops": "水滴"
+          }
+        },
+        "merge.push": {
+          "label": "外推",
+          "hint": "色带从字里往外走。推到整数，画面和 0 一样，所以能无缝循环。"
+        },
+        "merge.face": {
+          "label": "字体",
+          "options": {
+            "heavy": "粗黑",
+            "narrow": "窄体",
+            "wide": "宽体",
+            "black": "特粗",
+            "hanWide": "中文宽体"
+          }
+        }
+      },
+      "presets": {
+        "play": "一起玩 · 小图形",
+        "hum": "HUM · 一圈圈",
+        "rain": "下雨天 · 水滴",
+        "fruit": "RIPE · 贴纸"
+      }
+    },
+    "pattern-ground": {
+      "name": "图案底",
+      "description": "条纹、编带、色环、几何零件和地层五种满版图案，可以藏一个字：字里的条纹转向、颜色换掉，或者地层错位。",
+      "inputs": {
+        "word": "藏的字，可不填（空格换行）"
+      },
+      "params": {
+        "palette.preset": {
+          "hint": "图案用四种颜色。编带、色环和几何零件里有字的时候，底用两种，字用另外两种。"
+        },
+        "pattern.kind": {
+          "label": "图案",
+          "options": {
+            "stripes": "条纹",
+            "braid": "编带",
+            "rings": "色环",
+            "parts": "几何零件",
+            "strata": "地层"
+          }
+        },
+        "pattern.count": {
+          "label": "数量",
+          "hint": "横着排几格；编带和地层是竖着有几条。"
+        },
+        "pattern.fine": {
+          "label": "细度",
+          "hint": "每一格里有几条线、几圈环，或几股带子。"
+        },
+        "pattern.weight": {
+          "label": "粗细"
+        },
+        "pattern.change": {
+          "label": "变化",
+          "hint": "0 是每一格都一样，越大方向、大小和颜色越不同。编带是越大越紧。条纹里有字的时候，只有字在变。"
+        },
+        "pattern.shift": {
+          "label": "推移",
+          "hint": "推到整数，画面和 0 一样，所以能无缝循环。"
+        }
+      },
+      "presets": {
+        "turn": "转 · 条纹",
+        "patchwork": "条纹拼布",
+        "braid": "编带",
+        "targets": "OK · 色环",
+        "parts": "几何零件",
+        "strata": "山 · 地层"
+      }
+    },
     "type-flake": {
       "name": "字雪花",
       "description": "每条臂上写同一个词，一次转一条臂，转到一半换一套字体，外面一圈圈等距的线往外走。",
@@ -1261,6 +1361,95 @@ export const zhTools: ToolTexts = {
         "rays": "射线"
       }
     },
+    "drawing": {
+      "name": "手绘插图",
+      "description": "撕纸、油画棒、水墨、彩笔和颜料的小插图，都是抠好的，直接放在画面上。",
+      "inputs": {},
+      "params": {
+        "palette.preset": {
+          "hint": "只有底色跟着变，插图是它自己的颜色。"
+        },
+        "drawing.kind": {
+          "label": "插图",
+          "options": {
+            "diver": "跳水的人",
+            "cyclist": "骑车的人",
+            "trumpeter": "吹小号的人",
+            "hug": "抱在一起",
+            "tightrope": "走钢丝的人",
+            "umbrella": "打伞的人",
+            "whale": "鲸鱼",
+            "crow": "乌鸦",
+            "crab": "螃蟹",
+            "fishbone": "鱼骨头",
+            "record-player": "唱片机",
+            "bottle": "酒瓶和杯子",
+            "alarm-clock": "闹钟",
+            "shout": "大喊的人",
+            "lion": "狮子",
+            "crocodile": "鳄鱼",
+            "spider": "蜘蛛",
+            "snail": "蜗牛",
+            "dinosaur": "恐龙",
+            "telephone": "电话",
+            "mug": "杯子",
+            "cake": "蛋糕",
+            "faller": "摔倒的人",
+            "dancers": "跳舞的两个人",
+            "sofa": "一个人搬沙发",
+            "radish-hug": "抱萝卜的人",
+            "tuba": "吹大号的人",
+            "fig": "无花果",
+            "poppy": "虞美人",
+            "tick": "对勾",
+            "cross": "叉",
+            "loop-arrow": "绕圈的箭头",
+            "speech-bubble": "对话框",
+            "frame": "画框",
+            "asterisk": "星号",
+            "ring": "圆圈"
+          }
+        }
+      },
+      "presets": {
+        "diver": "跳水的人",
+        "cyclist": "骑车的人",
+        "trumpeter": "吹小号的人",
+        "hug": "抱在一起",
+        "tightrope": "走钢丝的人",
+        "umbrella": "打伞的人",
+        "whale": "鲸鱼",
+        "crow": "乌鸦",
+        "crab": "螃蟹",
+        "fishbone": "鱼骨头",
+        "record-player": "唱片机",
+        "bottle": "酒瓶和杯子",
+        "alarm-clock": "闹钟",
+        "shout": "大喊的人",
+        "lion": "狮子",
+        "crocodile": "鳄鱼",
+        "spider": "蜘蛛",
+        "snail": "蜗牛",
+        "dinosaur": "恐龙",
+        "telephone": "电话",
+        "mug": "杯子",
+        "cake": "蛋糕",
+        "faller": "摔倒的人",
+        "dancers": "跳舞的两个人",
+        "sofa": "一个人搬沙发",
+        "radish-hug": "抱萝卜的人",
+        "tuba": "吹大号的人",
+        "fig": "无花果",
+        "poppy": "虞美人",
+        "tick": "对勾",
+        "cross": "叉",
+        "loop-arrow": "绕圈的箭头",
+        "speech-bubble": "对话框",
+        "frame": "画框",
+        "asterisk": "星号",
+        "ring": "圆圈"
+      }
+    },
     "cut-card": {
       "name": "裁切卡纸",
       "description": "一张手工裁出形状的半透明卡纸，压在大字上，下面的字透成浅色。",
@@ -1399,6 +1588,7 @@ export const zhTools: ToolTexts = {
             "duotone": "双色调",
             "stipple": "散点",
             "grit": "胶印颗粒",
+            "spiral": "一根线",
             "riso": "孔版",
             "xuan": "水墨",
             "map": "平涂分色",
@@ -1434,7 +1624,7 @@ export const zhTools: ToolTexts = {
         },
         "print.cell": {
           "label": "网点大小",
-          "hint": "网点、颗粒和错版的大小。"
+          "hint": "网点、颗粒和错版的大小；用线画的印法是线和线的间距。"
         },
         "print.move": {
           "label": "拖影",
@@ -1463,7 +1653,8 @@ export const zhTools: ToolTexts = {
         "umbrella": "压凹 · 雪里的伞",
         "moving": "双色调 · 拖影",
         "grains": "散点 · 舞者",
-        "grit": "胶印颗粒 · 奔跑"
+        "grit": "胶印颗粒 · 奔跑",
+        "one-line": "一根线 · 红布"
       }
     },
   }

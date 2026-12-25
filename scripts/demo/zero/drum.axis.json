@@ -1,0 +1,218 @@
+{
+ "format": "axis/2",
+ "canvas": "4:5",
+ "palette": "ref-magenta-black",
+ "elements": [
+  {
+   "id": "title",
+   "text": "LEARN IT\nBY MOUTH",
+   "face": "gothicWide",
+   "size": 150,
+   "leading": 1.0,
+   "tracking": -10,
+   "color": "ink",
+   "frame": {
+    "x": 56,
+    "y": 50,
+    "w": 1500,
+    "h": 1500
+   }
+  },
+  {
+   "id": "about",
+   "text": "锣鼓班\n不识谱也行，\n先用嘴念会，\n再上手打",
+   "face": "hanTextBold",
+   "size": 44,
+   "leading": 1.4,
+   "tracking": 0,
+   "color": "ink",
+   "frame": {
+    "x": 1260,
+    "y": 64,
+    "w": 1500,
+    "h": 1500
+   }
+  },
+  {
+   "id": "dong",
+   "text": "咚咚\n咚咚\n咚\n咚咚",
+   "face": "hanFlex",
+   "size": 360,
+   "leading": 0.95,
+   "tracking": 0,
+   "color": "ink",
+   "frame": {
+    "x": 64,
+    "y": 420,
+    "w": 1500,
+    "h": 1500
+   }
+  },
+  {
+   "id": "d3",
+   "text": "咚",
+   "face": "hanFlex",
+   "size": 360,
+   "leading": 0.95,
+   "tracking": 0,
+   "color": "ink",
+   "frame": {
+    "x": 784,
+    "y": 1104,
+    "w": 1500,
+    "h": 1500
+   }
+  },
+  {
+   "id": "q1",
+   "text": "锵\n锵",
+   "face": "hanFlex",
+   "size": 360,
+   "leading": 0.95,
+   "tracking": 0,
+   "color": "accent",
+   "frame": {
+    "x": 784,
+    "y": 420,
+    "w": 1500,
+    "h": 1500
+   },
+   "finish": {
+    "kind": "foil",
+    "relief": 0.5
+   }
+  },
+  {
+   "id": "q3",
+   "text": "锵",
+   "face": "hanFlex",
+   "size": 360,
+   "leading": 0.95,
+   "tracking": 0,
+   "color": "accent",
+   "frame": {
+    "x": 424,
+    "y": 1104,
+    "w": 1500,
+    "h": 1500
+   },
+   "finish": {
+    "kind": "foil",
+    "relief": 0.5
+   }
+  },
+  {
+   "id": "q5",
+   "text": "锵",
+   "face": "hanFlex",
+   "size": 360,
+   "leading": 0.95,
+   "tracking": 0,
+   "color": "accent",
+   "frame": {
+    "x": 1144,
+    "y": 1104,
+    "w": 1500,
+    "h": 1500
+   },
+   "finish": {
+    "kind": "foil",
+    "relief": 0.5
+   }
+  },
+  {
+   "id": "q4",
+   "text": "锵",
+   "face": "hanFlex",
+   "size": 360,
+   "leading": 0.95,
+   "tracking": 0,
+   "color": "accent",
+   "frame": {
+    "x": 784,
+    "y": 1446,
+    "w": 1500,
+    "h": 1500
+   },
+   "finish": {
+    "kind": "foil",
+    "relief": 0.5
+   }
+  },
+  {
+   "id": "n1",
+   "text": "大镲\n放开",
+   "face": "hanTextBold",
+   "size": 44,
+   "leading": 1.3,
+   "tracking": 0,
+   "color": "ink",
+   "frame": {
+    "x": 1190,
+    "y": 480,
+    "w": 1500,
+    "h": 1500
+   }
+  },
+  {
+   "id": "n2",
+   "text": "大镲\n放开",
+   "face": "hanTextBold",
+   "size": 44,
+   "leading": 1.3,
+   "tracking": 0,
+   "color": "ink",
+   "frame": {
+    "x": 1190,
+    "y": 820,
+    "w": 1500,
+    "h": 1500
+   }
+  },
+  {
+   "id": "n4",
+   "text": "大镲\n捂住",
+   "face": "hanTextBold",
+   "size": 44,
+   "leading": 1.3,
+   "tracking": 0,
+   "color": "ink",
+   "frame": {
+    "x": 1190,
+    "y": 1500,
+    "w": 1500,
+    "h": 1500
+   }
+  },
+  {
+   "id": "when",
+   "text": "1 月 3 日起每周日 14:00\n祠堂前院，鼓不用带",
+   "face": "hanText",
+   "size": 44,
+   "leading": 1.35,
+   "tracking": 0,
+   "color": "ink",
+   "frame": {
+    "x": 64,
+    "y": 1850,
+    "w": 1500,
+    "h": 1500
+   }
+  },
+  {
+   "id": "then",
+   "text": "五个周日，然后上街",
+   "face": "hanSans",
+   "size": 88,
+   "leading": 1.1,
+   "tracking": 0,
+   "color": "accent",
+   "frame": {
+    "x": 760,
+    "y": 1870,
+    "w": 1500,
+    "h": 1500
+   }
+  }
+ ]
+}

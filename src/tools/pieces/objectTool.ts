@@ -1,8 +1,8 @@
 import { photoPalettes } from '../image/palettes'
-import { bytesToBase64 } from '../image/raster'
 import { PALETTE_PARAMETER } from '../request'
-import type { ToolAssetLoader, ToolDefinition, ToolOutput, ToolParameterValues, ToolRunRequest } from '../types'
+import type { ToolDefinition, ToolOutput, ToolParameterValues, ToolRunRequest } from '../types'
 import { fmt, pictureSvg, shadow } from './draw'
+import { pictureFolder } from './pictures'
 
 const KIND = 'object.kind'
 const SHADOW = 'object.shadow'
@@ -27,23 +27,7 @@ const LABELS = Object.fromEntries(KINDS.map((kind) => [kind, OBJECTS[kind].label
 
 const kindOf = (parameters: ToolParameterValues) => KINDS.find((kind) => kind === parameters[KIND]) ?? 'torn-paper'
 
-const hrefs = new Map<Kind, string>()
-const loads = new Map<Kind, Promise<void>>()
-
-function loadObject(kind: Kind, loadAsset: ToolAssetLoader) {
-  if (hrefs.has(kind)) return undefined
-  const load =
-    loads.get(kind) ??
-    loadAsset(`objects/${kind}.png`).then(
-      (bytes) => void hrefs.set(kind, `data:image/png;base64,${bytesToBase64(new Uint8Array(bytes))}`),
-      (error: unknown) => {
-        loads.delete(kind)
-        throw error
-      },
-    )
-  loads.set(kind, load)
-  return load
-}
+const pictures = pictureFolder('objects')
 
 function render(request: ToolRunRequest): ToolOutput {
   const { canvas, parameters, place } = request
@@ -57,7 +41,7 @@ function render(request: ToolRunRequest): ToolOutput {
   const dark = Math.min(1, Math.max(0, Number(parameters[SHADOW] ?? 0.6)))
   const turn = place?.turn ?? 0
   const defs = dark ? shadow('near', turn, { by: by * 1.2, soft: by, dark: 0.6 * dark }) + shadow('lift', turn, { by: by * 4, soft: by * 5, dark: 0.45 * dark }) : ''
-  const picture = `<image width="${w}" height="${h}" href="${hrefs.get(kind) ?? ''}"${dark ? ' filter="url(#near)"' : ''} />`
+  const picture = `<image width="${w}" height="${h}" href="${pictures.href(kind)}"${dark ? ' filter="url(#near)"' : ''} />`
   const svg = pictureSvg(request, 'Object', defs, `<g transform="translate(${fmt(ink.x)} ${fmt(ink.y)}) scale(${Number(s.toFixed(5))})"><g${dark ? ' filter="url(#lift)"' : ''}>${picture}</g></g>`)
   return { svg, width, height, ink, stats: { svgBytes: svg.length } }
 }
@@ -69,7 +53,7 @@ export const objectTool: ToolDefinition = {
   engineVersion: 'object@1',
   canvas: { width: 1600, height: 1600, marginRatio: 0.08 },
   inkOnly: true,
-  prepareFor: (parameters, loadAsset) => loadObject(kindOf(parameters), loadAsset),
+  prepareFor: (parameters, loadAsset) => pictures.load(kindOf(parameters), loadAsset),
   inputs: [],
   parameters: [
     { id: KIND, kind: 'select', label: '种类 Kind', options: KINDS, optionLabels: LABELS, defaultValue: 'torn-paper' },

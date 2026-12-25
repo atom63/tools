@@ -17,6 +17,7 @@ import { SAMPLE_IMAGES } from '../tools/image/store'
 import { PALETTE_PARAMETER } from '../tools/request'
 import type { ToolDefinition, ToolPreset } from '../tools/types'
 import { isGraphic } from './document'
+import { AcrylicSheets } from './AcrylicPanel'
 import { FilmPanel } from './FilmPanel'
 import { SheetFinishPanel } from './FinishPanel'
 import { FoldPanel } from './FoldPanel'
@@ -121,6 +122,7 @@ export function LibraryPart(props: LibraryProps) {
           <WearPanel editor={editor} />
           <FoldPanel editor={editor} playhead={props.playhead} onFold={props.onFold} />
           {finished ? <FilmPanel editor={editor} /> : null}
+          {finished ? <AcrylicSheets editor={editor} onAdded={onSelect} /> : null}
         </>
       ) : null}
       {tab === 'layers' ? <LayersPanel editor={editor} selected={selected} onSelect={onSelect} /> : null}

@@ -29,6 +29,19 @@ shell's folder; `axis new` writes them relative to the new file. `axis new` refu
 use, so a written file always means what was asked. `axis render` prints the warnings of every file
 it reads (and of the ones it takes pictures `from`) and stops at the first error.
 
+## A poster asked for in one line
+
+A request such as 「满色大字 + 错版 + 电工胶带，题目 夜班，1 张」 is made of names: an idea, a look, fx and deco.
+
+```bash
+axis formulas                                  # all the names
+axis formulas "满色大字 + 错版，题目 夜班"         # what they mean, how they are built, a page file to start from
+axis apply poster.axis.json "错版 + 封膜" -o b.axis.json   # puts fx (paper and print) and films on a page
+```
+
+`--json` gives the same as data. The list is `src/formulas/formulas.json`; how to turn a request into a poster is in
+`.claude/skills/poster-layout/formulas.md`.
+
 ## When someone opens the folder
 
 Someone may open your folder with `npm run studio -- <folder>` (in this repository) to look at and adjust
@@ -242,14 +255,22 @@ A page file has `"format": "axis/2"`. It lists elements from back to front: pict
   where the back does; the finish of the whole sheet is on its front only. A sheet that lies on the page has its own `finish` and `light`, which stand still.
 - A photo is printed like the sheet by the `photo-print` tool: `{ "id", "tool": "photo-print", "inputs": { "subject": … } }`. Its `print.method` is `paper` by default, the way
   the page's own paper is printed (`newsprint` without a paper), or any paper's kind. `blueprint`, `black`,
-  `thermal` and `carbon` count on what that paper does to ink, so on another paper the photo can look like a negative. `print.area` prints the `whole` photo or its `subject` alone. Two ways belong to no paper:
-  `duotone` (the ink with grain, a whole photo tinted by the palette's accent or secondary colour, a subject alone going through that colour from the ground to the ink; one ink alone where neither has a hue of its own and a light between the two) and `stipple` (thrown grains of one size, `print.cell`). `print.move` drags the photo as
+  `thermal` and `carbon` count on what that paper does to ink, so on another paper the photo can look like a negative. `print.area` prints the `whole` photo or its `subject` alone. Three ways belong to no paper:
+  `duotone` (the ink with grain, a whole photo tinted by the palette's accent or secondary colour, a subject alone going through that colour from the ground to the ink; one ink alone where neither has a hue of its own and a light between the two), `stipple` (thrown grains of one size, `print.cell`) and `spiral` (one line wound from the middle of the picture's weight, thicker where the photo takes more ink; `print.cell` sets how far apart its turns are. It needs a photo with strong lights and darks, and `print.cell` well below 1 in a small frame). `print.move` drags the photo as
   if the camera moved, with any method: `still` (default), `across`, `down`, `rising` or `falling`.
 - `wear` is what handling did to the sheet, after the paper: `{ "dirt", "wear", "sheen", "seed" }`, each of the first two 0
   to 2 (default 1), `sheen` 0 to 1. `{}` is a used sheet with the defaults: it was folded in six
   or eight, so ink cracked along the folds, crumpled, rubbed at the edges and stained. Another `seed` folds it otherwise. `film` is a clear plastic over the whole page, drawn last: `{ "kind", "amount", "shine", "seed" }` with `kind`
   `crumpled`, `sleeve`, `pulled` or `scuffed`. The page under it keeps its size; never shrink a page to show a film.
   Its light can cross small text, so look at the PNG and try another `seed`. Neither is in the SVG.
+- `acrylic` on a shape makes it a piece of plexiglass over the finished page: `{ "id", "shape": [{ "d", "fill" }], "frame", "acrylic": { "kind" } }`. Any shape, any number of
+  them, over a part of the page or all of it. What is before it in `elements` shows through; what comes after it is printed on its face and stays sharp, so put the type
+  that has to be read there. `kind` is `clear`, `frosted`, `leaning` (frosted, one edge on the page, so the blur grows towards the other), `tinted`,
+  `scratched` or `handled` (fingerprints) and sets where the numbers start: `frost` 0 to 1, `gap` 0 to 2 (how far it stands off the page: frost blurs what is far and leaves
+  what it touches), `tint` 0 to 1 (how much of the shape's first `fill` is in it; two dyed sheets multiply where they cross), `thick`, `scratches`, `prints` and `shine`
+  0 to 2, `touch` (`none`, `top`, `right`, `bottom`, `left`: the edge a leaning sheet stands on) and `seed`. Scratches and fingerprints show on dark or coloured
+  ground and hardly on white, as in life. It takes the page's `light`, and it moves, turns and scales on the timeline like any shape. It lies over everything else, film
+  and folds too, so what is printed on it has no `finish`. It is not for the back of a page or a folded sheet, and the SVG has a translucent shape instead.
 - Rings of type that push outward are the `type-rings` tool. Key `<id>.parameters.rings.push` from any value to a whole number more, with its last key on the last frame at the end value, and the loop has no seam.
 - Words that turn round a cone are the `type-cone` tool: a space starts the next tier, up to eight. Key `<id>.parameters.cone.turn` by a whole number with a `linear` curve; the tiers ease by themselves.
 - A word on the arms of a snowflake is the `type-flake` tool. Key `<id>.parameters.flake.turn` by 3 (or 6, 9, 12) with a `linear` curve: the faces come round again after three turns.
@@ -261,12 +282,19 @@ A page file has `"format": "axis/2"`. It lists elements from back to front: pict
   `chart.face` `sans`, `narrow`, `wide`, `mono` or `serif`. Type is as large as the `frame` lets it be, so give it one and
   change its proportion to change the type. Lines and bars are to scale, so type real numbers. Small type is about half as large as the names, so look at the PNG
   when the rows are long. Key `<id>.parameters.chart.grow` from 0 to 1 to draw it row by row.
+- A page filled with a pattern is the `pattern-ground` tool, put first in `elements`: `pattern.kind` is `stripes`, `braid`, `rings`, `parts` or
+  `strata`. Its `word` is drawn by the pattern alone, so keep it to a few large letters; leave it empty for a plain ground.
+  Small type on it needs a flat area under it. Key `<id>.parameters.pattern.shift` by a whole number with a `linear` curve for a loop.
+- `merged-outline` sets its `word` as a large sticker: a space starts a row, `merge.bands` × `merge.width` is how far the colour reaches past the
+  letters, `merge.shapes` puts small shapes round them (`none` for the word alone). Key `<id>.parameters.merge.push` in the same way for a loop.
 - Tape, stickers, small objects and an overlay sheet are pictures by tools (`tape`, `sticker`, `object`, `overlay-sheet`) that lie on the finished
   page: put them last in `elements`, with a frame in canvas px and a `rotate` in `overrides`. They move, turn and scale on
   the timeline like any element, and they are in the SVG. A tape is cut to its frame (about 104 px wide on a 1600 px page,
   as long as you like). An `overlay-sheet` shows what is under it softened, and with `sheet.follow` (the default) its empty
   fields take the page's own words in another layout; write `title`, `latin`, `list` (two spaces split a row into two
   columns), `note` and `mark` for words of its own, related to the poster's but not the same.
+- A hand-drawn picture is the `drawing` tool: `drawing.kind` picks one of 36 (`axis describe drawing` lists them) in its own colours, with no shadow. The files are 900 px long, so past
+  about two thirds of a 1600 px page the edges get soft. A page reads better with drawings from one family (torn paper, oil pastel, ink, felt pen, paint).
 - A `cut-card` is a card cut into a shape that carries the layout: put very large type first, the card over it, then the
   small type on the card, in a colour that reads on it. Whatever is under the card shows through in one pale colour (dark on a light card),
   so keep that type large. `card.shape` is `free`, blocks of unequal width with narrow cuts and slits, another shape

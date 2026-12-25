@@ -86,6 +86,20 @@ await check('wear and a film are read, and lie in their order around the fold', 
   const pass = effectPass(resolved(page({ film: { kind: 'pulled' }, fold: { lines: [{ at: 500, depth: 200 }] }, wear: {}, paper: { kind: 'riso' }, effects: { grain: {} } })))!
   assert.deepEqual(pass.steps.map(({ uniforms }) => ['uGrain', 'uPaper', 'uWear', 'uPanels', 'uFilm'].find((name) => name in uniforms)), ['uGrain', 'uPaper', 'uWear', 'uPanels', 'uFilm'])
 })
+await check('acrylic is read off a shape, comes after the film, and carries what lies in front of it', () => {
+  const square = (id: string, more: object = {}) => ({ id, shape: [{ d: 'M0 0H100V100H0Z', fill: '#ff0000' }], frame: { x: 200, y: 200, w: 800, h: 800 }, ...more })
+  const read = resolved(page({ film: { kind: 'pulled' }, elements: [square('under'), square('sheet', { acrylic: { kind: 'leaning', gap: 9, touch: 'corner', wet: 1 } }), square('on'), square('second', { acrylic: { kind: 'clear', seed: 2 } })] } as never))
+  assert.deepEqual(read.issues.map(({ level, path }) => `${level} ${path}`).sort(), ['warning elements.1.acrylic.gap', 'warning elements.1.acrylic.touch', 'warning elements.1.acrylic.wet'])
+  const { svg, print, acrylics } = pageDrawer(read, {})(0)
+  assert.ok(['under', 'sheet', 'on', 'second'].every((id) => svg.includes(`data-element="${id}"`)), 'the vector page misses an element')
+  assert.ok(print.includes('data-element="under"') && !/data-element="(sheet|on|second)"/.test(print), 'the page is printed with what lies on the acrylic')
+  assert.ok(acrylics[0].over!.includes('data-element="on"') && !acrylics[0].over!.includes('data-element="under"') && !acrylics[1].over, 'a piece carries the wrong elements')
+  assert.equal(acrylics[0].colour, '#ff0000')
+  assert.deepEqual(effectPass(read, 0, [], acrylics)!.steps.map(({ uniforms }) => ['uFilm', 'uFrost', 'uHow'].find((name) => name in uniforms)), ['uFilm', 'uHow', 'uHow'])
+  assert.deepEqual(resolved(page({ elements: [square('a', { acrylic: { kind: 'jelly' } }), square('b', { side: 'back', acrylic: { kind: 'clear' } })] } as never)).issues.map(({ path }) => path), ['elements.0.acrylic.kind', 'elements.1.acrylic'])
+  const hidden = resolved(page({ elements: [square('a', { acrylic: { kind: 'clear' } })], overrides: { a: { hidden: true } } } as never))
+  assert.equal(effectPass(hidden, 0, [], pageDrawer(hidden, {})(0).acrylics), undefined, 'a hidden piece is drawn')
+})
 await check('a finish is read, each kind with its own fields, and is drawn between the paper and the wear', () => {
   const disc = { id: 'disc', shape: [{ d: 'M0 0H400V400H0Z' }] }
   const read = (finish: unknown, more: object = {}) => resolved(page({ elements: [{ ...disc, finish }], ...more } as never))
@@ -470,7 +484,7 @@ await check("the editor's sample fits its frames in both languages, and no line 
 })
 
 await check("the poster-layout skill's example pages read clean and every text fits its frame", async () => {
-  for (const part of ['examples', 'shapes']) {
+  for (const part of ['examples', 'shapes', 'formulas']) {
     const folder = new URL(`../.claude/skills/poster-layout/${part}/`, import.meta.url)
     const files = (await readdir(folder)).filter((name) => name.endsWith('.axis.json'))
     assert.ok(files.length > 0, `no pages found in ${part}`)
@@ -1013,6 +1027,16 @@ try {
       sheets.add(createHash('sha1').update(sheet.data).digest('hex'))
     }
     assert.equal(sheets.size, PAPER_KINDS.length + covers.length, 'two covers look the same')
+    // Acrylic: a clear sheet leaves the bar sharp, a frosted one softens it, and what lies on the sheet stays sharp.
+    const pane = { id: 'pane', shape: [{ d: 'M0 0H100V100H0Z', fill: '#ffffff' }], fit: 'stretch', frame: { x: 0, y: 0, w: 1600, h: 2000 } }
+    const behindPane = (kind: string, on = false) => ({ elements: on ? [{ ...pane, acrylic: { kind } }, bar.elements[0]] : [bar.elements[0], { ...pane, acrylic: { kind } }] }) as unknown as Look
+    const panes = await renderLooks([behindPane('clear'), behindPane('frosted'), behindPane('frosted', true)], 'pane')
+    const steepest = async (name: string) => {
+      const sheet = await pngPixels(name)
+      return Math.max(...Array.from({ length: 400 }, (_, i) => Math.abs(at(sheet, middle[0], middle[1] - 200 + i)[1] - at(sheet, middle[0], middle[1] - 196 + i)[1])))
+    }
+    const [clear, frosted, onTop] = [await steepest(panes[0]), await steepest(panes[1]), await steepest(panes[2])]
+    assert.ok(clear > 100 && onTop > 100 && frosted < 60, `the edge of the bar falls by ${clear} under a clear sheet, ${frosted} under a frosted one, ${onTop} on it`)
     // Finishes: they change the bar and what is close to it, and leave the rest of the page as it was.
     const [barElement] = bar.elements
     const withFinish = (finish: object, more: object = {}) => ({ elements: [{ ...barElement, finish }], ...more }) as Look

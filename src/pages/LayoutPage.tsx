@@ -48,6 +48,7 @@ import { readLibraryClosed, rememberLibraryClosed } from '../lib/libraryFold'
 import type { PageSample } from '../lib/pageSamples'
 import { modifierLabel } from '../lib/keys'
 import { frameRect } from '../page/grid'
+import type { AcrylicPlate } from '../acrylic/acrylic'
 import type { FinishPlate } from '../finish/finish'
 import { effectPass, pageMoves } from '../page/effects'
 import { pageSeparation } from '../page/plates'
@@ -56,7 +57,7 @@ import { separatedFrameSvg } from '../separation/browser'
 import type { AxisPage, Frame, ShapeElement } from '../page/types'
 import { readSvgShapes } from '../shape/svg'
 import { isAbort, renderPool } from '../render/pool'
-import { tools } from '../tools'
+import { findTool, tools } from '../tools'
 import { TOOL_CATALOG } from '../tools/catalog'
 import { registerToolImageInfo, toolImageInfo } from '../tools/image/store'
 import { RATIO_SIZES } from '../tools/ratios'
@@ -99,8 +100,9 @@ function useUploads(): Uploads {
       setList((now) => [{ key: image.key, label: image.label, href: image.href }, ...now.filter(({ key }) => key !== image.key)].slice(0, KEPT_UPLOADS))
       setState({ busy: false })
       return image.key
-    } catch (caught) {
-      setState({ busy: false, error: caught instanceof Error ? caught.message : String(caught) })
+    } catch {
+      // The browser says it in English and in its own terms.
+      setState({ busy: false, error: t('upload.unreadable') })
       return undefined
     }
   }
@@ -152,7 +154,8 @@ interface EditorProps extends LayoutPageProps {
 function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: askedTab, onTab, closed, onClosed, compact }: EditorProps) {
   const { t, tool: localize } = useI18n()
   const elementName = useElementName()
-  const wide = useMediaQuery('(min-width: 64rem)')
+  // Room for the library, the page and the settings side by side: with less, the page would be the smallest of the three.
+  const wide = useMediaQuery('(min-width: 80rem)')
   const editor = useLayoutEditor(id, () => (sample ? pageSample(sample, t) : startWithTool(tool, { preset, seed })), () => toast.error(t('page.notKept'), { id: 'not-kept' }), source)
   usePagePicture(editor, !source)
   const uploads = useUploads()
@@ -433,11 +436,11 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
       // The still is the frame on the canvas, and the file says which.
       const t = playheadTime()
       const pictures = await exportPictures(whole, editor.pictures, scale)
-      const { svg, print, width, height, finishes } = renderPage({ ...sideOf(whole, 'front'), t }, pictures, { frames: await framesAt(whole, t) })
+      const { svg, print, width, height, finishes, acrylics } = renderPage({ ...sideOf(whole, 'front'), t }, pictures, { frames: await framesAt(whole, t) })
       const back = whole.fold && (await backCanvas({ ...whole, t }, pictures, scale))
       // The file carries its photos, so it opens on any computer; in the workspace the page is a file already.
       const file = source ? undefined : await carryPhotos({ ...page, t: (pageMoves(whole) && t) || undefined, output: { ...page.output, png: { scale }, svg: true } })
-      await saved((save) => exportSvgBundle(`${fileName}.axis`, svg, width, height, file, scale, effectPass(whole, t, finishes), pageSeparation(whole, scale), print, back, save))
+      await saved((save) => exportSvgBundle(`${fileName}.axis`, svg, width, height, file, scale, effectPass(whole, t, finishes, acrylics), pageSeparation(whole, scale), print, back, save))
     } catch (caught) {
       toast.error(t('page.exportFailed', { error: caught instanceof Error ? caught.message : String(caught) }))
     } finally {
@@ -458,7 +461,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
       const share = size.width / RATIO_SIZES[canvas].width
       const draw = pageDrawer(sideOf(whole, 'front'), editor.pictures)
       /** The plates of the frame drawn last; its effects are asked for right after it. */
-      let plates: FinishPlate[] = []
+      let plates: [FinishPlate[], AcrylicPlate[]] = [[], []]
       const separation = pageSeparation(whole, share)
       const back = whole.fold && (await backCanvas(whole, editor.pictures, share))
       const { blob, extension, codec } = await encodeLoop({
@@ -471,11 +474,11 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
           // The next few are drawn meanwhile, on the other workers.
           for (let ahead = 1; ahead <= AHEAD && index + ahead < total; ahead += 1) framesAt(whole, frameTime(timeline, index + ahead), controller.signal).catch(() => undefined)
           const t = frameTime(timeline, index)
-          const { print, finishes } = draw(t, await framesAt(whole, t, controller.signal))
-          plates = finishes
+          const { print, finishes, acrylics } = draw(t, await framesAt(whole, t, controller.signal))
+          plates = [finishes, acrylics]
           return separation ? separatedFrameSvg(print, size.width, size.height, separation) : print
         },
-        effects: (index) => effectPass(whole, frameTime(timeline, index), plates),
+        effects: (index) => effectPass(whole, frameTime(timeline, index), ...plates),
         back,
       })
       await saved(async (save) => save(blob, `${fileName}.${extension}`))
@@ -653,7 +656,10 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
     tool: wanted,
     onAdd: place,
     onDrawing: placeDrawing,
-    onSwap: (tool, preset) => chosen && edit((now) => swapGraphic(now, chosen.id, tool, preset, photoInput(tool))),
+    onSwap: (id, preset) => {
+      const tool = findTool(id)
+      if (chosen && tool) edit((now) => swapGraphic(now, chosen.id, tool, preset, photoInput(id)))
+    },
     onPhoto: setPhoto,
   }
 

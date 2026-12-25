@@ -142,11 +142,13 @@ export interface EffectStep {
   plate?: string
   /** A drawing the size of the page that the shader reads as `uMask`, and as `uBlur` after the shaders in `blur`, each run on what the last left. */
   mask?: { svg: string; blur: Pick<EffectStep, 'fragment' | 'uniforms'>[] }
+  /** A drawing on a clear ground, the size of the page, that the shader reads as `uOver`, its colours times its alpha. */
+  over?: string
 }
 
 /** The plates that are loaded, by name. */
 export type EffectPlates = Record<string, ImageBitmap>
-/** The masks of a pass as they are drawn, by their SVG. */
+/** The masks of a pass, and what lies over it, as they are drawn, by their SVG. */
 export type EffectMasks = Record<string, HTMLCanvasElement>
 
 interface EffectTools {
@@ -227,7 +229,7 @@ export function drawEffects(source: HTMLCanvasElement, { vertex, steps }: Effect
     gl.activeTexture(gl.TEXTURE0)
   }
   // A mask that stays the same is neither sent nor blurred again: only the light moves over it.
-  const wanted = new Set(steps.flatMap(({ mask }) => (mask ? [`${width} ${height} ${mask.svg}`] : [])))
+  const wanted = new Set(steps.flatMap(({ mask, over }) => [...(mask ? [`${width} ${height} ${mask.svg}`] : []), ...(over ? [`${width} ${height} ${over}`] : [])]))
   for (const key of Object.keys(cut)) {
     if (wanted.has(key)) continue
     gl.deleteTexture(cut[key])
@@ -237,15 +239,22 @@ export function drawEffects(source: HTMLCanvasElement, { vertex, steps }: Effect
   for (const old of blurs.splice(wanted.size ? steps.length : 0)) for (const texture of old?.textures ?? []) gl.deleteTexture(texture)
   /** Half floats hold a slope without steps; bytes do where the card cannot draw into them. */
   const fine = wanted.size > 0 && !!gl.getExtension('EXT_color_buffer_float')
+  const sent = (svg: string, clear = false) => {
+    const key = `${width} ${height} ${svg}`
+    if (cut[key]) return cut[key]
+    if (!masks[svg]) throw new Error('The plate of a finish is not drawn.')
+    cut[key] = gl.createTexture()!
+    gl.bindTexture(gl.TEXTURE_2D, cut[key])
+    // Without its alpha in them, the colours of a clear ground would show at every edge.
+    if (clear) gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, masks[svg])
+    if (clear) gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false)
+    smooth()
+    return cut[key]
+  }
   const blurred = ({ svg, blur }: NonNullable<EffectStep['mask']>, index: number) => {
     const key = `${width} ${height} ${svg}`
-    if (!cut[key]) {
-      if (!masks[svg]) throw new Error('The plate of a finish is not drawn.')
-      cut[key] = gl.createTexture()!
-      gl.bindTexture(gl.TEXTURE_2D, cut[key])
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, masks[svg])
-      smooth()
-    }
+    sent(svg)
     const said = key + JSON.stringify(blur.map(({ uniforms }) => uniforms))
     const kept = (blurs[index] ??= { said: '', textures: [] })
     if (kept.said !== said) {
@@ -274,9 +283,10 @@ export function drawEffects(source: HTMLCanvasElement, { vertex, steps }: Effect
     return [cut[key], kept.textures[blur.length - 1]]
   }
   let left = picture
-  steps.forEach(({ fragment, uniforms, plate, mask }, index) => {
+  steps.forEach(({ fragment, uniforms, plate, mask, over }, index) => {
     const on = program(fragment)
     const [plain, soft] = mask ? blurred(mask, index) : []
+    const print = over ? sent(over, true) : undefined
     const last = index === steps.length - 1
     let target: WebGLTexture | undefined
     if (last) gl.bindFramebuffer(gl.FRAMEBUFFER, null)
@@ -295,6 +305,7 @@ export function drawEffects(source: HTMLCanvasElement, { vertex, steps }: Effect
       show(on, 'uMask', 3, plain)
       show(on, 'uBlur', 4, soft)
     }
+    if (print) show(on, 'uOver', 5, print)
     const other = gl.getUniformLocation(on, 'uBack')
     if (other) gl.uniform1i(other, back ? 2 : 0)
     if (plate) {

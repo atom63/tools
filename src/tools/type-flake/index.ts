@@ -43,7 +43,7 @@ const TWIG = 24
 /** The share of the gap a line takes nearest the flake, and where along the first gap it comes out of it. */
 const THICK = 0.6
 const COMES_OUT = 0.32
-const STROKE = { wide: 0.45, out: 2 }
+const STROKE_OUT = 2
 /** How far the outline the pens follow may leave the letters'. */
 const PLAINER = 0.8
 
@@ -109,7 +109,7 @@ function render(request: ToolRunRequest): ToolOutput {
       const foot = INNER + room * i
       // As wide as the wedge is at every height, so the word opens outwards and never meets its neighbour.
       const wedge = (out: number) => (80 + 0.29 * out) * (6 / arms)
-      const share = letter.wide < STROKE.wide ? Math.min(1, (letter.wide * high * STROKE.out) / wedge(foot + high / 2)) : 1
+      const share = letter.stroke ? Math.min(1, (letter.wide * high * STROKE_OUT) / wedge(foot + high / 2)) : 1
       letters += 1
       return [moved(letter.outline, ({ x, y }): PathPoint => {
         const out = foot + high * (1 - y)

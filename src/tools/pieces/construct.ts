@@ -26,6 +26,8 @@ export interface Standing {
   w: number
   h: number
   turn: number
+  /** Small type: a line stops short of it and goes on behind it. */
+  small?: boolean
 }
 
 type Point = [number, number]
@@ -45,7 +47,7 @@ export function cutStanding(box: Standing, { at, gap }: { at: number; gap: numbe
   return halves.map((points, i) => {
     const [xs, ys] = [points.map(([x]) => x), points.map(([, y]) => y + i * gap)]
     const [left, right, top, foot] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
-    return { x: (left + right) / 2, y: (top + foot) / 2, w: right - left, h: foot - top, turn: 0 }
+    return { ...box, x: (left + right) / 2, y: (top + foot) / 2, w: right - left, h: foot - top, turn: 0 }
   })
 }
 
@@ -90,6 +92,30 @@ function runOn([ax, ay]: Point, [bx, by]: Point, share: number, { width, height 
   return [[ax - dx * back, ay - dy * back], [bx + dx * on, by + dy * on]]
 }
 
+/** Room between small type and the end of a line that would cross it, px. */
+const CLEAR = 14
+
+/** What is left of a line outside a box, `pad` px larger on every side: none, one or two pieces. */
+function outside([from, to]: [Point, Point], { x, y, w, h, turn }: Standing, pad: number): [Point, Point][] {
+  const [c, s] = [Math.cos(turn), Math.sin(turn)]
+  const own = ([px, py]: Point): Point => [(px - x) * c + (py - y) * s, (py - y) * c - (px - x) * s]
+  const [a, b] = [own(from), own(to)]
+  let [enter, leave] = [0, 1]
+  for (const [i, half] of [[0, w / 2 + pad], [1, h / 2 + pad]]) {
+    const by = b[i] - a[i]
+    if (Math.abs(by) < 1e-6) {
+      if (Math.abs(a[i]) >= half) return [[from, to]]
+      continue
+    }
+    const [near, far] = [(-half - a[i]) / by, (half - a[i]) / by].sort((p, q) => p - q)
+    enter = Math.max(enter, near)
+    leave = Math.min(leave, far)
+  }
+  if (enter >= leave) return [[from, to]]
+  const at = (t: number): Point => [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t]
+  return [...(enter > 0 ? [[from, at(enter)] as [Point, Point]] : []), ...(leave < 1 ? [[at(leave), to] as [Point, Point]] : [])]
+}
+
 export function drawConstruct(standing: Standing[], page: { width: number; height: number }, { style, count, reach, weight, color, numbers }: ConstructSettings): string {
   // A picture that fills the page has no edges to draw.
   const boxes = standing
@@ -97,7 +123,12 @@ export function drawConstruct(standing: Standing[], page: { width: number; heigh
     .sort((a, b) => b.w * b.h - a.w * a.h)
     .slice(0, Math.max(1, Math.round(count)))
   const out: string[] = []
-  const line = ([ax, ay]: Point, [bx, by]: Point, more = '') => out.push(`<path d="M${fmt(ax)} ${fmt(ay)}L${fmt(bx)} ${fmt(by)}"${more} />`)
+  // The lines a small text is itself measured by lie on its edges, so only its inside is kept free of them.
+  const small = standing.filter((box) => box.small && box.w > 1 && box.h > 1).map((box) => ({ box, pad: boxes.includes(box) ? -1 : CLEAR }))
+  const line = (from: Point, to: Point, more = '') => {
+    const pieces = small.reduce((left, { box, pad }) => left.flatMap((piece) => outside(piece, box, pad)), [[from, to]] as [Point, Point][])
+    for (const [[ax, ay], [bx, by]] of pieces) out.push(`<path d="M${fmt(ax)} ${fmt(ay)}L${fmt(bx)} ${fmt(by)}"${more} />`)
+  }
   const size = 15 + 3 * weight
   const heavy = weight * 1.7
   /** The upright box round an element. */
@@ -122,7 +153,7 @@ export function drawConstruct(standing: Standing[], page: { width: number; heigh
   const say = (text: string, x: number, y: number) => {
     if (!numbers) return
     const own = { x: Math.min(page.width - 12 - widthOf(text, size), Math.max(12, x)), y: Math.min(page.height - 12 - size, Math.max(12, y)), w: widthOf(text, size), h: size }
-    if (said.some((other) => own.x < other.x + other.w + 6 && other.x < own.x + own.w + 6 && own.y < other.y + other.h + 4 && other.y < own.y + own.h + 4)) return
+    if (said.some((other) => own.x < other.x + other.w + CLEAR && other.x < own.x + own.w + CLEAR && own.y < other.y + other.h + 4 && other.y < own.y + own.h + 4)) return
     if (onTurned(own)) return
     said.push(own)
     out.push(written(text, [own.x, own.y], size, Math.max(1.4, weight)))

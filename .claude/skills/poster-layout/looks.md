@@ -9,7 +9,9 @@ Take one or two of the moves for a subject that asks for them; do not copy a who
 - One very large word is broken over lines or cut by the grid; everything else is small and set flush (Ref).
 - Two colours and the paper, one of them for the lines or a single word (Ref).
 - Here: `construction` over the page. `edges` for a page of blocks, `measure` for one object, `rays` for a direction in the
-  picture, `nodes` for type treated as a drawing. Three to six elements are enough; more lines and the small type drowns (Ours).
+  picture, `nodes` for type treated as a drawing. Three to six elements are enough (Ours).
+- Lines stop short of small type by themselves. Set `lines.count` so that only the large elements are measured: a list with
+  lines along its own edges is hard to read (Ours).
 - Every line comes from an element's box, so align the elements first: aligned elements share a line, loose ones make a tangle (Ours).
 
 ## Two-ink offset print
@@ -32,3 +34,5 @@ Take one or two of the moves for a subject that asks for them; do not copy a who
   glass, and lay the small type on the glass over a dark, even part of the picture (Ours).
 - Glass over a part of the title, with the rest in the clear, reads best; over all of it, only a very large word survives (Ours).
 - Wide ribs (56 px and up) for type, narrow ones (18 to 36) for a photo alone (Ours).
+- Small type on glass over a busy picture: darken the picture (`print.tone` about -0.2) and raise `glass.frost` to 3 or so.
+  Type in the paper's colour is lost on the light patches otherwise (Ours).

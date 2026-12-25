@@ -256,7 +256,8 @@ A page file has `"format": "axis/2"`. It lists elements from back to front: pict
   subject that still reads in pieces. `tiles.cut` is `even`, `uneven` (cells of unequal
   width and height) or `repeat` (the whole photo again in every cell, for a crowd). `tiles.change` is the share of tiles that show a detail, a negative or a flat colour.
 - `construction` has no picture of its own: it draws lines from the boxes of the page's other elements, the largest
-  `lines.count` of them. Frame it to the whole page, after what it measures and before type it should not cross.
+  `lines.count` of them. Frame it to the whole page. A line stops short of small type (up to 100 px) and goes on
+  behind it; count only the large elements, or small ones get lines along their own edges.
   Numbers are real (page px or degrees) and are left out where they would lie on an element.
 - `"overprint": true` on any element prints it in ink that lets through what is under it: a blue cat over an orange word
   makes a third, darker colour where they meet, as in two-colour offset. Where the palette's ink is

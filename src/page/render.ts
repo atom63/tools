@@ -371,14 +371,18 @@ function mirrored(layer: Extract<Layer, { kind: 'graphic' }>, page: string, { wi
   return `<clipPath id="${id}"><rect width="${width}" height="${height}" /></clipPath>${copies.join('')}`
 }
 
+/** Type up to this size is there to be read, page px: construction lines stop at it. */
+const SMALL_TYPE = 100
+
 /** Where an element's box stands on the page: its middle, its size and its turn, as it is moved. What is cut at its frame ends there. */
-function standingOf({ frame, box, clipped, rotate, shift, zoom }: Layer): Standing {
+function standingOf(layer: Layer): Standing {
+  const { frame, box, clipped, rotate, shift, zoom } = layer
   const [left, top] = clipped ? [Math.max(box.x, frame.x), Math.max(box.y, frame.y)] : [box.x, box.y]
   const [right, foot] = clipped ? [Math.min(box.x + box.w, frame.x + frame.w), Math.min(box.y + box.h, frame.y + frame.h)] : [box.x + box.w, box.y + box.h]
   const [cx, cy] = [frame.x + frame.w / 2, frame.y + frame.h / 2]
   const turn = (rotate * Math.PI) / 180
   const [dx, dy] = [((left + right) / 2 - cx) * zoom, ((top + foot) / 2 - cy) * zoom]
-  return { x: cx + shift.x + dx * Math.cos(turn) - dy * Math.sin(turn), y: cy + shift.y + dx * Math.sin(turn) + dy * Math.cos(turn), w: (right - left) * zoom, h: (foot - top) * zoom, turn }
+  return { x: cx + shift.x + dx * Math.cos(turn) - dy * Math.sin(turn), y: cy + shift.y + dx * Math.sin(turn) + dy * Math.cos(turn), w: (right - left) * zoom, h: (foot - top) * zoom, turn, ...(layer.kind === 'text' && layer.runs.every(({ size }) => size * zoom <= SMALL_TYPE) ? { small: true } : {}) }
 }
 
 /** How much deeper the blur is where a translucent sheet stands off the page. */

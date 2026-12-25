@@ -16,7 +16,7 @@ import { LETTER_MOVES } from '../src/motion/letters'
 import { PAPER_KINDS } from '../src/paper/paper'
 import { FILM_KINDS } from '../src/surface/surface'
 import { frameRect, pageGrid } from '../src/page/grid'
-import { drawFrames, drawPictures, elementRequest, elementSvg, framedPictures, inkBounds, lyingPicture, pageDrawer, preparePage, renderPage, sideOf, type PageOutput } from '../src/page/render'
+import { composePage, drawFrames, drawPictures, elementRequest, elementSvg, framedPictures, inkBounds, lyingPicture, pageDrawer, preparePage, renderPage, sideOf, type PageOutput } from '../src/page/render'
 import { pagePhotos } from '../src/page/photos'
 import { pagePalettes, resolvePage } from '../src/page/resolve'
 import type { AxisPage, ResolvedPage } from '../src/page/types'
@@ -252,6 +252,24 @@ await check('ribbed glass bends the page under it in its own px, turned back and
     }
   }
 })
+await check('construction lines stop at small type and run on behind it', async () => {
+  const block = { id: 'block', shape: [{ d: 'M0 0H100V100H0Z' }], frame: { x: 400, y: 800, w: 600, h: 600 } }
+  const lines = { id: 'lines', tool: 'construction', parameters: { 'lines.style': 'edges', 'lines.count': 1, 'lines.numbers': false }, frame: { x: 0, y: 0, w: 1600, h: 2000 } }
+  /** The uprights drawn at x = 400, as pairs of ends. */
+  const uprights = async (size: number, rotate = 0) => {
+    const { svg, page: read } = await draw(page({ elements: [block, lines, { id: 'note', text: '国国国国', size, frame: { x: 300, y: 300, w: 400, h: 120 } }], overrides: { note: { rotate } } } as never))
+    const own = svg.slice(svg.indexOf('lines__lines'))
+    return { box: composePage(read, {}).layers.find(({ id }) => id === 'note')!.box, ends: [...own.matchAll(/<path d="M400 ([\d.]+)L400 ([\d.]+)" \/>/g)].map(([, a, b]) => [Number(a), Number(b)].sort((p, q) => p - q)) }
+  }
+  const { box, ends } = await uprights(60)
+  assert.equal(ends.length, 2, 'the line is not in two pieces')
+  const [above, under] = ends.sort((a, b) => a[0] - b[0])
+  assert.ok(above[0] === 0 && under[1] === 2000, 'the line does not run on behind the type')
+  assert.ok(Math.abs(box.y - above[1] - 14) < 1 && Math.abs(under[0] - box.y - box.h - 14) < 1, `the gap ${above[1]} to ${under[0]} is not round ${JSON.stringify(box)}`)
+  assert.equal((await uprights(60, 40)).ends.length, 2, 'a turned note is crossed')
+  assert.equal((await uprights(180)).ends.length, 1, 'large type cuts the line')
+})
+
 await check('construction lines stand on the elements of the page and follow them', async () => {
   const lines = { id: 'lines', tool: 'construction', parameters: { 'lines.style': 'measure', 'lines.numbers': false, 'lines.reach': 0 }, frame: { x: 0, y: 0, w: 1600, h: 2000 } }
   const block = { id: 'block', shape: [{ d: 'M0 0H100V100H0Z' }], frame: { x: 400, y: 600, w: 500, h: 500 } }

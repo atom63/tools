@@ -56,6 +56,7 @@ of numbers, packed lines, leaders from a plate to a list, a section through a bu
   `qiji` draws traditional forms and is hard to read small: keep it for a title.
 - **Colour**: a full ground, one ink, one accent for one role (the day that differs, the one hot number). Take the ground from
   a colour that the picture lacks. In a set every ground is another colour.
+- **Dense fx** when it is asked for: the whole stack in [dense-fx.md](./dense-fx.md). Otherwise:
 - **Paper and finish** last, chosen by the content: one of the named modes in [dense-finishes.md](./dense-finishes.md). When the ground is a shape and not the palette's own background, worn papers
   can show a few px of the palette at the page's edge: look there, or take a palette whose background is the ground.
 

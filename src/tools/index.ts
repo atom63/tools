@@ -2,6 +2,7 @@ import { contourTool } from './contour'
 import { micrographicsTool } from './micrographics'
 import { glyphFillTool } from './glyph-fill'
 import { imageStretchTool } from './image-stretch'
+import { mergedOutlineTool } from './merged-outline'
 import { patternGroundTool } from './pattern-ground'
 import { photoGlyphTool } from './photo-glyph'
 import { photoPrintTool } from './photo-print'
@@ -26,9 +27,9 @@ import type { ToolDefinition } from './types'
  * The map sits inside the layout, so it maps the art and never the layout's text.
  * Photo Print came after a page could set its own type, so it has no Type Layout.
  * Tape, stickers, sheets, cards and objects lie on a page as they are, so they carry neither layer; Type Rings,
- * Type Cone, Type Flake and Pattern Ground are drawn in the palette's own colours, so they need none.
+ * Type Cone, Type Flake, Pattern Ground and Merged Outline are drawn in the palette's own colours, so they need none.
  */
-export const tools: ToolDefinition[] = [glyphFillTool, subjectMaskTool, imageStretchTool, photoGlyphTool, photoSliceTool, contourTool, signWallTool, regionPatternTool, micrographicsTool].map((tool) => withTypeLayout(withGradientMap(tool))).concat(withGradientMap(photoPrintTool), tapeTool, stickerTool, sheetTool, objectTool, typeRingsTool, typeConeTool, typeFlakeTool, cardTool, patternGroundTool)
+export const tools: ToolDefinition[] = [glyphFillTool, subjectMaskTool, imageStretchTool, photoGlyphTool, photoSliceTool, contourTool, signWallTool, regionPatternTool, micrographicsTool].map((tool) => withTypeLayout(withGradientMap(tool))).concat(withGradientMap(photoPrintTool), tapeTool, stickerTool, sheetTool, objectTool, typeRingsTool, typeConeTool, typeFlakeTool, cardTool, patternGroundTool, mergedOutlineTool)
 
 export function findTool(toolId: string) {
   return tools.find((tool) => tool.id === toolId)

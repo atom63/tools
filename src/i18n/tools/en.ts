@@ -904,6 +904,57 @@ export const enTools: ToolTexts = {
         "cone": "Cornet"
       }
     },
+    "merged-outline": {
+      "name": "Merged Outline",
+      "description": "Letters and small shapes with even bands of colour round them. Where they stand close the bands run into one, so the outermost takes the form of the word.",
+      "inputs": {
+        "word": "Word (a space starts a row)"
+      },
+      "params": {
+        "merge.bands": {
+          "label": "Bands",
+          "hint": "Bands of colour round the letters. After every second one there is a gap in the ground's colour."
+        },
+        "merge.width": {
+          "label": "Band width"
+        },
+        "merge.loose": {
+          "label": "Looseness",
+          "hint": "At 0 the letters stand straight; higher, each turns and changes size more."
+        },
+        "merge.shapes": {
+          "label": "Small shapes",
+          "options": {
+            "mixed": "Mixed",
+            "none": "None",
+            "dots": "Dots",
+            "sparks": "Sparks",
+            "flowers": "Flowers",
+            "drops": "Drops"
+          }
+        },
+        "merge.push": {
+          "label": "Push",
+          "hint": "The bands move outward from the letters. At a whole number the picture is the same as at 0, so it loops without a seam."
+        },
+        "merge.face": {
+          "label": "Face",
+          "options": {
+            "heavy": "Heavy",
+            "narrow": "Narrow",
+            "wide": "Wide",
+            "black": "Black",
+            "hanWide": "Wide Chinese"
+          }
+        }
+      },
+      "presets": {
+        "play": "一起玩 · Shapes",
+        "hum": "HUM · Rings",
+        "rain": "下雨天 · Drops",
+        "fruit": "RIPE · Sticker"
+      }
+    },
     "pattern-ground": {
       "name": "Pattern Ground",
       "description": "Five patterns that fill the page: stripes, braids, rings, geometric parts and strata. A word can hide in them: inside its letters the stripes turn, the colours change or the layers slip.",

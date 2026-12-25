@@ -1,9 +1,8 @@
 import { photoPalettes } from '../image/palettes'
 import { loadTypeFace, type TypeFace } from '../pieces/bend'
-import { contrast } from '../pieces/draw'
+import { fourColors } from '../pieces/colors'
 import { PALETTE_PARAMETER } from '../request'
 import { toolRng } from '../seed'
-import { mix } from '../sign-wall/colours'
 import type { ToolDefinition, ToolOutput, ToolRunRequest } from '../types'
 import { KINDS, type PatternKind } from './kinds'
 import { wordPath } from './word'
@@ -22,31 +21,11 @@ const SHIFT = 'pattern.shift'
 
 const FACE: TypeFace = 'heavy'
 
-/** How far two colours are from each other in red, green and blue together, 0 to 442. */
-const far = (a: string, b: string) => Math.hypot(...[1, 3, 5].map((at) => parseInt(a.slice(at, at + 2), 16) - parseInt(b.slice(at, at + 2), 16)))
-
-/**
- * Four colours that can be told apart: the palette's own as far as it has them, then mixes of them. The ground round a
- * word takes the first two and the word the others, so none may be close to another.
- */
-function colorsOf({ background, ink, accent, secondary }: ToolRunRequest['palette']): string[] {
-  const colors = [background, ink]
-  const mixes = [mix(background, ink, 0.5), mix(background, '#000000', 0.45), mix(background, '#ffffff', 0.55), mix(ink, '#000000', 0.45), mix(ink, '#ffffff', 0.55)]
-  // Two colours of one lightness still part where their hues are far from each other.
-  const told = (a: string, b: string, apart: number) => contrast(a, b) > apart || (contrast(a, b) > 1.2 && far(a, b) > 110)
-  for (const apart of [1.35, 1.12]) {
-    for (const color of [accent, secondary, ...mixes]) {
-      if (color && colors.length < 4 && colors.every((own) => told(own, color, apart))) colors.push(color)
-    }
-  }
-  return colors
-}
-
 function render(request: ToolRunRequest): ToolOutput {
   const { canvas: { width, height, content }, parameters, inputs, palette } = request
   const number = (id: string, fallback: number) => Number(parameters[id] ?? fallback)
   const kind = (Object.keys(KINDS) as PatternKind[]).find((own) => own === parameters[KIND]) ?? 'stripes'
-  const colors = colorsOf(palette)
+  const colors = fourColors(palette)
   const word = wordPath(inputs.word ?? '', FACE, content)
   const draw = KINDS[kind]({
     width, height, colors, word: word !== '',

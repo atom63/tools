@@ -904,6 +904,57 @@ export const zhTools: ToolTexts = {
         "cone": "甜筒"
       }
     },
+    "merged-outline": {
+      "name": "融边字",
+      "description": "字和小图形外面套一圈圈等宽的色带，挨得近的融成一块，最外圈就是这个词自己的形状。",
+      "inputs": {
+        "word": "字（空格换行）"
+      },
+      "params": {
+        "merge.bands": {
+          "label": "圈数",
+          "hint": "字外面有几圈颜色。每两圈之后空一圈，露出底色。"
+        },
+        "merge.width": {
+          "label": "带宽"
+        },
+        "merge.loose": {
+          "label": "松散",
+          "hint": "0 是排整齐，越大每个字越歪、大小越不同。"
+        },
+        "merge.shapes": {
+          "label": "小图形",
+          "options": {
+            "mixed": "混合",
+            "none": "没有",
+            "dots": "圆点",
+            "sparks": "星光",
+            "flowers": "花",
+            "drops": "水滴"
+          }
+        },
+        "merge.push": {
+          "label": "外推",
+          "hint": "色带从字里往外走。推到整数，画面和 0 一样，所以能无缝循环。"
+        },
+        "merge.face": {
+          "label": "字体",
+          "options": {
+            "heavy": "粗黑",
+            "narrow": "窄体",
+            "wide": "宽体",
+            "black": "特粗",
+            "hanWide": "中文宽体"
+          }
+        }
+      },
+      "presets": {
+        "play": "一起玩 · 小图形",
+        "hum": "HUM · 一圈圈",
+        "rain": "下雨天 · 水滴",
+        "fruit": "RIPE · 贴纸"
+      }
+    },
     "pattern-ground": {
       "name": "图案底",
       "description": "条纹、编带、色环、几何零件和地层五种满版图案，可以藏一个字：字里的条纹转向、颜色换掉，或者地层错位。",

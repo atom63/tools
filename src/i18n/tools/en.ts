@@ -955,10 +955,6 @@ export const enTools: ToolTexts = {
             "serif": "Serif"
           }
         },
-        "chart.size": {
-          "label": "Type size",
-          "hint": "1 is the largest that fits the frame."
-        },
         "chart.grow": {
           "label": "Drawn",
           "hint": "From 0 to 1 it is drawn row by row; key it on the timeline."

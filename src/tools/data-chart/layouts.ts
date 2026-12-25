@@ -18,8 +18,6 @@ export interface Look {
   solid: boolean
   /** How thick a line is, px; 0 = none. */
   line: number
-  /** The type's share of the largest that fits. */
-  size: number
   /** How much of it has been drawn, 0 to 1. */
   grow: number
   colors: { ground: string; ink: string; accent: string; secondary: string }
@@ -61,8 +59,14 @@ class Board {
   top = 0
   h: number
   private body = ''
+  readonly w: number
+  readonly whole: number
+  readonly look: Look
 
-  constructor(readonly w: number, readonly whole: number, readonly look: Look) {
+  constructor(w: number, whole: number, look: Look) {
+    this.w = w
+    this.whole = whole
+    this.look = look
     this.h = whole
   }
 
@@ -159,7 +163,7 @@ function table(board: Board, { head, rows }: Rows) {
   // Where the rows leave width over, the small columns are set larger and not only further apart.
   const small = [0.72, 0.64, 0.56].find((share) => fits(wide(share)) >= tall * 1.25) ?? SMALL
   const long = wide(small)
-  const size = look.size * Math.min(tall, fits(long))
+  const size = Math.min(tall, fits(long))
   const spare = (w - size * (sum(long) + 2 * pad)) / Math.max(1, columns.length - 1)
   const from = columns.map((i) => size * (pad + sum(long.slice(0, i))) + spare * i)
   const ground = solid ? look.colors.ink : look.colors.ground
@@ -253,7 +257,7 @@ function timeline(board: Board, { rows }: Rows) {
       const best = rooms.find(({ room }) => room >= tall * set.long) ?? rooms.reduce((a, b) => (b.room > a.room ? b : a))
       return { ...item, box, note, set, pad, side: best.side, size: Math.min(tall, fit(best.room, [set.long])) }
     })
-    const size = look.size * Math.min(Math.min(w, h) * MOST, ...placed.map((item) => item.size))
+    const size = Math.min(Math.min(w, h) * MOST, ...placed.map((item) => item.size))
     placed.forEach(({ box, span, name, note, set, pad, side, marked }, i) => {
       const x = side === 'in' ? box.x + pad : side === 'after' ? box.x + box.w + pad : box.x - pad
       // The lines of time stop where type stands on them.
@@ -300,7 +304,7 @@ function timeline(board: Board, { rows }: Rows) {
     board.type({ text: sayTime(time, times), main: false, size: axisType }, 0, Math.min(h - half, Math.max(half, y)), colors.ink, 'start', 'center')
   })
   board.part({ x: 0, y: 0, w, h }, true)
-  const size = look.size * Math.min(Math.min(w, h) * MOST, largest)
+  const size = Math.min(Math.min(w, h) * MOST, largest)
   // One margin for all of them, so that the names stand under each other.
   const pad = Math.min(...placed.map((item) => item.pad))
   placed.forEach(({ box, span, name, note, set, within, marked }) => {
@@ -339,7 +343,7 @@ function bars(board: Board, { rows }: Rows) {
     const high = Math.max(...names.map((set) => set.high))
     const long = Math.max(...names.map((set) => set.long))
     // The names and the numbers may take half of the width, so that the bars can still be told apart.
-    const size = look.size * Math.min((bar * 0.8) / Math.max(1, high), (w * 0.5) / (long + Math.max(...values) + 2 * GAP), Math.min(w, h) * MOST)
+    const size = Math.min((bar * 0.8) / Math.max(1, high), (w * 0.5) / (long + Math.max(...values) + 2 * GAP), Math.min(w, h) * MOST)
     const from = long ? (long + GAP) * size : 0
     const room = w - from - (Math.max(...values) + GAP) * size
     items.forEach(({ name, note, value, amount, marked }, i) => {
@@ -361,7 +365,7 @@ function bars(board: Board, { rows }: Rows) {
   const step = w / rows.length
   const bar = step * 0.82
   const high = Math.max(...names.map((set) => set.high))
-  const size = look.size * Math.min(fit(bar, [...names.map((set) => set.long), ...values]), (h * 0.4) / (high + 1 + 2 * GAP), Math.min(w, h) * MOST)
+  const size = Math.min(fit(bar, [...names.map((set) => set.long), ...values]), (h * 0.4) / (high + 1 + 2 * GAP), Math.min(w, h) * MOST)
   const foot = h - (high ? (high + GAP) * size : 0)
   const room = foot - (1 + GAP) * size
   items.forEach(({ name, note, value, amount, marked }, i) => {
@@ -400,7 +404,7 @@ function lanes(board: Board, { rows }: Rows) {
     const small = Math.max(...two(rest).map((text) => longOf(voice, text, false, down)), 0) * SMALL
     return fit(length - 2 * pad - leadLong - pad, [longOf(voice, name, true, down) + small])
   }))
-  const size = look.size * Math.min(most, Math.min(w, h) * MOST)
+  const size = Math.min(most, Math.min(w, h) * MOST)
   const mark = markOf(look, colors.ground)
   const kept = items.some(({ marked }) => marked) ? [mark] : []
   // A colour that marks a lane is no other lane's.
@@ -418,8 +422,8 @@ function lanes(board: Board, { rows }: Rows) {
       if (down) board.type({ ...line, down: true }, across, along, color, mid, far)
       else board.type(line, along, across, color, far, mid)
     }
-    if (down) board.type({ text: lead, main: true, size: big * look.size }, middle, pad, color, 'center', 'start')
-    else board.type({ text: lead, main: true, size: big * look.size }, pad, middle, color, 'start', 'center')
+    if (down) board.type({ text: lead, main: true, size: big }, middle, pad, color, 'center', 'start')
+    else board.type({ text: lead, main: true, size: big }, pad, middle, color, 'start', 'center')
     put({ text: name, main: true, size }, pad + leadLong, middle)
     const lines = two(rest).filter(Boolean)
     lines.forEach((text, k) => {
@@ -451,8 +455,8 @@ function grid(board: Board, { rows }: Rows) {
   const [cw, ch] = [w / columns, h / deep]
   const pad = Math.min(cw, ch) * 0.1
   const rest = Math.max(...rows.map(({ cells }) => cells.length - 1))
-  const small = look.size * Math.min(rest ? (ch * 0.42) / (rest * 1.25) : Infinity, fit(cw - 2 * pad, rows.flatMap(({ cells }) => cells.slice(1).map((text) => longOf(voice, text, false)))), Math.min(cw, ch) * 0.16)
-  const big = look.size * Math.min(ch - 2 * pad - (rest ? rest * small * 1.25 + pad : 0), fit(cw - 2 * pad, rows.map(({ cells }) => longOf(voice, cells[0], true))), ch * 0.5)
+  const small = Math.min(rest ? (ch * 0.42) / (rest * 1.25) : Infinity, fit(cw - 2 * pad, rows.flatMap(({ cells }) => cells.slice(1).map((text) => longOf(voice, text, false)))), Math.min(cw, ch) * 0.16)
+  const big = Math.min(ch - 2 * pad - (rest ? rest * small * 1.25 + pad : 0), fit(cw - 2 * pad, rows.map(({ cells }) => longOf(voice, cells[0], true))), ch * 0.5)
   const mark = markOf(look, colors.ground)
   // Where only the ink can mark a cell, the others leave it to it.
   const checked = solid && !(same(mark, colors.ink) && rows.some(({ marked }) => marked))

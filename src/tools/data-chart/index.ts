@@ -11,7 +11,6 @@ const RUN = 'chart.run'
 const FILL = 'chart.fill'
 const LINE = 'chart.line'
 const FACE = 'chart.face'
-const SIZE = 'chart.size'
 const GROW = 'chart.grow'
 
 const cellsOf = (text = '') => {
@@ -33,9 +32,8 @@ function render(request: ToolRunRequest): ToolOutput {
     down: parameters[RUN] === 'down',
     solid: parameters[FILL] === 'solid',
     line: Number(parameters[LINE] ?? 3),
-    size: Number(parameters[SIZE] ?? 1),
     grow: Number(parameters[GROW] ?? 1),
-    colors: { ground: palette.background, ink: palette.ink, accent: palette.accent, secondary: palette.secondary },
+    colors: { ground: palette.background, ink: palette.ink, accent: palette.accent, secondary: palette.secondary ?? palette.ink },
   })
   const svg = pictureSvg(request, 'Data chart', defs, `<g transform="translate(${fmt(ink.x)} ${fmt(ink.y)}) scale(${Number(s.toFixed(5))})">${body}</g>`)
   return { svg, width, height, ink, stats: { rows: rows.rows.length, smallest: Math.round(smallest), over: Math.max(0, Math.round(over)), svgBytes: svg.length } }
@@ -97,7 +95,6 @@ export const dataChartTool: ToolDefinition = {
     { id: FILL, kind: 'select', label: '填充 Fill', options: ['open', 'solid'], optionLabels: { open: '线 Lines', solid: '实心 Solid' }, defaultValue: 'open' },
     { id: LINE, kind: 'range', label: '线粗 Line', hint: '分开两行、两格的线。', min: 0, max: 16, step: 0.5, defaultValue: 3 },
     { id: FACE, kind: 'select', label: '字体 Typeface', options: Object.keys(VOICES), optionLabels: Object.fromEntries(Object.entries(VOICES).map(([id, { label }]) => [id, label])), defaultValue: 'sans' },
-    { id: SIZE, kind: 'range', label: '字号 Type size', hint: '1 是框里放得下的最大字号。', min: 0.4, max: 1, step: 0.02, defaultValue: 1 },
     { id: GROW, kind: 'range', label: '画出 Drawn', hint: '从 0 到 1 一行一行画出来，可以放到时间轴上。', min: 0, max: 1, step: 0.01, defaultValue: 1 },
     { id: PALETTE_PARAMETER, kind: 'select', label: '配色 Palette', options: photoPalettes.map((preset) => preset.id), optionLabels: Object.fromEntries(photoPalettes.map((preset) => [preset.id, preset.label])), defaultValue: 'ref-cream-blue' },
   ],

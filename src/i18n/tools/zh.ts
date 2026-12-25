@@ -955,10 +955,6 @@ export const zhTools: ToolTexts = {
             "serif": "宋体"
           }
         },
-        "chart.size": {
-          "label": "字号",
-          "hint": "1 是框里放得下的最大字号。"
-        },
         "chart.grow": {
           "label": "画出",
           "hint": "从 0 到 1 一行一行画出来，可以放到时间轴上。"

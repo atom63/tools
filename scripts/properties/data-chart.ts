@@ -6,7 +6,7 @@ import { assert, fc, holds, type Property } from './harness'
 
 const CELLS = ['灯塔', 'Lighthouse', '老邮局 Old Post Office', 'Room B', 'I', '31 杯', '0:47.3', '05:40', '12', '1,200 kg', '没有鼓手的鼓组', '19:00-19:10', '19:02', '-8', 'Bus 12', '¥38', '￥38 美式']
 const voice = fc.constantFrom(...(Object.keys(VOICES) as Voice[]))
-const look = fc.record({ voice, down: fc.boolean(), solid: fc.boolean(), line: fc.integer({ min: 0, max: 16 }), size: fc.double({ min: 0.4, max: 1, noNaN: true }) })
+const look = fc.record({ voice, down: fc.boolean(), solid: fc.boolean(), line: fc.integer({ min: 0, max: 16 }) })
 const colors = { ground: '#fefefe', ink: '#111111', accent: '#e40516', secondary: '#1077c5' }
 const frame = fc.record({ w: fc.integer({ min: 200, max: 1600 }), h: fc.integer({ min: 200, max: 2000 }) })
 const load = () => Promise.all((Object.keys(VOICES) as Voice[]).map((one) => loadVoice(one, CELLS.concat('0123456789:.·'), readToolAsset)))
@@ -79,7 +79,7 @@ export const properties: Property[] = [
       reads(['2026-03-01', '2026-04-15'], 'date', [[day(2026, 3, 1), day(2026, 3, 1)], [day(2026, 4, 15), day(2026, 4, 15)]])
       for (const [cell, number] of [['0:58.2', 58.2], ['1:02.8', 62.8], ['1.2万', 12000], ['5 000', 5000], ['.5', 0.5], ['−5', -5], ['-¥8', -8], ['1,200 kg', 1200], ['31 杯', 31], ['Bus 12', 12]] as const) assert(numberIn(cell) === number, `${cell} reads ${numberIn(cell)}`)
       assert(ticks(2023, 2025, 'number', 9).join() === '2023,2024,2025', 'years are cut in parts')
-      const { body } = drawChart('timeline', readRows('#Hall one\n19:00  I\nTBA  Bo\n20:00-21:00  A'), 800, 600, whole({ voice: 'sans', down: false, solid: false, line: 2, size: 1 }))
+      const { body } = drawChart('timeline', readRows('#Hall one\n19:00  I\nTBA  Bo\n20:00-21:00  A'), 800, 600, whole({ voice: 'sans', down: false, solid: false, line: 2 }))
       assert([...body.matchAll(/<use /g)].length >= 'HalloneI19:00TBABoA20:00-21:00'.length, 'a row without a time, or the heading, is left out')
       holds(fc.record({ from: fc.integer({ min: 0, max: 5000 }), long: fc.integer({ min: 1, max: 9000 }), kind: fc.constantFrom('clock' as const, 'date' as const, 'number' as const), most: fc.integer({ min: 2, max: 13 }) }), 300, ({ from, long, kind, most }) => {
         const at = ticks(from, from + long, kind, most)

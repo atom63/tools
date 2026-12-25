@@ -129,6 +129,27 @@ export function drawConstruct(standing: Standing[], page: { width: number; heigh
     const pieces = small.reduce((left, { box, pad }) => left.flatMap((piece) => outside(piece, box, pad)), [[from, to]] as [Point, Point][])
     for (const [[ax, ay], [bx, by]] of pieces) out.push(`<path d="M${fmt(ax)} ${fmt(ay)}L${fmt(bx)} ${fmt(by)}"${more} />`)
   }
+  /** A drawing given as its points as well: whole where no small type is in its way, else what is left of it. */
+  const trace = (drawing: string, points: Point[]) => {
+    const pieces = points.slice(1).map((to, i) => small.reduce((left, { box, pad }) => left.flatMap((piece) => outside(piece, box, pad)), [[points[i], to]] as [Point, Point][]))
+    if (pieces.every((left, i) => left.length === 1 && left[0][0] === points[i] && left[0][1] === points[i + 1])) return out.push(drawing)
+    let d = ''
+    let last: Point | undefined
+    for (const [from, to] of pieces.flat()) {
+      d += `${last === from ? '' : `M${fmt(from[0])} ${fmt(from[1])}`}L${fmt(to[0])} ${fmt(to[1])}`
+      last = to
+    }
+    return d && out.push(`<path d="${d}" />`)
+  }
+  const circle = ([cx, cy]: Point, r: number) => {
+    const points = Array.from({ length: 120 }, (_, i): Point => [cx + r * Math.cos((i * Math.PI) / 60), cy + r * Math.sin((i * Math.PI) / 60)])
+    trace(`<circle cx="${fmt(cx)}" cy="${fmt(cy)}" r="${fmt(r)}" />`, [...points, points[0]])
+  }
+  /** Whether a mark at a point would lie on small type. */
+  const onSmall = ([x, y]: Point) => small.some(({ box, pad }) => {
+    const [c, s] = [Math.cos(box.turn), Math.sin(box.turn)]
+    return Math.abs((x - box.x) * c + (y - box.y) * s) < box.w / 2 + pad && Math.abs((y - box.y) * c - (x - box.x) * s) < box.h / 2 + pad
+  })
   const size = 15 + 3 * weight
   const heavy = weight * 1.7
   /** The upright box round an element. */
@@ -163,7 +184,7 @@ export function drawConstruct(standing: Standing[], page: { width: number; heigh
     line([x - c, y - s], [x + c, y + s], ` stroke-width="${fmt(heavy)}"`)
     line([x + s, y - c], [x - s, y + c], ` stroke-width="${fmt(heavy)}"`)
   }
-  const handle = ([x, y]: Point, half: number, full = false) => out.push(`<rect x="${fmt(x - half)}" y="${fmt(y - half)}" width="${fmt(2 * half)}" height="${fmt(2 * half)}" stroke-width="${fmt(heavy)}"${full ? ` fill="${color}"` : ''} />`)
+  const handle = ([x, y]: Point, half: number, full = false) => onSmall([x, y]) || out.push(`<rect x="${fmt(x - half)}" y="${fmt(y - half)}" width="${fmt(2 * half)}" height="${fmt(2 * half)}" stroke-width="${fmt(heavy)}"${full ? ` fill="${color}"` : ''} />`)
   const px = (value: number) => String(Math.round(value))
 
   if (style === 'edges') {
@@ -190,7 +211,7 @@ export function drawConstruct(standing: Standing[], page: { width: number; heigh
   if (style === 'nodes') {
     for (const box of boxes) {
       const corners = cornersOf(box)
-      out.push(`<path d="M${corners.map(([x, y]) => `${fmt(x)} ${fmt(y)}`).join('L')}Z" />`)
+      trace(`<path d="M${corners.map(([x, y]) => `${fmt(x)} ${fmt(y)}`).join('L')}Z" />`, [...corners, corners[0]])
       corners.forEach((corner, i) => {
         handle(corner, 5 + 1.5 * weight)
         const next = corners[(i + 1) % 4]
@@ -204,10 +225,15 @@ export function drawConstruct(standing: Standing[], page: { width: number; heigh
       const from = down[i]
       const pull = (to.y - from.y) * (0.25 + 0.6 * reach)
       const [a, b]: Point[] = [[from.x + pull, from.y], [to.x - pull, to.y]]
-      out.push(`<path d="M${fmt(from.x)} ${fmt(from.y)}C${fmt(a[0])} ${fmt(a[1])} ${fmt(b[0])} ${fmt(b[1])} ${fmt(to.x)} ${fmt(to.y)}" />`)
+      const along = Array.from({ length: 61 }, (_, k): Point => {
+        const [t, u] = [k / 60, 1 - k / 60]
+        const at = (p: number, q: number, r: number, s: number) => u * u * u * p + 3 * u * u * t * q + 3 * u * t * t * r + t * t * t * s
+        return [at(from.x, a[0], b[0], to.x), at(from.y, a[1], b[1], to.y)]
+      })
+      trace(`<path d="M${fmt(from.x)} ${fmt(from.y)}C${fmt(a[0])} ${fmt(a[1])} ${fmt(b[0])} ${fmt(b[1])} ${fmt(to.x)} ${fmt(to.y)}" />`, along)
       line([from.x, from.y], a, ' stroke-dasharray="3 7"')
       line([to.x, to.y], b, ' stroke-dasharray="3 7"')
-      for (const [x, y] of [a, b]) out.push(`<circle cx="${fmt(x)}" cy="${fmt(y)}" r="${fmt(4 + weight)}" fill="${color}" />`)
+      for (const [x, y] of [a, b]) if (!onSmall([x, y])) out.push(`<circle cx="${fmt(x)}" cy="${fmt(y)}" r="${fmt(4 + weight)}" fill="${color}" />`)
     })
     for (const { x, y } of boxes) handle([x, y], 5 + 1.5 * weight)
   }
@@ -259,7 +285,7 @@ export function drawConstruct(standing: Standing[], page: { width: number; heigh
         say(text, point[0] > box.x ? point[0] + 14 : point[0] - 14 - widthOf(text, size), point[1] > box.y ? point[1] + 12 : point[1] - 12 - size)
       }
     }
-    for (const r of [0.16, 0.5]) out.push(`<circle cx="${fmt(from[0])}" cy="${fmt(from[1])}" r="${fmt(r * Math.min(first.w, first.h))}" />`)
+    for (const r of [0.16, 0.5]) circle(from, r * Math.min(first.w, first.h))
     cross(from, 20 + 3 * weight)
   }
   return `<g fill="none" stroke="${color}" stroke-width="${fmt(weight)}">${out.join('')}</g>`

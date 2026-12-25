@@ -268,6 +268,28 @@ await check('construction lines stop at small type and run on behind it', async 
   assert.ok(Math.abs(box.y - above[1] - 14) < 1 && Math.abs(under[0] - box.y - box.h - 14) < 1, `the gap ${above[1]} to ${under[0]} is not round ${JSON.stringify(box)}`)
   assert.equal((await uprights(60, 40)).ends.length, 2, 'a turned note is crossed')
   assert.equal((await uprights(180)).ends.length, 1, 'large type cuts the line')
+  // In every style, nothing that is drawn has a point on the note.
+  for (const style of ['edges', 'nodes', 'measure', 'rays']) {
+    const tall = { ...block, frame: { x: 500, y: 300, w: 600, h: 1000 } }
+    const other = { ...block, id: 'other', frame: { x: 520, y: 1500, w: 500, h: 300 } }
+    for (const at of [{ x: 300, y: 770 }, { x: 600, y: 520 }, { x: 600, y: 1360 }]) {
+      const { svg, page: read } = await draw(page({ elements: [tall, other, { ...lines, parameters: { ...lines.parameters, 'lines.style': style, 'lines.count': 2 } }, { id: 'note', text: '国国国国国国', size: 60, frame: { ...at, w: 400, h: 120 } }] } as never))
+      const { box } = composePage(read, {}).layers.find(({ id }) => id === 'note')!
+      const drawn = svg.slice(svg.indexOf('lines__lines"><rect'), svg.indexOf('data-element="note"'))
+      const inside = (x: number, y: number) => x > box.x && x < box.x + box.w && y > box.y && y < box.y + box.h
+      for (const [d] of drawn.matchAll(/(?<=<path d=")M[^"CZ]*(?=")/g)) {
+        for (const run of d.split('M').slice(1)) {
+          const points = run.split('L').map((pair) => pair.split(' ').map(Number))
+          points.slice(1).forEach(([x, y], i) => {
+            for (let t = 0; t <= 1; t += 0.02) assert.ok(!inside(points[i][0] + (x - points[i][0]) * t, points[i][1] + (y - points[i][1]) * t), `${style}: a line lies on the note at ${JSON.stringify(at)}`)
+          })
+        }
+      }
+      for (const [, x, y, r] of drawn.matchAll(/<circle cx="([\d.-]+)" cy="([\d.-]+)" r="([\d.]+)"/g)) {
+        for (let a = 0; a < 6.28; a += 0.02) assert.ok(!inside(Number(x) + Number(r) * Math.cos(a), Number(y) + Number(r) * Math.sin(a)), `${style}: a circle lies on the note at ${JSON.stringify(at)}`)
+      }
+    }
+  }
 })
 
 await check('construction lines stand on the elements of the page and follow them', async () => {

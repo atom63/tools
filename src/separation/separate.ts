@@ -79,13 +79,19 @@ export function unmix(raster: Raster, palette: SeparationPalette, over?: Separat
 
   const n = width * height
   const count = roles.length
+  // Overprinted, an ink is mixed with the paper, and where two meet they make a colour that is on both plates.
+  const mixed = (a: number[], b: number[]) => a.map((v, ch) => (over === 'multiply' ? (v * b[ch]) / 255 : 255 - ((255 - v) * (255 - b[ch])) / 255))
+  const onPaper = over ? colours.map((c) => mixed(c, bg)) : []
+  const blends = [
+    ...onPaper.map((colour, k) => ({ on: [k], colour })),
+    ...onPaper.flatMap((paper, i) => colours.slice(i + 1).flatMap((c, j) => [mixed(colours[i], c), mixed(paper, c)].map((colour) => ({ on: [i, i + 1 + j], colour })))),
+  ]
+  // The colour each ink has at full strength, and once more as it is overprinted.
+  const ends = [colours, onPaper].flatMap((set) => set.map((colour, k) => ({ k, colour }))).filter(({ colour }) => distance(colour, bg) > SOLID)
   // Paper-to-ink line per candidate: direction and squared length.
-  const dirs = colours.map((c) => [c[0] - bg[0], c[1] - bg[1], c[2] - bg[2]])
+  const dirs = ends.map(({ colour: c }) => [c[0] - bg[0], c[1] - bg[1], c[2] - bg[2]])
   const lengths2 = dirs.map((d) => d[0] * d[0] + d[1] * d[1] + d[2] * d[2])
   const longest = lengths2.map((_, i) => i).sort((a, b) => lengths2[b] - lengths2[a])
-
-  // The colours that two overprinted inks make together: they are on both plates.
-  const pairs = over ? colours.flatMap((a, i) => colours.slice(i + 1).map((b, j) => ({ both: [i, i + 1 + j], colour: a.map((v, ch) => (over === 'multiply' ? (v * b[ch]) / 255 : 255 - ((255 - v) * (255 - b[ch])) / 255)) }))) : []
 
   // Pixel i composited over the paper, into `p`.
   const p = [0, 0, 0]
@@ -119,10 +125,10 @@ export function unmix(raster: Raster, palette: SeparationPalette, over?: Separat
       used[best] = 1
       continue
     }
-    const pair = pairs.find(({ colour }) => distance(p, colour) <= SOLID)
-    if (pair) {
-      solid[i] = pair.both[0]
-      for (const k of pair.both) {
+    const blend = blends.reduce<(typeof blends)[number] | undefined>((near, one) => (distance(p, one.colour) <= (near ? distance(p, near.colour) : SOLID) ? one : near), undefined)
+    if (blend) {
+      solid[i] = blend.on[0]
+      for (const k of blend.on) {
         coverage[k][i] = 255
         used[k] = 1
       }
@@ -130,8 +136,8 @@ export function unmix(raster: Raster, palette: SeparationPalette, over?: Separat
   }
 
   // Line pass.
-  const ts = new Float64Array(count)
-  const ds = new Float64Array(count)
+  const ts = new Float64Array(ends.length)
+  const ds = new Float64Array(ends.length)
   const tied: number[] = []
   for (let i = 0; i < n; i++) {
     if (solid[i] !== -2) continue
@@ -140,7 +146,7 @@ export function unmix(raster: Raster, palette: SeparationPalette, over?: Separat
     const py = p[1] - bg[1]
     const pz = p[2] - bg[2]
     let best = Infinity
-    for (let k = 0; k < count; k++) {
+    for (let k = 0; k < ends.length; k++) {
       const [dx, dy, dz] = dirs[k]
       const t = Math.min(1, Math.max(0, (px * dx + py * dy + pz * dz) / lengths2[k]))
       ts[k] = t
@@ -151,7 +157,7 @@ export function unmix(raster: Raster, palette: SeparationPalette, over?: Separat
       if (ds[k] < best) best = ds[k]
     }
     tied.length = 0
-    for (let k = 0; k < count; k++) if (ds[k] <= best + TIE) tied.push(k)
+    for (let k = 0; k < ends.length; k++) if (ds[k] <= best + TIE) tied.push(k)
     let winner = tied[0]
     if (tied.length > 1) {
       winner = -1
@@ -162,16 +168,18 @@ export function unmix(raster: Raster, palette: SeparationPalette, over?: Separat
         const ny = y + oy
         if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue
         const s = solid[ny * width + nx]
-        if (s >= 0 && tied.includes(s)) {
-          winner = s
+        const near = s < 0 ? undefined : tied.find((k) => ends[k].k === s)
+        if (near !== undefined) {
+          winner = near
           break
         }
       }
       if (winner < 0) winner = longest.find((k) => tied.includes(k))!
     }
     const c = Math.round(255 * ts[winner])
-    coverage[winner][i] = c
-    if (c >= 128) used[winner] = 1
+    const { k } = ends[winner]
+    coverage[k][i] = c
+    if (c >= 128) used[k] = 1
   }
 
   const plates: Plate[] = []

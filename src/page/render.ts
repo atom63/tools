@@ -404,7 +404,7 @@ function apartFrom(ground: string, ink: string): string {
 }
 
 /** Where a translucent element shows what is under it, softened. `under` is the id of the group that holds all of that. */
-export function backdropSvg(layer: Layer, { palette, canvas }: Pick<ResolvedPage, 'palette' | 'canvas'>, under: string, frame?: Pick<Frame, 'backdrop'>): string {
+export function backdropSvg(layer: Layer, layers: Layer[], { palette, canvas }: Pick<ResolvedPage, 'palette' | 'canvas'>, under: string, frame?: Pick<Frame, 'backdrop'>): string {
   const backdrop = layer.kind === 'graphic' && (frame ?? layer.picture).backdrop
   if (layer.kind !== 'graphic' || !backdrop) return ''
   const { width, height } = RATIO_SIZES[canvas]
@@ -412,7 +412,9 @@ export function backdropSvg(layer: Layer, { palette, canvas }: Pick<ResolvedPage
   const lies = `${layerTransform(layer)} translate(${fmt(layer.x)} ${fmt(layer.y)}) scale(${Number(layer.scale.toFixed(5))})`.trim()
   const [clip, soft] = [`${under}__sheet`, `${under}__soft`]
   const deep = blur * layer.scale * layer.zoom
-  const region = `filterUnits="userSpaceOnUse" x="0" y="0" width="${width}" height="${height}"`
+  // Overprinted ink mixes with the ground, so the ground has to be in the group that is blurred, and in the colours it is composited in.
+  const inked = layers.slice(0, layers.indexOf(layer)).some((below) => below.over && below.opacity > 0)
+  const region = `filterUnits="userSpaceOnUse" x="0" y="0" width="${width}" height="${height}"${inked && !backdrop.bend && !backdrop.through ? ' color-interpolation-filters="sRGB"' : ''}`
   const shown = layer.opacity < 1 ? ` opacity="${fmt(layer.opacity)}"` : ''
   const cut = `<clipPath id="${clip}"><path d="${d}" transform="${lies}" /></clipPath>`
   if (through) {
@@ -425,12 +427,12 @@ export function backdropSvg(layer: Layer, { palette, canvas }: Pick<ResolvedPage
     const back = undone(layer)
     return `<defs>${cut}${bendFilter(soft, bend, blur)}</defs><g clip-path="url(#${clip})"${shown}><g transform="${lies}"><g filter="url(#${soft})"><g transform="${back}">${mirrored(layer, `<rect width="${width}" height="${height}" fill="${palette.roles.background}" /><use href="#${under}" />`, { width, height }, (bend.by + 3 * blur) * layer.scale * layer.zoom, `${under}__page`)}</g></g></g></g>`
   }
-  // With its ground, which overprinted ink mixes with.
-  const page = `<rect width="${width}" height="${height}" fill="${palette.roles.background}" /><use href="#${under}" />`
+  const ground = `<rect width="${width}" height="${height}" fill="${palette.roles.background}" />`
+  const page = (filter: string) => (inked ? `<g${filter}>${ground}<use href="#${under}" /></g>` : `<use href="#${under}"${filter} />`)
   // Where the sheet stands off, the page is blurred once more, much deeper, and laid over through the sheet's own mask.
   const far = off && deep > 0.05 ? { mask: `${under}__off`, soft: `${under}__far` } : undefined
   const more = far && off ? `<filter id="${far.soft}" ${region}><feGaussianBlur stdDeviation="${fmt(deep * STANDS_OFF)}" /></filter><mask id="${far.mask}" maskUnits="userSpaceOnUse" x="0" y="0" width="${width}" height="${height}"><image x="${fmt(off.x)}" y="${fmt(off.y)}" width="${fmt(off.w)}" height="${fmt(off.h)}" preserveAspectRatio="none" transform="${lies}" href="${off.href}" /></mask>` : ''
-  return `<defs>${cut}<filter id="${soft}" ${region}><feGaussianBlur stdDeviation="${fmt(deep)}" /></filter>${more}</defs><g clip-path="url(#${clip})"${shown}><rect width="${width}" height="${height}" fill="${palette.roles.background}" /><g${deep > 0.05 ? ` filter="url(#${soft})"` : ''}>${page}</g>${far ? `<g mask="url(#${far.mask})"><g filter="url(#${far.soft})">${page}</g></g>` : ''}</g>`
+  return `<defs>${cut}<filter id="${soft}" ${region}><feGaussianBlur stdDeviation="${fmt(deep)}" /></filter>${more}</defs><g clip-path="url(#${clip})"${shown}>${ground}${page(deep > 0.05 ? ` filter="url(#${soft})"` : '')}${far ? `<g mask="url(#${far.mask})">${page(` filter="url(#${far.soft})"`)}</g>` : ''}</g>`
 }
 
 /**
@@ -664,7 +666,7 @@ export function pageDrawer(page: ResolvedPage, pictures: Record<string, Picture>
     const body = (written: string[], without?: Set<string>) => written.reduce((below, element, index) => {
       if (without?.has(moved[index].id)) return below
       const under = `${moved[index].id}__under`
-      const through = backdropSvg(moved[index], page, under, frames[moved[index].id])
+      const through = backdropSvg(moved[index], moved, page, under, frames[moved[index].id])
       if (through) return `<g id="${under}">${below}</g>\n${cutAt(moved[index].split, size, through)}\n${element}`
       return below ? `${below}\n${element}` : element
     }, '')

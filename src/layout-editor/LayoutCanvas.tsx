@@ -428,7 +428,7 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
             {layers.reduce<ReactNode>((below, layer) => {
               const { id, opacity, clipped, split } = layer
               const under = `layout-under-${id}`
-              const through = backdropSvg(layer, resolved, under, frames[id])
+              const through = backdropSvg(layer, layers, resolved, under, frames[id])
               /** The element over what is under it, which a translucent one also shows through itself. */
               const over = (body: ReactNode) => (
                 <>

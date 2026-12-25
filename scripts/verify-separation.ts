@@ -140,6 +140,23 @@ await check('where two overprinted inks meet, both plates print', () => {
   }
 })
 
+await check('overprinted ink goes on its own plates on a coloured ground', () => {
+  const grounds: [SeparationPalette, 'multiply' | 'screen'][] = [
+    [{ background: '#D9C9A3', ink: '#1F2A24', accent: '#D9572B', secondary: '#3F7F5F' }, 'multiply'],
+    [{ background: '#26221C', ink: '#EFE6D2', accent: '#C98B2B', secondary: '#4F78B8' }, 'screen'],
+  ]
+  for (const [palette, over] of grounds) {
+    const blend = (...colours: string[]) => hex([0, 1, 2].map((ch) => Math.round(colours.map((c) => rgb(c)[ch]).reduce((a, b) => (over === 'multiply' ? (a * b) / 255 : 255 - ((255 - a) * (255 - b)) / 255)))) as [number, number, number])
+    const { background, accent } = palette
+    const secondary = palette.secondary!
+    const plates = unmix(row(blend(background, accent), blend(background, secondary), blend(background, accent, secondary), mix(background, blend(background, secondary), 0.5), background), palette, over)
+    assert.deepEqual([cov(plates, 'ink', 5), cov(plates, 'accent', 5)], [[0, 0, 0, 0, 0], [255, 0, 255, 0, 0]], over)
+    const tints = cov(plates, 'secondary', 5)
+    near(tints[3], 128, 3, `${over} half tint`)
+    assert.deepEqual([tints[0], tints[1], tints[2], tints[4]], [0, 255, 255, 0], over)
+  }
+})
+
 await check('no neighbour: the longer line wins', () => {
   const plates = unmix(row(P.ink, bg, bg, bg, X, bg, bg, bg, T.secondary!), T)
   near(cov(plates, 'ink', 9)[4], 64, 1, 'ink')

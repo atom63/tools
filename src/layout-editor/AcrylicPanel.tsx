@@ -17,7 +17,7 @@ import type { LayoutEditor } from './useLayoutEditor'
 const CHOICES = ['none', ...ACRYLIC_KINDS] as const
 const STEM = 'acrylic'
 /** Laid over the page as acrylic, so without it nothing is left of it: a plain shape would only cover the page. */
-const isSheet = (id: string) => new RegExp(`^${STEM}-?\\d*$`).test(id)
+const isSheet = (id: string) => new RegExp(`^${STEM}(-\\d+)*$`).test(id)
 const ROWS = ['tint', 'frost', 'gap', 'thick', 'scratches', 'prints', 'shine'] as const satisfies AcrylicNumber[]
 
 function AcrylicTiles<K extends 'none' | AcrylicKind>({ kinds, chosen, onChoose }: { kinds: readonly K[]; chosen?: K; onChoose: (kind: K) => void }) {

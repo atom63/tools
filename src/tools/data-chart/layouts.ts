@@ -48,6 +48,9 @@ const HANG = 0.12
 /** The type may not be so large that a short list looks like a title: a share of the frame's short side. */
 const MOST = 0.3
 
+/** Under this share of the frame's short side type is too small, and long cells are broken into lines if that makes it larger. */
+const LITTLE = 0.03
+
 /** One part of a chart, drawn along its own way: `box` is what it covers. */
 interface Part {
   box: Box
@@ -60,7 +63,7 @@ export interface Chart {
   body: string
   /** The smallest type in it, px. */
   smallest: number
-  /** The smallest type of the rows themselves, without the scale of a timeline. */
+  /** The smallest type of the rows themselves, without a heading, a timeline's scale or what stands under it. */
   words: number
   /** The px that the type runs past the frame. */
   over: number
@@ -105,7 +108,7 @@ class Board {
     const set = setLine(this.look.voice, line, x, y + this.top, align, anchor)
     if (!set) return
     this.smallest = Math.min(this.smallest, line.size)
-    if (!line.scale) this.words = Math.min(this.words, line.size)
+    if (!line.aside) this.words = Math.min(this.words, line.size)
     const { box } = set
     this.over = Math.max(this.over, -box.x, -box.y, box.x + box.w - this.w, box.y + box.h - this.whole)
     this.body += set.runs.map((run) => this.drawer.draw(run, color)).join('')
@@ -176,6 +179,16 @@ function fills(look: Look, anyMarked: boolean): { plain?: string; marked: string
 const inLine = (cells: string[]) => cells.filter(Boolean).join(' · ')
 const unbroken = (text: string) => text.replace(/\n/g, ' ')
 
+/** A line above or under the chart, over the width: a long one is broken in two or more where that makes it larger. */
+function aside({ w, whole, look: { voice } }: Board, text: string, most: number, high = Infinity): Line {
+  const set = (text: string) => ({ text, main: false, aside: true, size: Math.min(most, high / highOf(text), fit(w, [longOf(voice, text, false)])) })
+  const flat = set(text)
+  const little = Math.min(w, whole) * LITTLE
+  if (flat.size >= little) return flat
+  const broken = set(breakCell(voice, text, false, w / little))
+  return broken.size > flat.size * 1.15 ? broken : flat
+}
+
 function table(board: Board, { head, rows }: Rows) {
   const { h, look } = board
   const { voice, solid, half } = look
@@ -189,7 +202,7 @@ function table(board: Board, { head, rows }: Rows) {
   const banded = solid || rows.some(({ marked }) => marked)
   // A row with a ground needs room at its ends; bare ones stand on the frame's own edges.
   const pad = banded ? GAP : 0
-  const headed = head ? 0.7 : 0
+  const headed = head ? 0.7 * Math.max(...head.map(highOf)) : 0
   const step = h / (rows.length + headed)
   const line = Math.min(look.line, step * 0.15)
   const most = Math.min(w, h) * MOST
@@ -267,8 +280,9 @@ function putStack(board: Board, name: string, note: string, size: number, x: num
 function timeline(board: Board, { rows }: Rows) {
   const { w, look } = board
   const { voice, down, line, colors } = look
-  const column = timesAt(rows.map(({ cells }) => cells))
-  const times = readTimes(rows.map(({ cells }) => cells[column]))
+  const typed = rows.map(({ cells }) => cells.map(unbroken))
+  const column = timesAt(typed)
+  const times = readTimes(typed.map((cells) => cells[column]))
   const known = rows.flatMap((row, i) => (times.spans[i] ? [{ row, span: times.spans[i] as Span }] : []))
   // Without a time a row has no place on a line of time; its words are still said, as a table's.
   if (!known.length) return table(board, { rows })
@@ -277,7 +291,7 @@ function timeline(board: Board, { rows }: Rows) {
   const strip = Math.min(board.h * 0.07, w * 0.06, (board.h * 0.35) / Math.max(1, loose.length))
   const h = board.h - loose.length * strip
   loose.forEach((text, i) => {
-    board.type({ text, main: false, size: Math.min(strip * 0.55, fit(w, [longOf(voice, text, false)])) }, 0, h + (i + 0.65) * strip, colors.ink, 'start', 'center')
+    board.type(aside(board, text, strip * 0.55, strip * 0.85), 0, h + (i + 0.65) * strip, colors.ink, 'start', 'center')
     board.part({ x: 0, y: h + i * strip, w, h: strip }, false)
   })
   const [first, last] = [Math.min(...known.map(({ span }) => span.from)), Math.max(...known.map(({ span }) => span.to))]
@@ -307,7 +321,7 @@ function timeline(board: Board, { rows }: Rows) {
       board.rect({ x: x - hair / 2, y: 0, w: hair, h: h - axis * 0.75 }, colors.ink)
       const text = sayTime(time, times)
       const half = (longOf(voice, text, false) * axis * 0.42) / 2
-      board.type({ text, main: false, scale: true, size: axis * 0.42 }, Math.min(w - half, Math.max(half, x)), h, colors.ink, 'center', 'end')
+      board.type({ text, main: false, aside: true, size: axis * 0.42 }, Math.min(w - half, Math.max(half, x)), h, colors.ink, 'center', 'end')
     })
     board.part({ x: 0, y: 0, w, h }, false)
     const placed = items.map((item, i) => {
@@ -399,7 +413,7 @@ function timeline(board: Board, { rows }: Rows) {
     const y = besides ? besides.spot(time) : at(time)
     board.rect({ x: axis, y: y - hair / 2, w: besides ? besides.wide : w - axis, h: hair }, colors.ink)
     const half = axisType * 0.4
-    board.type({ text: sayTime(time, times), main: false, scale: true, size: axisType }, 0, Math.min(h - half, Math.max(half, y)), colors.ink, 'start', 'center')
+    board.type({ text: sayTime(time, times), main: false, aside: true, size: axisType }, 0, Math.min(h - half, Math.max(half, y)), colors.ink, 'start', 'center')
   })
   if (besides) {
     board.part({ x: 0, y: 0, w: axis + besides.wide, h }, true)
@@ -429,9 +443,9 @@ function bars(board: Board, { rows }: Rows) {
     const named = nameAt(cells, -1)
     // What is measured is the first number after the name, before a name's own number.
     const after = (is: (cell: string) => boolean) => cells.findIndex((cell, i) => i > named && is(cell))
-    const found = after(isAmount) >= 0 ? after(isAmount) : after((cell) => numberIn(cell) !== undefined)
+    const found = after(isAmount) >= 0 ? after(isAmount) : after((cell) => numberIn(unbroken(cell)) !== undefined)
     const at = found < 0 && cells.length === 1 && isAmount(cells[0]) ? 0 : found
-    return { ...said(cells, at), value: cells[at] ?? '', amount: numberIn(cells[at]), marked }
+    return { ...said(cells, at), value: cells[at] ?? '', amount: numberIn(unbroken(cells[at] ?? '')), marked }
   })
   // Without one number there is nothing to measure; what the rows say is still said, as a table's.
   if (read.every(({ amount }) => amount === undefined)) return table(board, { rows })
@@ -446,6 +460,7 @@ function bars(board: Board, { rows }: Rows) {
   }
   const names = items.map(({ name, note }) => stack(voice, name, note))
   const values = items.map(({ value }) => longOf(voice, value, true))
+  const deep = Math.max(...items.map(({ value }) => highOf(value)))
   const base = Math.max(line, 0)
   if (!down) {
     const step = h / rows.length
@@ -453,7 +468,7 @@ function bars(board: Board, { rows }: Rows) {
     const high = Math.max(...names.map((set) => set.high))
     const long = Math.max(...names.map((set) => set.long))
     // The names and the numbers may take half of the width, so that the bars can still be told apart.
-    const size = Math.min((bar * 0.8) / Math.max(1, high), (w * 0.5) / (long + Math.max(...values) + 2 * GAP), Math.min(w, h) * MOST)
+    const size = Math.min((bar * 0.8) / Math.max(deep, high), (w * 0.5) / (long + Math.max(...values) + 2 * GAP), Math.min(w, h) * MOST)
     const from = long ? (long + GAP) * size : 0
     const room = w - from - (Math.max(...values) + GAP) * size
     items.forEach(({ name, note, value, amount, marked }, i) => {
@@ -475,10 +490,10 @@ function bars(board: Board, { rows }: Rows) {
   const step = w / rows.length
   const bar = step * 0.82
   const high = Math.max(...names.map((set) => set.high))
-  const size = Math.min(fit(bar, [...names.map((set) => set.long), ...values]), (h * 0.4) / (high + 1 + 2 * GAP + HANG), Math.min(w, h) * MOST)
+  const size = Math.min(fit(bar, [...names.map((set) => set.long), ...values]), (h * 0.4) / (high + deep + 2 * GAP + HANG), Math.min(w, h) * MOST)
   // A g under a name's line, or a wide sign's edge, keeps inside the frame as well.
   const foot = h - (high ? (high + GAP + HANG) * size : 0)
-  const room = foot - (1 + GAP) * size
+  const room = foot - (deep + GAP) * size
   items.forEach(({ name, note, value, amount, marked }, i) => {
     const x = i * step + (step - bar) / 2
     const tall = Math.max(base, (Math.abs(amount) / most) * room)
@@ -596,11 +611,13 @@ const LAYOUTS: Record<Kind, (board: Board, rows: Rows) => void> = { table, timel
 function draw(kind: Kind, rows: Rows, w: number, h: number, look: Look): Chart {
   const board = new Board(w, h, look)
   const said: Row[] = rows.rows
-  const head = kind === 'table' ? undefined : rows.head && inLine(rows.head)
+  const head = kind === 'table' ? undefined : rows.head && unbroken(inLine(rows.head))
   if (head) {
     // Only a table has columns for its headings to stand over; elsewhere they are one line above it all.
-    const strip = Math.min(h * 0.09, w * 0.06)
-    board.type({ text: head, main: false, size: Math.min(strip * 0.55, fit(w, [longOf(look.voice, head, false)])) }, 0, 0, look.colors.ink)
+    const least = Math.min(h * 0.09, w * 0.06)
+    const line = aside(board, head, least * 0.55)
+    const strip = Math.max(least, line.size * highOf(line.text) + least * 0.45)
+    board.type(line, 0, 0, look.colors.ink)
     board.part({ x: 0, y: 0, w, h: strip }, false)
     board.top = strip
     board.h = h - strip
@@ -609,8 +626,6 @@ function draw(kind: Kind, rows: Rows, w: number, h: number, look: Look): Chart {
   return board.done()
 }
 
-/** Under this share of the frame's short side type is too small, and long cells are broken into lines if that makes it larger. */
-const LITTLE = 0.03
 /** A cell shorter than this, in sizes of its type, stays on one line. */
 const LONG = 14
 /** How long the lines of a broken cell are tried at, in sizes of its type. */
@@ -622,7 +637,8 @@ export function drawChart(kind: Kind, typed: Rows, w: number, h: number, look: L
   const rows = split ? { ...typed, rows: typed.rows.map((row, i) => ({ ...row, cells: split[i] })) } : typed
   const flat = draw(kind, rows, w, h, look)
   if (!rows.rows.length || flat.words >= Math.min(w, h) * LITTLE) return flat
-  return BREAKS.map((most) => draw(kind, { ...rows, rows: rows.rows.map((row) => ({ ...row, cells: row.cells.map((cell) => (isFigure(cell) || longOf(look.voice, cell, false) < LONG ? cell : breakCell(look.voice, cell, false, most))) })) }, w, h, look))
+  const broken = (cells: string[], most: number) => cells.map((cell) => (isFigure(cell) || longOf(look.voice, cell, false) < LONG ? cell : breakCell(look.voice, cell, false, most)))
+  return BREAKS.map((most) => draw(kind, { ...rows, head: rows.head && broken(rows.head, most), rows: rows.rows.map((row) => ({ ...row, cells: broken(row.cells, most) })) }, w, h, look))
     .filter(({ over }) => over <= flat.over + 0.5)
     .reduce((best, one) => (one.words > best.words * 1.15 ? one : best), flat)
 }

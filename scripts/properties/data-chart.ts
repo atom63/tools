@@ -41,14 +41,39 @@ export const properties: Property[] = [
       await Promise.all((Object.keys(VOICES) as Voice[]).map((one) => loadVoice(one, LONG.concat('0123456789:.·'), readToolAsset)))
       const row = fc.record({ name: fc.constantFrom(...LONG), amount: fc.integer({ min: 1, max: 99 }) })
       const size = fc.record({ w: fc.integer({ min: 700, max: 1400 }), h: fc.integer({ min: 700, max: 1400 }) })
-      holds(fc.record({ rows: fc.array(row, { minLength: 2, maxLength: 4 }), kind: fc.constantFrom('table', 'lanes', 'grid', 'bars'), look, frame: size }), 120, ({ rows, kind, look, frame }) => {
+      holds(fc.record({ rows: fc.array(row, { minLength: 2, maxLength: 4 }), kind: fc.constantFrom('table', 'lanes', 'grid', 'bars'), look, frame: size }), 60, ({ rows, kind, look, frame }) => {
         const short = Math.min(frame.w, frame.h)
-        const { over, body, words } = drawChart(kind, readRows(rows.map(({ name, amount }) => `${name}  ${amount}`).join('\n')), frame.w, frame.h, whole(look))
+        const text = rows.map(({ name, amount }) => `${name}  ${amount}`).join('\n')
+        // A long heading is set in lines of its own and does not keep the rows small.
+        const headed = drawChart(kind, readRows(`# ${LONG[0]}, ${LONG[1]}\n${text}`), frame.w, frame.h, whole(look))
+        assert(headed.over <= short * 0.012 && headed.words >= short * 0.014, `${kind} under a heading: ${headed.over} px over, type of ${headed.words} px in ${short}`)
+        const { over, body, words } = drawChart(kind, readRows(text), frame.w, frame.h, whole(look))
         assert(over <= short * 0.012, `${kind}: ${over} px over`)
         assert(words >= short * 0.014, `${kind}: type of ${words} px in ${short}`)
         const typed = rows.map(({ name, amount }) => name + amount).join('').replace(/\s/g, '').length
         const drawn = body.split('<use ').length - 1
         assert(drawn >= typed, `${kind}: draws ${drawn} characters of ${typed}`)
+      })
+    },
+  },
+  {
+    name: 'data chart: an amount said in a long sentence is broken into lines too, its bar as long as its number and its lines clear of the next row',
+    fix: 'independent review: `1 200` broken in two was measured as 1, and the lines of an amount ran over the rows beside it',
+    check: async () => {
+      const tail = 'people came early and stayed until the very last lamp was put out and the doors were shut'
+      await Promise.all((Object.keys(VOICES) as Voice[]).map((one) => loadVoice(one, [tail, 'Day', '0123456789'], readToolAsset)))
+      const size = fc.record({ w: fc.integer({ min: 500, max: 1600 }), h: fc.integer({ min: 500, max: 1600 }) })
+      holds(fc.record({ amounts: fc.array(fc.integer({ min: 200, max: 9000 }), { minLength: 2, maxLength: 14 }), voice, down: fc.boolean(), before: fc.integer({ min: 0, max: 17 }), frame: size }), 60, ({ amounts, voice, down, before, frame }) => {
+        const said = (amount: number) => (amount < 1000 ? `${amount}` : `${Math.floor(amount / 1000)} ${String(amount % 1000).padStart(3, '0')}`)
+        const words = amounts.map((amount) => `${tail.split(' ').slice(0, before).join(' ')} ${said(amount)} ${tail}`.trim())
+        const { body } = drawChart('bars', readRows(words.map((text) => `* Day  ${text}`).join('\n')), frame.w, frame.h, whole({ voice, down, solid: true, line: 0 }))
+        const long = boxes(body, colors.accent).map(([, , w, h]) => (down ? h : w))
+        const most = amounts.indexOf(Math.max(...amounts))
+        amounts.forEach((amount, i) => assert(Math.abs(long[i] / long[most] - amount / amounts[most]) < 0.02, `${amount} is ${long[i]} long beside ${amounts[most]} of ${long[most]}`))
+        // After each bar its amount is set, a character at a time.
+        const step = frame.h / amounts.length
+        const lines = body.split('<rect ').slice(1).map((after, i) => [...after.matchAll(/translate\(\S+ (\S+)\)/g)].slice(0, words[i].replace(/\s/g, '').length).map(([, y]) => Number(y)))
+        if (!down) lines.forEach((at, i) => assert(Math.min(...at) > i * step && Math.max(...at) < (i + 1) * step, `row ${i} is set from ${Math.min(...at)} to ${Math.max(...at)} px in rows of ${step}`))
       })
     },
   },

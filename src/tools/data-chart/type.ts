@@ -45,8 +45,8 @@ export interface Line {
   size: number
   /** Down the page: Chinese upright, Latin on its side. */
   down?: boolean
-  /** A time beside a timeline's scale, not one of the rows. */
-  scale?: boolean
+  /** Not one of the rows: a heading, a timeline's scale or what stands under it. */
+  aside?: boolean
   /** The whole that this line is a part of: all of it is in one face. */
   whole?: string
 }
@@ -66,6 +66,8 @@ export function breakCell(voice: Voice, text: string, main: boolean, most: numbe
   let start = 0
   for (let i = 1; i <= chars.length; i += 1) {
     const [before, after] = [chars[i - 1], chars[i] ?? '']
+    // A number stays whole, `1 200` too.
+    if (before === ' ' && /\d/.test(chars[i - 2] ?? '') && /\d/.test(after)) continue
     // No line starts with the sign that ends the one before it.
     if (after && !(before === ' ' || (HAN.test(before + after) && !/[\p{Po}\p{Pe}\p{Pf}]/u.test(after) && !/[\p{Ps}\p{Pi}]/u.test(before) && phraseBreakAt(text, i)))) continue
     const piece = chars.slice(start, i).join('')

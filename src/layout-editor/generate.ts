@@ -159,6 +159,9 @@ function placed(runs: TypeRun[], size: { width: number; height: number }, margin
   return ys.flatMap((dy) => xs.map((dx) => runs.map((run) => ({ ...run, x: run.x + dx, y: run.y + dy }))))
 }
 
+/** The widest a line of the running text may be to stand in a block round the picture, as a share of the type area. */
+const SHORT_LINE = 5 / 12
+
 /**
  * The poster with the type all round the picture, of one kind: with the running text's lines in its blocks where
  * they are short and few enough for all of them to be set, else without it.
@@ -173,7 +176,10 @@ function around(kind: AroundKind, words: Record<LayoutText, string>, size: { wid
   }
   const small = [...info.split('\u3000'), date].filter(Boolean)
   const full = words.body ? set(words.body) : undefined
-  const whole = !!full && says(full, [...small, ...bodyLines(words.body)])
+  const lines = bodyLines(words.body)
+  // A sentence is running text, not a short line: it wraps in a frame of its own.
+  const short = (poster: PicturePoster) => poster.runs.every((run) => !lines.includes(run.text) || abs(run).r - abs(run).l <= SHORT_LINE * (size.width - 2 * margin))
+  const whole = !!full && short(full) && says(full, [...small, ...lines])
   const poster = whole ? full : set('')
   return poster && says(poster, small) && hasMainVisual(kind, poster, ink, size) ? [{ runs: poster.runs, art: poster.art, whole }] : []
 }
@@ -405,10 +411,12 @@ export function generateLayout(source: AxisPage, page: ResolvedPage, layers: Lay
         return { box, inks: (other) => pictureInks(read, at, other) }
       })
   if (picture && locked(picture)) art = undefined
+  // The pages of a series share where the picture stands as well: none keeps its own, and none goes without.
+  if (series && (series.kind in AROUND ? !art : picture)) return { refused: 'room' }
   let stays = standing(art && picture)
   let found = arrangements(page, words, stays, art, series)
   // Where the engine has no poster for the picture (a wide page), it stays and the words go round it.
-  if (!found.length && art) {
+  if (!found.length && art && !series) {
     art = undefined
     stays = standing()
     found = arrangements(page, words, stays, undefined, series)

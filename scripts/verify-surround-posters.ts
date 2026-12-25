@@ -95,9 +95,9 @@ const results = await tab.evaluate(async ({ cases, wantImages }) => {
       cx.clearRect(0, 0, W, H); cx.drawImage(await load(svg), 0, 0, W, H)
       const d = cx.getImageData(0, 0, W, H).data
       const on = new Uint8Array(W * H)
-      let [l, r, t, b, mx, n] = [1e9, -1, 1e9, -1, 0, 0]
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (d[(y * W + x) * 4 + 3] < 128) continue; on[y * W + x] = 1; if (x < l) l = x; if (x > r) r = x; if (y < t) t = y; if (y > b) b = y; mx += x + 0.5; n += 1 }
-      return { l, r: r + 1, t, b: b + 1, cx: n ? mx / n : 0, n, on }
+      let [l, r, t, b, mx, my, n] = [1e9, -1, 1e9, -1, 0, 0, 0]
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (d[(y * W + x) * 4 + 3] < 128) continue; on[y * W + x] = 1; if (x < l) l = x; if (x > r) r = x; if (y < t) t = y; if (y > b) b = y; mx += x + 0.5; my += y + 0.5; n += 1 }
+      return { l, r: r + 1, t, b: b + 1, cx: n ? mx / n : 0, cy: n ? my / n : 0, n, on }
     }
     const art = await scan(c.art)
     const runs = []
@@ -108,7 +108,7 @@ const results = await tab.evaluate(async ({ cases, wantImages }) => {
       for (let y = art.t; y < art.b; y++) { const dy = Math.max(k.t - y - 1, y - k.b, 0); if (dy >= near) continue; for (let x = art.l; x < art.r; x++) if (art.on[y * W + x]) near = Math.min(near, Math.max(dy, k.l - x - 1, x - k.r)) }
       runs.push({ l: k.l, r: k.r, t: k.t, b: k.b, near, role: run.role, group: run.group })
     }
-    const A = { l: art.l, r: art.r, t: art.t, b: art.b, cx: art.cx, n: art.n }
+    const A = { l: art.l, r: art.r, t: art.t, b: art.b, cx: art.cx, cy: art.cy, n: art.n }
     let image = ''
     let blocks = ''
     if (wantImages) {
@@ -152,6 +152,11 @@ for (const r of results) {
   if (looks > OPTICAL[c.mode] + 0.015) fail(`${r.id}: the picture looks ${looks.toFixed(2)} of the type area large, over ${OPTICAL[c.mode]}`)
   const of = (group: string) => r.runs.filter((run) => run.group === group)
   const on = (what: string, got: number, want: number) => { if (Math.abs(got - want) > TOL) fail(`${r.id}: ${what} is ${got - want} px off its line`) }
+  /** The picture's optical centre is within a tenth of the room of its middle, or the picture is against its end. */
+  const middle = (what: string, from: number, to: number, start: number, end: number, mass: number) => {
+    const off = ((start + end) / 2 + mass) / 2 - (from + to) / 2
+    if (Math.abs(off) > 0.1 * (to - from) + TOL && start > from + TOL && end < to - TOL) fail(`${r.id}: the picture's optical centre is ${off.toFixed(0)} px off the middle, ${what}`)
+  }
   if (outDir && r.blocks) writeFileSync(join(outDir, `${r.id}-blocks.jpg`), Buffer.from(r.blocks.split(',')[1], 'base64'))
   if (c.mode === 'curve') {
     const [title, latin, foot, notes] = [of('title')[0], of('latin')[0], of('foot')[0], of('notes')]
@@ -164,6 +169,7 @@ for (const r of results) {
     for (let i = 1; i < rows.length; i += 1) on('the gap between notes', rows[i].t - rows[i - 1].b, STEP.tight)
     on('the notes over the foot line', foot.t - rows[rows.length - 1].b, STEP.section)
     on('the picture\'s right', A.r, W - M)
+    middle('up or down', M, H - M, A.t, A.b, A.cy)
     const near = Math.min(...r.runs.map((k) => k.near))
     if (near < STEP.section - TOL) fail(`${r.id}: the picture is ${near} px from the type`)
     if (A.b - A.t < PICTURE_MIN * H - TOL) fail(`${r.id}: the picture is ${(((A.b - A.t) / H) * 100).toFixed(0)}% of the height`)
@@ -260,9 +266,10 @@ for (const r of results) {
   const near = Math.min(...r.runs.map((k) => k.near))
   if (near < STEP.section - TOL) fail(`${r.id}: the picture is ${near} px from the type`)
   if (A.b - A.t < PICTURE_MIN * H - TOL) fail(`${r.id}: the picture is ${(((A.b - A.t) / H) * 100).toFixed(0)}% of the height`)
-  const room = { l: side.r + STEP.section, r: turned.l - STEP.section }
-  const off = ((A.l + A.r) / 2 + A.cx) / 2 - (room.l + room.r) / 2
-  if (Math.abs(off) > TOL + 1 && A.l > room.l + TOL && A.r < room.r - TOL) fail(`${r.id}: the picture's optical centre is ${off.toFixed(1)} px off the axis of its room`)
+  middle('left or right', M, W - M, A.l, A.r, A.cx)
+  const band = { t: Math.max(title.b, ...of('notes').map((k) => k.b)) + STEP.section, b: Math.min(foot.t, ...of('credits').map((k) => k.t)) - STEP.section }
+  if (A.t < band.t - TOL || A.b > band.b + TOL) fail(`${r.id}: the picture is not between the title and the foot`)
+  middle('up or down', band.t, band.b, A.t, A.b, A.cy)
   if (r.overlap) fail(`${r.id}: ${r.overlap} px of type and picture overlap`)
   console.log(`${r.id}: title ${title.r - title.l} x ${title.b - title.t} px (${(((title.r - title.l) / (W - 2 * M)) * 100).toFixed(0)}% of the type area), picture ${A.r - A.l} x ${A.b - A.t} px (${(((A.b - A.t) / H) * 100).toFixed(0)}% of the height), nearest type ${near} px, turned line ${turned.r - turned.l} x ${turned.b - turned.t} px, notes ${of('notes').length} + credits ${of('credits').length} lines`)
   if (outDir && r.image) writeFileSync(join(outDir, `${r.id}.jpg`), Buffer.from(r.image.split(',')[1], 'base64'))

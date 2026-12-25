@@ -5,6 +5,7 @@ import { resolvePage } from '../../src/page/resolve'
 import type { AxisPage, ResolvedPage } from '../../src/page/types'
 import { tools } from '../../src/tools'
 import { loadFaces } from '../../src/tools/layout/face'
+import { AROUND } from '../../src/tools/layout/type/picture'
 import { loadPhrases } from '../../src/tools/layout/phrases'
 import { readToolAsset } from '../toolAssets'
 import { assert, fc, holds, type Property } from './harness'
@@ -35,6 +36,9 @@ const input = fc.record({
   lock: fc.constantFrom('none', 'picture', 'note'),
   pick: fc.integer({ min: 1, max: 30 }),
 })
+
+/** Found by this property: a sentence of running text stood as one long line in a block of short ones, 16 px under the small text. */
+const SENTENCE = { title: TITLES[0], subtitle: 'Lights of the City', meta: '灯具展 · 2026.12.24 · 南岸旧仓库', body: BODY, canvas: '4:5' as const, margin: 64, ink: [0, 0, 0, 0] as [number, number, number, number], picture: true, lock: 'none', pick: 7 }
 
 const SERIES_TEXTS = [
   ['末班船', 'Last Boat Out', '露天放映 · 5.14 · 七号码头'],
@@ -142,7 +146,7 @@ export const properties: Property[] = [
         }
         const again = run(got.page, got.pick)
         assert('page' in again && JSON.stringify(again.page) === JSON.stringify(got.page), 'asked again, the same arrangement differs')
-      })
+      }, { examples: [SENTENCE] })
       assert(made > 0, 'no page was arranged')
     },
   },
@@ -169,6 +173,7 @@ export const properties: Property[] = [
         for (const { kind, pages } of all) {
           seen.add(kind)
           assert(pages.length === texts.length, `${kind}: ${pages.length} pages of ${texts.length}`)
+          assert(with_ === kind in AROUND, `${kind}: a series ${with_ ? 'with' : 'without'} pictures`)
           const type = pages.map((made, i) => {
             const page = read(made)
             const { layers, notices } = composePage(page, pictures(i))
@@ -190,6 +195,18 @@ export const properties: Property[] = [
         }
         assert(JSON.stringify(run()) === JSON.stringify(all), 'the same pages gave another series')
       })
+      const kinds = (shape: [number, number, number, number], subtitle: string) => {
+        const pages = ['落地之前', '山城有光'].map((title) => {
+          const drawn = picture(shape)
+          const source: AxisPage = { format: 'axis/2', canvas: '4:5', palette: palettes[0], elements: [{ id: 'art', tool: 'contour', frame: { columns: [2, 8], rows: [3, 9] } }], layout: { title, subtitle, meta: '个展 · 3.08 · 南岸旧仓库', picture: 'art' } }
+          return { source, page: read(source), layers: composePage(read(source), { art: drawn.picture }).layers, pixels: drawn.pixels }
+        })
+        return generateSeries(pages).map(({ kind }) => kind)
+      }
+      // Four corners do without a subtitle; a tall slim subject leads a page of small type as a broad one does.
+      assert(kinds([0.5, 0.5, 0.4, 0.5], '').includes('corners'), 'two pages without a subtitle have no four corners')
+      const slim = kinds([0.5, 0.5, 0, 1], 'City Lights')
+      for (const kind of ['edge', 'diagonal', 'curve'] as const) assert(slim.includes(kind), `a slim subject has no ${kind}: ${slim.join(', ')}`)
       assert(seen.size >= 5, `only ${[...seen].join(', ')} came out`)
     },
   },

@@ -432,9 +432,9 @@ The blocks of short lines give the page its detail.
    the first block at the top right, flush right, on the top and right margins; the second at the bottom left, flush
    left, on the bottom and left margins. Lines are a tight step (8) apart, ink to ink, and a block keeps a section
    step from the title or the foot. A first block with no room beside the title goes to the bottom left.
-6. The picture keeps a section step (48) from every run, stands on the axis of the room between the two side lines
-   by its optical centre, is no larger than its optical size (`OPTICAL.on`), and keeps `PICTURE_MIN` of the page's
-   height. Both side lines start at the picture's top.
+6. The picture stands between the title and the foot, in the middle by its optical centre, at its optical size
+   (`OPTICAL.on`) or the largest under it that keeps a section step (48) from every run, and keeps `PICTURE_MIN` of
+   the page's height. Both side lines start at the picture's top.
 
 A text with no Latin name or with one part of small text has no four sides: the pair is set as usual.
 `npm run verify:surround-posters` measures all of it on pixels (8 posters); the property "type surround" holds it
@@ -529,8 +529,10 @@ generated titles, texts, pages and pictures.
 
 "Generate" in the layout editor offers all six arrangements with the type round the picture (`AROUND`). It leaves out
 an edge, a diagonal or a curve whose picture is not the page's main visual: its optical size is under 42% of the
-type area's (`MAIN_VISUAL`), as with a wide picture on a 9:16 page or the narrow band of a curve on a square.
+type area's and its ink under 45% of the page's height (`MAIN_VISUAL`), as with a wide picture on a 9:16 page or the narrow band of a curve on a square.
 `npm run verify:surround-posters` measures them at 4:5, 3:4, 1:1 and 9:16.
+It sets the running text in the blocks of short lines where no line is wider than 5/12 of the type area; a sentence gets a
+frame of its own.
 
 ## Type over type
 
@@ -569,4 +571,5 @@ have (`TypeText.most`), and the pages are arranged again until the sizes are one
 follows the same rule; in type over type it is as large as its words let it be. Words, picture and palette differ.
 
 An arrangement that one of the pages has no room for is left out for all of them. The arrangements are those with a
-fixed place for each part: the six round a picture, and the four with type over type.
+fixed place for each part: the six round a picture where every page has one, and the four with type over type where
+none has.

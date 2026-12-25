@@ -32,7 +32,8 @@ export function generateSeries(pages: SeriesPage[]): { kind: SeriesKind; pages: 
     let made = set()
     for (let turn = 0; made && turn < 4; turn += 1) {
       const sizes = (part: LayoutText) => made!.flatMap((page) => sizesOf(page, part))
-      if (shared.every((part) => sizes(part).length && Math.max(...sizes(part)) - Math.min(...sizes(part)) < 1)) return [{ kind, pages: made }]
+      // A part that no page has is settled.
+      if (shared.every((part) => !sizes(part).length || Math.max(...sizes(part)) - Math.min(...sizes(part)) < 1)) return [{ kind, pages: made }]
       made = set({ title: Math.min(...sizes('title')), latin: Math.min(...sizes('subtitle')) })
     }
     return []

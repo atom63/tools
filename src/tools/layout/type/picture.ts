@@ -49,26 +49,30 @@ export const OPTICAL = { corners: 0.46, on: 0.54, half: 0.58, edge: 0.55, diagon
 const opticalCentre = (ink: ArtInk) => ({ x: ((ink.r - ink.l) / 2 + ink.mx - ink.l) / 2, y: ((ink.b - ink.t) / 2 + ink.my - ink.t) / 2 })
 
 /**
- * The picture at its optical size among type that stands already, or as near under it as there is room: its ink keeps inside
+ * The picture at an optical size of `looks` among type that stands already, or as near under it as there is room: its ink keeps inside
  * `area` and a section step from every run. What counts is the silhouette, so type may stand in the empty room beside
  * a neck or under an arm. `at` is where it stands on each axis: with its ink on one side of the area, or with its
  * optical centre in the middle, moved along that axis by up to a tenth of the area where that lets it be larger.
+ * `beside` gives the lines that start at its top, for a height of it, or none where they have no room.
  */
-function fitArt(ink: ArtInk, runs: TypeRun[], area: Box, share: number, at: { x: 'start' | 'middle' | 'end'; y: 'start' | 'middle' | 'end' }, least: number) {
+function fitArt(ink: ArtInk, runs: TypeRun[], area: Box, looks: number, at: { x: 'start' | 'middle' | 'end'; y: 'start' | 'middle' | 'end' }, least: number, beside?: (tall: number) => Box[] | undefined) {
   const [aw, ah] = [ink.r - ink.l, ink.b - ink.t]
   const [w, h] = [area.r - area.l, area.b - area.t]
-  const boxes = runs.map(abs).map((box) => ({ l: box.l - STEP.section, r: box.r + STEP.section, t: box.t - STEP.section, b: box.b + STEP.section }))
+  const clear = (box: Box) => ({ l: box.l - STEP.section, r: box.r + STEP.section, t: box.t - STEP.section, b: box.b + STEP.section })
+  const boxes = runs.map(abs).map(clear)
   const centre = opticalCentre(ink)
   const places = (side: 'start' | 'middle' | 'end', from: number, room: number, own: number, mid: number) => {
     if (side !== 'middle') return [side === 'start' ? from : from + room - own]
     const shifts = Array.from({ length: 21 }, (_, i) => (i % 2 ? -1 : 1) * Math.ceil(i / 2) * (room / 100))
     return [...new Set(shifts.map((shift) => Math.min(from + room - own, Math.max(from, from + room / 2 - mid + shift))))]
   }
-  for (let q = Math.min((share * Math.sqrt(w * h)) / opticalSize(ink), w / aw, h / ah); q > 0 && q * ah >= least; q *= 0.985) {
+  for (let q = Math.min(looks / opticalSize(ink), w / aw, h / ah); q > 0 && q * ah >= least; q *= 0.985) {
+    const lines = beside ? beside(q * ah)?.map(clear) : []
+    if (!lines) return undefined
     for (const y of places(at.y, area.t, h, ah * q, centre.y * q)) {
       for (const x of places(at.x, area.l, w, aw * q, centre.x * q)) {
         const own = (box: Box) => ({ l: (box.l - x) / q + ink.l, r: (box.r - x) / q + ink.l, t: (box.t - y) / q + ink.t, b: (box.b - y) / q + ink.t })
-        if (!boxes.some((box) => ink.inks(own(box)))) return { x, y, q }
+        if (!boxes.some((box) => ink.inks(own(box))) && !lines.some((box) => ink.inks(own({ ...box, t: box.t + y, b: box.b + y })))) return { x, y, q }
       }
     }
   }
@@ -233,7 +237,7 @@ export function cornersPoster(text: TypeText, ink: ArtInk, page: { width: number
   if (!small(faces.caps ? text.subtitle.toUpperCase() : text.subtitle, faces.latin, 'latin', true)) return undefined
   const foot = [...text.info.split('　').filter(Boolean), text.date].filter(Boolean).join('　')
   if (!small(foot, /[\u2E80-\u9FFF]/u.test(foot) ? faces.info : faces.date, /[\u2E80-\u9FFF]/u.test(foot) ? 'info' : 'date', false)) return undefined
-  const art = fitArt(ink, runs, { l: L, r: R, t: T, b: B }, OPTICAL.corners, { x: 'middle', y: 'middle' }, PICTURE_MIN * H)
+  const art = fitArt(ink, runs, { l: L, r: R, t: T, b: B }, OPTICAL.corners * Math.sqrt((R - L) * (B - T)), { x: 'middle', y: 'middle' }, PICTURE_MIN * H)
   if (!art) return undefined
   return { runs, art, place: CORNERS_PLACE, margin, layout: { runs, relations: [], width: W, height: H, sig: 'corners', score: 1 } }
 }
@@ -251,8 +255,9 @@ export function cornersPoster(text: TypeText, ink: ArtInk, page: { width: number
  * 5. The body's short lines (split at line breaks or ·) are small blocks in the two free corners: the first
  *    lines at the top right, flush right on the top and right margins, the rest at the bottom left, flush left
  *    on the bottom and left margins; a tight step between lines, a section step from the title and the foot.
- * 6. The picture stands a section step or more from all four, on the axis of the room between the side lines by
- *    its optical centre, and keeps PICTURE_MIN of the page's height. The side lines start at the picture's top.
+ * 6. The picture stands between the title and the foot, in the middle by its optical centre, at its optical size
+ *    (OPTICAL) or as near under it as a section step from all type allows, and keeps PICTURE_MIN of the page's
+ *    height. The side lines start at its top.
  *
  * A text with no Latin name, or with one Han part only, has no four sides and gets none.
  */
@@ -312,31 +317,24 @@ export function surroundPoster(text: TypeText, ink: ArtInk, page: { width: numbe
     t: Math.max(abs(title).b, ...notes.map((run) => abs(run).b)) + STEP.section,
     b: Math.min(abs(foot).t, ...credits.map((run) => abs(run).t)) - STEP.section,
   }
-  const [aw, ah] = [ink.r - ink.l, ink.b - ink.t]
-  const most = (tk.b - tk.t) / SURROUND_LATIN
-  let art = { x: 0, y: 0, q: 0 }
-  // The Latin line's thickness sets the picture's room, and the picture's height sets the line's length: twice settles it.
-  for (let pass = 0; pass < 3; pass += 1) {
-    const [sk, lk] = [inkOf(side), inkOf(turned)]
-    const room = { l: L + (sk.r - sk.l) + STEP.section, r: R - (lk.r - lk.l) - STEP.section }
-    const q = Math.min((OPTICAL.on * Math.sqrt((R - L) * (B - T))) / opticalSize(ink), (band.b - band.t) / ah, (room.r - room.l) / aw)
-    if (!(q > 0) || ah * q < PICTURE_MIN * H) return undefined
-    const centre = opticalCentre(ink)
-    const within = (from: number, to: number, own: number, mid: number) => Math.min(to - own, Math.max(from, (from + to) / 2 - mid))
-    art = { x: within(room.l, room.r, aw * q, centre.x * q), y: within(band.t, band.b, ah * q, centre.y * q), q }
-    const long = lk.b - lk.t
-    const k = Math.min((ah * q) / long, most / (lk.r - lk.l), (text.most?.latin ?? Infinity) / turned.size)
-    if (k * turned.size < CORNER_SMALL) { turned.size = CORNER_SMALL; break }
-    if (Math.abs(k - 1) < 0.004) break
-    size(turned, k)
+  const high = ink.b - ink.t
+  const [whole, line] = [inkOf(turned), inkOf(side)]
+  // The side lines start at the picture's top and are no longer than it is tall, so its size sets the Latin line's.
+  const beside = (tall: number): Box[] | undefined => {
+    const k = Math.min(tall / (whole.b - whole.t), (tk.b - tk.t) / SURROUND_LATIN / (whole.r - whole.l), (text.most?.latin ?? Infinity) / CORNER_SMALL)
+    turned.size = Math.round(CORNER_SMALL * Math.max(1, k) * 100) / 100
+    const lk = inkOf(turned)
+    if (line.b - line.t > tall || lk.b - lk.t > tall + TOL) return undefined
+    return [{ l: L, r: L + line.r - line.l, t: 0, b: line.b - line.t }, { l: R - lk.r + lk.l, r: R, t: 0, b: lk.b - lk.t }]
   }
-  const top = art.y
-  const [sk, lk] = [inkOf(side), inkOf(turned)]
-  if (sk.b - sk.t > ah * art.q || lk.b - lk.t > ah * art.q + TOL) return undefined
-  side.x = Math.round(L - sk.l)
-  side.y = Math.round(top - sk.t)
+  const art = fitArt(ink, [title, ...notes, ...credits, foot], { l: L, r: R, ...band }, OPTICAL.on * Math.sqrt((R - L) * (B - T)), { x: 'middle', y: 'middle' }, PICTURE_MIN * H, beside)
+  if (!art) return undefined
+  beside(high * art.q)
+  const lk = inkOf(turned)
+  side.x = Math.round(L - line.l)
+  side.y = Math.round(art.y - line.t)
   turned.x = Math.round(R - lk.r)
-  turned.y = Math.round(top - lk.t)
+  turned.y = Math.round(art.y - lk.t)
   const runs = [title, ...notes, turned, side, ...credits, foot]
   return { runs, art, place: SURROUND_PLACE, margin, layout: { runs, relations: [], width: W, height: H, sig: 'surround', score: 1 } }
 }
@@ -407,7 +405,7 @@ export function halfSurroundPoster(text: TypeText, ink: ArtInk, page: { width: n
   const low = [title, above, ...foot, ...credits]
   if (Math.min(...[...foot, ...credits].map((run) => abs(run).l)) - Math.max(tb.r, abs(above).r) < STEP.section) return undefined
   if (Math.max(...notes.map((run) => abs(run).b)) > Math.min(...low.map((run) => abs(run).t)) - STEP.section) return undefined
-  const art = fitArt(ink, [...notes, ...low], { l: L, r: R, t: T, b: B }, OPTICAL.half, { x: 'end', y: 'start' }, PICTURE_MIN * H)
+  const art = fitArt(ink, [...notes, ...low], { l: L, r: R, t: T, b: B }, OPTICAL.half * Math.sqrt((R - L) * (B - T)), { x: 'end', y: 'start' }, PICTURE_MIN * H)
   if (!art) return undefined
   const runs = [...notes, above, title, ...credits, ...foot]
   return { runs, art, place: HALF_PLACE, margin, layout: { runs, relations: [], width: W, height: H, sig: 'half-surround', score: 1 } }
@@ -484,7 +482,7 @@ export function edgePoster(text: TypeText, ink: ArtInk, page: { width: number; h
   if (abs(foot).l - Math.max(...head.map((k) => k.r)) < STEP.section) return undefined
   if (Math.max(...head.map((k) => k.b)) > T + cell.h || Math.min(...notes.map((run) => abs(run).t)) < B - cell.h) return undefined
   const runs = [title, under, foot, ...notes]
-  const art = fitArt(ink, runs, { l: L, r: R, t: T, b: B }, OPTICAL.edge, { x: 'end', y: 'end' }, EDGE_PICTURE_MIN * H)
+  const art = fitArt(ink, runs, { l: L, r: R, t: T, b: B }, OPTICAL.edge * Math.sqrt((R - L) * (B - T)), { x: 'end', y: 'end' }, EDGE_PICTURE_MIN * H)
   if (!art) return undefined
   return { runs, art, place: EDGE_PLACE, margin, layout: { runs, relations: [], width: W, height: H, sig: 'edge', score: 1 } }
 }
@@ -554,7 +552,7 @@ export function diagonalPoster(text: TypeText, ink: ArtInk, page: { width: numbe
   }
   if (Math.min(tb.l, abs(above).l) - Math.max(...notes.map((run) => abs(run).r)) < STEP.section) return undefined
   const runs = [foot, above, title, ...notes]
-  const art = fitArt(ink, runs, { l: L, r: R, t: T, b: B }, OPTICAL.diagonal, { x: 'start', y: 'start' }, PICTURE_MIN * H)
+  const art = fitArt(ink, runs, { l: L, r: R, t: T, b: B }, OPTICAL.diagonal * Math.sqrt((R - L) * (B - T)), { x: 'start', y: 'start' }, PICTURE_MIN * H)
   if (!art) return undefined
   return { runs, art, place: DIAGONAL_PLACE, margin, layout: { runs, relations: [], width: W, height: H, sig: 'diagonal', score: 1 } }
 }
@@ -623,7 +621,7 @@ export function curvePoster(text: TypeText, ink: ArtInk, page: { width: number; 
     edge = abs(run).t - STEP.tight
   }
   const runs = [title, under, ...notes, foot]
-  const art = fitArt(ink, runs, { l: L, r: R, t: T, b: B }, OPTICAL.curve, { x: 'end', y: 'middle' }, PICTURE_MIN * H)
+  const art = fitArt(ink, runs, { l: L, r: R, t: T, b: B }, OPTICAL.curve * Math.sqrt((R - L) * (B - T)), { x: 'end', y: 'middle' }, PICTURE_MIN * H)
   if (!art) return undefined
   return { runs, art, place: CURVE_PLACE, margin, layout: { runs, relations: [], width: W, height: H, sig: 'curve', score: 1 } }
 }
@@ -634,12 +632,13 @@ export type AroundKind = keyof typeof AROUND
 
 /**
  * Every page has one main visual. In the arrangements whose type is small all through, that is the picture: its optical
- * size (`opticalSize`) is at least this share of the type area's. A wide picture on a tall page is not.
+ * size (`opticalSize`) is at least this share of the type area's, or it is so tall that a slim or open subject with
+ * little ink leads the page too. A wide picture on a tall page does neither.
  */
-export const MAIN_VISUAL = 0.42
+export const MAIN_VISUAL = { looks: 0.42, tall: 0.45 }
 const SMALL_TYPE: AroundKind[] = ['edge', 'diagonal', 'curve']
 
 /** Whether a poster with the type round the picture has its main visual. */
 export function hasMainVisual(kind: AroundKind, { art, margin }: PicturePoster, ink: ArtInk, page: { width: number; height: number }): boolean {
-  return !SMALL_TYPE.includes(kind) || opticalSize(ink) * art.q >= MAIN_VISUAL * Math.sqrt((page.width - 2 * margin) * (page.height - 2 * margin))
+  return !SMALL_TYPE.includes(kind) || opticalSize(ink) * art.q >= MAIN_VISUAL.looks * Math.sqrt((page.width - 2 * margin) * (page.height - 2 * margin)) || (ink.b - ink.t) * art.q >= MAIN_VISUAL.tall * page.height
 }

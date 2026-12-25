@@ -1,7 +1,7 @@
 // Four corners (docs/LAYOUT_OPTICAL.md, "Four corners"), measured on pixels: each of the four title characters has
 // its two outer ink edges on the margin lines of its corner; the four are one size; the picture's own ink, not
 // its box, is a section step or more from every run; it stands inside the type area, looks no larger than
-// OPTICAL.corners, has its optical centre within a tenth of the type area of the page's axis, and keeps
+// OPTICAL.corners, has its optical centre within a tenth of the type area of the page's middle, and keeps
 // PICTURE_MIN of the page's height; the small lines stand on the top and bottom
 // margins, on the axis, a section step from the characters; no pixel of type and picture overlaps.
 // `--out <dir>` writes poster + overlay pairs.
@@ -79,9 +79,9 @@ const results = await tab.evaluate(async ({ cases, wantImages }) => {
       cx.clearRect(0, 0, W, H); cx.drawImage(await load(svg), 0, 0, W, H)
       const d = cx.getImageData(0, 0, W, H).data
       const on = new Uint8Array(W * H)
-      let [l, r, t, b, mx, n] = [1e9, -1, 1e9, -1, 0, 0]
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (d[(y * W + x) * 4 + 3] < 128) continue; on[y * W + x] = 1; if (x < l) l = x; if (x > r) r = x; if (y < t) t = y; if (y > b) b = y; mx += x + 0.5; n += 1 }
-      return { l, r: r + 1, t, b: b + 1, cx: n ? mx / n : 0, n, on }
+      let [l, r, t, b, mx, my, n] = [1e9, -1, 1e9, -1, 0, 0, 0]
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (d[(y * W + x) * 4 + 3] < 128) continue; on[y * W + x] = 1; if (x < l) l = x; if (x > r) r = x; if (y < t) t = y; if (y > b) b = y; mx += x + 0.5; my += y + 0.5; n += 1 }
+      return { l, r: r + 1, t, b: b + 1, cx: n ? mx / n : 0, cy: n ? my / n : 0, n, on }
     }
     const art = await scan(c.art)
     const runs = []
@@ -91,7 +91,7 @@ const results = await tab.evaluate(async ({ cases, wantImages }) => {
       for (let y = art.t; y < art.b; y++) { const dy = Math.max(k.t - y - 1, y - k.b, 0); if (dy >= near) continue; for (let x = art.l; x < art.r; x++) if (art.on[y * W + x]) near = Math.min(near, Math.max(dy, k.l - x - 1, x - k.r)) }
       runs.push({ l: k.l, r: k.r, t: k.t, b: k.b, near, role: run.role, group: run.group })
     }
-    const A = { l: art.l, r: art.r, t: art.t, b: art.b, cx: art.cx, n: art.n }
+    const A = { l: art.l, r: art.r, t: art.t, b: art.b, cx: art.cx, cy: art.cy, n: art.n }
     let image = ''
     if (wantImages) {
       const pair = document.createElement('canvas'); pair.width = 2 * W + 16; pair.height = H
@@ -140,6 +140,8 @@ for (const r of results) {
   if (A.b - A.t < PICTURE_MIN * H - TOL) fail(`${r.id}: the picture is ${(((A.b - A.t) / H) * 100).toFixed(0)}% of the height`)
   const off = ((A.l + A.r) / 2 + A.cx) / 2 - W / 2
   if (Math.abs(off) > 0.1 * (W - 2 * M) + TOL) fail(`${r.id}: the picture's optical centre is ${off.toFixed(1)} px off the axis`)
+  const down = ((A.t + A.b) / 2 + A.cy) / 2 - H / 2
+  if (Math.abs(down) > 0.1 * (H - 2 * M) + TOL && A.t > M + TOL && A.b < H - M - TOL) fail(`${r.id}: the picture's optical centre is ${down.toFixed(1)} px off the page's middle`)
   if (r.overlap) fail(`${r.id}: ${r.overlap} px of type and picture overlap`)
   for (const k of r.runs.filter((run) => run.role !== 'title')) {
     const head = k.group === 'head'

@@ -51,25 +51,34 @@ function subject(wide: number, lean: number): ArtInk {
   }
 }
 
-/** The picture's ink, not its box, keeps a section step from every run, and it looks no larger than its arrangement asks for. */
-function clear({ runs, art, margin }: PicturePoster, ink: ArtInk, page: { width: number; height: number }, most: number, title: string, at?: { x: 'start' | 'end'; y: 'start' | 'end' }) {
-  for (const k of runs.map(abs)) {
-    const by = STEP.section - 1
-    const own = { l: (k.l - by - art.x) / art.q + ink.l, r: (k.r + by - art.x) / art.q + ink.l, t: (k.t - by - art.y) / art.q + ink.t, b: (k.b + by - art.y) / art.q + ink.t }
-    assert(!ink.inks(own), `${title}: the picture's ink is under a section step from a run`)
-  }
+type Side = 'start' | 'middle' | 'end'
+
+/**
+ * The picture's ink, not its box, keeps a section step from every run; it looks no larger than its arrangement asks for;
+ * and it stands where `at` says in `area`. It is not smaller than it has to be either: one step larger, it is over its size,
+ * out of the area or too near a run wherever it may stand. `beside` are the lines that move with its top.
+ */
+function clear({ runs, art, margin }: PicturePoster, ink: ArtInk, page: { width: number; height: number }, most: number, title: string, at: { x: Side; y: Side }, area = { l: margin, r: page.width - margin, t: margin, b: page.height - margin }, beside: string[] = []) {
+  const near = (x: number, y: number, q: number, by: number) => runs.some((run) => {
+    const k = abs(run)
+    const down = beside.includes(run.group ?? '') ? y - art.y : 0
+    return ink.inks({ l: (k.l - by - x) / q + ink.l, r: (k.r + by - x) / q + ink.l, t: (k.t + down - by - y) / q + ink.t, b: (k.b + down + by - y) / q + ink.t })
+  })
+  assert(!near(art.x, art.y, art.q, STEP.section - 1), `${title}: the picture's ink is under a section step from a run`)
   const share = (opticalSize(ink) * art.q) / Math.sqrt((page.width - 2 * margin) * (page.height - 2 * margin))
   assert(share <= most + 0.001, `${title}: the picture looks ${share.toFixed(2)} of the type area large`)
-  if (!at) return
-  // It is not smaller than it has to be either: one step larger, it is over its size, out of the type area or too near a run.
+  /** Where a picture of scale q may stand on an axis. */
+  const places = (side: Side, from: number, to: number, own: number, mass: number) => {
+    if (side !== 'middle') return [side === 'start' ? from : to - own]
+    return Array.from({ length: 21 }, (_, i) => Math.min(to - own, Math.max(from, (from + to) / 2 - (own / 2 + mass) / 2 + ((i - 10) / 100) * (to - from))))
+  }
+  const xs = (q: number) => places(at.x, area.l, area.r, (ink.r - ink.l) * q, (ink.mx - ink.l) * q)
+  const ys = (q: number) => places(at.y, area.t, area.b, (ink.b - ink.t) * q, (ink.my - ink.t) * q)
+  const inside = (value: number, all: number[]) => value >= Math.min(...all) - 1 && value <= Math.max(...all) + 1
+  assert(inside(art.x, xs(art.q)) && inside(art.y, ys(art.q)), `${title}: the picture stands at ${art.x.toFixed(0)}, ${art.y.toFixed(0)}, out of its place`)
   const q = art.q / 0.985
-  const [w, h] = [(ink.r - ink.l) * q, (ink.b - ink.t) * q]
-  const [x, y] = [at.x === 'start' ? margin : page.width - margin - w, at.y === 'start' ? margin : page.height - margin - h]
-  const held = runs.map(abs).some((k) => {
-    const by = STEP.section + 0.5
-    return ink.inks({ l: (k.l - by - x) / q + ink.l, r: (k.r + by - x) / q + ink.l, t: (k.t - by - y) / q + ink.t, b: (k.b + by - y) / q + ink.t })
-  })
-  assert(held || share / 0.985 > most - 0.001 || w > page.width - 2 * margin - 0.5 || h > page.height - 2 * margin - 0.5, `${title}: the picture looks ${share.toFixed(2)} of the type area large and has room to grow`)
+  const out = share / 0.985 > most - 0.001 || (ink.r - ink.l) * q > area.r - area.l - 0.5 || (ink.b - ink.t) * q > area.b - area.t - 0.5
+  assert(out || ys(q).every((y) => xs(q).every((x) => near(x, y, q, STEP.section + 0.5))), `${title}: the picture looks ${share.toFixed(2)} of the type area large and has room to grow`)
 }
 
 export const properties: Property[] = [
@@ -268,7 +277,8 @@ export const properties: Property[] = [
           const rows = [...set].sort((p, q) => p.t - q.t)
           for (let i = 1; i < rows.length; i += 1) near(rows[i].t - rows[i - 1].b, STEP.tight, 'the gap between block lines')
         }
-        for (const k of poster.runs.map(abs)) assert(Math.max(A.t - k.b, k.t - A.b, A.l - k.r, k.l - A.r) >= STEP.section - 1, `${title}: the picture is under a section step from a run`)
+        const band = { l: margin, r: W - margin, t: Math.max(t.b, ...notes.map((k) => k.b)) + STEP.section, b: Math.min(foot.t, ...credits.map((k) => k.t)) - STEP.section }
+        clear(poster, ink, page, OPTICAL.on, title, { x: 'middle', y: 'middle' }, band, ['side', 'turn'])
         assert(ah >= PICTURE_MIN * H - 1, `${title}: the picture is ${((ah / H) * 100).toFixed(0)}% high`)
         return true
       })
@@ -448,7 +458,7 @@ export const properties: Property[] = [
         const [aw, ah] = [(ink.r - ink.l) * poster.art.q, (ink.b - ink.t) * poster.art.q]
         const A = { l: poster.art.x, r: poster.art.x + aw, t: poster.art.y, b: poster.art.y + ah }
         near(A.r, W - margin, 'the picture\'s right')
-        clear(poster, ink, page, OPTICAL.curve, title)
+        clear(poster, ink, page, OPTICAL.curve, title, { x: 'end', y: 'middle' })
         assert(ah >= PICTURE_MIN * H - 1, `${title}: the picture is ${((ah / H) * 100).toFixed(0)}% high`)
         return true
       })
@@ -479,7 +489,7 @@ export const properties: Property[] = [
         const want = [[margin, margin], [W - margin, margin], [margin, H - margin], [W - margin, H - margin]]
         for (const [i, k] of b.entries()) assert(Math.abs((i % 2 ? k.r : k.l) - want[i][0]) <= 1 && Math.abs((i < 2 ? k.t : k.b) - want[i][1]) <= 1, `${title}: character ${i + 1} is off its corner`)
         const [aw, ah] = [(ink.r - ink.l) * poster.art.q, (ink.b - ink.t) * poster.art.q]
-        clear(poster, ink, page, OPTICAL.corners, title)
+        clear(poster, ink, page, OPTICAL.corners, title, { x: 'middle', y: 'middle' })
         assert(poster.art.x >= margin - 1 && poster.art.x + aw <= W - margin + 1 && ah >= PICTURE_MIN * H - 1, `${title}: the picture leaves the type area or is ${(ah / H * 100).toFixed(0)}% high`)
         const off = (poster.art.x + aw / 2 + poster.art.x + (ink.mx - ink.l) * poster.art.q) / 2 - W / 2
         assert(Math.abs(off) <= 0.1 * (W - 2 * margin) + 1 || poster.art.x <= margin + 1 || poster.art.x + aw >= W - margin - 1, `${title}: the picture's optical centre is ${off.toFixed(1)} px off the axis`)

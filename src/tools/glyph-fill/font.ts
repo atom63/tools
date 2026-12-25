@@ -1,5 +1,6 @@
 import opentype from 'opentype.js'
 import type { ParameterDefinition } from '../../engine/parameterSchema'
+import { noteMissing } from '../missing'
 import type { PathCommand } from './outline'
 
 export const GLYPH_FONT_ASSET = 'fonts/NotoSansSC-Black-subset.woff'
@@ -141,7 +142,20 @@ export function getGlyphFont(face: GlyphFace = 'noto', fallbackWhileLoading = fa
   if (ready) return ready
   const fonts = FACE_ASSETS[face].map((path) => parsed.get(path))
   if (fonts.some((font) => !font)) return fallbackWhileLoading && face !== 'noto' ? getGlyphFont('noto') : undefined
-  const font = (fonts as GlyphFont[]).reduceRight((fallback, primary) => withFallback(primary, fallback))
+  const chained = (fonts as GlyphFont[]).reduceRight((fallback, primary) => withFallback(primary, fallback))
+  const font: GlyphFont = {
+    ...chained,
+    has(char) {
+      const has = chained.has(char)
+      if (!has) noteMissing(char)
+      return has
+    },
+    outline(char) {
+      const outline = chained.outline(char)
+      if (!outline) noteMissing(char)
+      return outline
+    },
+  }
   composed.set(face, font)
   return font
 }

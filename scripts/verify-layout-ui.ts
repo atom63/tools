@@ -1221,6 +1221,11 @@ try {
   assert.ok(await details.first().isVisible(), 'a narrow window shows no settings')
   const spill = await bar.locator('.context-bar__main').evaluate((node) => node.scrollWidth - node.clientWidth)
   assert.ok(spill <= 0, `the bar over the page is ${spill}px too wide in a narrow window`)
+  for (const width of [1024, 1210, 1280]) {
+    await page.setViewportSize({ width, height: 900 })
+    const left = await page.locator('.layout-view').evaluate((node) => node.clientWidth)
+    assert.ok(left >= 540, `a window ${width}px wide leaves the page ${left}px beside the settings`)
+  }
   await details.first().getByRole('button', { name: 'Close' }).click()
   await page.setViewportSize({ width: 1440, height: 900 })
   ok('a narrow window keeps the settings of what is selected')
@@ -1434,6 +1439,9 @@ try {
     await page.locator('.library input[type=file]').setInputFiles({ name: `${hue}.png`, mimeType: 'image/png', buffer })
     await page.locator('.library-grid').getByRole('button', { name: `${hue}.png` }).waitFor({ timeout: 30_000 })
   }
+  // A file that is no picture is refused in the page's own words.
+  await page.locator('.library input[type=file]').setInputFiles({ name: 'broken.png', mimeType: 'image/png', buffer: Buffer.from('not a picture') })
+  await page.locator('.library').getByText('this file does not open').waitFor()
   await upload(0)
   await settled()
   const withPhoto = await page.evaluate(() => location.hash)
@@ -1479,6 +1487,15 @@ try {
     await elsewhere.context().close()
     ok('an exported page carries its photo to another browser')
   }
+
+  // A picture that is asked for a character its faces lack says which.
+  await page.goto('about:blank')
+  await page.goto(`${url}#/layout?tool=glyph-fill`)
+  await page.locator('#tool-input-container').fill('🎄')
+  await page.locator('.layout-notices').getByText('🎄').waitFor({ timeout: 30_000 })
+  await page.locator('#tool-input-container').fill('木')
+  await page.locator('.layout-notices').waitFor({ state: 'detached' })
+  ok('a character no face has is named')
 
   // Construction lines lie over the whole page: a press goes to what they are drawn on, and they follow it as it is dragged.
   {

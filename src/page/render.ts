@@ -1,4 +1,4 @@
-import { CAPTION_INPUT } from '../tools/annotation'
+import { uncaptioned } from '../tools/annotation'
 import { loadFaces, type FaceName } from '../tools/layout/face'
 import { loadPhrases } from '../tools/layout/phrases'
 import { foldsOn, lyingBox, splitOf } from '../fold/fold'
@@ -35,6 +35,8 @@ export interface Picture extends Pick<ToolOutput, 'svg' | 'width' | 'height'> {
   plain?: true
   /** What lies under it shows softened inside this path (own px). */
   backdrop?: ToolOutput['backdrop']
+  /** Characters it was asked for and has no glyph of. */
+  missing?: string[]
   /** It is lines drawn from where the other elements stand, and not its own drawing. */
   construct?: ToolOutput['construct']
 }
@@ -100,8 +102,7 @@ export function elementRequest(page: ResolvedPage, element: Graphic, inputs: Too
   const parameters = { ...element.config.parameters, ...now?.parameters }
   // The palette also picks the glyph face of some tools, so a palette the tool offers is set by its id too.
   if (!ownPalette && tool.palettes.some((item) => item.id === page.palette.id)) parameters[PALETTE_PARAMETER] = page.palette.id
-  // The page carries the captions; a tool asked for none also keeps no room for one.
-  const uncaptioned = tool.inputs.some((input) => input.id === CAPTION_INPUT.id) ? { ...inputs, [CAPTION_INPUT.id]: '-' } : inputs
+  const said = uncaptioned(tool, inputs)
   let set: typeof parameters = parameters
   if (tool.id === PHOTO_PRINT) {
     const framed = page.overrides[element.id]?.frame ?? element.frame
@@ -110,7 +111,7 @@ export function elementRequest(page: ResolvedPage, element: Graphic, inputs: Too
     set = printedOn(parameters, page.paper?.kind, Math[element.fit === 'cover' ? 'max' : 'min'](w / own.width, h / own.height))
   }
   const { piece } = tool
-  const words = piece?.words ? piece.words(uncaptioned, set, pageTexts(page)) : uncaptioned
+  const words = piece?.words ? piece.words(said, set, pageTexts(page)) : said
   const request = buildToolRequest(tool, { seed: now?.seed ?? element.config.seed, seedBlend: now?.seedBlend, inputs: words, parameters: set, ratio, premap: !!separation })
   if (piece) {
     const { frame = element.frame, rotate = 0 } = page.overrides[element.id] ?? {}
@@ -163,7 +164,7 @@ export async function prepareText(page: ResolvedPage, loadAsset: ToolAssetLoader
 }
 
 /** What a tool drew, as an element's picture; its ink is the tool's word or, until it is measured, the canvas inside the margins. */
-export const pictureOf = ({ svg, width, height, ink, backdrop, construct }: ToolOutput, { palette, canvas }: ToolRunRequest): Picture => ({
+export const pictureOf = ({ svg, width, height, ink, backdrop, construct, missing }: ToolOutput, { palette, canvas }: ToolRunRequest): Picture => ({
   svg,
   width,
   height,
@@ -171,6 +172,7 @@ export const pictureOf = ({ svg, width, height, ink, backdrop, construct }: Tool
   ink: { ...(ink ?? canvas.content) },
   ...(ink ? { exact: true as const } : {}),
   ...(backdrop ? { backdrop } : {}),
+  ...(missing ? { missing } : {}),
   ...(construct ? { construct } : {}),
 })
 
@@ -296,6 +298,7 @@ export function composePage(page: ResolvedPage, pictures: Record<string, Picture
     if (element.kind === 'graphic' || element.kind === 'sheet') {
       const picture = pictures[id]
       if (!picture) continue
+      if (picture.missing) notices.push({ id, kind: 'missing', text: picture.missing.join(' ') })
       // A sheet is as large as it lies now: while a hand folds it, its picture is still of a moment ago, and keeps to the same top edge.
       const ink = element.kind === 'sheet' && !picture.open ? lyingBox(element.sheet) : framed || picture.open ? picture.ink : { x: 0, y: 0, w: picture.width, h: picture.height }
       const from = element.kind === 'sheet' ? picture.ink : ink

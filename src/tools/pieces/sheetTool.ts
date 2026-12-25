@@ -74,8 +74,10 @@ function followed(inputs: ToolInputValues, parameters: ToolParameterValues, page
 /**
  * The sheet's own layout, in px of a sheet 1600 wide: the title over its full width, the small line under it, the rows
  * and the note standing on the foot, a large mark at the lower right. Whatever is missing leaves its room to the rest.
+ * On a low sheet the rows would end up smaller than the note, so there they stand at the right, `beside` the title, if
+ * that makes them larger. `rows` in the answer is the size they are set at.
  */
-function arrange(inputs: ToolInputValues, w: number, h: number): { sets: SetWords[]; over: number } {
+export function arrange(inputs: ToolInputValues, w: number, h: number, beside = false): { sets: SetWords[]; over: number; rows: number } {
   const m = 110
   const room: Box = { x: m, y: m, w: w - 2 * m, h: h - 2 * m }
   const sets: SetWords[] = []
@@ -85,45 +87,58 @@ function arrange(inputs: ToolInputValues, w: number, h: number): { sets: SetWord
   }
   let top = room.y
   let foot = room.y + room.h
+  const across = beside ? room.w * 0.54 : room.w
   const text = (field: Field) => lines(inputs[field] ?? '').join('\n')
 
   const title = { text: text('title'), heavy: true, leading: 1.08 }
-  const set = put(setWords({ ...title, size: fitSize(title, room.w, h * 0.3, h * 0.24) }, { ...room, h: 1e6 }))
+  const set = put(setWords({ ...title, size: fitSize(title, across, h * 0.3, h * 0.24) }, { ...room, h: 1e6 }))
   if (set) top = set.box.y + set.box.h + 60
   const latin = { text: text('latin') }
-  const under = put(setWords({ ...latin, size: fitSize(latin, room.w, 200, 84) }, { ...room, y: top, h: 1e6 }))
+  const under = put(setWords({ ...latin, size: fitSize(latin, across, 200, 84) }, { ...room, y: top, h: 1e6 }))
   if (under) top = under.box.y + under.box.h + 60
   const middle = top + 40
 
   const mark = { text: text('mark'), heavy: true, align: 'end', anchor: 'end' } as const
   const large = put(setWords({ ...mark, size: fitSize(mark, room.w * 0.36, (foot - middle) * 0.42, h * 0.32) }, room))
-  const left = large ? room.w - large.box.w - 80 : room.w
+  const left = Math.min(across, large ? room.w - large.box.w - 80 : room.w)
 
   const note = { text: text('note'), leading: 1.4 }
   const small = put(setWords({ ...note, anchor: 'end', size: fitSize(note, left, (foot - middle) * 0.3, 60) }, { ...room, w: left }))
   if (small) foot = small.box.y - 90
 
+  let rowSize = 0
   const rows = lines(inputs.list ?? '')
   if (rows.length) {
     // Two spaces or a tab part a row into two columns, as a timetable has them.
     const cells = rows.map((row) => row.split(/\t+|\s{2,}/))
     const columns = [cells.map((row) => row[0]), cells.map((row) => row.slice(1).join(' '))].map((column) => ({ text: column.join('\n'), heavy: true, leading: 1.3 }))
     const two = cells.some((row) => row.length > 1)
-    const wide = left
+    const from = beside ? room.x + room.w * 0.6 : room.x
+    const wide = beside ? room.w * 0.4 : left
+    const [head, end] = beside ? [room.y, large ? large.box.y - 60 : room.y + room.h] : [middle, foot]
     const [first, second] = two ? [wide * 0.36, wide * 0.58] : [wide, 0]
-    const step = Math.min((foot - middle) / (rows.length * 1.3), set ? 120 : 150)
+    const step = Math.min((end - head) / (rows.length * 1.3), set ? 120 : 150)
     const size = Math.min(step, ...columns.slice(0, two ? 2 : 1).map((column, i) => widest(column.text, i ? second : first)))
+    rowSize = size
+    if (!beside && size < SMALLEST) {
+      // Where a long line keeps them small, a narrower column would only make it worse.
+      const other = arrange(inputs, w, h, true)
+      if (other.rows > size) return other
+    }
     // One row at a time, so an empty cell keeps its place.
-    const start = Math.max(middle, set ? foot - rows.length * size * 1.3 : middle)
+    const start = Math.max(head, set && !beside ? end - rows.length * size * 1.3 : head)
     cells.forEach((row, index) => {
       const at = { y: start + index * size * 1.3, h: 1e6 }
-      put(setWords({ text: row[0], heavy: true, size }, { ...at, x: room.x, w: 1e6 }))
-      if (two) put(setWords({ text: row.slice(1).join(' '), heavy: true, size }, { ...at, x: room.x + wide * 0.42, w: 1e6 }))
+      put(setWords({ text: row[0], heavy: true, size }, { ...at, x: from, w: 1e6 }))
+      if (two) put(setWords({ text: row.slice(1).join(' '), heavy: true, size }, { ...at, x: from + wide * 0.42, w: 1e6 }))
     })
   }
   const over = Math.max(0, ...sets.map(({ box }) => Math.max(box.x + box.w - room.x - room.w, box.y + box.h - room.y - room.h)))
-  return { sets, over }
+  return { sets, over, rows: rowSize }
 }
+
+/** The least size of the rows, in the same px: the note's own on a sheet of the usual height. */
+const SMALLEST = 40
 
 /** The size at which every line of a column fits a width. */
 const widest = (text: string, w: number) => Math.min(Infinity, ...lines(text).map((line) => fitSize({ text: line, heavy: true }, w, 1e6) || Infinity))
@@ -226,7 +241,7 @@ export const sheetTool: ToolDefinition = {
     { id: 'inventory', label: '清单 · 捡来的', inputs: own({ list: '石头\n门把手\n半张车票\n一只左手手套\n钥匙\n牙齿\n纽扣\n弹珠\n信', note: 'Found, Not Made\n7.17 到 7.25，13:00 到 21:00\n桥洞下，靠南第二个' }), parameters: { [FOLLOW]: false, [PALETTE_PARAMETER]: 'ref-lemon-black' } },
   ],
   // As high as its box in the page's own ratio (the margins are even).
-  piece: { sheet: true, size: (_parameters, page) => ({ w: 940, h: (940 * (page.height - 2 * MARGIN * Math.min(page.width, page.height))) / (page.width - 2 * MARGIN * Math.min(page.width, page.height)), turn: 5 }), words: followed },
+  piece: { sheet: true, size: (_parameters, page) => ({ w: 940, h: (940 * (page.height - 2 * MARGIN * Math.min(page.width, page.height))) / (page.width - 2 * MARGIN * Math.min(page.width, page.height)), turn: 5 }), words: followed, alone: SAMPLE },
   seedless: true,
   run: render,
   summarize: (stats) => [{ label: 'svg', value: `${Math.round((stats.svgBytes ?? 0) / 1024)} KB` }],

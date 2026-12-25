@@ -38,6 +38,21 @@ export const referencePalettes: ToolPalettePreset[] = [
  */
 export const photoPalettes: ToolPalettePreset[] = [
   {
+    id: 'signal-green',
+    label: '荧光绿 · 黑 Signal Green',
+    roles: { background: '#16E04A', ink: '#050505', accent: '#050505', secondary: '#FFFFFF' },
+  },
+  {
+    id: 'plain-black',
+    label: '白底 · 黑字 Plain Black',
+    roles: { background: '#FFFFFF', ink: '#050505', accent: '#050505', secondary: '#16E04A' },
+  },
+  {
+    id: 'black-signal',
+    label: '黑底 · 荧光绿 Black & Signal Green',
+    roles: { background: '#050505', ink: '#16E04A', accent: '#16E04A', secondary: '#FFFFFF' },
+  },
+  {
     id: 'studio-white',
     label: '白底 Studio White',
     roles: { background: '#F7F6F2', ink: '#16181B', accent: '#E0482B', secondary: '#9AA0A6' },

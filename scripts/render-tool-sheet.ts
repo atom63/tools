@@ -30,7 +30,7 @@ const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath
 const page = await browser.newPage({ viewport: { width: 400, height: 400 } })
 const svgs: string[] = []
 for (const [i, cell] of cells.entries()) {
-  await tool.prepareFor?.(cell.parameters ?? {}, readToolAsset)
+  await tool.prepareFor?.(cell.parameters ?? {}, readToolAsset, cell.inputs)
   const started = performance.now()
   const output = tool.run(buildToolRequest(tool, { seed: cell.seed, inputs: cell.inputs, parameters: cell.parameters, ratio: (cell as { ratio?: RatioId }).ratio }))
   console.log(`${cell.label}: ${Math.round(performance.now() - started)} ms`, JSON.stringify(output.stats))

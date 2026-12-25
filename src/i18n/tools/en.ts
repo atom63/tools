@@ -200,6 +200,9 @@ export const enTools: ToolTexts = {
       "atom63-dark": "Atom63 Dark (Geist)",
       "atom63-brand": "Atom63 Brand (Geist)",
       "atom63-chart": "Atom63 Chart (Geist)",
+      "signal-green": "Signal Green",
+      "plain-black": "Plain Black",
+      "black-signal": "Black & Signal Green",
       "studio-white": "Studio White",
       "signal-blue": "Signal Blue",
       "ref-black-white": "Black & White",
@@ -1708,6 +1711,67 @@ export const enTools: ToolTexts = {
         "grains": "Stipple · Dancer",
         "grit": "Offset grit · runner",
         "one-line": "One line · Red cloth"
+      }
+    },
+    "lettering": {
+      "name": "Lettering",
+      "description": "Type a few characters and they are built stroke by stroke into a title. Every character of a row stands in the same square, and the slits between strokes and the gaps between characters share one unit. In the first five styles the strokes grow until one thin slit is left between them.",
+      "inputs": {
+        "words": "Words, a space for a new row",
+        "latin": "Latin line under them",
+        "tag": "Small tag after the Latin line"
+      },
+      "params": {
+        "palette.preset": {
+          "hint": "The word takes the ink; the Latin line takes the accent where it stands out enough."
+        },
+        "lettering.style": {
+          "label": "Style",
+          "hint": "Seven ways to draw the same skeleton.",
+          "options": {
+            "full": "Full black",
+            "rake": "Raked",
+            "boot": "Stepped feet",
+            "octa": "Octagon",
+            "dash": "Heavy italic",
+            "block": "Block",
+            "soft": "Soft corners"
+          }
+        },
+        "lettering.weight": {
+          "label": "Weight",
+          "hint": "A word with many strokes turns lighter by itself when they do not fit. Characters set in a typeface keep their weight."
+        },
+        "lettering.lean": {
+          "label": "Lean"
+        },
+        "lettering.step": {
+          "label": "Step",
+          "hint": "How much lower each character sits than the one before."
+        },
+        "lettering.surprise": {
+          "label": "One surprise",
+          "options": {
+            "none": "None",
+            "shutter": "Shutter",
+            "slice": "Slice",
+            "waterline": "Waterline",
+            "inline": "Inline"
+          }
+        },
+        "lettering.amount": {
+          "label": "How much of it"
+        }
+      },
+      "presets": {
+        "stall": "夜班面馆 · Night shift noodles",
+        "rush": "大步向前 · Stride ahead",
+        "continued": "未完待续 · To be continued",
+        "signal": "满格信号 · Full signal",
+        "lucky": "好运连连 · Luck keeps coming",
+        "fall": "自由落体 · Free fall",
+        "tomorrow": "明天见 · See you tomorrow",
+        "sunrise": "日出 · Sunrise"
       }
     },
   }

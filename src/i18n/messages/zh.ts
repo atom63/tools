@@ -281,6 +281,7 @@ export const zh = {
   'index.line.pattern-ground': '把一个字藏进图案里',
   'index.line.drawing': '手绘小插图，直接摆上画面',
   'index.line.merged-outline': '让字的描边连成一片',
+  'index.line.lettering': '一笔一笔搭出标题字',
   'index.line.type-void': '大字围着一块空白排',
   'appearance.mode': '颜色',
   'appearance.mode.dark': '深色',

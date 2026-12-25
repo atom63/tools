@@ -1,4 +1,5 @@
 import { contourTool } from './contour'
+import { letteringTool } from './lettering'
 import { micrographicsTool } from './micrographics'
 import { dataChartTool } from './data-chart'
 import { glyphFillTool } from './glyph-fill'
@@ -36,7 +37,7 @@ import type { ToolDefinition } from './types'
  * Type Cone, Type Flake, Pattern Ground, Merged Outline and Type Void are drawn in the palette's own colours, so they need none; so is
  * a Data Chart.
  */
-export const tools: ToolDefinition[] = [glyphFillTool, subjectMaskTool, imageStretchTool, photoGlyphTool, photoSliceTool, contourTool, signWallTool, regionPatternTool, micrographicsTool].map((tool) => withTypeLayout(withGradientMap(tool))).concat(withGradientMap(photoPrintTool), tapeTool, stickerTool, sheetTool, objectTool, typeRingsTool, typeConeTool, typeFlakeTool, cardTool, dataChartTool, glassTool, photoTilesTool, constructTool, patternGroundTool, drawingTool, mergedOutlineTool, typeVoidTool)
+export const tools: ToolDefinition[] = [glyphFillTool, subjectMaskTool, imageStretchTool, photoGlyphTool, photoSliceTool, contourTool, signWallTool, regionPatternTool, micrographicsTool].map((tool) => withTypeLayout(withGradientMap(tool))).concat(withGradientMap(photoPrintTool), tapeTool, stickerTool, sheetTool, objectTool, typeRingsTool, typeConeTool, typeFlakeTool, cardTool, dataChartTool, glassTool, photoTilesTool, constructTool, patternGroundTool, drawingTool, mergedOutlineTool, letteringTool, typeVoidTool)
 
 export function findTool(toolId: string) {
   return tools.find((tool) => tool.id === toolId)

@@ -129,6 +129,8 @@ whole rings from any push. Type Cone (`type-cone.ts`): a whole turn is the same 
 the loop closes. Type Flake (`type-flake.ts`): three turns on it is the same picture, a turn ends as the next begins, and every
 arm has another face after a change. In every face of the two a mark is a mere stroke and a letter with arms is not.
 
+Overlay Sheet (`overlay-sheet.ts`): at every height the rows can be read and no text lies over another.
+
 The picture an image element is given (`svg-image.ts`): every outline used again is written out in its place and order.
 
 The page effects (`page-effects.ts`): whatever a file asks for, the shader gets numbers in range, the page reads back what

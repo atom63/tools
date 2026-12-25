@@ -4,6 +4,8 @@ import { loadPhrases } from '../tools/layout/phrases'
 import { foldsOn, lyingBox, splitOf } from '../fold/fold'
 import { isBlind, type Finish, type FinishPlate } from '../finish/finish'
 import { missingIn, TypeDrawer, type TypeRun } from '../tools/layout/type/setter'
+import { drawConstruct } from '../tools/pieces/construct'
+import { bendFilter } from '../tools/pieces/glass'
 import { RATIO_SIZES, toolCanvas } from '../tools/ratios'
 import { PHOTO_PRINT, printedOn } from '../tools/photo-print'
 import { buildToolRequest, PALETTE_PARAMETER } from '../tools/request'
@@ -32,6 +34,8 @@ export interface Picture extends Pick<ToolOutput, 'svg' | 'width' | 'height'> {
   plain?: true
   /** What lies under it shows softened inside this path (own px). */
   backdrop?: ToolOutput['backdrop']
+  /** It is lines drawn from where the other elements stand, and not its own drawing. */
+  construct?: ToolOutput['construct']
 }
 
 export interface PageOutput {
@@ -158,7 +162,7 @@ export async function prepareText(page: ResolvedPage, loadAsset: ToolAssetLoader
 }
 
 /** What a tool drew, as an element's picture; its ink is the tool's word or, until it is measured, the canvas inside the margins. */
-export const pictureOf = ({ svg, width, height, ink, backdrop }: ToolOutput, { palette, canvas }: ToolRunRequest): Picture => ({
+export const pictureOf = ({ svg, width, height, ink, backdrop, construct }: ToolOutput, { palette, canvas }: ToolRunRequest): Picture => ({
   svg,
   width,
   height,
@@ -166,6 +170,7 @@ export const pictureOf = ({ svg, width, height, ink, backdrop }: ToolOutput, { p
   ink: { ...(ink ?? canvas.content) },
   ...(ink ? { exact: true as const } : {}),
   ...(backdrop ? { backdrop } : {}),
+  ...(construct ? { construct } : {}),
 })
 
 /** Runs the tools of the page's visible pictures. Call `preparePage` first. */
@@ -184,8 +189,8 @@ export type Frame = Omit<Picture, 'ink' | 'exact'>
 
 /** What a tool drew for one moment, as a frame. */
 export function frameOf(output: ToolOutput, request: ToolRunRequest): Frame {
-  const { svg, width, height, background, backdrop } = pictureOf(output, request)
-  return { svg, width, height, background, ...(backdrop ? { backdrop } : {}) }
+  const { svg, width, height, background, backdrop, construct } = pictureOf(output, request)
+  return { svg, width, height, background, ...(backdrop ? { backdrop } : {}), ...(construct ? { construct } : {}) }
 }
 
 /** The visible pictures that change inside, so that each moment has its own drawing of them. */
@@ -338,6 +343,12 @@ export function layerTransform({ frame, rotate, shift, zoom }: Pick<Layer, 'fram
   return `translate(${fmt(x + shift.x)} ${fmt(y + shift.y)})${rotate ? ` rotate(${fmt(rotate)})` : ''}${zoom === 1 ? '' : ` scale(${Number(zoom.toFixed(5))})`} translate(${fmt(-x)} ${fmt(-y)})`
 }
 
+/** What takes page px to the own px of an element's picture, wherever it stands: the way there, undone from its end. */
+function undone({ frame, rotate, shift, zoom, x, y, scale }: Extract<Layer, { kind: 'graphic' }>): string {
+  const [cx, cy] = [frame.x + frame.w / 2, frame.y + frame.h / 2]
+  return `scale(${Number((1 / scale).toFixed(7))}) translate(${fmt(cx - x)} ${fmt(cy - y)}) scale(${Number((1 / zoom).toFixed(7))}) rotate(${fmt(-rotate)}) translate(${fmt(-cx - shift.x)} ${fmt(-cy - shift.y)})`
+}
+
 /** How much deeper the blur is where a translucent sheet stands off the page. */
 const STANDS_OFF = 3
 
@@ -361,7 +372,7 @@ export function backdropSvg(layer: Layer, { palette, canvas }: Pick<ResolvedPage
   const backdrop = layer.kind === 'graphic' && (frame ?? layer.picture).backdrop
   if (layer.kind !== 'graphic' || !backdrop) return ''
   const { width, height } = RATIO_SIZES[canvas]
-  const { d, blur, off, through } = backdrop
+  const { d, blur, off, bend, through } = backdrop
   const lies = `${layerTransform(layer)} translate(${fmt(layer.x)} ${fmt(layer.y)}) scale(${Number(layer.scale.toFixed(5))})`.trim()
   const [clip, soft] = [`${under}__sheet`, `${under}__soft`]
   const deep = blur * layer.scale * layer.zoom
@@ -372,10 +383,39 @@ export function backdropSvg(layer: Layer, { palette, canvas }: Pick<ResolvedPage
     const softened = deep > 0.05 ? `<feGaussianBlur stdDeviation="${fmt(deep)}" />` : ''
     return `<defs>${cut}<filter id="${soft}" ${region} color-interpolation-filters="sRGB">${apartFrom(palette.roles.background, through.ink)}${softened}</filter></defs><g clip-path="url(#${clip})"${shown}><rect width="${width}" height="${height}" fill="${through.ground}" /><use href="#${under}" filter="url(#${soft})" /></g>`
   }
+  if (bend) {
+    if (!(layer.zoom > 0 && layer.scale > 0)) return ''
+    // The glass is turned with its ribs, so the page is thrown in the pane's own px: laid there turned back, and turned again with it.
+    const back = undone(layer)
+    return `<defs>${cut}${bendFilter(soft, bend, blur)}</defs><g clip-path="url(#${clip})"${shown}><g transform="${lies}"><g filter="url(#${soft})"><g transform="${back}"><rect x="${-width}" y="${-height}" width="${3 * width}" height="${3 * height}" fill="${palette.roles.background}" /><use href="#${under}" /></g></g></g></g>`
+  }
   // Where the sheet stands off, the page is blurred once more, much deeper, and laid over through the sheet's own mask.
   const far = off && deep > 0.05 ? { mask: `${under}__off`, soft: `${under}__far` } : undefined
   const more = far && off ? `<filter id="${far.soft}" ${region}><feGaussianBlur stdDeviation="${fmt(deep * STANDS_OFF)}" /></filter><mask id="${far.mask}" maskUnits="userSpaceOnUse" x="0" y="0" width="${width}" height="${height}"><image x="${fmt(off.x)}" y="${fmt(off.y)}" width="${fmt(off.w)}" height="${fmt(off.h)}" preserveAspectRatio="none" transform="${lies}" href="${off.href}" /></mask>` : ''
   return `<defs>${cut}<filter id="${soft}" ${region}><feGaussianBlur stdDeviation="${fmt(deep)}" /></filter>${more}</defs><g clip-path="url(#${clip})"${shown}><rect width="${width}" height="${height}" fill="${palette.roles.background}" /><use href="#${under}"${deep > 0.05 ? ` filter="url(#${soft})"` : ''} />${far ? `<g mask="url(#${far.mask})"><use href="#${under}" filter="url(#${far.soft})" /></g>` : ''}</g>`
+}
+
+/**
+ * The lines of an element that draws them from the others: where each of those stands now, as it is moved and turned, so
+ * the lines follow. They are cut at the element's own frame. Empty for any other element.
+ */
+export function constructSvg(layer: Layer, layers: Layer[], canvas: ResolvedPage['canvas'], frame?: Pick<Frame, 'construct'>): string {
+  const settings = layer.kind === 'graphic' && (frame ?? layer.picture).construct
+  if (!settings) return ''
+  const others = layers.filter((other) => other !== layer && other.opacity > 0 && !(other.kind === 'graphic' && other.picture.construct))
+  const boxes = others.map(({ frame, box, clipped, rotate, shift, zoom }) => {
+    // What is cut at its frame ends there, whatever of it runs past.
+    const [left, top] = clipped ? [Math.max(box.x, frame.x), Math.max(box.y, frame.y)] : [box.x, box.y]
+    const [right, foot] = clipped ? [Math.min(box.x + box.w, frame.x + frame.w), Math.min(box.y + box.h, frame.y + frame.h)] : [box.x + box.w, box.y + box.h]
+    const [cx, cy] = [frame.x + frame.w / 2, frame.y + frame.h / 2]
+    const turn = (rotate * Math.PI) / 180
+    const [dx, dy] = [((left + right) / 2 - cx) * zoom, ((top + foot) / 2 - cy) * zoom]
+    return { x: cx + shift.x + dx * Math.cos(turn) - dy * Math.sin(turn), y: cy + shift.y + dx * Math.sin(turn) + dy * Math.cos(turn), w: (right - left) * zoom, h: (foot - top) * zoom, turn }
+  })
+  const { x, y, w, h } = layer.frame
+  const clip = `${layer.id}__lines`
+  const transform = layerTransform(layer)
+  return `<clipPath id="${clip}"><rect x="${fmt(x)}" y="${fmt(y)}" width="${fmt(w)}" height="${fmt(h)}"${transform ? ` transform="${transform}"` : ''} /></clipPath><g clip-path="url(#${clip})">${drawConstruct(boxes, RATIO_SIZES[canvas], settings)}</g>`
 }
 
 type ShapeLayer = Extract<Layer, { kind: 'shape' }>
@@ -572,6 +612,8 @@ export function pageDrawer(page: ResolvedPage, pictures: Record<string, Picture>
     /** Every element as it is written where text turns colour so. */
     const writeAll = ({ over }: TextTurns) => moved.map((layer, index) => {
       const { id, opacity, split } = layer
+      const lines = constructSvg(layer, moved, page.canvas, frames[id])
+      if (lines) return cutAt(split, size, `<g data-element="${id}"${opacity < 1 ? ` opacity="${fmt(opacity)}"` : ''}>${lines}</g>`)
       const transform = layerTransform(layer)
       const turned = over[id]
       const placed = (body: string) => cutAt(split, size, transform ? `<g transform="${transform}">${body}</g>` : body)
@@ -605,6 +647,8 @@ ${body(writeAll(turns), without)}${options.guides ? `\n${guides(page)}` : ''}
           // A sheet's drawing is a large PNG, and its outline is all a plate needs.
           if (layer.picture.plain) return stand(layer, `<rect x="${fmt(layer.box.x)}" y="${fmt(layer.box.y)}" width="${fmt(layer.box.w)}" height="${fmt(layer.box.h)}" fill="${color}" />`)
           const frame = frames[layer.id] ?? layer.picture
+          const lines = constructSvg(layer, moved, page.canvas, frame)
+          if (lines) return `<g filter="url(#flat-${color.slice(1)})">${cutAt(layer.split, size, lines)}</g>`
           const { backdrop } = frame
           // A translucent sheet draws what is under it anew, so nothing under it keeps its finish.
           const sheet = backdrop ? stand(layer, `<path d="${backdrop.d}" transform="translate(${fmt(layer.x)} ${fmt(layer.y)}) scale(${Number(layer.scale.toFixed(5))})" fill="${color}" />`) : ''

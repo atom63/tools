@@ -1,0 +1,30 @@
+# Three looks, taken apart
+
+What makes each look work, read from published posters (Ref), and how to build it here (Ours, not reviewed yet).
+Take one or two of the moves for a subject that asks for them; do not copy a whole poster.
+
+## Experimental grid
+
+- The structure is the ornament (Ref): grid lines, nodes, dimensions and angles stay visible and belong to the type they hold.
+- One very large word is broken over lines or cut by the grid; everything else is small and set flush (Ref).
+- Two colours and the paper, one of them for the lines or a single word (Ref).
+- Here: `construction` over the page. `edges` for a page of blocks, `measure` for one object, `rays` for a direction in the
+  picture, `nodes` for type treated as a drawing. Three to six elements are enough; more lines and the small type drowns (Ours).
+- Every line comes from an element's box, so align the elements first: aligned elements share a line, loose ones make a tangle (Ours).
+
+## Two-ink offset print
+
+- A photo pushed to one ink on a strong ground, with grit in the solid parts and none of the middle tones (Ref).
+- Two or three flat colours with a wide gap in lightness; the picture and the type share an ink (Ref).
+- The photo is repeated, cropped or set in tiles, and type fills the page edge to edge (Ref).
+- Here: `photo-print` with `print.method` `grit`, or `photo-tiles`. Take a subject with a clear outline: a bird, a cat, a runner.
+  A cut-out in one ink over huge type in the other is the strongest use (Ours).
+- Add `riso` or `newsprint` paper, not both paper wear and heavy grit (Ours).
+
+## Ribbed glass
+
+- A pane covers a part of the picture; the clear part beside it says what the picture is (Ref).
+- Few colours, soft light, small quiet type, one large word (Ref).
+- Here: `ribbed-glass` over a half or two thirds of the page, from edge to edge. Let the title run from the clear part into the
+  glass, and lay the small type on the glass over a dark, even part of the picture (Ours).
+- Wide ribs (56 px and up) for type, narrow ones (18 to 36) for a photo alone (Ours).

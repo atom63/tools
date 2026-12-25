@@ -8,7 +8,7 @@ import { pageShaded } from '../page/effects'
 import { frameRect, type PageGrid, type Rect } from '../page/grid'
 import { Letters, pageWithin } from '../page/letters'
 import { foldAmountAt, lettersTarget, moveLayers, scrambles, type Shift } from '../page/motion'
-import { backdropSvg, layerTransform, shapeSvg, splitClips, textTurns, turnColors, type Layer } from '../page/render'
+import { backdropSvg, constructSvg, layerTransform, shapeSvg, splitClips, textTurns, turnColors, type Layer } from '../page/render'
 import type { AxisPage, Frame } from '../page/types'
 import { boxLength, CORNERS, FLAT, type Corners } from '../shape/warp'
 import { TypeDrawer } from '../tools/layout/type/setter'
@@ -71,6 +71,8 @@ interface Target {
   /** Cut at a fold: its lower part lies this much further down. */
   split?: Layer['split']
   locked: boolean
+  /** Lines over the page: whatever they are drawn on is met first. */
+  lines: boolean
   /** A shape's own box at rest, how far one box length goes on the page, and where its corners are pulled to. */
   pull?: { box: Rect; reach: { x: number; y: number }; corners: Corners }
 }
@@ -115,7 +117,7 @@ function targetsOf({ resolved, layers }: Pick<LayoutEditor, 'resolved' | 'layers
     const layer = layers.find((item) => item.id === id)
     const own = element.kind === 'shape' && canPull(resolved.timeline, id) ? resting.find((item) => item.id === id) : undefined
     const pull = own?.kind === 'shape' && layer?.kind === 'shape' ? { box: own.box, reach: { x: boxLength(own.shape.box.w) * own.scale.x, y: boxLength(own.shape.box.h) * own.scale.y }, corners: layer.corners ?? FLAT } : undefined
-    return [{ id, frame, rect, touch: !layer || layer.clipped ? rect : layer.box, rotate: layer?.rotate ?? set.rotate ?? 0, shift: layer?.shift ?? { x: 0, y: 0 }, zoom: layer?.zoom ?? 1, split: layer?.split, locked: !!set.locked, pull }]
+    return [{ id, frame, rect, touch: !layer || layer.clipped ? rect : layer.box, rotate: layer?.rotate ?? set.rotate ?? 0, shift: layer?.shift ?? { x: 0, y: 0 }, zoom: layer?.zoom ?? 1, split: layer?.split, locked: !!set.locked, lines: layer?.kind === 'graphic' && !!layer.picture.construct, pull }]
   })
 }
 
@@ -222,13 +224,13 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
   }
   const canvasPoint = ({ x, y }: Point): Point => ({ x: view.x + x / view.zoom, y: view.y + y / view.zoom })
 
-  /** The element under a point: the nearest ink, then the chosen element's frame, then a picture lying on the whole page. */
+  /** The element under a point: the nearest ink, then the chosen element's frame, then a picture or lines lying on the whole page. */
   function targetAt(point: Point): Target | undefined {
     const free = targets.filter(({ locked }) => !locked)
-    const inked = free.findLast((target) => target.frame && onTarget(target, target.touch, point))
+    const inked = free.findLast((target) => target.frame && !target.lines && onTarget(target, target.touch, point))
     if (inked) return inked
     if (chosen && !chosen.locked && onTarget(chosen, chosen.rect, point)) return chosen
-    return free.findLast((target) => !target.frame && onTarget(target, target.rect, point))
+    return free.findLast((target) => (!target.frame || target.lines) && onTarget(target, target.rect, point))
   }
 
   function onPointerDown(event: ReactPointerEvent<SVGSVGElement>) {
@@ -466,6 +468,8 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
                     ))}
                   </g>,
                 )
+              const lines = constructSvg(layer, layers, resolved.canvas, frames[id])
+              if (lines) return over(<Fragment key={id}>{cut(<g data-element={id} opacity={opacity} dangerouslySetInnerHTML={{ __html: lines }} />)}</Fragment>)
               const body =
                 layer.kind === 'graphic' ? (
                   <g {...shared}>

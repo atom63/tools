@@ -62,9 +62,9 @@ for (const tool of tools) {
 
   const presets = tool.presets.length > 0 ? tool.presets : [{ id: 'defaults', label: 'defaults', inputs: {}, parameters: {} }]
   for (const ratio of toolRatios(tool)) {
-    // Photo Print works per pixel, over a second a picture, and each preset is another method: away from its own
-    // ratio one seed drawn once is enough.
-    const once = tool.id === 'photo-print' && ratio !== '4:5'
+    // Photo Print and Photo Tiles work per pixel, over a second a picture: away from their own ratio one seed drawn
+    // once is enough.
+    const once = ['photo-print', 'photo-tiles'].includes(tool.id) && ratio !== '4:5'
     for (const preset of presets) {
       for (const seed of once ? [1] : [1, 2, 90001]) {
         const first = run(tool, seed, preset.inputs, preset.parameters, ratio)
@@ -98,7 +98,8 @@ for (const tool of tools) {
   const { sheetTool, sheetWords } = await import('../src/tools/pieces/sheetTool')
   const { objectTool } = await import('../src/tools/pieces/objectTool')
   const { cardTool } = await import('../src/tools/pieces/cardTool')
-  for (const tool of [tapeTool, stickerTool, sheetTool, objectTool, cardTool]) {
+  const { glassTool } = await import('../src/tools/pieces/glassTool')
+  for (const tool of [tapeTool, stickerTool, sheetTool, objectTool, cardTool, glassTool]) {
     for (const preset of tool.presets) {
       await tool.prepareFor?.(preset.parameters, readToolAsset, preset.inputs)
       const { ink, width, height, stats } = run(tool, 1, preset.inputs, preset.parameters)
@@ -124,9 +125,21 @@ for (const tool of tools) {
   }
   const { w: across, h: down } = cardTool.piece!.size({}, { width: 1080, height: 1920, margin: 70 })
   if (across !== 940 || down !== 1780) throw new Error('cut-card: comes onto a page without one margin on all four sides')
+  const { toolRng } = await import('../src/tools/seed')
+  // Photo Tiles: a changed tile is on the grid and on no other, and more change only adds tiles.
+  const { changedTiles } = await import('../src/tools/photo-tiles/tiles')
+  for (let seed = 1; seed <= 300; seed++) {
+    const [columns, rows] = [2 + (seed % 9), 1 + (seed % 11)]
+    const at = (change: number) => changedTiles(columns, rows, change, [[0.5, 0.5]], toolRng(seed, undefined))
+    for (const change of [0, 0.4, 1]) {
+      const cells = at(change).flatMap(({ column, row, span }) => Array.from({ length: span * span }, (_, i) => [column + (i % span), row + Math.floor(i / span)]))
+      if (cells.some(([column, row]) => column >= columns || row >= rows)) throw new Error(`photo-tiles ${seed}: a tile runs off the grid`)
+      if (new Set(cells.join(';').split(';')).size !== cells.length && cells.length) throw new Error(`photo-tiles ${seed}: two tiles lie on one cell`)
+      if (cells.length !== Math.round(columns * rows * change)) throw new Error(`photo-tiles ${seed}: ${cells.length} cells changed at ${change}`)
+    }
+  }
   // However a card is cut, its outline reaches all four sides and never crosses itself, or a piece would fall out of it.
   const { CARD_SHAPES, cardOutline } = await import('../src/tools/pieces/card')
-  const { toolRng } = await import('../src/tools/seed')
   // Which side of a line a point is on; two pieces of one straight side do not cross, whatever the rounding says.
   const side = ([ax, ay]: number[], [bx, by]: number[], [cx, cy]: number[]) => {
     const area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax)

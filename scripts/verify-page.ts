@@ -229,6 +229,43 @@ await check('a card shows what is under it in one colour of its own, and the gro
   assert.ok((await under('brown')) > 0.7 && (await under('black')) > 0.7, 'a dark card does not show it pale')
   assert.ok((await under('white')) < 0.2 && (await under('grey')) < 0.2, 'a light card shows it pale, so hardly at all')
 })
+await check('ribbed glass bends the page under it in its own px, turned back and forth with the pane', async () => {
+  const big = { id: 'big', text: '回声', size: 600, frame: { x: 100, y: 100, w: 1400, h: 800 } }
+  const glass = { id: 'glass', tool: 'ribbed-glass', frame: { x: 300, y: 300, w: 1000, h: 1400 } }
+  for (const rotate of [0, 30]) {
+    const { svg } = await draw(page({ elements: [big, glass], overrides: { glass: { rotate } } } as never))
+    assert.match(svg, /<filter id="glass__under__soft"[^>]*>.*?<feDisplacementMap/, 'the page is not bent')
+    const [, there, back] = /<g transform="([^"]+)"><g filter="url\(#glass__under__soft\)"><g transform="([^"]+)">/.exec(svg) ?? []
+    assert.ok(there && back, 'the page is not laid in the px of the pane')
+    // Laid there and back, a point of the page is where it was, or the page would shift under plain glass.
+    const run = (transform: string, [x, y]: number[]) => [...transform.matchAll(/(\w+)\(([^)]+)\)/g)].reverse().reduce(([x, y], [, name, values]) => {
+      const [a, b = 0, c = 0] = values.split(' ').map(Number)
+      if (name === 'translate') return [x + a, y + b]
+      if (name === 'scale') return [x * a, y * a]
+      // `rotate(degrees x y)` turns about a point.
+      const turn = (a * Math.PI) / 180
+      return [b + (x - b) * Math.cos(turn) - (y - c) * Math.sin(turn), c + (x - b) * Math.sin(turn) + (y - c) * Math.cos(turn)]
+    }, [x, y])
+    for (const point of [[0, 0], [1600, 0], [700, 1900]]) {
+      const [x, y] = run(there, run(back, point))
+      assert.ok(Math.hypot(x - point[0], y - point[1]) < 0.5, `turned ${rotate}: ${point} comes back at ${x}, ${y}`)
+    }
+  }
+})
+await check('construction lines stand on the elements of the page and follow them', async () => {
+  const lines = { id: 'lines', tool: 'construction', parameters: { 'lines.style': 'measure', 'lines.numbers': false, 'lines.reach': 0 }, frame: { x: 0, y: 0, w: 1600, h: 2000 } }
+  const block = { id: 'block', shape: [{ d: 'M0 0H100V100H0Z' }], frame: { x: 400, y: 600, w: 500, h: 500 } }
+  const drawn = async (override: object) => {
+    const { svg } = await draw(page({ elements: [block, lines], overrides: { block: override } } as never))
+    const [, body] = /data-element="lines"[^>]*>(.*?)<\/g><\/g>/s.exec(svg) ?? []
+    assert.ok(body, 'no lines are drawn')
+    return [...body.matchAll(/<path d="M(\S+) (\S+)L(\S+) (\S+)"/g)].slice(0, 2).map((match) => match.slice(1).map(Number))
+  }
+  const [width, height] = await drawn({})
+  assert.deepEqual([width[0], width[2], height[1], height[3]], [400, 900, 600, 1100], 'the lines are not as long as the block')
+  const [turned] = await drawn({ rotate: 90 })
+  assert.ok(Math.abs(turned[0] - turned[2]) < 0.1 && Math.abs(Math.abs(turned[1] - turned[3]) - 500) < 0.1, 'the lines do not turn with the block')
+})
 await check('the paper knows where a sheet lies, as it is turned, hidden and moved', () => {
   const sheet = { id: 'sheet', tool: 'overlay-sheet', align: 'center', anchor: 'center', frame: { x: 400, y: 500, w: 800, h: 1000 } }
   const said = (extra: object, t = 0) => effectPass(resolved(page({ paper: { kind: 'map' }, elements: [sheet], ...extra } as never)), t)!.steps[0].uniforms
@@ -595,6 +632,8 @@ try {
       assert.ok(element.kind === 'graphic')
       const own = tool.run(elementRequest(drawn.page, element, drawn.inputs.one))
       if (element.config.ratio !== '4:5') continue
+      // Glass shows a photo of its own only where no page is behind it, and construction lines are drawn from the page's other elements.
+      if (own.backdrop?.bend || own.construct) continue
       // The page draws a card's own colour under it, with what shows through; the tool leaves that to the page.
       const { d, through } = own.backdrop ?? {}
       const alone = through ? own.svg.replace(/(<rect width="100%" height="100%" fill="#[^"]+" \/>)(?!<path)(?=\n)/, `$1<path d="${d}" fill="${through.ground}" />`) : own.svg
@@ -637,7 +676,8 @@ try {
 
   await check('a framed picture stands with its ink on its frame', async () => {
     const frame = { x: 300, y: 500, w: 900, h: 700 }
-    for (const tool of tools) {
+    // Construction lines have no picture to fit: the page draws them.
+    for (const tool of tools.filter(({ id }) => id !== 'construction')) {
       for (const fit of ['contain', 'cover'] as const) {
         const { svg, placed } = await draw(page({ palette: tool.palettes[0].id, elements: [{ id: 'p', tool: tool.id, preset: tool.presets[0].id, frame, fit }] }), session.pixels)
         const { box } = placed[0]

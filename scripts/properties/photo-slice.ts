@@ -195,3 +195,23 @@ properties.push({
     })
   },
 })
+
+properties.push({
+  name: 'photo-slice render: strips and rings that did not move apart are one, and each runs on under the next',
+  fix: 'hairlines of the ground between the strips of a page shown small, down to a photo with Shift at 0',
+  check: async () => {
+    const { prepareTools, tool, option, stop, sampleKey, toolSeed } = await import('./harness-tools')
+    const { buildToolRequest } = await import('../../src/tools/request')
+    await prepareTools()
+    const slice = tool('photo-slice')
+    const request = fc.record({ seed: toolSeed, subject: sampleKey, cut: fc.constantFrom('rows', 'cols'), ground: option(slice, 'slice.ground'), count: stop(slice, 'slice.count'), shift: stop(slice, 'slice.shift'), protect: stop(slice, 'slice.protect') })
+    holds(request, 40, (r) => {
+      const { svg } = slice.run(buildToolRequest(slice, { seed: r.seed, inputs: { subject: r.subject }, parameters: { 'slice.cut': r.cut, 'slice.ground': r.ground, 'slice.count': r.count, 'slice.shift': r.shift, 'slice.protect': r.protect } }))
+      const strips = rects(svg, /<clipPath id="ps-c\d+"><rect x="([\d.-]+)" y="([\d.-]+)" width="([\d.-]+)" height="([\d.-]+)" \/>/g).map(([x, y, w, h]) => (r.cut === 'rows' ? [y, y + h] : [x, x + w]))
+      if (r.shift === 0) assert(strips.length === 1, `${strips.length} strips where nothing moved`)
+      const least = r.ground === 'echo' ? 0.5 : 3.9
+      strips.slice(1).forEach(([from], i) => assert(strips[i][1] - from >= least, `strip ${i} ends ${strips[i][1] - from} px past the next one's start`))
+      if (r.ground === 'photo') assert(/\n<use href="#ps-src" \/><g clip-path/.test(svg), 'no photo behind the strips')
+    })
+  },
+})

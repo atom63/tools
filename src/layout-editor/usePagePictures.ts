@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { svgImageUrl } from '../engine/svgImage'
 import { changingPictures, elementRequest, elementSvg, frameOf, inkBounds, pictureOf, type Frame, type Picture } from '../page/render'
 import type { ResolvedElement, ResolvedPage } from '../page/types'
 import { outputKey, renderOutput } from '../render/outputs'
@@ -31,11 +32,9 @@ export function elementInputs({ config }: Graphic): { inputs: ToolInputValues; l
   return { inputs, lost }
 }
 
-const svgUrl = (svg: string) => URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }))
-
 /** A picture's pixels at its own size, RGBA. */
 export async function picturePixels({ svg, width, height, background }: Omit<Picture, 'ink'>): Promise<Pixels | undefined> {
-  const url = svgUrl(svg)
+  const url = svgImageUrl(svg)
   try {
     const image = new Image()
     image.src = url
@@ -53,7 +52,7 @@ export async function picturePixels({ svg, width, height, background }: Omit<Pic
 }
 
 /** The address the canvas shows an element's picture from. */
-const shownFrom = (id: string, { svg, width, height, background }: Frame) => svgUrl(elementSvg({ svg, width, height }, id, background).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))
+const shownFrom = (id: string, { svg, width, height, background }: Frame) => svgImageUrl(elementSvg({ svg, width, height }, id, background).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))
 
 /** The drawings of the pictures that change inside, for a loop position: what an export draws a frame with. */
 export async function framesAt(page: ResolvedPage, t: number, signal?: AbortSignal): Promise<Record<string, Frame>> {

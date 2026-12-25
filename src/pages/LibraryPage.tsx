@@ -8,24 +8,39 @@ import { TopBar } from '../components/TopBar'
 import { useCompact } from '../hooks/useCompact'
 import { useI18n } from '../i18n/context'
 import { usePages } from '../layout-editor/usePages'
+import type { LibrarySearch } from '../lib/routes'
 import { LIBRARY, POSTER_SETS } from '../library'
 
 const ALL = 'all'
 
 interface LibraryPageProps {
-  /** The poster the address names, shown large. */
-  poster?: string
-  /** Puts the poster on screen in the address. */
-  onShow: (poster?: string) => void
+  /** What the address asks for: a poster shown large, one set, words to search for. */
+  search: LibrarySearch
+  /** Puts it in the address; `push` as a step the back button undoes. */
+  onSearch: (search: LibrarySearch, push?: boolean) => void
 }
 
 /** The library: every finished poster, by set with the newest first, to look at large and to open as a page of one's own. */
-export function LibraryPage({ poster, onShow }: LibraryPageProps) {
+export function LibraryPage({ search, onSearch }: LibraryPageProps) {
   const compact = useCompact()
   const { t, locale } = useI18n()
-  const [setId, setSetId] = useState(ALL)
-  const [query, setQuery] = useState('')
+  const setId = POSTER_SETS.some(({ id }) => id === search.set) ? search.set! : ALL
+  const [query, setQuery] = useState(search.q ?? '')
   const { openPage } = usePages()
+
+  // The field leads while someone types; a link or a step in the history sets it.
+  const stepped = useRef(false)
+  useEffect(() => {
+    const onStep = () => {
+      stepped.current = true
+    }
+    window.addEventListener('popstate', onStep)
+    return () => window.removeEventListener('popstate', onStep)
+  }, [])
+  useEffect(() => {
+    if (stepped.current) setQuery(search.q ?? '')
+    stepped.current = false
+  }, [search.q])
 
   const words = query.trim().toLowerCase().split(/\s+/)
   const shown = LIBRARY.filter(({ name, set }) => {
@@ -33,15 +48,13 @@ export function LibraryPage({ poster, onShow }: LibraryPageProps) {
     const said = `${name} ${set.name} ${set.zh}`.toLowerCase()
     return words.every((word) => said.includes(word))
   })
-  const { show, viewer } = usePosterViewer(shown, openPage, (next) => onShow(next?.key))
+  const inAddress = (set: string, q: string, poster?: string): LibrarySearch => ({ ...(set !== ALL ? { set } : {}), ...(q.trim() ? { q: q.trim() } : {}), ...(poster ? { poster } : {}) })
+  const { show, viewer } = usePosterViewer(shown, openPage, search.poster, (poster, push) => onSearch(inAddress(setId, query, poster), push))
 
-  // The address names a poster only on arrival; after that the viewer leads.
-  const arrival = useRef(poster)
-  useEffect(() => {
-    const at = shown.findIndex(({ key }) => key === arrival.current)
-    arrival.current = undefined
-    if (at >= 0) show(at)
-  })
+  function filter(set: string, q: string) {
+    setQuery(q)
+    onSearch(inAddress(set, q))
+  }
 
   const content = (
     <div className="home__content">
@@ -50,9 +63,9 @@ export function LibraryPage({ poster, onShow }: LibraryPageProps) {
           <h2>{t('library.title')}</h2>
           <span className="home__count">{t('library.count', { count: LIBRARY.length })}</span>
         </div>
-        <SearchField className="library__search" aria-label={t('library.search')} placeholder={t('library.search')} value={query} onValueChange={setQuery} />
+        <SearchField className="library__search" aria-label={t('library.search')} placeholder={t('library.search')} value={query} onValueChange={(next) => filter(setId, next)} />
         <ScrollableList className="library__sets" showChevrons={!compact}>
-          <ToggleGroup aria-label={t('library.sets')} variant="pills" size="sm" value={[setId]} onValueChange={([next]) => next && setSetId(next)}>
+          <ToggleGroup aria-label={t('library.sets')} variant="pills" size="sm" value={[setId]} onValueChange={([next]) => next && filter(next, query)}>
             <ToggleGroupItem value={ALL}>{t('library.allSets')}</ToggleGroupItem>
             {POSTER_SETS.map((set) => (
               <ToggleGroupItem key={set.id} value={set.id}>
@@ -73,7 +86,7 @@ export function LibraryPage({ poster, onShow }: LibraryPageProps) {
             </div>
             <ul className="home__tiles">
               {posters.map(({ item, at }) => (
-                <PosterTile key={item.key} poster={item} onOpen={(from) => show(at, from)} />
+                <PosterTile key={item.key} poster={item} note={item.page ? undefined : t('library.lookOnly')} onOpen={(from) => show(at, from)} />
               ))}
             </ul>
           </section>
@@ -82,14 +95,7 @@ export function LibraryPage({ poster, onShow }: LibraryPageProps) {
       {shown.length ? null : (
         <div className="library__none">
           <p>{t('library.none')}</p>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              setQuery('')
-              setSetId(ALL)
-            }}
-          >
+          <Button variant="outline" size="sm" onClick={() => filter(ALL, '')}>
             {t('library.clear')}
           </Button>
         </div>

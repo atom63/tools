@@ -32,11 +32,11 @@ export function LayoutRoute() {
   return page ? <LayoutPage id={page} tool={tool} preset={preset} seed={seed} sample={sample} initialSelected={select ?? tool} /> : null
 }
 
-/** `#/library`: the finished posters, `?poster=<set>/<poster>` with one of them large. */
+/** `#/library`: the finished posters, maybe of one set or by words, `?poster=<set>/<poster>` with one of them large. */
 export function LibraryRoute() {
   const navigate = useNavigate()
-  const { poster } = useSearch({ strict: false }) as LibrarySearch
-  return <LibraryPage poster={poster} onShow={(key) => void navigate({ to: '/library', search: key ? { poster: key } : {}, replace: true })} />
+  const search = useSearch({ strict: false }) as LibrarySearch
+  return <LibraryPage search={search} onSearch={(next, push) => void navigate({ to: '/library', search: next, replace: !push })} />
 }
 
 /** A tool's own page, in the local workspace. */

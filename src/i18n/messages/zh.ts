@@ -232,7 +232,7 @@ export const zh = {
   'library.none': '没有找到海报',
   'library.clear': '清除',
   'library.remix': 'Remix',
-  'library.lookOnly': '只能看，不能 remix',
+  'library.lookOnly': '只能看',
   'library.viewer.close': '关闭',
   'library.viewer.previous': '上一张',
   'library.viewer.next': '下一张',

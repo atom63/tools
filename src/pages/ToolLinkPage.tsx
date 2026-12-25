@@ -29,7 +29,7 @@ export function ToolLinkPage({ toolId, seed, v, preset: presetId }: ToolLinkPage
       toast.warning(t('tool.unknown', { id: toolId }), { id: 'tool-unknown' })
       window.location.replace(HOME_HREF)
     } else if (!preset || !laysType(preset.parameters)) {
-      window.location.replace(toolPictureHref(tool.id, { seed, preset: preset?.id }))
+      window.location.replace(toolPictureHref(tool.id, { seed, preset: (preset ?? tool.presets[0])?.id }))
     } else
       void arrangeTyped(presetVersion(tool, preset, seed)).then((page) => {
         if (cancelled) return

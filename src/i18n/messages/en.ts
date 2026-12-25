@@ -230,7 +230,7 @@ export const en: Messages = {
   'library.none': 'No poster matches',
   'library.clear': 'Clear',
   'library.remix': 'Remix',
-  'library.lookOnly': 'To look at only',
+  'library.lookOnly': 'View only',
   'library.viewer.close': 'Close',
   'library.viewer.previous': 'Previous poster',
   'library.viewer.next': 'Next poster',

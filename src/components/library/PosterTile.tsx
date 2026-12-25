@@ -6,13 +6,14 @@ import { HomeTile } from '../home/HomeTile'
 interface PosterTileProps {
   poster: LibraryPoster
   note?: string
-  onOpen: (from: HTMLElement) => void
+  /** Shows it large on this page; without it the tile leads to the library. */
+  onOpen?: (from: HTMLElement) => void
 }
 
-/** A poster of the library as a tile. A click shows it large here; its address does the same in a new tab. */
+/** A poster of the library as a tile. */
 export function PosterTile({ poster, note, onOpen }: PosterTileProps) {
   const open = (event: MouseEvent<HTMLElement>) => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    if (!onOpen || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
     onOpen(event.currentTarget.querySelector('img') ?? event.currentTarget)
   }

@@ -8,7 +8,6 @@ import { HomeTile } from '../components/home/HomeTile'
 import { SamplePreview } from '../components/home/SamplePreview'
 import { ToolPreview } from '../components/home/ToolPreview'
 import { PosterTile } from '../components/library/PosterTile'
-import { usePosterViewer } from '../components/library/usePosterViewer'
 import { RAIL_WIDTH, StudioRail } from '../components/StudioRail'
 import { TopBar } from '../components/TopBar'
 import { useCompact } from '../hooks/useCompact'
@@ -49,8 +48,7 @@ export function IndexPage({ lastToolId }: IndexPageProps) {
   const [all, setAll] = useState(false)
   const [blankId, setBlankId] = useState(newPageId)
   const picker = useRef<HTMLInputElement>(null)
-  const { pages, nameOf, openFile, openPage, actions, dialog } = usePages()
-  const { show, viewer } = usePosterViewer(PICKS, openPage)
+  const { pages, nameOf, openFile, actions, dialog } = usePages()
   const editing = !workspaceEnabled
   const kept = editing ? pages.filter(pageContent).sort((a, b) => b.at - a.at) : []
   /** The parts of the page the rail goes to, by the id of their heading. */
@@ -161,8 +159,8 @@ export function IndexPage({ lastToolId }: IndexPageProps) {
               </div>
             </div>
             <ul className="home__tiles home__library">
-              {PICKS.map((poster, at) => (
-                <PosterTile key={poster.key} poster={poster} note={locale === 'zh' ? poster.set.zh : poster.set.name} onOpen={(from) => show(at, from)} />
+              {PICKS.map((poster) => (
+                <PosterTile key={poster.key} poster={poster} note={locale === 'zh' ? poster.set.zh : poster.set.name} />
               ))}
             </ul>
           </section>
@@ -201,7 +199,6 @@ export function IndexPage({ lastToolId }: IndexPageProps) {
         }}
       />
       {dialog}
-      {viewer}
     </>
   )
 

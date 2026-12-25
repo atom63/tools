@@ -17,12 +17,14 @@ export interface LibraryPoster extends Poster {
 
 const FOLDER = `${import.meta.env.BASE_URL}library`
 
+const opens = ({ posters }: PosterSet) => posters.some(({ page }) => page)
+
 /** A poster's name, from its id: `last-boat` is "Last boat". */
 const posterName = (id: string) => (id.charAt(0).toUpperCase() + id.slice(1)).replaceAll('-', ' ')
 
-/** The newest set first. */
+/** The newest set first, and of one day those that open as pages. */
 export const POSTER_SETS: PosterSet[] = Object.values(import.meta.glob<PosterSet>('./sets/*.json', { eager: true, import: 'default' })).sort(
-  (a, b) => b.made.localeCompare(a.made) || a.name.localeCompare(b.name),
+  (a, b) => b.made.localeCompare(a.made) || Number(opens(b)) - Number(opens(a)) || a.name.localeCompare(b.name),
 )
 
 export const LIBRARY: LibraryPoster[] = POSTER_SETS.flatMap((set) =>

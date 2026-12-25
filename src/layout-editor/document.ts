@@ -3,7 +3,7 @@ import type { PageGrid } from '../page/grid'
 import { copyTracks, dropInnerTracks, dropLostTracks } from '../page/motion'
 import { LAYOUT_TEXTS, type AxisPage, type Frame, type GraphicElement, type Override, type ShapeElement, type SheetElement, type TextElement } from '../page/types'
 import { isCjk } from '../tools/layout/typeset'
-import { defaultRatio } from '../tools/ratios'
+import { defaultRatio, RATIO_SIZES } from '../tools/ratios'
 import { PALETTE_PARAMETER } from '../tools/request'
 import type { ToolDefinition, ToolPreset } from '../tools/types'
 import { fitFrame } from './frames'
@@ -31,11 +31,14 @@ export function toolPage(tool: ToolDefinition, { preset: named, seed }: { preset
   const preset = tool.presets.find(({ id }) => id === named) ?? tool.presets[0]
   // A preset that names no palette is drawn in the tool's own.
   const palette = preset?.parameters[PALETTE_PARAMETER] ?? tool.parameters.find(({ id }) => id === PALETTE_PARAMETER)?.defaultValue
+  const canvas = defaultRatio(tool)
+  const under = tool.piece?.under?.(RATIO_SIZES[canvas])
   return {
     ...emptyPage(),
-    canvas: defaultRatio(tool),
+    canvas,
     ...(typeof palette === 'string' && tool.palettes.some(({ id }) => id === palette) ? { palette } : {}),
-    elements: [without({ id: tool.id, tool: tool.id, preset: preset?.id, seed: seed === 1 ? undefined : seed, inputs: ownWords(tool, preset) })],
+    ...(under?.overrides ? { overrides: under.overrides } : {}),
+    elements: [...(under?.elements ?? []), without({ id: tool.id, tool: tool.id, preset: preset?.id, seed: seed === 1 ? undefined : seed, inputs: ownWords(tool, preset) })],
   }
 }
 

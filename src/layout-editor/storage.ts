@@ -4,11 +4,11 @@ import { pageGrid } from '../page/grid'
 import { resolvePage } from '../page/resolve'
 import type { AxisPage, GraphicElement } from '../page/types'
 import { tools } from '../tools'
-import { ratioForSize, type RatioId } from '../tools/ratios'
+import { RATIO_SIZES, ratioForSize, type RatioId } from '../tools/ratios'
 import { PALETTE_PARAMETER } from '../tools/request'
 import type { ToolDefinition } from '../tools/types'
 import { carryOver, type Carried } from './carryOver'
-import { addElement, configElement, emptyPage, isSheet, isText, toolPage, without } from './document'
+import { addElement, configElement, emptyPage, isGraphic, isSheet, isText, toolPage, without } from './document'
 
 /** A page file's content, or undefined when it cannot be drawn. */
 export function readPage(raw: unknown): AxisPage | undefined {
@@ -44,11 +44,13 @@ export function configPage(config: AxisConfig, carried?: Carried): AxisPage | un
   const start = startWithTool(config.tool)
   if (!start) return undefined
   const palette = config.parameters?.[PALETTE_PARAMETER]
-  const page = { ...start, canvas: ratioForSize(config.canvas) ?? start.canvas, ...(typeof palette === 'string' ? { palette } : {}), elements: [] }
+  const canvas = ratioForSize(config.canvas) ?? start.canvas
+  const under = canvas && tools.find(({ id }) => id === config.tool)?.piece?.under?.(RATIO_SIZES[canvas])
+  const page: AxisPage = { ...start, canvas, ...(typeof palette === 'string' ? { palette } : {}), overrides: undefined, elements: [], ...under }
   const placed = placeConfig(page, config)
   // Over the whole page, as the tool's own page shows it.
   if (!placed) return undefined
-  const whole = { ...placed.page, elements: placed.page.elements.map((element) => without({ ...element, frame: undefined })) }
+  const whole = { ...placed.page, elements: placed.page.elements.map((element) => (element.id === placed.id ? without({ ...element, frame: undefined }) : element)) }
   return carried ? carryOver(whole, placed.id, carried) : whole
 }
 
@@ -88,8 +90,9 @@ export function ownName(page: AxisPage, toolName: (tool: ToolDefinition) => stri
     const said = sheet && ownName({ ...page, sheets: undefined, layout: undefined, elements: sheet.elements }, toolName)
     if (said) return said
   }
-  const graphic = page.elements.find((element) => !isText(element))
-  const tool = graphic && tools.find(({ id }) => id === (graphic as GraphicElement).tool)
+  const pictures = page.elements.filter(isGraphic).map((element) => ({ element, tool: tools.find(({ id }) => id === element.tool) }))
+  // A page opened from a tool that needs something under it is that tool's, not that of what is under it.
+  const tool = (pictures.find((one) => one.tool?.piece?.under && !one.element.frame) ?? pictures[0])?.tool
   return tool && toolName(tool)
 }
 

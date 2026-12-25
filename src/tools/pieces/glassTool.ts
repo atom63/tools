@@ -79,7 +79,7 @@ export const glassTool: ToolDefinition = {
     { id: 'blocks', label: '方格', inputs: {}, parameters: { [KIND]: 'blocks', [RIB]: 90, [BEND]: 0.6 } },
   ],
   // It comes over the right half of the page, from edge to edge.
-  piece: { size: (_parameters, { width, height }) => ({ w: Math.round(width * 0.5), h: Math.round(height * 0.7), turn: 0 }), cut: TALL },
+  piece: { size: (_parameters, { width, height }) => ({ w: Math.round(width * 0.5), h: Math.round(height * 0.7), turn: 0 }), cut: TALL, under: ({ width, height }) => ({ elements: [{ id: 'photo', tool: 'subject-mask', inputs: { subject: { sample: BEHIND.replace('sample:', '') } }, parameters: { 'mask.view': 'photo' }, frame: { x: 0, y: 0, w: width, h: height }, fit: 'cover' }] }) },
   run: render,
   summarize: (stats) => [{ label: 'ribs', value: String(stats.ribs ?? 0) }],
 }

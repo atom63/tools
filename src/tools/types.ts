@@ -1,3 +1,4 @@
+import type { AxisPage } from '../page/types'
 import type { ParameterDefinition, ParameterValue } from '../engine/parameterSchema'
 import type { PaletteAxis, PostAxis } from '../engine/types'
 import type { Occupancy } from './occupancy'
@@ -209,10 +210,11 @@ export interface ToolDefinition {
   /**
    * A thing that lies on the finished page (tape, a sticker, a sheet), and how it comes onto one: its size in page px,
    * and its turn; `margin` is the page's own. `cut` = the parameter its frame stands in for: how long it is cut. `sheet` = it is a
-   * paper of its own, so the marks of the page's paper stop at its edge. `fills` = it covers its frame, as a tape does and a clip does not. `words` = its empty texts take the page's own; `alone` = what it says on a page that starts with it, where there is nothing to take.
+   * paper of its own, so the marks of the page's paper stop at its edge. `fills` = it covers its frame, as a tape does and a clip does not. `words` = its empty texts take the page's own; `alone` = what it says on a page that starts with it, where there is nothing to take;
+   * `under` = what such a page has under it, for a thing that shows nothing by itself.
    * `printed` = it is no thing of its own: it is printed on the page like its type, and set to the size of its frame.
    */
-  piece?: { size: (parameters: ToolParameterValues, page: { width: number; height: number; margin: number }) => { w: number; h: number; turn: number }; cut?: string; printed?: true; sheet?: true; fills?: (parameters: ToolParameterValues) => boolean; words?: (inputs: ToolInputValues, parameters: ToolParameterValues, page: { text: string; size: number }[]) => ToolInputValues; alone?: ToolInputValues }
+  piece?: { size: (parameters: ToolParameterValues, page: { width: number; height: number; margin: number }) => { w: number; h: number; turn: number }; cut?: string; printed?: true; sheet?: true; fills?: (parameters: ToolParameterValues) => boolean; words?: (inputs: ToolInputValues, parameters: ToolParameterValues, page: { text: string; size: number }[]) => ToolInputValues; alone?: ToolInputValues; under?: (page: { width: number; height: number }) => Pick<AxisPage, 'elements' | 'overrides'> }
   /** Every seed draws the same picture, so nobody is offered another one. */
   seedless?: true
   /** Up to four stat tiles for the UI. */

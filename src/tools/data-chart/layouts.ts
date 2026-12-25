@@ -192,7 +192,7 @@ function table(board: Board, { head, rows }: Rows) {
   const size = (stacked ? noted : Math.min(tall, fits(long))) * (parted ? Math.min(1, PARTED / (Math.min(tall, fits(long)) / fits(long))) : 1)
   const room = (w - size * (sum(long) + 2 * pad)) / Math.max(1, columns.length - 1)
   // Columns so far apart that a row is not read across any more stand together at the start.
-  const loose = !parted && room > size * APART
+  const loose = !parted && !solid && room > size * APART
   const spare = loose ? size * 2 : room
   // A parted one keeps its middle clear: the names at one side, what is said of them at the other.
   const cut = lead < last ? lead + 1 : last

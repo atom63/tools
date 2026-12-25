@@ -65,7 +65,7 @@ const ROWS = {
 }
 const NOTES = ['The rules\nOne foot down, the other wherever you like. Wobbling is allowed.', '要带什么\n一条围裙，和一个可以明天再回的消息。', 'Bring\nDry socks, a flask, and somebody patient to hold the watch.']
 const denseInput = fc.record({
-  title: fc.constantFrom('Stand\nStill', '慢慢\n发开', 'Tired\nRobots', 'Slow Lane', '150 SUMMERS', 'ChatGPT时代'),
+  title: fc.constantFrom('Stand\nStill', '慢慢\n发开', 'Tired\nRobots', 'Slow Lane', '150 SUMMERS', 'ChatGPT时代', '2026 新年', 'MOON 夜读'),
   subtitle: fc.constantFrom('A repair night for toys', '一只可颂要花一整夜', 'Everything made from one fallen oak'),
   meta: fc.constantFrom('7 March · Sunday, from 06:30 · Mill weir', '1 月 17 日 · 周日 22:00 到天亮 · 旧锅炉房 · 每人 38 元'),
   notes: fc.shuffledSubarray(NOTES, { minLength: 1 }),
@@ -236,7 +236,7 @@ export const properties: Property[] = [
         const chart = got.page.elements.find(({ id }) => id === 'rows')
         if (from !== 'none' && (!chart || !('parameters' in chart) || !chart.parameters?.['chart.kind'])) return
         dense += 1
-        const type = layers.filter(({ id }) => (page.layout?.made?.[id] ?? 'shape') !== 'shape')
+        const type = layers.filter(({ id }) => !['shape', 'rows'].includes(page.layout?.made?.[id] ?? 'shape'))
         const { width, height } = RATIO_SIZES[canvas]
         for (const one of type) {
           assert(one.box.x >= 0 && one.box.y >= 0 && one.box.x + one.box.w <= width && one.box.y + one.box.h <= height, `${one.id} leaves the page: ${JSON.stringify(one.box)}`)
@@ -246,6 +246,13 @@ export const properties: Property[] = [
         }
         const again = run(got.page)
         assert('page' in again && JSON.stringify(again.page) === JSON.stringify(got.page), 'asked again, the same arrangement differs')
+        // Made plain again, the chart leaves the panel or the photo it was coloured for.
+        const plain = run({ ...got.page, layout: { ...got.page.layout, style: 'plain' } })
+        const after = 'page' in plain ? plain.page.elements.find(({ id }) => id === 'rows') : undefined
+        assert(!after || !('parameters' in after) || !['mono', 'reversed'].includes(String(after.parameters?.['chart.fill'])), 'the chart keeps the colour of a panel that is gone')
+        // Its rows taken away, the page is one without rows.
+        const bare = run({ ...got.page, elements: got.page.elements.map((element) => (element.id === 'rows' && 'tool' in element ? { ...element, inputs: { rows: '' } } : element)) })
+        assert('page' in bare || bare.refused !== 'dense' || from === 'none', 'without its rows the page is refused')
       })
       assert(dense > 0, 'no dense page was arranged')
     },

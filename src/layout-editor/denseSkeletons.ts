@@ -116,7 +116,6 @@ export const SKELETONS = {
     const n = page.notesIn[tight]
     const { big, small } = lead(page)
     const lines = titleLines(words.title, 2)
-    const turned = han(words.title)
     const face = faceOf(page.manner.title, words.title)
     const more = { vertical: true, leading: 1 }
     const size = Math.min(...lines.map((line) => page.fit(line, face, W * 0.21, H * 0.37, more)))
@@ -125,7 +124,7 @@ export const SKELETONS = {
     const pad = size * 0.09
     const color = page.field()
     const x = m + W * 0.09
-    const edge = page.put('subtitle', words.subtitle, faceOf(page.manner.second, words.subtitle), page.fit(words.subtitle, faceOf(page.manner.second, words.subtitle), W * 0.065, H * 0.56, more), { l: m * 0.7, t: m }, undefined, more)
+    const edge = page.put('subtitle', words.subtitle, faceOf(page.manner.second, words.subtitle), page.fit(words.subtitle, faceOf(page.manner.second, words.subtitle), W * 0.065, lines[1] ? deep[0] - m * 0.4 : H * 0.56, more), { l: m * 0.7, t: m }, undefined, more)
     // The first runs off the top edge, the second hangs from its corner.
     const first = { x, y: 0, w: across + 2 * pad, h: m * 0.6 + deep[0] + pad }
     const second = { x: right(first), y: foot(first) + H * 0.08, w: first.w, h: (deep[1] ?? 0) + 2 * pad }
@@ -135,7 +134,9 @@ export const SKELETONS = {
     page.put('title', lines[0], face, size, { c: first.x + first.w / 2, t: m * 0.6 }, undefined, more)
     if (lines[1]) page.put('title', lines[1], face, size, { c: second.x + second.w / 2, t: second.y + pad }, undefined, more)
     page.ground = 'paper'
-    const left = { l: Math.max(m, turned ? x : x), w: second.x - GAP - x }
+    // Under a second title that ends beside the first plate, the words have the width of both.
+    const l0 = lines[1] ? m : x
+    const left = { l: l0, w: second.x - GAP - l0 }
     const facts = page.stack(small, { l: left.l, t: foot(first) + GAP }, n, left.w)
     page.notes(left.l, foot(facts) + GAP, left.w, n)
     const l = right(second) + GAP
@@ -185,7 +186,7 @@ export const SKELETONS = {
     const chars = [...words.title.replace(/\s+/g, '')]
     const foots = page.line(m, wide, { b: H - m }, small, n)
     const low = foots[0].y - GAP
-    if (han(words.title) && chars.length <= 8) {
+    if (chars.length <= 8 && chars.every(han)) {
       const lines = Array.from({ length: Math.ceil(chars.length / 2) }, (_, i) => chars.slice(i * 2, i * 2 + 2).join(''))
       const title = page.title(lines, { l: m, t: m }, wide * 0.62, (low - m) * 0.98, 'loud', 0.06)
       const l = right(title) + GAP

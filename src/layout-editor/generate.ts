@@ -3,7 +3,7 @@ import { frameRect } from '../page/grid'
 import { INK_FROM, type Layer } from '../page/render'
 import { TEXT_DEFAULTS } from '../page/resolve'
 import { setText } from '../page/text'
-import { LAYOUT_TEXTS, type Align, type AxisPage, type Frame, type LayoutText, type PageLayout, type ResolvedPage, type ResolvedText, type ShapeElement, type TextColor, type TextElement } from '../page/types'
+import { LAYOUT_TEXTS, type Align, type AxisPage, type Frame, type LayoutText, type MadePart, type PageLayout, type ResolvedPage, type ResolvedText, type ShapeElement, type TextColor, type TextElement } from '../page/types'
 import type { FaceName } from '../tools/layout/face'
 import { artInk, artMask, contrastRatio } from '../tools/layout/layer'
 import { cutPoster, overLockups, picturePoster, TYPE_FACES, typeLayouts, type ArtInk } from '../tools/layout/type'
@@ -392,7 +392,7 @@ export function generateLayout(source: AxisPage, page: ResolvedPage, layers: Lay
   }
 
   // One line of a part that is locked keeps the part's other lines too, or they would be lost.
-  const replaced = new Set(made.filter(([, part]) => !kept.has(part)).map(([id]) => id))
+  const replaced = new Set(made.filter(([, part]) => part !== 'rows' && !(kept as Set<string>).has(part)).map(([id]) => id))
   const picture = layout.picture !== undefined && pixels && isFramed(page, layout.picture) && !page.overrides[layout.picture]?.hidden ? layout.picture : undefined
   let art: Art | undefined
   if (picture && pixels) {
@@ -462,7 +462,9 @@ export function generateLayout(source: AxisPage, page: ResolvedPage, layers: Lay
 
   const overrides = { ...source.overrides }
   for (const id of replaced) delete overrides[id]
-  let elements = source.elements.filter(({ id }) => !replaced.has(id))
+  // A chart that was drawn for a dark panel or a photo goes back to the page's own ink.
+  const dressed = new Set(made.filter(([, part]) => part === 'rows').map(([id]) => id))
+  let elements = source.elements.filter(({ id }) => !replaced.has(id)).map((element) => (dressed.has(element.id) && isGraphic(element) ? { ...element, parameters: { ...element.parameters, 'chart.fill': 'open' } } : element))
   if (art && picture && pixels && chosen.art) {
     const own = Math.min(pixels.width, pixels.height) / PAGE
     const { x, y, q } = chosen.art
@@ -475,7 +477,7 @@ export function generateLayout(source: AxisPage, page: ResolvedPage, layers: Lay
     if (opacity !== undefined) overrides[picture] = { opacity }
   }
 
-  const names: Record<string, LayoutText | 'shape'> = Object.fromEntries(made.filter(([, part]) => kept.has(part)))
+  const names: Record<string, MadePart> = Object.fromEntries(made.filter(([, part]) => (kept as Set<string>).has(part)))
   const texts: TextElement[] = []
   const add = (part: LayoutText, element: Omit<TextElement, 'id'>) => {
     const id = freeId({ ...source, elements: [...elements, ...texts] }, part)
@@ -525,7 +527,7 @@ function tonesOf({ data, width, height }: Pixels, engine: ArtInk): DensePictures
       }
     }
     all.sort((a, b) => a - b)
-    return [all[Math.floor(all.length * 0.12)], all[Math.floor(all.length / 2)], all[Math.floor(all.length * 0.88)]]
+    return [all[Math.floor(all.length * 0.09)], all[Math.floor(all.length / 2)], all[Math.floor(all.length * 0.91)]]
   }
 }
 
@@ -554,7 +556,7 @@ function denseLayout(source: AxisPage, page: ResolvedPage, layers: Layer[], word
   // The rows are not the picture.
   if (chart && picture === chart.id) [picture, art] = [undefined, undefined]
   const rows = chart ? (page.elements.flatMap((element) => (element.id === chart.id && element.kind === 'graphic' ? [element.config.texts.rows ?? ''] : []))[0] ?? '') : (page.layout?.rows ?? '')
-  if ((chart && !rows.trim()) || (picture && !art)) return undefined
+  if (picture && !art) return undefined
   const small = graphics.filter(({ id }) => id !== chart?.id && id !== picture)
   const { width, height } = RATIO_SIZES[page.canvas]
   const { roles } = page.palette
@@ -590,7 +592,7 @@ function setDense(from: AxisPage, { poster, chart: own, rows, picture, pieces }:
     const fit = element.id === picture && poster.art?.scene ? ('cover' as const) : undefined
     return [without({ ...element, frame, fit, ...(element.id === chart ? { parameters: { ...element.parameters, ...poster.chart?.parameters } } : {}) })]
   })
-  const made: Record<string, LayoutText | 'shape'> = {}
+  const made: Record<string, MadePart> = {}
   const panels: ShapeElement[] = []
   for (const { rect: { x, y, w, h }, fill, opacity } of poster.panels) {
     const id = freeId({ ...source, elements: [...elements, ...panels] }, 'panel')
@@ -607,12 +609,16 @@ function setDense(from: AxisPage, { poster, chart: own, rows, picture, pieces }:
     texts.push(without({ id, text: text.text, face: text.face, size: text.size, leading: text.leading, color: text.color === 'ink' ? undefined : text.color, vertical: text.vertical || undefined, align: align === 'start' ? undefined : align, frame, finish }) as TextElement)
   }
   const is = (id?: string) => elements.filter((element) => element.id === id)
+  if (poster.chart) made[chart] = 'rows'
   const placed = new Set([chart, picture, ...pieces])
+  // What the arrangement has no place for keeps its side of the picture: a sticker on a photo stays on it.
+  const at = elements.findIndex(({ id }) => (picture ? id === picture : placed.has(id)))
+  const rest = (over: boolean) => elements.filter(({ id }, i) => !placed.has(id) && i > at === over)
   const main = is(picture)
   const front = !!poster.art?.front
   return without({
     ...source,
-    elements: [...elements.filter(({ id }) => !placed.has(id)), ...(poster.art?.scene ? main : []), ...panels, ...(front || poster.art?.scene ? [] : main), ...is(chart), ...texts, ...(front ? main : []), ...pieces.flatMap((id) => is(id))],
+    elements: [...rest(false), ...(poster.art?.scene ? main : []), ...panels, ...(front || poster.art?.scene ? [] : main), ...is(chart), ...texts, ...(front ? main : []), ...pieces.flatMap((id) => is(id)), ...rest(true)],
     overrides: Object.keys(overrides).length ? overrides : undefined,
     layout: without({ ...source.layout, rows: own || !poster.chart ? source.layout?.rows : undefined, pick, made }),
   })

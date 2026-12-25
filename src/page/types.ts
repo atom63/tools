@@ -117,8 +117,11 @@ export interface PageLayout extends Partial<Record<LayoutText, string>> {
   /** Counted from 1, over the arrangements that fit. */
   pick?: number
   /** Which of the words each generated text element carries, by element id, or that it is a generated shape. The next run replaces these. */
-  made?: Record<string, LayoutText | 'shape'>
+  made?: Record<string, MadePart>
 }
+
+/** What a generated element carries; `rows` is a Data Chart that a dense page gave its colours, and that stays. */
+export type MadePart = LayoutText | 'shape' | 'rows'
 
 /** Lengths in canvas px. The margin is one number for all four sides. */
 export interface PageGridSettings {

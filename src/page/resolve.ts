@@ -214,8 +214,8 @@ function readLayout(raw: unknown, elements: ResolvedElement[], issues: ConfigIss
       else warn('layout.pick', 'must be a whole number from 1')
     } else if (key === 'made' && isRecord(value)) {
       const made = Object.entries(value).filter(([id, part]) => {
-        const ok = part === 'shape' ? kindOf(id) === 'shape' : kindOf(id) === 'text' && LAYOUT_TEXTS.includes(part as LayoutText)
-        if (!ok) warn(`layout.made.${id}`, `needs the id of a text element and one of ${LAYOUT_TEXTS.join(', ')}, or of a shape and "shape"`)
+        const ok = part === 'shape' ? kindOf(id) === 'shape' : part === 'rows' ? kindOf(id) === 'graphic' : kindOf(id) === 'text' && LAYOUT_TEXTS.includes(part as LayoutText)
+        if (!ok) warn(`layout.made.${id}`, `needs the id of a text element and one of ${LAYOUT_TEXTS.join(', ')}, or of a shape and "shape", or of a data-chart and "rows"`)
         return ok
       })
       layout.made = Object.fromEntries(made) as PageLayout['made']

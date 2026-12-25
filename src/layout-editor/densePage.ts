@@ -95,7 +95,7 @@ const LARGE = 90
 const CONTRAST = { small: 3.4, large: 2.6 }
 /** An accent may stand out by its hue: on a scene it needs less. */
 const HUE = 2
-const WASH = 0.72
+const WASH = { light: 0.6, dark: 0.82 }
 
 /** What the rows are measured in: their size has nothing to do with it. */
 const PRINT = { ground: '#ffffff', ink: '#000000', accent: '#000000', secondary: '#000000' }
@@ -500,13 +500,13 @@ export class Page {
       const ways = (['ink', 'background'] as const).map((color) => {
         const wash: TextColor = color === 'ink' ? 'background' : 'ink'
         const [type, over] = [lightness(this.roles[color]), lightness(this.roles[wash])]
-        for (let opacity = 0; opacity <= WASH; opacity += 0.06) {
+        for (let opacity = 0; opacity <= (over > type ? WASH.light : WASH.dark); opacity += 0.06) {
           if (scene.every(({ tones, least }) => tones.every((tone) => between(type, tone + (over - tone) * opacity) >= least))) return { color, wash, opacity }
         }
         return { color, wash, opacity: 1 }
       })
       // A light wash makes a photo milky and a dark one only later in the day; light type is a photo's first choice.
-      const cost = ({ wash, color, opacity }: (typeof ways)[number]) => (lightness(this.roles[wash]) > lightness(this.roles[color]) ? 0.3 + opacity * 2 : opacity)
+      const cost = ({ wash, color, opacity }: (typeof ways)[number]) => (lightness(this.roles[wash]) > lightness(this.roles[color]) ? 0.4 + opacity * 2 : opacity)
       const best = cost(ways[1]) < cost(ways[0]) ? ways[1] : ways[0]
       if (best.opacity >= 1) this.unread = true
       if (best.opacity > 0) this.panels.unshift({ rect: this.art!.ink, fill: best.wash, opacity: Math.round(best.opacity * 100) / 100 })

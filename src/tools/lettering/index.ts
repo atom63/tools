@@ -1,6 +1,7 @@
 import { parsePath } from '../../shape/path'
 import { photoPalettes } from '../image/palettes'
 import { getFace, loadFaces, type FaceName } from '../layout/face'
+import { noteMissing } from '../missing'
 import { moved } from '../pieces/bend'
 import { contrast, fmt, pictureSvg } from '../pieces/draw'
 import { PALETTE_PARAMETER } from '../request'
@@ -81,9 +82,17 @@ function setLine(text: string, name: FaceName): { outlines: Outline[]; wide: num
   return { outlines: mapped(outlines, ([px, py]) => [px - x0, py]), wide: x1 - x0, cap: cap.y1 - cap.y0 }
 }
 
+/** The faces that have the most of a line's characters; what even they lack is named as missing. */
+function facesFor(text: string): FaceName[] {
+  const lacks = LATIN.map((name) => [...text].filter((char) => char.trim() && !getFace(name)?.glyph(char)?.bounds))
+  const least = Math.min(...lacks.map(({ length }) => length))
+  lacks.find(({ length }) => length === least)?.forEach(noteMissing)
+  return LATIN.filter((_, i) => lacks[i].length === least)
+}
+
 /** The Latin line grown to a width, or as high as it may be where that is narrower. */
 function fitLine(text: string, width: number, low: number, high: number): Outline[] {
-  const lines = LATIN.flatMap((name) => setLine(text, name) ?? [])
+  const lines = facesFor(text).flatMap((name) => setLine(text, name) ?? [])
   const highOf = ({ wide, cap }: (typeof lines)[number]) => (cap * width) / wide
   const line = lines.find((one) => highOf(one) >= low) ?? lines[lines.length - 1]
   if (!line) return []
@@ -98,9 +107,12 @@ function placeLine(text: string, letters: Letter[], word: Box, step: number): Ou
   const tall = Math.max(...own.map(({ y0, y1 }) => y1 - y0))
   const gap = UNDER * tall
   if (step > 0.04 && own.length > 1) {
-    const corners = own.slice(0, -1).map(({ y1 }, i) => {
-      const room = word.y1 - y1 - gap
-      return { line: room > 0.05 * tall ? fitLine(text, Math.max(...own.slice(0, i + 1).map(({ x1 }) => x1)) - word.x0, Math.min(LOW * tall, room), Math.min(HIGH * tall, room)) : [] }
+    const corners = own.slice(0, -1).map((_, i) => {
+      // A character can reach lower than the next one, though that stands lower, and one can begin under another's arm.
+      const over = own.slice(0, i + 1)
+      const room = word.y1 - Math.max(...over.map(({ y1 }) => y1)) - gap
+      const end = Math.min(Math.max(...over.map(({ x1 }) => x1)), ...own.slice(i + 1).map(({ x0 }) => x0 - gap / 2))
+      return { line: room > 0.05 * tall && end > word.x0 ? fitLine(text, end - word.x0, Math.min(LOW * tall, room), Math.min(HIGH * tall, room)) : [] }
     })
     const largest = corners.map(({ line }) => ({ line, box: boxOf(trace(line)) })).filter(({ line }) => line.length).sort((a, b) => b.box.y1 - b.box.y0 - (a.box.y1 - a.box.y0))[0]
     if (largest && largest.box.y1 - largest.box.y0 > 0.06 * tall) return mapped(largest.line, ([x, y]) => [x + word.x0, y + word.y1])

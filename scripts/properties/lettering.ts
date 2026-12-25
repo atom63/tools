@@ -2,6 +2,7 @@ import { letteringTool } from '../../src/tools/lettering'
 import { drawWord, STYLES, type Letter, type StyleName } from '../../src/tools/lettering/word'
 import { outlineOf, type Point, type Stroke } from '../../src/tools/lettering/pen'
 import { loosened } from '../../src/tools/lettering/seam'
+import { withMissing } from '../../src/tools/missing'
 import { buildToolRequest } from '../../src/tools/request'
 import { parsePath } from '../../src/shape/path'
 import { readToolAsset } from '../toolAssets'
@@ -42,8 +43,14 @@ export const properties: Property[] = [
         const line = [...svg.matchAll(/<path d="([^"]+)"/g)].at(-1)![1]
         const [top] = reach(parsePath(line)!.flatMap(({ points }) => points.map(({ y }) => y)))
         const [left, right] = endsOf(letters, 0)
-        const foot = ink!.y + ((endsOf(own[rows.length - 1].slice(0, 1), 1)[1] - endsOf(letters, 1)[0]) * ink!.w) / (right - left)
-        assert(top > foot - 1, `the Latin line starts at ${Math.round(top)}, above ${Math.round(foot)}`)
+        const scale = ink!.w / (right - left)
+        const ends = reach(parsePath(line)!.flatMap(({ points }) => points.map(({ x }) => x)))
+        // No character it stands under or beside comes down into it.
+        for (const letter of own[rows.length - 1]) {
+          const [x0, x1] = endsOf([letter], 0).map((x) => ink!.x + (x - left) * scale)
+          const foot = ink!.y + (endsOf([letter], 1)[1] - endsOf(letters, 1)[0]) * scale
+          assert(ends[1] < x0 + 1 || ends[0] > x1 - 1 || top > foot - 1, `the Latin line starts at ${Math.round(top)}, above ${Math.round(foot)}`)
+        }
       })
     },
   },
@@ -119,5 +126,15 @@ export const properties: Property[] = [
         assert(gaps.length === 1 && Math.abs(gaps[0] - slit) < 1e-6, `gaps of ${gaps.join(' and ')} for a slit of ${slit}`)
         assert(to[along] - from[along] - half >= (standing ? upright : level) - 1e-6, 'only a stub is left')
       }),
+  },
+  {
+    name: 'lettering: a character of the Latin line that no face has is named, and one that a face has is drawn',
+    fix: 'an emoji in the Latin line was left out without a word',
+    check: async () => {
+      await ready()
+      const missing = (latin: string) => withMissing([latin], () => letteringTool.run(buildToolRequest(letteringTool, { seed: 1, inputs: { words: '大排档', latin }, parameters: {} }))).missing.join('')
+      holds(fc.constantFrom('🎄', '🙂', 'ب'), 5, (char) => assert(missing(`A${char}B`) === char && missing(char) === char, `${missing(`A${char}B`)} named for ${char}`))
+      assert(!missing('OPEN UNTIL FOUR'), 'a character that is drawn is named')
+    },
   },
 ]

@@ -6,35 +6,41 @@
   "posters": [
     {
       "id": "falling",
+      "zh": "慢慢倒下",
       "width": 1080,
       "height": 1350,
       "page": true
     },
     {
       "id": "inside",
+      "zh": "里面有人",
       "width": 1080,
       "height": 1350
     },
     {
       "id": "afternoon",
+      "zh": "午后太长",
       "width": 1080,
       "height": 1350,
       "page": true
     },
     {
       "id": "wind",
+      "zh": "低处有风",
       "width": 1080,
       "height": 1350,
       "page": true
     },
     {
       "id": "snow",
+      "zh": "雪落在海上",
       "width": 1080,
       "height": 1350,
       "page": true
     },
     {
       "id": "letters",
+      "zh": "给灯塔的信",
       "width": 1080,
       "height": 1350
     }

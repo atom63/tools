@@ -6,33 +6,45 @@
   "posters": [
     {
       "id": "frosted-leaning",
+      "zh": "慢一点也算游到了",
       "width": 1080,
-      "height": 1350
+      "height": 1350,
+      "page": true
     },
     {
       "id": "dyed",
+      "zh": "混色",
       "width": 1080,
-      "height": 1350
+      "height": 1350,
+      "page": true
     },
     {
       "id": "frosted-strip",
+      "zh": "月全食",
       "width": 1080,
-      "height": 1350
+      "height": 1350,
+      "page": true
     },
     {
       "id": "dyed-fingerprints",
+      "zh": "跳起来再想",
       "width": 1080,
-      "height": 1350
+      "height": 1350,
+      "page": true
     },
     {
       "id": "scratches-fingerprints",
+      "zh": "五十米",
       "width": 1080,
-      "height": 1350
+      "height": 1350,
+      "page": true
     },
     {
       "id": "clear-and-frosted",
+      "zh": "打给 1999",
       "width": 1080,
-      "height": 1350
+      "height": 1350,
+      "page": true
     }
   ]
 }

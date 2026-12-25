@@ -1428,6 +1428,8 @@ try {
   await page.goto(`${url}#/library`)
   await page.getByRole('searchbox', { name: 'Search posters' }).fill('dense boat')
   assert.deepEqual(await page.locator('.home-tile__name').allTextContents(), ['Last boat', 'Last boat'])
+  await page.getByRole('searchbox', { name: 'Search posters' }).fill('末班船 dense')
+  assert.deepEqual(await page.locator('.home-tile__name').allTextContents(), ['Last boat', 'Last boat'])
   await page.goto(url)
   await homeMenu('Last boat', 'Delete page')
   await tile('Last boat').first().waitFor({ state: 'detached' })

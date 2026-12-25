@@ -2,6 +2,8 @@
 export interface Poster {
   /** Its name in small letters: the files are called by it, and what is shown is read from it. */
   id: string
+  /** Its Chinese name, when it has one. */
+  zh?: string
   width: number
   height: number
   /** Its page is there too, so it can be opened and changed. */

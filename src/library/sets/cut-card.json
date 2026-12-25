@@ -6,24 +6,28 @@
   "posters": [
     {
       "id": "moving-out",
+      "zh": "搬家甩卖",
       "width": 1080,
       "height": 1350,
       "page": true
     },
     {
       "id": "comb",
+      "zh": "量两次，裁一次",
       "width": 1080,
       "height": 1350,
       "page": true
     },
     {
       "id": "stairs",
+      "zh": "上楼下楼",
       "width": 1080,
       "height": 1350,
       "page": true
     },
     {
       "id": "free",
+      "zh": "活页书展",
       "width": 1080,
       "height": 1350,
       "page": true

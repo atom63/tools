@@ -6,86 +6,102 @@
   "posters": [
     {
       "id": "solid-colour",
+      "zh": "先走一步 · 满色大字",
       "width": 1080,
       "height": 1350,
       "page": true
     },
     {
       "id": "swiss-grid",
+      "zh": "先走一步 · 瑞士网格",
       "width": 1080,
       "height": 1350,
       "page": true
     },
     {
       "id": "two-ink-overprint",
+      "zh": "先走一步 · 双色叠印",
       "width": 1080,
       "height": 1350
     },
     {
       "id": "ribbed-glass",
+      "zh": "先走一步 · 竖纹玻璃",
       "width": 1080,
       "height": 1350,
       "page": true
     },
     {
       "id": "colour-blocks",
+      "zh": "先走一步 · 色块课表",
       "width": 1080,
       "height": 1350,
       "page": true
     },
     {
       "id": "blueprint-file",
+      "zh": "先走一步 · 蓝图档案",
       "width": 1080,
       "height": 1350,
       "page": true
     },
     {
       "id": "collage",
+      "zh": "先走一步 · 实物拼贴",
       "width": 1080,
       "height": 1350,
       "page": true
     },
     {
       "id": "night-screen",
+      "zh": "先走一步 · 深夜荧光",
       "width": 1080,
       "height": 1350
     },
     {
       "id": "pattern-ground",
+      "zh": "先走一步 · 图案底",
       "width": 1080,
-      "height": 1350
+      "height": 1350,
+      "page": true
     },
     {
       "id": "diagonal-reverse",
+      "zh": "先走一步 · 斜切反色",
       "width": 1080,
       "height": 1350,
       "page": true
     },
     {
       "id": "poetry-white",
+      "zh": "先走一步 · 诗集留白",
       "width": 1080,
       "height": 1350,
       "page": true
     },
     {
       "id": "crowd-tiles",
+      "zh": "先走一步 · 人群宫格",
       "width": 1080,
       "height": 1350
     },
     {
       "id": "x1-eyes-night",
+      "zh": "再睡五分钟 · 深夜荧光",
       "width": 1080,
       "height": 1350,
       "page": true
     },
     {
       "id": "x2-eyes-two-ink",
+      "zh": "再睡五分钟 · 双色叠印",
       "width": 1080,
       "height": 1350,
       "page": true
     },
     {
       "id": "x3-eyes-swiss",
+      "zh": "再睡五分钟 · 瑞士网格",
       "width": 1080,
       "height": 1350,
       "page": true

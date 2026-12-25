@@ -3,7 +3,7 @@ import { MediaLightbox, useMediaLightbox, type MediaLightboxItem } from '@atom63
 import { PencilRuler } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useI18n } from '../../i18n/context'
-import type { LibraryPoster } from '../../library'
+import { posterTitle, type LibraryPoster } from '../../library'
 import { fetchPosterPage } from '../../library/fetchPage'
 import type { usePages } from '../../layout-editor/usePages'
 
@@ -13,11 +13,11 @@ import type { usePages } from '../../layout-editor/usePages'
  * undefined once none is. The first one is a step in the history, so the back button closes the viewer.
  */
 export function usePosterViewer(posters: readonly LibraryPoster[], openPage: ReturnType<typeof usePages>['openPage'], asked: string | undefined, onShow: (poster: string | undefined, push?: boolean) => void) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const [opening, setOpening] = useState<string>()
   const tileOf = (index: number) => document.querySelector<HTMLElement>(`[data-poster="${posters[index]?.key}"]`)
   const { index, isOpen, origin, transition, openAt, close, setIndex } = useMediaLightbox(posters.length, { getOrigin: tileOf })
-  const items = useMemo<MediaLightboxItem[]>(() => posters.map(({ key, name, picture, tile }) => ({ id: key, src: picture, thumbSrc: tile, alt: name, title: name })), [posters])
+  const items = useMemo<MediaLightboxItem[]>(() => posters.map((poster) => ({ id: poster.key, src: poster.picture, thumbSrc: poster.tile, alt: posterTitle(poster, locale), title: posterTitle(poster, locale) })), [posters, locale])
 
   /** The poster on screen, and the ones put in the address that it has not come back with yet. */
   const current = useRef<string>(undefined)
@@ -65,9 +65,9 @@ export function usePosterViewer(posters: readonly LibraryPoster[], openPage: Ret
     setOpening(poster.key)
     try {
       const page = await fetchPosterPage(poster)
-      if (current.current === poster.key) await openPage(page, poster.name)
+      if (current.current === poster.key) await openPage(page, posterTitle(poster, locale))
     } catch {
-      if (current.current === poster.key) toast.error(t('page.openFailed', { name: poster.name }))
+      if (current.current === poster.key) toast.error(t('page.openFailed', { name: posterTitle(poster, locale) }))
     } finally {
       setOpening((now) => (now === poster.key ? undefined : now))
     }

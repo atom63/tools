@@ -6,53 +6,62 @@
   "posters": [
     {
       "id": "stood-up",
+      "zh": "放鸽子",
       "width": 1080,
       "height": 1350,
       "page": true
     },
     {
       "id": "squeeze-in",
+      "zh": "挤一挤",
       "width": 1080,
       "height": 1350,
       "page": true
     },
     {
       "id": "open-at-dark",
+      "zh": "天黑开门",
       "width": 1080,
       "height": 1350
     },
     {
       "id": "low-notes",
+      "zh": "低音部",
       "width": 1080,
       "height": 1350,
       "page": true
     },
     {
       "id": "knit-until-spring",
+      "zh": "织到春天",
       "width": 1080,
       "height": 1350,
       "page": true
     },
     {
       "id": "flowers-inside",
+      "zh": "里面开花",
       "width": 1080,
       "height": 1350,
       "page": true
     },
     {
       "id": "skip-monday",
+      "zh": "跳过星期一",
       "width": 1080,
       "height": 1350,
       "page": true
     },
     {
       "id": "while-hot",
+      "zh": "趁热",
       "width": 1080,
       "height": 1350,
       "page": true
     },
     {
       "id": "count-to-100",
+      "zh": "数到一百",
       "width": 1080,
       "height": 1350,
       "page": true

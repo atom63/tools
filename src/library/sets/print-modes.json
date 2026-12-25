@@ -6,54 +6,63 @@
   "posters": [
     {
       "id": "copy",
+      "zh": "放鸽子 · 复印",
       "width": 1080,
       "height": 1350,
       "page": true
     },
     {
       "id": "sealed",
+      "zh": "挤一挤 · 封膜",
       "width": 1080,
       "height": 1350,
       "page": true
     },
     {
       "id": "foil",
+      "zh": "天黑开门 · 烫金",
       "width": 1080,
       "height": 1350,
       "page": true
     },
     {
       "id": "street",
+      "zh": "低音部 · 街头",
       "width": 1080,
       "height": 1350,
       "page": true
     },
     {
       "id": "pocket",
+      "zh": "织到春天 · 口袋",
       "width": 1080,
       "height": 1350,
       "page": true
     },
     {
       "id": "blueprint",
+      "zh": "里面开花 · 蓝图",
       "width": 1080,
       "height": 1350,
       "page": true
     },
     {
       "id": "carton",
+      "zh": "跳过星期一 · 纸箱",
       "width": 1080,
       "height": 1350,
       "page": true
     },
     {
       "id": "misprint",
+      "zh": "趁热 · 错版",
       "width": 1080,
       "height": 1350,
       "page": true
     },
     {
       "id": "signal",
+      "zh": "数到一百 · 信号",
       "width": 1080,
       "height": 1350,
       "page": true

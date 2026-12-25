@@ -43,9 +43,9 @@ export function LibraryPage({ search, onSearch }: LibraryPageProps) {
   }, [search.q])
 
   const words = query.trim().toLowerCase().split(/\s+/)
-  const shown = LIBRARY.filter(({ name, set }) => {
+  const shown = LIBRARY.filter(({ name, zh, set }) => {
     if (setId !== ALL && set.id !== setId) return false
-    const said = `${name} ${set.name} ${set.zh}`.toLowerCase()
+    const said = `${name} ${zh ?? ''} ${set.name} ${set.zh}`.toLowerCase()
     return words.every((word) => said.includes(word))
   })
   const inAddress = (set: string, q: string, poster?: string): LibrarySearch => ({ ...(set !== ALL ? { set } : {}), ...(q.trim() ? { q: q.trim() } : {}), ...(poster ? { poster } : {}) })

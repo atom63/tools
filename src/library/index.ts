@@ -1,3 +1,4 @@
+import type { Locale } from '../i18n/locale'
 import type { Poster, PosterSet } from './types'
 
 /*
@@ -47,6 +48,9 @@ export function libraryPicks(count: number): LibraryPoster[] {
   }
   return [...picks.values()]
 }
+
+/** What a poster is called in a language: the Chinese name is the one printed on it, so not every poster has one. */
+export const posterTitle = ({ name, zh }: LibraryPoster, locale: Locale) => (locale === 'zh' && zh) || name
 
 export const posterPageUrl = ({ key }: LibraryPoster) => `${FOLDER}/${key}.axis.json`
 export const posterPhotoUrl = (file: string) => `${FOLDER}/photos/${file}`

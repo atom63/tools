@@ -19,7 +19,7 @@ import { usePages } from '../layout-editor/usePages'
 import { newPageId, pagePicture } from '../lib/keptPages'
 import { PAGE_SAMPLES } from '../lib/pageSamples'
 import { LIBRARY_HREF, newPageHref, pageHref, posterHref, samplePageHref, toolHref } from '../lib/routes'
-import { LIBRARY, libraryPicks } from '../library'
+import { LIBRARY, libraryPicks, posterTitle } from '../library'
 import { tools as toolDefinitions } from '../tools'
 import { TOOL_CATALOG } from '../tools/catalog'
 import { workspaceEnabled } from '../workspace/api'
@@ -99,7 +99,7 @@ export function IndexPage({ lastToolId }: IndexPageProps) {
         ]
       : []),
     ...(lastTool ? [{ id: 'action:continue', group: 'actions' as const, label: t('index.continue', { name: lastTool.name }), path: t('index.tools'), run: () => go(toolHref(lastTool.id)) }] : []),
-    ...(editing ? LIBRARY.map(({ key, name, set }) => ({ id: `poster:${key}`, group: 'posters' as const, label: name, path: locale === 'zh' ? set.zh : set.name, keywords: `${set.name} ${set.zh}`, run: () => go(posterHref(key)) })) : []),
+    ...(editing ? LIBRARY.map((poster) => ({ id: `poster:${poster.key}`, group: 'posters' as const, label: posterTitle(poster, locale), path: locale === 'zh' ? poster.set.zh : poster.set.name, keywords: `${poster.name} ${poster.zh ?? ''} ${poster.set.name} ${poster.set.zh}`, run: () => go(posterHref(poster.key)) })) : []),
     { id: 'action:language', group: 'actions', label: LOCALE_SWITCH_LABELS[locale === 'zh' ? 'en' : 'zh'], run: () => setLocale(locale === 'zh' ? 'en' : 'zh') },
     ...TOOL_CATALOG.flatMap(({ toolId }) => {
       const tool = tools.find((item) => item.id === toolId)

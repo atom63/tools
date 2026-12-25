@@ -1,7 +1,8 @@
 /**
  * Puts a finished set of posters in the site's library: `npm run library:add -- <folder> [<folder>…]`.
  *
- * A folder holds `set.json` (`{ "id", "name", "zh", "made" }`) and one picture a poster, `01-last-boat.jpg`, with its
+ * A folder holds `set.json` (`{ "id", "name", "zh", "made" }`, and in `titles` the Chinese name of a poster by its own,
+ * `"last-boat": "末班船"`; the ones the library has already stay) and one picture a poster, `01-last-boat.jpg`, with its
  * page beside it, `01-last-boat.axis.json`, and the photos the page names. The numbers give the order. Without a page, or
  * with one this version of the tools draws otherwise than its picture, a poster can be looked at but not opened as a page;
  * the script says which and why, and adding the folder again later puts that right.
@@ -118,8 +119,10 @@ try {
   const browserPage = await browser.newPage()
   mkdirSync(SETS, { recursive: true })
   for (const folder of folders) {
-    const { id, name, zh, made } = JSON.parse(readFileSync(join(folder, 'set.json'), 'utf8')) as PosterSet
+    const { id, name, zh, made, titles = {} } = JSON.parse(readFileSync(join(folder, 'set.json'), 'utf8')) as PosterSet & { titles?: Record<string, string> }
     if (!ID.test(id) || !name || !zh || !/^\d{4}-\d{2}-\d{2}$/.test(made)) throw new Error(`${folder}/set.json needs id, name, zh and made (a date)`)
+    const before = join(SETS, `${id}.json`)
+    const known = existsSync(before) ? (JSON.parse(readFileSync(before, 'utf8')) as PosterSet).posters : []
     const out = join(PUBLIC, id)
     rmSync(out, { recursive: true, force: true })
     mkdirSync(out, { recursive: true })
@@ -139,7 +142,8 @@ try {
         closed = await draw(browserPage, page, picture, work)
         if (!closed) writeFileSync(join(out, `${slug}.axis.json`), JSON.stringify(page))
       }
-      set.posters.push({ id: slug, width: view.width, height: view.height, ...(closed ? {} : { page: true }) })
+      const title = titles[slug] ?? known.find((poster) => poster.id === slug)?.zh
+      set.posters.push({ id: slug, ...(title ? { zh: title } : {}), width: view.width, height: view.height, ...(closed ? {} : { page: true }) })
       console.log(`${id}/${slug}: ${closed ? `to look at only, ${closed}` : 'opens'}`)
     }
     writeFileSync(join(SETS, `${id}.json`), `${JSON.stringify(set, undefined, 2)}\n`)

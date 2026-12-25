@@ -155,6 +155,8 @@ export class Page {
   private crowded = false
   private hidden = false
   private unread = false
+  /** The smallest type of the rows, px. */
+  rowType = Infinity
   chart?: DenseChart
   private chartOn: Ground = 'paper'
   art?: DenseArt
@@ -322,6 +324,7 @@ export class Page {
     const most = Math.max(...tried.map(({ size }) => size))
     const best = tried.find(({ size }) => size >= Math.min(READABLE * 1.25, most)) ?? { kind: 'table' as const, down: false, size: 0 }
     if (h < this.size.height * 0.08 || best.size < Math.max(READABLE, this.notesIn[this.tight] * ROWS)) this.unread = true
+    this.rowType = best.size
     this.chart = { frame, parameters: { 'chart.kind': best.kind, 'chart.run': best.down ? 'down' : 'across', 'chart.fill': solid ? 'solid' : 'open', 'chart.face': this.manner.rows, 'chart.line': 2, ...more } }
     this.chartOn = this.ground
   }
@@ -331,6 +334,7 @@ export class Page {
     if (!this.words.rows.trim() || !this.pictures.main) return undefined
     const { smallest, over, clear } = drawChart('table', readRows(this.words.rows), frame.w, frame.h, { voice: this.manner.rows, down: false, parted: true, solid: false, line: 3, grow: 1, colors: PRINT })
     if (!clear || over > 1 || smallest < Math.max(READABLE, this.notesIn[this.tight] * ROWS)) this.unread = true
+    this.rowType = smallest
     const [from, to] = clear ?? [0, 0]
     this.chart = { frame, parameters: { 'chart.kind': 'table', 'chart.run': 'parted', 'chart.fill': 'open', 'chart.face': this.manner.rows, 'chart.line': 3 }, clear: [frame.x + from, frame.x + to] }
     this.chartOn = this.ground

@@ -30,6 +30,9 @@ const SMALL_PICTURE = 0.24
 /** One that stands among the rows may be smaller: they are about it. */
 const AMONG = 0.18
 
+/** Rows with type under this, px of a page 1600 wide, read only from close by. */
+const SMALL_ROWS = 32
+
 /** The skeletons that suit what there is to show, the most fitting first. */
 function kindsFor({ main, scene, pieces }: DensePictures): DenseKind[] {
   if (scene) return ['ground', 'halves', 'columns', 'axis', 'ledger', 'spine', 'corners', 'hanging', 'masthead']
@@ -49,7 +52,7 @@ export function densePosters(words: DenseWords, size: Size, margin: number, role
   // Two of them are little else than their rows.
   const kinds = kindsFor(pictures).filter((kind) => words.rows.trim() || (kind !== 'hanging' && kind !== 'ledger' && kind !== 'through'))
   const posters: DensePoster[] = []
-  // A kind that comes again waits until the others had their first, and one with little room for the picture a turn longer.
+  // A kind that comes again waits until the others had their first, and one with little room for the picture or the rows a turn longer.
   const waits = new Map<DensePoster, number>()
   // One kind after another, each in the next manner, so that the first few differ in both.
   for (let turn = 0; turn < MANNERS.length && posters.length < most; turn += 1) {
@@ -62,7 +65,7 @@ export function densePosters(words: DenseWords, size: Size, margin: number, role
         fault = page.finish()
         if (fault) continue
         const poster = { kind, texts: page.texts, panels: page.panels, chart: page.chart, art: page.art, pieces: page.scatter(margin) }
-        waits.set(poster, posters.filter((one) => one.kind === kind).length + (page.looks() < (kind === 'through' ? AMONG : SMALL_PICTURE) ? 1 : 0))
+        waits.set(poster, posters.filter((one) => one.kind === kind).length + (page.looks() < (kind === 'through' ? AMONG : SMALL_PICTURE) ? 1 : 0) + (page.rowType < SMALL_ROWS ? 1 : 0))
         posters.push(poster)
         return
       }

@@ -985,7 +985,7 @@ try {
   assert.ok((await shining()) > 0, 'the foil is gone after the page is opened again')
   // The finish goes and the paper under it stays.
   await library('Paper')
-  await papers.getByRole('button', { name: 'Risograph' }).click()
+  await papers.getByRole('button', { name: 'Risograph' }).click(slowly)
   await page.waitForTimeout(600)
   await library('Layers')
   await page.locator('.layout-layer__name').first().click()
@@ -995,7 +995,7 @@ try {
   await page.locator('.layout-canvas__art[data-covered]').waitFor({ state: 'attached', timeout: 1000 })
   await finishes.getByRole('button', { name: 'Foil', exact: true }).click()
   await library('Paper')
-  await papers.getByRole('button', { name: 'None', exact: true }).click()
+  await papers.getByRole('button', { name: 'None', exact: true }).click(slowly)
   await finishes.getByRole('button', { name: 'None', exact: true }).click()
   await page.waitForFunction(() => !document.querySelector('.layout-canvas__effects'))
   assert.ok((await kept()).elements.every(({ finish }) => !finish))

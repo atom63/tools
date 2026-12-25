@@ -7,8 +7,8 @@ import type { RasterImage } from '../image/raster'
  */
 export const FINE = 2
 
-/** Ways to print that belong to no paper: the photo in the page's own colours, grain alone, and a worn hard plate. */
-export const OWN_METHODS = ['duotone', 'stipple', 'grit'] as const
+/** Ways to print that belong to no paper: the photo in the page's own colours, grain alone, a worn hard plate, and one line wound over it all. */
+export const OWN_METHODS = ['duotone', 'stipple', 'grit', 'spiral'] as const
 export type PrintMethod = PaperKind | (typeof OWN_METHODS)[number]
 
 /** Where the photo stands: the photo pixel at unit (x, y) is `(x - this.x) / s`. */
@@ -434,6 +434,29 @@ export function printPhoto(photo: RasterImage, width: number, height: number, st
           return (from + broken) * 7 + 0.5 - hole * 6
         }),
       ]
+    }
+    case 'spiral': {
+      // One line, wound from the middle of the picture's weight to the corners: thin where little ink is asked for, but never broken off.
+      const pitch = 12 * cell * FINE
+      // Read as softly as the line is wide, or the photo's texture would tear its edge.
+      const tones = soft(toned(1.1), Math.max(1.2, 1.9 * settings.cell))
+      let [sum, left, top] = [0, 0, 0]
+      for (let i = 0; i < tones.length; i += 1) {
+        // Without the tone, so more ink makes the line thicker and does not move it.
+        const weight = even[i] * there[i]
+        sum += weight
+        left += weight * (i % width)
+        top += weight * Math.floor(i / width)
+      }
+      const [cx, cy] = sum ? [(left / sum) * FINE, (top / sum) * FINE] : [wide / 2, tall / 2]
+      const least = settings.subject ? 0.24 : 0.1
+      // Two fine pixels of paper stay between the turns.
+      const most = Math.min(0.94, 1 - 2 / pitch)
+      return [plate(ink, tones, (value, x, y, index) => {
+        const turns = Math.hypot(x - cx, y - cy) / pitch - Math.atan2(y - cy, x - cx) / (2 * Math.PI)
+        const low = floor(least, index)
+        return ((low + (most - low) * value) / 2 - Math.abs(turns - Math.floor(turns) - 0.5)) * pitch + 0.5
+      })]
     }
     case 'pearl':
       return [plate(ink, soft(toned(1.05), 0.5), screen(4.5, 45))]

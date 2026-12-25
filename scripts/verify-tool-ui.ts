@@ -665,7 +665,7 @@ try {
 
   await page.goto(index)
   await toolTiles.first().waitFor({ timeout: 15_000 })
-  if ((await toolTiles.count()) !== 23) throw new Error(`the index should list 23 tools, got ${await toolTiles.count()}`)
+  if ((await toolTiles.count()) !== 25) throw new Error(`the index should list 25 tools, got ${await toolTiles.count()}`)
   await openToolPage('Image Stretch')
   await page.waitForSelector('.poster-frame img, .poster-frame canvas', { timeout: 20_000 })
   if (!page.url().endsWith('#/tools/image-stretch')) throw new Error(`opening a tool from the index should route to it, got ${page.url()}`)

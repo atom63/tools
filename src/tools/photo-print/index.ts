@@ -6,7 +6,7 @@ import { placeSubject } from '../image-stretch/engine'
 import { resolveSubject } from '../mask'
 import { PALETTE_PARAMETER } from '../request'
 import type { ToolDefinition, ToolOutput, ToolParameterValues, ToolRunRequest } from '../types'
-import { FINE, light, printPhoto } from './engine'
+import { FINE, light, OWN_METHODS, printPhoto, type PrintMethod } from './engine'
 import { plateHref } from './png'
 
 export const PHOTO_PRINT = 'photo-print'
@@ -15,11 +15,16 @@ const AREA = 'print.area'
 const TONE = 'print.tone'
 const CELL = 'print.cell'
 const SECOND = 'print.second'
+const MOVE = 'print.move'
+/** Which way a photo is dragged, as if the camera moved, and how far: a share of the short side. */
+const WAYS: Record<string, [number, number]> = { across: [1, 0], down: [0, 1], rising: [Math.SQRT1_2, -Math.SQRT1_2], falling: [Math.SQRT1_2, Math.SQRT1_2] }
+const DRAG = 0.22
+const METHODS: readonly PrintMethod[] = [...OWN_METHODS, ...PAPER_KINDS]
 
 /** The way to print when there is no paper to follow. */
 const PLAIN: PaperKind = 'newsprint'
 /** Papers whose pictures stand alone on the sheet. */
-const ALONE: readonly PaperKind[] = ['cotton', 'screen', 'black', 'blueprint']
+const ALONE: readonly PrintMethod[] = ['cotton', 'screen', 'black', 'blueprint']
 
 /**
  * The parameters a photo is printed with on a page: by the page's paper, unless it names a way of its own, and with
@@ -43,9 +48,11 @@ function share(cover: Uint8Array) {
 }
 const fmt = (value: number) => Number(value.toFixed(5)).toString()
 
-/** The palette's colour for a second drum: one with a hue, that is neither the ink nor the ground. */
-function secondInk({ ink, background, accent, secondary }: ToolRunRequest['palette']): number[] | undefined {
-  return [accent, secondary].flatMap((hex) => (hex ? [channels(hex)] : [])).find((color) => Math.max(...color) - Math.min(...color) > 0.25 && apart(color, channels(ink)) > 0.35 && apart(color, channels(background)) > 0.35)
+/** The palette's colour for a second drum: one with a hue, that is neither the ink nor the ground. For middle tones its light lies between theirs. */
+function secondInk({ ink, background, accent, secondary }: ToolRunRequest['palette'], middle: boolean): number[] | undefined {
+  const ends = [ink, background].map((hex) => light(channels(hex)))
+  const between = (color: number[]) => light(color) > Math.min(...ends) && light(color) < Math.max(...ends)
+  return [accent, secondary].flatMap((hex) => (hex ? [channels(hex)] : [])).find((color) => (!middle || between(color)) && Math.max(...color) - Math.min(...color) > 0.25 && apart(color, channels(ink)) > 0.35 && apart(color, channels(background)) > 0.35)
 }
 
 function render({ canvas, palette, parameters, inputs, seed }: ToolRunRequest): ToolOutput {
@@ -60,7 +67,7 @@ ${body}
     const empty = svg('')
     return { svg: empty, ...size, stats: { plates: 0, inkShare: 0, missingImage: 1, svgBytes: empty.length } }
   }
-  const named = PAPER_KINDS.find((kind) => kind === parameters[METHOD]) ?? PLAIN
+  const named = METHODS.find((method) => method === parameters[METHOD]) ?? PLAIN
   const cutout = parameters[AREA] === 'subject' || (parameters[AREA] !== 'whole' && ALONE.includes(named))
   const found = cutout ? resolveSubject(inputs, 'subject') : undefined
   // A photo with no plain backdrop has no subject to stand alone; it is printed whole.
@@ -78,28 +85,33 @@ ${body}
       return mask.alpha[at(y, place.y, mask.height - 1) * mask.width + at(x, place.x, mask.width - 1)] > 0 ? 1 : 0
     })
   const ink = channels(palette.ink)
+  const way = WAYS[String(parameters[MOVE])]
+  const reach = DRAG * Math.min(wide, tall)
   const plates = printPhoto(photo.pixels, wide, tall, { x: place.x / unit, y: place.y / unit, s: place.s / unit }, inside, {
     method: named,
     subject: !!subject,
     detail,
     tone: Number(parameters[TONE] ?? 0),
+    move: way && [way[0] * reach, way[1] * reach],
     cell: Number(parameters[CELL] ?? 1),
     seed,
     ink,
     ground: channels(palette.background),
-    second: parameters[SECOND] === false ? undefined : secondInk(palette),
+    second: parameters[SECOND] === false ? undefined : secondInk(palette, named === 'duotone'),
   })
   const images = plates.map(({ cover, color, smooth }) => `<image width="${width}" height="${height}" preserveAspectRatio="none" href="${plateHref(cover, wide * FINE, tall * FINE, toHex(color), smooth)}" />`).join('\n')
   const placed = `translate(${fmt(place.x)} ${fmt(place.y)}) scale(${fmt(place.s)})`
-  // The outline cuts the plates, so the edge is as clean as any other cut-out's.
-  const out = svg(subject ? `<defs><clipPath id="pp-subject" clipPathUnits="userSpaceOnUse"><path clip-rule="evenodd" d="${subject.path}" transform="${placed}" /></clipPath></defs>\n<g clip-path="url(#pp-subject)">${images}</g>` : images)
+  // The outline cuts the plates, so the edge is as clean as any other cut-out's; one that moves leaves its outline.
+  const out = svg(subject && !way ? `<defs><clipPath id="pp-subject" clipPathUnits="userSpaceOnUse"><path clip-rule="evenodd" d="${subject.path}" transform="${placed}" /></clipPath></defs>\n<g clip-path="url(#pp-subject)">${images}</g>` : images)
 
   // The plate in the page's own ink; a second drum or a flat colour does not count.
   const covered = share((plates.find(({ color }) => toHex(color) === toHex(ink)) ?? plates[0]).cover)
   return { svg: out, ...size, stats: { plates: plates.length, inkShare: Number(covered.toFixed(3)), onDark: light(ink) > light(channels(palette.background)) ? 1 : 0, missingImage: 0, svgBytes: out.length } }
 }
 
-const METHOD_LABELS: Record<PaperKind, string> = {
+const METHOD_LABELS: Record<PrintMethod, string> = {
+  duotone: '双色调 Duotone',
+  stipple: '散点 Stipple',
   riso: '孔版 Riso',
   xuan: '水墨 Ink wash',
   map: '平涂分色 Flat colours',
@@ -139,7 +151,7 @@ export const photoPrintTool: ToolDefinition = {
       kind: 'select',
       label: '印法 Method',
       hint: '跟随纸张：页面用什么纸，就用那种纸的印法。',
-      options: ['paper', ...PAPER_KINDS],
+      options: ['paper', ...METHODS],
       optionLabels: { paper: '跟随纸张 By the paper', ...METHOD_LABELS },
       defaultValue: 'paper',
     },
@@ -154,7 +166,16 @@ export const photoPrintTool: ToolDefinition = {
     },
     { id: TONE, kind: 'range', label: '墨量 Ink', hint: '往右墨更多，往左露出更多纸。', min: -1, max: 1, step: 0.05, defaultValue: 0 },
     { id: CELL, kind: 'range', label: '网点大小 Dot size', hint: '网点、颗粒和错版的大小。', min: 0.5, max: 4, step: 0.1, defaultValue: 1 },
-    { id: SECOND, kind: 'toggle', label: '第二色 Second ink', hint: '照片里和强调色相近的部分用第二种墨，只用于孔版和压凹。', defaultValue: true },
+    {
+      id: MOVE,
+      kind: 'select',
+      label: '拖影 Movement',
+      hint: '照片像按快门时晃动过，朝这个方向拖开。',
+      options: ['still', ...Object.keys(WAYS)],
+      optionLabels: { still: '不动 Still', across: '横向 Across', down: '竖向 Down', rising: '斜向上 Rising', falling: '斜向下 Falling' },
+      defaultValue: 'still',
+    },
+    { id: SECOND, kind: 'toggle', label: '第二色 Second ink', hint: '孔版和压凹：照片里和强调色相近的部分用第二种墨。双色调：第二种墨给中间调染色。', defaultValue: true },
     {
       id: PALETTE_PARAMETER,
       kind: 'select',
@@ -175,6 +196,8 @@ export const photoPrintTool: ToolDefinition = {
     { id: 'cloth', label: '水墨 · 红布', inputs: { subject: 'sample:cloth' }, parameters: { [METHOD]: 'xuan', [PALETTE_PARAMETER]: 'ref-white-red' } },
     { id: 'night-boat', label: '墙贴 · 夜里的船', inputs: { subject: 'sample:night-boat' }, parameters: { [METHOD]: 'paste', [PALETTE_PARAMETER]: 'ref-black-yellow-orange' } },
     { id: 'umbrella', label: '压凹 · 雪里的伞', inputs: { subject: 'sample:snow-umbrella' }, parameters: { [METHOD]: 'cotton', [AREA]: 'whole', [PALETTE_PARAMETER]: 'studio-white' } },
+    { id: 'moving', label: '双色调 · 拖影', inputs: { subject: 'sample:swimmer' }, parameters: { [METHOD]: 'duotone', [MOVE]: 'rising', [PALETTE_PARAMETER]: 'ref-cream-blue' } },
+    { id: 'grains', label: '散点 · 舞者', inputs: { subject: 'sample:dancer' }, parameters: { [METHOD]: 'stipple', [AREA]: 'subject', [CELL]: 1.6, [PALETTE_PARAMETER]: 'ref-pink-black' } },
   ],
   run: render,
   summarize: (stats) => [

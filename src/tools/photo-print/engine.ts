@@ -50,6 +50,13 @@ const clamp = (value: number, low = 0, high = 1) => (value < low ? low : value >
 const LUMA = [0.3, 0.59, 0.11]
 export const light = (color: ArrayLike<number>) => LUMA[0] * color[0] + LUMA[1] * color[1] + LUMA[2] * color[2]
 
+/** `Float32Array.from` with a function walks an iterator and is several times slower. */
+function mapped(from: Float32Array, to: (value: number, index: number) => number): Float32Array {
+  const out = new Float32Array(from.length)
+  for (let i = 0; i < from.length; i += 1) out[i] = to(from[i], i)
+  return out
+}
+
 /** Three box blurs, close to a Gaussian of this sigma. */
 function blur(from: Float32Array, width: number, height: number, sigma: number): Float32Array {
   const radius = Math.max(1, Math.round((Math.sqrt(4 * sigma * sigma + 1) - 1) / 2))
@@ -214,7 +221,7 @@ export function printPhoto(photo: RasterImage, width: number, height: number, st
     const trail = drag(shares, width, height, move)
     for (let i = 0; i < there.length; i += 1) there[i] = STILL * shares[i] + (1 - STILL) * trail[i]
     for (const field of lean ? [lightness, lean] : [lightness]) {
-      const dragged = drag(Float32Array.from(field, (value, i) => value * shares[i]), width, height, move)
+      const dragged = drag(mapped(field, (value, i) => value * shares[i]), width, height, move)
       for (let i = 0; i < field.length; i += 1) if (there[i]) field[i] = (STILL * shares[i] * field[i] + (1 - STILL) * dragged[i]) / there[i]
     }
   }
@@ -222,7 +229,7 @@ export function printPhoto(photo: RasterImage, width: number, height: number, st
   // A receipt and a carbon copy turn any ink dark, and a black card prints the ink of a plain light page in its light.
   const plain = light(ground) > 0.5 && Math.max(...ground) - Math.min(...ground) < 0.12
   const onDark = method === 'thermal' || method === 'carbon' ? false : light(ink) > light(ground) || (method === 'black' && plain)
-  const even = Float32Array.from(lightness, (value) => {
+  const even = mapped(lightness, (value) => {
     const level = clamp((value - low) / (high - low))
     return onDark ? level : 1 - level
   })
@@ -287,7 +294,7 @@ export function printPhoto(photo: RasterImage, width: number, height: number, st
   const soft = (field: Float32Array, sigma: number) => blur(field, width, height, sigma * detail)
   /** The least ink of a cut-out: less where it is only a trail. */
   const floor = (least: number, index: number) => (moved ? least * there[index] : least)
-  const toned = (power: number) => Float32Array.from(even, (value) => value ** (power * more))
+  const toned = (power: number) => mapped(even, (value) => value ** (power * more))
 
   switch (method) {
     case 'riso': {
@@ -326,7 +333,7 @@ export function printPhoto(photo: RasterImage, width: number, height: number, st
       const dots = screen(7, 45)
       const ink1 = toned(1.1)
       const near = soft(ink1, 2)
-      return [plate(ink, soft(Float32Array.from(ink1, (value, i) => (near[i] < 0.17 ? 0 : value)), 0.8), dots)]
+      return [plate(ink, soft(mapped(ink1, (value, i) => (near[i] < 0.17 ? 0 : value)), 0.8), dots)]
     }
     case 'copier': {
       // Toner or none. The line between them follows the light around it, so a dark corner keeps its shapes.
@@ -341,7 +348,7 @@ export function printPhoto(photo: RasterImage, width: number, height: number, st
     }
     case 'cotton': {
       // The sheet is the ground. Of a whole photo only the stronger half is printed, or its backdrop would grey the paper.
-      const drawn = soft(Float32Array.from(even, (value) => (settings.subject ? 0.12 + 0.86 * value ** (1.2 * more) : clamp((value - 0.45) / 0.5) ** more)), 0.5)
+      const drawn = soft(mapped(even, (value) => (settings.subject ? 0.12 + 0.86 * value ** (1.2 * more) : clamp((value - 0.45) / 0.5) ** more)), 0.5)
       if (!lean) return [{ ...plate(ink, drawn, (value) => value), smooth: true }]
       const warm = soft(lean, 0.7)
       return [
@@ -412,7 +419,7 @@ export function printPhoto(photo: RasterImage, width: number, height: number, st
       return [{ ...plate(ink, soft(toned(1.15), 0.5), (value) => (value - 0.06) / 0.94), smooth: true }]
     case 'blueprint': {
       // What is printed turns white on this paper, so the photo's light is printed and it comes out the right way round.
-      const lit = soft(Float32Array.from(even, (value) => (onDark ? value : 1 - value) ** (1.6 * more)), 0.5)
+      const lit = soft(mapped(even, (value) => (onDark ? value : 1 - value) ** (1.6 * more)), 0.5)
       return [{ ...plate(ink, lit, (value) => 0.96 * value), smooth: true }]
     }
   }

@@ -1239,5 +1239,64 @@ export const zhTools: ToolTexts = {
         "grains": "散点 · 舞者"
       }
     },
+    "lettering": {
+      "name": "标题字",
+      "description": "输入几个字，一笔一笔搭成一组标题字，整个词一种粗细。八个词另有手绘版。",
+      "inputs": {
+        "words": "字，空格换行",
+        "latin": "下面的英文"
+      },
+      "params": {
+        "palette.preset": {
+          "hint": "字用墨色；英文用强调色，不够清楚时也用墨色。"
+        },
+        "lettering.style": {
+          "label": "风格",
+          "hint": "手绘只有八个词：大排档、晚点再说、山雨欲来、今晚不睡、临时起意、逆流而上、夏日限定、慢半拍。别的词用斜切。",
+          "options": {
+            "drawn": "手绘",
+            "cut": "斜切",
+            "curved": "弧腿",
+            "round": "圆头",
+            "heavy": "重黑",
+            "tall": "高瘦"
+          }
+        },
+        "lettering.weight": {
+          "label": "粗细",
+          "hint": "笔画多、放不下的时候会自己变细。手绘的词用它自己的粗细。"
+        },
+        "lettering.lean": {
+          "label": "倾斜"
+        },
+        "lettering.step": {
+          "label": "错落",
+          "hint": "每个字比前一个低多少。手绘的词不变。"
+        },
+        "lettering.surprise": {
+          "label": "一个意外",
+          "options": {
+            "none": "没有",
+            "shutter": "百叶",
+            "slice": "切开",
+            "waterline": "水线",
+            "inline": "内线"
+          }
+        },
+        "lettering.amount": {
+          "label": "意外的程度"
+        }
+      },
+      "presets": {
+        "stall": "大排档",
+        "later": "晚点再说",
+        "stream": "逆流而上",
+        "summer": "夏日限定",
+        "fall": "自由落体",
+        "boat": "夜航船",
+        "tomorrow": "明天见",
+        "sunrise": "日出"
+      }
+    },
   }
 }

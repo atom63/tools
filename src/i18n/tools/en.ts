@@ -1239,5 +1239,64 @@ export const enTools: ToolTexts = {
         "grains": "Stipple · Dancer"
       }
     },
+    "lettering": {
+      "name": "Lettering",
+      "description": "Type a few characters and they are built stroke by stroke into a title: one weight for the whole word. Eight words also have a hand-drawn version.",
+      "inputs": {
+        "words": "Words, a space for a new row",
+        "latin": "Latin line under them"
+      },
+      "params": {
+        "palette.preset": {
+          "hint": "The word takes the ink; the Latin line takes the accent where it stands out enough."
+        },
+        "lettering.style": {
+          "label": "Style",
+          "hint": "Eight words have a hand-drawn version; four of them are in the examples. Any other word takes Cut.",
+          "options": {
+            "drawn": "Hand-drawn",
+            "cut": "Cut",
+            "curved": "Curved legs",
+            "round": "Round",
+            "heavy": "Heavy",
+            "tall": "Tall"
+          }
+        },
+        "lettering.weight": {
+          "label": "Weight",
+          "hint": "A word with many strokes turns lighter by itself when they do not fit. Hand-drawn words keep their own."
+        },
+        "lettering.lean": {
+          "label": "Lean"
+        },
+        "lettering.step": {
+          "label": "Step",
+          "hint": "How much lower each character sits than the one before. Not for hand-drawn words."
+        },
+        "lettering.surprise": {
+          "label": "One surprise",
+          "options": {
+            "none": "None",
+            "shutter": "Shutter",
+            "slice": "Slice",
+            "waterline": "Waterline",
+            "inline": "Inline"
+          }
+        },
+        "lettering.amount": {
+          "label": "How much of it"
+        }
+      },
+      "presets": {
+        "stall": "大排档 · Open until four",
+        "later": "晚点再说 · Tell me later",
+        "stream": "逆流而上 · Against the stream",
+        "summer": "夏日限定 · Summer only",
+        "fall": "自由落体 · Free fall",
+        "boat": "夜航船 · Night boat",
+        "tomorrow": "明天见 · See you tomorrow",
+        "sunrise": "日出 · Sunrise"
+      }
+    },
   }
 }

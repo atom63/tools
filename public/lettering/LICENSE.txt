@@ -1,0 +1,18 @@
+decompositions.json
+
+How Chinese characters are put together from smaller ones, for the characters of
+GB 2312 that the lettering tool can draw. It is a subset of dictionary.txt from
+Make Me a Hanzi (https://github.com/skishore/makemeahanzi), which is derived from
+Unihan (http://unicode.org/charts/unihan.html) and CJKlib
+(https://github.com/cburgmer/cjklib).
+
+Changed: only the `decomposition` field of those characters, and of the ones they
+are made of, is kept, as one JSON object.
+
+You can redistribute and/or modify decompositions.json under the terms of the GNU
+Lesser General Public License as published by the Free Software Foundation, either
+version 3 of the license, or (at your option) any later version. See
+https://www.gnu.org/licenses/lgpl-3.0.html and https://www.gnu.org/licenses/gpl-3.0.html.
+It is distributed without any warranty.
+
+components.txt is this repository's own and is under its MIT License.

@@ -91,9 +91,10 @@ function fitLine(text: string, width: number, low: number, high: number): Outlin
   return mapped(line.outlines, ([x, y]) => [x * scale, y * scale])
 }
 
-/** Where the Latin line goes: under the word, or in the room a stepped word leaves at the lower left. */
+/** Where the Latin line goes: under the word, or in the room the last row of a stepped word leaves at the lower left. */
 function placeLine(text: string, letters: Letter[], word: Box, step: number): Outline[] {
-  const own = letters.filter(({ accent }) => !accent).map(({ drawn }) => boxOf(trace(drawn.flatMap(({ outlines }) => outlines))))
+  const last = letters.filter(({ accent }) => !accent).at(-1)?.row
+  const own = letters.filter(({ accent, row }) => !accent && row === last).map(({ drawn }) => boxOf(trace(drawn.flatMap(({ outlines }) => outlines))))
   const tall = Math.max(...own.map(({ y0, y1 }) => y1 - y0))
   const gap = UNDER * tall
   if (step > 0.04 && own.length > 1) {
@@ -192,12 +193,13 @@ function render(request: ToolRunRequest): ToolOutput {
     masked(`<path d="${wave}" fill="none" stroke="#000" stroke-width="${fmt(tall * 0.06 * amount * scale)}" />`)
   }
   if (surprise === 'inline' && amount) {
-    const lines = [...strokes(false), ...strokes(true)].flatMap(({ stroke }) => {
-      if (!stroke) return []
-      const thin = Math.min(stroke.upright, stroke.level) * 0.24 * amount
-      const off = (stroke.upright - thin) / 2
-      const turns = new Map([...stroke.turns].map(([i, turn]) => [i, turn.kind === 'round' ? { ...turn, radius: Math.max(turn.radius - off, 1) } : turn]))
-      return outlineOf({ ...stroke, upright: thin, level: thin, turns, reach: [false, false], ...(stroke.cap ? { cap: thin / 2 } : {}) })
+    const lines = [...strokes(false), ...strokes(true)].flatMap(({ stroke, middle }) => {
+      const whole = stroke ?? middle
+      if (!whole) return []
+      const thin = Math.min(whole.upright, whole.level) * 0.24 * amount
+      const off = (whole.upright - thin) / 2
+      const turns = new Map([...whole.turns].map(([i, turn]) => [i, turn.kind === 'round' ? { ...turn, radius: Math.max(turn.radius - off, 1) } : turn]))
+      return outlineOf({ ...whole, upright: thin, level: thin, turns, reach: [false, false], ...(whole.cap ? { cap: thin / 2 } : {}) })
     })
     masked(`<path d="${pathOf(lines, to)}" fill="#000" />`)
   }

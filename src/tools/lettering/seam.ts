@@ -7,10 +7,10 @@ import { minus, outlineOf, type Outline, type Point, type Stroke } from './pen'
  * slit's width of the stroke above is taken off the leg, so the slit is as wide everywhere and follows the curve.
  */
 
-/** Whether a stroke is a leg from end to end, and wide enough to be one of its own. */
+/** Whether a stroke is a leg from end to end, and large enough to be one of its own: a low one falls to pieces when it is cut. */
 function isLeg({ bone, turns, upright, level }: Stroke) {
   const [wide, high] = minus(bone[bone.length - 1], bone[0]).map(Math.abs)
-  if (wide < 0.3 * upright || high < 1.1 * level || turns.has(0)) return false
+  if (wide < 0.3 * upright || high < 1.9 * level || turns.has(0)) return false
   return bone.slice(1).every((to, i) => {
     const [dx, dy] = minus(to, bone[i])
     return turns.get(i)?.kind === 'sweep' || turns.get(i + 1)?.kind === 'sweep' || Math.min(Math.abs(dx), Math.abs(dy)) > 1

@@ -1,5 +1,5 @@
 import { letteringTool } from '../../src/tools/lettering'
-import { drawWord, STYLES, type StyleName } from '../../src/tools/lettering/word'
+import { drawWord, STYLES, type Letter, type StyleName } from '../../src/tools/lettering/word'
 import { outlineOf, type Point, type Stroke } from '../../src/tools/lettering/pen'
 import { loosened } from '../../src/tools/lettering/seam'
 import { buildToolRequest } from '../../src/tools/request'
@@ -21,7 +21,32 @@ const ready = async () => {
 /** The least and most of a path's numbers across or down: its control points hold the curve between them. */
 const reach = (numbers: number[]) => [Math.min(...numbers), Math.max(...numbers)]
 
+/** Where the ends of some characters' sides lie: 0 across, 1 down. */
+const endsOf = (letters: Letter[], k: 0 | 1) =>
+  reach(letters.flatMap(({ drawn }) => drawn.flatMap(({ outlines }) => outlines.flatMap(({ start, sides }) => [start[k], ...sides.map(({ points }) => points[points.length - 1][k])]))))
+
 export const properties: Property[] = [
+  {
+    name: 'lettering: a row stands below the one before it, however far that steps down, and the Latin line over neither',
+    fix: 'a short row after a long stepped one was drawn on top of it, and the Latin line across the second row',
+    check: async () => {
+      await ready()
+      const some = fc.array(text(1, 4), { minLength: 2, maxLength: 3 })
+      holds(fc.record({ rows: some, style: fc.constantFrom(...styles), step: fc.constantFrom(0, 0.1, 0.2, 0.3) }), 120, ({ rows, style, step }) => {
+        const { letters } = drawWord(rows.join(' '), style, 1, step)
+        const own = rows.map((_, i) => letters.filter(({ row }) => row === i))
+        const spans = own.map((row) => endsOf(row, 1))
+        spans.slice(1).forEach(([top], i) => assert(top > spans[i][1], `row ${i + 2} starts at ${Math.round(top)}, above ${Math.round(spans[i][1])}`))
+        const parameters = { 'lettering.style': style, 'lettering.step': step }
+        const { svg, ink } = letteringTool.run(buildToolRequest(letteringTool, { seed: 1, ratio: '1:1', inputs: { words: rows.join(' '), latin: 'OPEN' }, parameters }))
+        const line = [...svg.matchAll(/<path d="([^"]+)"/g)].at(-1)![1]
+        const [top] = reach(parsePath(line)!.flatMap(({ points }) => points.map(({ y }) => y)))
+        const [left, right] = endsOf(letters, 0)
+        const foot = ink!.y + ((endsOf(own[rows.length - 1].slice(0, 1), 1)[1] - endsOf(letters, 1)[0]) * ink!.w) / (right - left)
+        assert(top > foot - 1, `the Latin line starts at ${Math.round(top)}, above ${Math.round(foot)}`)
+      })
+    },
+  },
   {
     name: 'lettering: any word, style and surprise is on its canvas, fills it one way, and its box is that of its ink',
     fix: 'no past bug: written with the tool',

@@ -28,7 +28,7 @@ The tool index (the home page) lists them in shipping order (`src/tools/catalog.
 | 16 | 锥面字 Type Cone | `type-cone` | A word a tier round a cone or a tin, each tier turning the other way from the one above it. After half a turn the picture is the same again, so it loops without a seam. |
 | 17 | 字雪花 Type Flake | `type-flake` | A word on every arm of a snowflake that turns on an arm at a time and changes its faces half way, with evenly spaced lines running out from it. After three turns the picture is the first again. |
 | 18 | 裁切卡纸 Cut Card | `cut-card` | A card cut by hand into a shape (another for every seed, or five plain ones by name), in corrugated, recycled or smooth stock. It lies over large type, which shows through it as one pale colour; small type goes on top. |
-| 25 | 标题字 Lettering | `lettering` | A few Chinese characters built stroke by stroke into a title, the whole word in one weight, in five styles; eight words also have a hand-drawn version. It can lean, step down, carry a Latin line as wide as the word, and take one surprise: a shutter, a slice, a waterline or an inline. |
+| 26 | 标题字 Lettering | `lettering` | A few Chinese characters built stroke by stroke into a title, the whole word in one weight, in six styles; eight words also have a hand-drawn version. It can lean, step down, carry a Latin line as wide as the word, and take one surprise: a shutter, a slice, a waterline or an inline. |
 
 Shared across tools:
 

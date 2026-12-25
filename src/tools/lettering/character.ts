@@ -36,6 +36,8 @@ export interface Style {
 export interface Drawn {
   outlines: Outline[]
   stroke?: Stroke
+  /** The line through the middle of a shape that is no stroke, for what runs along it. */
+  middle?: Stroke
 }
 
 interface Bones {
@@ -189,7 +191,10 @@ function roofs({ strokes, upright: posts }: Bones, { upright, level, x }: Measur
         }
         return { foot: [[out, low - thick * opens], [out, low]] as Point[], inside: Math.max(low - Math.abs(out - top[0]) * slope - thick * (1 - root), high + 0.5 * level) }
       })
-      drawn.push({ outlines: polygon([[top[0] - flat / 2, high], [top[0] + flat / 2, high], ...two.foot, [top[0], Math.max(one.inside, two.inside)], ...one.foot.reverse()]) })
+      const inside = Math.max(one.inside, two.inside)
+      const between = ([a, b]: Point[]): Point => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+      const middle: Stroke = { bone: [between(one.foot), [top[0], (high + inside) / 2], between(two.foot)], upright, level, turns: new Map(), cuts: ['axis', 'axis'], reach: [false, false], inner: 0 }
+      drawn.push({ outlines: polygon([[top[0] - flat / 2, high], [top[0] + flat / 2, high], ...two.foot, [top[0], inside], ...one.foot.reverse()]), middle })
     }
   }
   return { drawn, joined }
@@ -387,7 +392,8 @@ function drawStroke(original: Point[], measure: Measure, style: Style, { upright
   return result
 }
 
-export const shifted = ({ outlines, stroke }: Drawn, by: Point): Drawn => ({
+export const shifted = ({ outlines, stroke, middle }: Drawn, by: Point): Drawn => ({
   outlines: mapped(outlines, (point) => plus(point, by)),
   ...(stroke ? { stroke: { ...stroke, bone: stroke.bone.map((point) => plus(point, by)) } } : {}),
+  ...(middle ? { middle: { ...middle, bone: middle.bone.map((point) => plus(point, by)) } } : {}),
 })

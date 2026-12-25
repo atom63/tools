@@ -30,6 +30,8 @@ export type StyleName = keyof typeof STYLES
 export interface Letter {
   drawn: Drawn[]
   accent?: true
+  /** The row it stands in, the first being 0. */
+  row?: number
 }
 
 export interface Word {
@@ -57,10 +59,10 @@ export const outlinesOf = (segments: Segment[]) =>
     return all
   }, [])
 
-/** How far left and right the ends of the characters' sides lie. */
-function acrossOf(characters: Drawn[][]): [number, number] {
-  const across = characters.flatMap((drawn) => drawn.flatMap(({ outlines }) => outlines.flatMap(({ sides }) => sides.map(({ points }) => points[points.length - 1][0]))))
-  return [Math.min(...across), Math.max(...across)]
+/** The least and most the ends of the characters' sides have across (0) or down (1). */
+function spanOf(characters: Drawn[][], k: 0 | 1): [number, number] {
+  const ends = characters.flatMap((drawn) => drawn.flatMap(({ outlines }) => outlines.flatMap(({ sides }) => sides.map(({ points }) => points[points.length - 1][k]))))
+  return [Math.min(...ends), Math.max(...ends)]
 }
 
 /** Draws words, a space starting another row; `weight` is a share of the style's own, `step` how far each character stands under the one before, a share of its height. */
@@ -100,8 +102,8 @@ export function drawWord(words: string, name: StyleName, weight: number, step: n
   const most = Number.isFinite(least) ? Math.min(1, least * HEAVIER) : 1
 
   const letters: Letter[] = []
+  let [top, floor] = [0, 0]
   sized.forEach((plan, row) => {
-    const top = row * (style.height + style.gap * ROWS_APART + step * style.height * Math.max(0, plan.length - 1))
     const set = (wider: number): Drawn[][] => {
       const characters = plan.map((item): Drawn[] => {
         const width = item.width * wider
@@ -115,12 +117,32 @@ export function drawWord(words: string, name: StyleName, weight: number, step: n
     let drawn = set(1)
     if (sized.length > 1) {
       // A leg can end a little outside its character's frame: rows are brought to one width by their ink.
-      const [left, right] = acrossOf(drawn)
-      drawn = set(widest / (right - left))
-      const [start] = acrossOf(drawn)
+      // The ink does not follow the frames evenly, so the closest of a few tries is taken.
+      const off = (characters: Drawn[][]) => {
+        const [left, right] = spanOf(characters, 0)
+        return (right - left) / widest
+      }
+      let [wider, now, low, high] = [1, off(drawn), 0, Infinity]
+      let best = Math.abs(now - 1)
+      for (let i = 0; i < 8 && best > 0.005; i += 1) {
+        if (now < 1) low = wider
+        else high = wider
+        const next = wider / now
+        wider = next > low && next < high ? next : (low + high) / 2
+        const tried = set(wider)
+        now = off(tried)
+        if (Math.abs(now - 1) < best) [drawn, best] = [tried, Math.abs(now - 1)]
+      }
+      const [start] = spanOf(drawn, 0)
       drawn = drawn.map((character) => character.map((one) => shifted(one, [-start, 0])))
     }
-    letters.push(...drawn.map((character) => ({ drawn: character })))
+    // A stroke can stand out above its frame: the row keeps clear of the one before it by its ink.
+    const [head, foot] = spanOf(drawn, 1)
+    const down = row ? Math.max(0, floor + gap - head) : 0
+    floor = foot + down
+    letters.push(...drawn.map((character) => ({ drawn: down ? character.map((one) => shifted(one, [0, down])) : character, row })))
+    // The next row starts below this one's last character, however far that has stepped down.
+    top += down + style.height + style.gap * ROWS_APART + step * style.height * Math.max(0, plan.length - 1)
   })
   return { letters, typed }
 }

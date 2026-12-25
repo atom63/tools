@@ -17,6 +17,10 @@
   margin-block-end: --spacing(4);
 }
 
+.brand__home {
+  display: inline-flex;
+}
+
 .brand__crumbs {
   flex: 1 1 auto;
   min-inline-size: 0;

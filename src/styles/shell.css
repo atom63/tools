@@ -84,10 +84,6 @@
   margin-block-end: --spacing(10);
 }
 
-.brand__text {
-  min-width: 0;
-}
-
 /* The light / dark and language switches sit at the end of the brand row. */
 .brand__mode {
   margin-inline-start: auto;
@@ -103,18 +99,6 @@
   color: var(--a63-text-primary);
 }
 
-.brand h1 {
-  margin: 0;
-  color: var(--a63-text-primary);
-  letter-spacing: 0;
-}
-
-.brand h1 {
-  font-size: --theme(--text-lg);
-  font-weight: 700;
-}
-
-.brand p,
 .meta-label {
   margin: 0;
   color: var(--a63-text-secondary);

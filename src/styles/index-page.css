@@ -252,7 +252,7 @@
   align-self: center;
 }
 
-.home--phone :is(.home__heading h2, .brand h1) {
+.home--phone .home__heading h2 {
   font-size: --theme(--text-2xl);
 }
 

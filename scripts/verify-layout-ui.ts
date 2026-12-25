@@ -1628,7 +1628,7 @@ try {
     links: [...document.querySelectorAll<HTMLLinkElement>('link[rel~="icon"], link[rel="apple-touch-icon"], link[rel="manifest"]')].map((link) => link.href),
     image: document.querySelector<HTMLMetaElement>('meta[property="og:image"]')?.content,
   }))
-  if (head.title !== 'Tools | ATOM63') throw new Error(`title should be "Tools | ATOM63", got "${head.title}"`)
+  if (head.title !== 'Agent visual experiment') throw new Error(`title should be "Agent visual experiment", got "${head.title}"`)
   if (head.links.length < 4 || head.links.some((href) => !href.includes('/favicons/'))) throw new Error(`head should link the ATOM63 favicons, got ${head.links.join(', ')}`)
   if (!head.image?.endsWith('/og.png')) throw new Error(`og:image should be the ATOM63 og.png, got ${head.image}`)
   for (const href of [...head.links, new URL('/og.png', page.url()).href]) {

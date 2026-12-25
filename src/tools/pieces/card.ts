@@ -5,14 +5,14 @@ import { clamp, hash, shading, type Pixels } from './relief'
 
 export type Point = [x: number, y: number]
 
-/** The shapes by name, clockwise from the upper left corner, in shares of the card's width and height. */
+/** The shapes by name, clockwise from the upper left corner, in shares of the card's width and height. The end of a cut is wider than the knife strays (`CROOKED`), or its sides could cross. */
 const SHAPES = {
   // A tall panel with an arm to the right, a wedge out of its left side and a slit between two legs.
-  garment: [[0, 0], [0.46, 0], [0.46, 0.23], [0.9, 0.2], [0.9, 0.4], [0.72, 0.4], [0.72, 0.46], [1, 0.48], [1, 1], [0.66, 1], [0.63, 0.7], [0.6, 0.7], [0.56, 1], [0, 1], [0, 0.55], [0.22, 0.515], [0.22, 0.495], [0, 0.46]],
+  garment: [[0, 0], [0.46, 0], [0.46, 0.23], [0.9, 0.2], [0.9, 0.4], [0.72, 0.4], [0.72, 0.46], [1, 0.48], [1, 1], [0.66, 1], [0.634, 0.7], [0.596, 0.7], [0.56, 1], [0, 1], [0, 0.55], [0.22, 0.524], [0.22, 0.486], [0, 0.46]],
   step: [[0, 0], [0.56, 0], [0.56, 0.3], [1, 0.3], [1, 1], [0, 1]],
   stairs: [[0, 0], [0.34, 0], [0.34, 0.24], [0.6, 0.24], [0.6, 0.48], [0.82, 0.48], [0.82, 0.72], [1, 0.72], [1, 1], [0, 1]],
   flag: [[0, 0], [1, 0], [1, 0.42], [0.42, 0.42], [0.42, 1], [0, 1]],
-  comb: [[0, 0], [0.22, 0], [0.235, 0.38], [0.265, 0.38], [0.28, 0], [0.5, 0], [0.51, 0.56], [0.54, 0.56], [0.55, 0], [0.74, 0], [0.755, 0.28], [0.785, 0.28], [0.8, 0], [1, 0], [1, 1], [0, 1]],
+  comb: [[0, 0], [0.22, 0], [0.231, 0.38], [0.269, 0.38], [0.28, 0], [0.5, 0], [0.506, 0.56], [0.544, 0.56], [0.55, 0], [0.74, 0], [0.751, 0.28], [0.789, 0.28], [0.8, 0], [1, 0], [1, 1], [0, 1]],
   bite: [[0, 0], [1, 0], [1, 0.3], [0.6, 0.37], [1, 0.44], [1, 1], [0, 1], [0, 0.76], [0.36, 0.68], [0, 0.6]],
 } satisfies Record<string, Point[]>
 
@@ -22,45 +22,75 @@ export type CardShape = (typeof CARD_SHAPES)[number]
 /** How far, at most, a corner lies from where a ruler would have put it: a share of the card. */
 const CROOKED = 0.032
 
+/** How far a cut has come at a draw of `on`, 0 to 1, for one that comes in a `share` of the cards: on the way from seed to seed it grows, and does not jump. */
+const come = (on: number, share: number, over = 0.05) => clamp((share - on) / over)
+
 /**
  * A shape nobody drew: up to four corners stepped off, wedges or notches out of the sides, slits from the top and the
  * foot. Corners and slits keep to the outer quarter and notches to the middle, so no two cuts ever meet.
  */
-function freeCut(rng: Rng): Point[] {
-  const r = () => rng.next()
-  const between = (from: number, to: number) => from + (to - from) * r()
+function freeCut(rng: Rng, crooked: number): Point[] {
+  const between = (from: number, to: number) => from + (to - from) * rng.next()
+  const stray = (): Point => [between(-0.5, 0.5) * CROOKED * crooked, between(-0.5, 0.5) * CROOKED * crooked]
   // Every number is drawn, needed or not, so that each cut stays itself while another comes or goes.
-  const corners = Array.from({ length: 4 }, () => ({ on: r(), w: between(0.18, 0.5), h: between(0.09, 0.26) }))
-  const sides = Array.from({ length: 4 }, () => ({ on: r(), at: r(), deep: r(), open: r(), end: r() }))
-  // One step at least, or it may be a plain rectangle; the most likely corner is it.
-  const first = corners.reduce((best, corner, index) => (corner.on < corners[best].on ? index : best), 0)
-  const [tl, tr, br, bl] = corners.map(({ on, w, h }, index) => (index === first || on < 0.22 ? { w: index === first ? w : w * 0.55, h } : undefined))
-  const [top, right, foot, left] = sides.map(({ on, ...cut }, index) => (on < (index === 2 ? 0.65 : 0.45) ? cut : undefined))
-  const points: Point[] = []
-  /** A cut into a side, `deep` from it, in the order the outline runs: narrow at its end for a wedge. */
-  const into = (cut: NonNullable<typeof top>, from: number, to: number, mouth: [number, number], depth: [number, number], put: (along: number, deep: number) => Point, back = false) => {
-    const open = mouth[0] + (mouth[1] - mouth[0]) * cut.open
-    const at = from + open / 2 + (to - from - open) * cut.at
-    const deep = depth[0] + (depth[1] - depth[0]) * cut.deep
-    const end = open * (cut.end < 0.5 ? 0.15 : 0.85)
-    const cuts = [put(at - open / 2, 0), put(at - end / 2, deep), put(at + end / 2, deep), put(at + open / 2, 0)]
-    points.push(...(back ? cuts.reverse() : cuts))
+  const steps = Array.from({ length: 4 }, () => ({ on: rng.next(), w: between(0.18, 0.5), h: between(0.09, 0.26), strays: [stray(), stray(), stray()] }))
+  const cuts = Array.from({ length: 4 }, () => ({ on: rng.next(), at: rng.next(), deep: rng.next(), open: rng.next(), end: rng.next(), strays: [stray(), stray()] }))
+  // The likeliest corner is stepped off whatever it drew, or the card may be a plain rectangle; others are smaller.
+  const least = Math.min(...steps.map(({ on }) => on))
+  const corners = steps.map(({ on, w, h, strays }) => {
+    const [first, other] = [clamp(1 - (on - least) / 0.05), come(on, 0.22)]
+    const grown = Math.max(first, other)
+    return { w: w * Math.max(first, 0.55 * other), h: h * grown, grown, strays }
+  })
+  // Two steps on one side leave room for the slit between them.
+  for (const [a, b] of [[0, 1], [2, 3]]) {
+    const fits = Math.min(1, 0.6 / (corners[a].w + corners[b].w))
+    corners[a].w *= fits
+    corners[b].w *= fits
   }
-  points.push(...(tl ? ([[0, tl.h], [tl.w, tl.h], [tl.w, 0]] as Point[]) : ([[0, 0]] as Point[])))
-  if (top) into(top, (tl?.w ?? 0) + 0.12, 1 - (tr?.w ?? 0) - 0.12, [0.04, 0.09], [0.12, 0.26], (x, y) => [x, y])
-  points.push(...(tr ? ([[1 - tr.w, 0], [1 - tr.w, tr.h], [1, tr.h]] as Point[]) : ([[1, 0]] as Point[])))
-  if (right) into(right, 0.35, 0.65, [0.05, 0.15], [0.12, 0.34], (y, x) => [1 - x, y])
-  points.push(...(br ? ([[1, 1 - br.h], [1 - br.w, 1 - br.h], [1 - br.w, 1]] as Point[]) : ([[1, 1]] as Point[])))
-  if (foot) into(foot, (bl?.w ?? 0) + 0.12, 1 - (br?.w ?? 0) - 0.12, [0.04, 0.1], [0.12, 0.27], (x, y) => [x, 1 - y], true)
-  points.push(...(bl ? ([[bl.w, 1], [bl.w, 1 - bl.h], [0, 1 - bl.h]] as Point[]) : ([[0, 1]] as Point[])))
-  if (left) into(left, 0.35, 0.65, [0.05, 0.15], [0.12, 0.34], (y, x) => [x, y], true)
-  return points
+  /** Each corner as three points, clockwise; where nothing is stepped off they are one. */
+  const stepped = corners.map(({ w, h, grown, strays }, index) => {
+    const [x, y] = [index === 1 || index === 2 ? 1 : 0, index > 1 ? 1 : 0]
+    const [across, down]: Point[] = [[x ? 1 - w : w, y], [x, y ? 1 - h : h]]
+    const points: Point[] = [down, [across[0], down[1]], across]
+    if (index % 2) points.reverse()
+    return points.map(([px, py], i): Point => [px + strays[0][0] + (strays[i][0] - strays[0][0]) * grown, py + strays[0][1] + (strays[i][1] - strays[0][1]) * grown])
+  })
+  const [tl, tr, br, bl] = corners
+  // Clockwise from the top: where a side's cut may open, how wide and how deep, and which way is in.
+  const sides = [
+    { from: tl.w + 0.12, to: 1 - tr.w - 0.12, open: [0.04, 0.09], deep: [0.12, 0.26], share: 0.45, into: [0, 1] },
+    { from: 0.35, to: 0.65, open: [0.05, 0.15], deep: [0.12, 0.34], share: 0.45, into: [-1, 0] },
+    { from: bl.w + 0.12, to: 1 - br.w - 0.12, open: [0.04, 0.1], deep: [0.12, 0.27], share: 0.65, into: [0, -1] },
+    { from: 0.35, to: 0.65, open: [0.05, 0.15], deep: [0.12, 0.34], share: 0.45, into: [1, 0] },
+  ]
+  return sides.flatMap(({ from, to, open, deep, share, into }, index) => {
+    const { on, strays, ...cut } = cuts[index]
+    const grown = come(on, share, 0.025)
+    const points = corners[index].grown ? stepped[index] : [stepped[index][0]]
+    if (!grown) return points
+    const wide = open[0] + (open[1] - open[0]) * cut.open
+    const middle = from + wide / 2 + (to - from - wide) * cut.at
+    const far = (deep[0] + (deep[1] - deep[0]) * cut.deep) * grown
+    // It opens on the side as the knife left it, so a side whose cut is almost gone is straight.
+    const [start, end] = [stepped[index][2], stepped[(index + 1) % 4][0]]
+    const axis = into[0] ? 1 : 0
+    const mouth = (at: number, inward: number, [dx, dy]: Point = [0, 0]): Point => {
+      const t = (at - start[axis]) / (end[axis] - start[axis])
+      return [start[0] + (end[0] - start[0]) * t + into[0] * inward + dx * grown * 0.4, start[1] + (end[1] - start[1]) * t + into[1] * inward + dy * grown * 0.4]
+    }
+    const half = ((index > 1 ? -1 : 1) * wide * grown) / 2
+    const narrow = half * (0.15 + 0.7 * clamp((cut.end - 0.45) / 0.1))
+    // Along the side both corners of its end stray as one, or a narrow end would turn over.
+    const [one, other] = strays
+    const paired: Point = axis ? [other[0], one[1]] : [one[0], other[1]]
+    return [...points, mouth(middle - half, 0), mouth(middle - narrow, far, one), mouth(middle + narrow, far, paired), mouth(middle + half, 0)]
+  })
 }
 
 /** The outline of a card, 0 to 1 across and down, reaching all four sides. `crooked`, 0 to 1, is how far the knife strays. */
 export function cardOutline(shape: CardShape, crooked: number, rng: Rng): Point[] {
-  const ruled = shape === 'free' ? freeCut(rng) : SHAPES[shape]
-  const strayed = ruled.map(([x, y]): Point => [x + (rng.next() - 0.5) * CROOKED * crooked, y + (rng.next() - 0.5) * CROOKED * crooked])
+  const strayed = shape === 'free' ? freeCut(rng, crooked) : SHAPES[shape].map(([x, y]): Point => [x + (rng.next() - 0.5) * CROOKED * crooked, y + (rng.next() - 0.5) * CROOKED * crooked])
   const [xs, ys] = [strayed.map(([x]) => x), strayed.map(([, y]) => y)]
   const [l, t] = [Math.min(...xs), Math.min(...ys)]
   const [w, h] = [Math.max(...xs) - l, Math.max(...ys) - t]

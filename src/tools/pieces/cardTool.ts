@@ -62,9 +62,12 @@ function render(request: ToolRunRequest): ToolOutput {
   const all = `x="0" y="0" width="${width}" height="${height}"`
   const pattern = (id: string, w: number, h: number, px: number, href: string) =>
     `<pattern id="${id}" patternUnits="userSpaceOnUse" x="${fmt(ink.x)}" y="${fmt(ink.y)}" width="${fmt(w * px * s)}" height="${fmt(h * px * s)}"><image width="${fmt(w * px * s)}" height="${fmt(h * px * s)}" preserveAspectRatio="none" href="${href}" /></pattern>`
+  // A small card fills this canvas too, much enlarged: its shadow stays inside the margin.
+  const near = Math.min(s, content.x / 46)
+  const region = `filterUnits="userSpaceOnUse" ${all}`
   const defs = [
-    cast('near', turn, { by: 3 * s, soft: 2.4 * s, dark: 0.42 }),
-    cast('far', turn, { by: 14 * s, soft: 10 * s, dark: 0.34 }),
+    cast('near', turn, { by: 3 * near, soft: 2.4 * near, dark: 0.42 }, region),
+    cast('far', turn, { by: 14 * near, soft: 10 * near, dark: 0.34 }, region),
     // The shadow lies beside the card only: under it, it would grey what shows through.
     `<mask id="beside" maskUnits="userSpaceOnUse" ${all}><rect width="100%" height="100%" fill="#fff" /><path d="${d}" fill="#000" /></mask><clipPath id="cut"><path d="${d}" /></clipPath>`,
     pattern('grain', GRAIN, GRAIN, 1, tile(`grain ${bits}`, () => grain(bits))),

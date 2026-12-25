@@ -125,15 +125,35 @@ for (const tool of tools) {
   // However a card is cut, its outline reaches all four sides and never crosses itself, or a piece would fall out of it.
   const { CARD_SHAPES, cardOutline } = await import('../src/tools/pieces/card')
   const { toolRng } = await import('../src/tools/seed')
-  const side = ([ax, ay]: number[], [bx, by]: number[], [cx, cy]: number[]) => Math.sign((bx - ax) * (cy - ay) - (by - ay) * (cx - ax))
+  // Which side of a line a point is on; two pieces of one straight side do not cross, whatever the rounding says.
+  const side = ([ax, ay]: number[], [bx, by]: number[], [cx, cy]: number[]) => {
+    const area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax)
+    return Math.abs(area) < 1e-9 ? 0 : Math.sign(area)
+  }
   for (const shape of CARD_SHAPES) {
     for (let seed = 1; seed <= (shape === 'free' ? 2000 : 100); seed++) {
       const cut = cardOutline(shape, 1, toolRng(seed, undefined))
       const [xs, ys] = [cut.map(([x]) => x), cut.map(([, y]) => y)]
       if ([Math.min(...xs), Math.min(...ys), Math.max(...xs) - 1, Math.max(...ys) - 1].some((off) => Math.abs(off) > 1e-9)) throw new Error(`cut-card ${shape} ${seed}: does not fill its frame`)
       const edges = cut.map((from, i) => [from, cut[(i + 1) % cut.length]])
-      const crosses = edges.some(([a, b], i) => edges.some(([c, d], j) => j > i + 1 && !(i === 0 && j === edges.length - 1) && side(a, b, c) !== side(a, b, d) && side(c, d, a) !== side(c, d, b)))
+      const crosses = edges.some(([a, b], i) => edges.some(([c, d], j) => j > i + 1 && !(i === 0 && j === edges.length - 1) && side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0))
       if (crosses || cut.length < 6) throw new Error(`cut-card ${shape} ${seed}: its outline crosses itself or has no cut`)
+    }
+  }
+  // From one seed to the next a free cut glides: no corner leaps, whatever cut comes or goes on the way. The furthest any
+  // point of one outline lies from the other is how far it moved.
+  const near = ([x, y]: number[], cut: number[][]) => Math.min(...cut.map(([ax, ay], i) => {
+    const [bx, by] = cut[(i + 1) % cut.length]
+    const long = (bx - ax) ** 2 + (by - ay) ** 2
+    const t = long ? Math.min(1, Math.max(0, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / long)) : 0
+    return Math.hypot(ax + (bx - ax) * t - x, ay + (by - ay) * t - y)
+  }))
+  for (let seed = 1; seed <= 40; seed++) {
+    const at = (step: number) => cardOutline('free', 1, toolRng(seed, { to: seed + 1, amount: step / 200 }))
+    for (let step = 0; step < 200; step++) {
+      const [a, b] = [at(step), at(step + 1)]
+      const moved = Math.max(...a.map((point) => near(point, b)), ...b.map((point) => near(point, a)))
+      if (moved > 0.09) throw new Error(`cut-card free ${seed} to ${seed + 1}: leaps ${moved.toFixed(3)} at ${step / 2}%`)
     }
   }
   const words = sheetWords([{ text: '落地', size: 760 }, { text: '之前', size: 760 }, { text: 'Before\nLanding', size: 60 }, { text: '周五\n周六\n周日', size: 40 }, { text: '南站旧候车厅', size: 30 }])

@@ -343,14 +343,17 @@ const STANDS_OFF = 3
 
 /** The steps of the tables that measure how far a colour is from the ground, and the distance that still counts as the ground. */
 const APART_STEPS = 32
-const APART_FROM = 0.06
+const APART_FROM = 0.02
+
+/** How opaque a colour is by its distance, in even steps from none to the furthest: a pale colour shows well, and type on a coloured shape still stands out of it. */
+const APART_SHOWS = [0, 0.35, 0.55, 0.7, 0.82, 0.92, 1]
 
 /** Filter steps that turn a drawing into one colour, as opaque as it differs from the ground in all channels together. */
 function apartFrom(ground: string, ink: string): string {
   const parts = (color: string) => [1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16) / 255)
   const tables = parts(ground).map((own, i) => `<feFunc${'RGB'[i]} type="table" tableValues="${Array.from({ length: APART_STEPS + 1 }, (_, k) => fmt(Math.abs(k / APART_STEPS - own))).join(' ')}" />`)
   const color = parts(ink).map((value) => `0 0 0 0 ${fmt(value)}`)
-  return `<feFlood flood-color="${ground}" result="ground" /><feMerge><feMergeNode in="ground" /><feMergeNode in="SourceGraphic" /></feMerge><feComponentTransfer>${tables.join('')}</feComponentTransfer><feColorMatrix values="${color.join(' ')} 1 1 1 0 ${-APART_FROM}" />`
+  return `<feFlood flood-color="${ground}" result="ground" /><feMerge><feMergeNode in="ground" /><feMergeNode in="SourceGraphic" /></feMerge><feComponentTransfer>${tables.join('')}</feComponentTransfer><feColorMatrix values="${color.join(' ')} 0.35 0.35 0.35 0 ${-APART_FROM}" /><feComponentTransfer><feFuncA type="table" tableValues="${APART_SHOWS.join(' ')}" /></feComponentTransfer>`
 }
 
 /** Where a translucent element shows what is under it, softened. `under` is the id of the group that holds all of that. */

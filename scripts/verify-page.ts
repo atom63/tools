@@ -208,19 +208,22 @@ await check('a card shows what is under it in one colour of its own, and the gro
   const under = async (color: string) => {
     const card = { id: 'card', tool: 'cut-card', parameters: { 'card.color': color }, frame: { x: 300, y: 300, w: 1000, h: 1400 } }
     const { svg } = await draw(page({ elements: [big, card] } as never))
-    const [, tables, matrix] = /<filter id="card__under__soft"[^>]*>.*?<feComponentTransfer>(.*?)<\/feComponentTransfer><feColorMatrix values="([^"]+)"/.exec(svg) ?? []
+    const [, tables, matrix, shows] = /<filter id="card__under__soft"[^>]*>.*?<feComponentTransfer>(.*?)<\/feComponentTransfer><feColorMatrix values="([^"]+)" \/><feComponentTransfer><feFuncA type="table" tableValues="([^"]+)"/.exec(svg) ?? []
     assert.ok(tables && svg.indexOf('<g id="card__under">') < svg.indexOf('<use href="#card__under"'), 'the page is not drawn through the card')
     const rows = matrix.split(' ').map(Number)
     const ground = resolved(page()).palette.roles.background
     // What the filter makes of a colour: how opaque it is.
-    const seen = (hex: string) => [...tables.matchAll(/tableValues="([^"]+)"/g)].reduce((sum, [, values], i) => {
+    const read = (values: string, value: number) => {
       const steps = values.split(' ').map(Number)
-      const at = (parseInt(hex.slice(1 + 2 * i, 3 + 2 * i), 16) / 255) * (steps.length - 1)
+      const at = Math.min(1, Math.max(0, value)) * (steps.length - 1)
       const low = Math.min(steps.length - 2, Math.floor(at))
-      return sum + steps[low] + (steps[low + 1] - steps[low]) * (at - low)
-    }, rows[19])
-    assert.ok(seen(ground) <= 0, 'the bare page shows as a haze')
-    for (const ink of ['#000000', '#e0482b', '#2b4bd8']) assert.ok(seen(ink) > 0.9, `${ink} hardly shows through`)
+      return steps[low] + (steps[low + 1] - steps[low]) * (at - low)
+    }
+    const seen = (hex: string) => read(shows, [...tables.matchAll(/tableValues="([^"]+)"/g)].reduce((sum, [, values], i) => sum + rows[15 + i] * read(values, parseInt(hex.slice(1 + 2 * i, 3 + 2 * i), 16) / 255), rows[19]))
+    assert.equal(seen(ground), 0, 'the bare page shows as a haze')
+    for (const ink of ['#000000', '#e0482b', '#2b4bd8']) assert.ok(seen(ink) > 0.65, `${ink} hardly shows through`)
+    // Type on a coloured shape, all of it under the card.
+    assert.ok(seen('#000000') - seen('#e0482b') > 0.2, 'black type is lost on a coloured shape')
     return rows[4]
   }
   assert.ok((await under('brown')) > 0.7 && (await under('black')) > 0.7, 'a dark card does not show it pale')

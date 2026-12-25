@@ -33,6 +33,7 @@ function render(request: ToolRunRequest): ToolOutput {
     voice: voiceOf(parameters[FACE]),
     down: parameters[RUN] === 'down',
     parted: parameters[RUN] === 'parted',
+    half: parameters[RUN] === 'start' || parameters[RUN] === 'end' ? parameters[RUN] : undefined,
     solid: parameters[FILL] === 'solid',
     line: Number(parameters[LINE] ?? 3),
     grow: Number(parameters[GROW] ?? 1),
@@ -94,7 +95,7 @@ export const dataChartTool: ToolDefinition = {
   inputs: [{ id: 'rows', kind: 'text', label: '内容（两个空格分列，行首 * 突出，# 是表头）Rows', defaultValue: TABLE, minLength: 0, maxLength: 1200, multiline: true }],
   parameters: [
     { id: KIND, kind: 'select', label: '结构 Structure', hint: '同样几行字，换一种排法。时间轴读第一列的时间，柱状图读名字后面的第一个数字。', options: [...KINDS], optionLabels: KIND_LABELS, defaultValue: 'table' },
-    { id: RUN, kind: 'select', label: '方向 Direction', hint: '表格总是一行一条；「分开」把字放到两边，中间空给图片。', options: ['across', 'down', 'parted'], optionLabels: { across: '横 Across', down: '竖 Down', parted: '分开 Parted' }, defaultValue: 'across' },
+    { id: RUN, kind: 'select', label: '方向 Direction', hint: '表格总是一行一条；「分开」把字放到两边，中间空给图片；「左半」「右半」把字放在一边，线继续穿过另一边。', options: ['across', 'down', 'parted', 'start', 'end'], optionLabels: { across: '横 Across', down: '竖 Down', parted: '分开 Parted', start: '左半 Left half', end: '右半 Right half' }, defaultValue: 'across' },
     { id: FILL, kind: 'select', label: '填充 Fill', hint: '单色只用墨，反白只用纸的颜色，放在色块或照片上。', options: ['open', 'solid', 'mono', 'reversed'], optionLabels: { open: '线 Lines', solid: '实心 Solid', mono: '单色 One ink', reversed: '反白 Reversed' }, defaultValue: 'open' },
     { id: LINE, kind: 'range', label: '线粗 Line', hint: '分开两行、两格的线。', min: 0, max: 16, step: 0.5, defaultValue: 3 },
     { id: FACE, kind: 'select', label: '字体 Typeface', options: Object.keys(VOICES), optionLabels: Object.fromEntries(Object.entries(VOICES).map(([id, { label }]) => [id, label])), defaultValue: 'sans' },

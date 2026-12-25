@@ -31,7 +31,7 @@ const SMALL_PICTURE = 0.24
 const AMONG = 0.18
 
 /** Rows with type under this, px of a page 1600 wide, read only from close by. */
-const SMALL_ROWS = 32
+const SMALL_ROWS = 38
 
 /** The skeletons that suit what there is to show, the most fitting first. */
 function kindsFor({ main, scene, pieces }: DensePictures): DenseKind[] {
@@ -59,13 +59,23 @@ export function densePosters(words: DenseWords, size: Size, margin: number, role
     kinds.forEach((kind, i) => {
       const manner = MANNERS[(turn + i) % MANNERS.length]
       let fault: string | undefined
+      let best: { poster: DensePoster; type: number; looks: number } | undefined
       for (let tight = 0; tight < NOTES.length; tight += 1) {
         const page = new Page(manner, words, pictures, size, roles, tight)
         SKELETONS[kind](page, margin, tight)
-        fault = page.finish()
-        if (fault) continue
+        const wrong = page.finish()
+        // The largest notes that hold are taken, unless smaller ones leave the rows room to be read.
+        if (wrong || (best && page.rowType < best.type * 1.15)) {
+          fault = wrong ?? fault
+          continue
+        }
         const poster = { kind, texts: page.texts, panels: page.panels, chart: page.chart, art: page.art, pieces: page.scatter(margin) }
-        waits.set(poster, posters.filter((one) => one.kind === kind).length + (page.looks() < (kind === 'through' ? AMONG : SMALL_PICTURE) ? 1 : 0) + (page.rowType < SMALL_ROWS ? 1 : 0))
+        best = { poster, type: page.rowType, looks: page.looks() }
+        if (page.rowType >= SMALL_ROWS) break
+      }
+      if (best) {
+        const { poster, type, looks } = best
+        waits.set(poster, posters.filter((one) => one.kind === kind).length + (looks < (kind === 'through' ? AMONG : SMALL_PICTURE) ? 1 : 0) + (type < SMALL_ROWS ? 1 : 0))
         posters.push(poster)
         return
       }

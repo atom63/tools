@@ -929,11 +929,13 @@ export const enTools: ToolTexts = {
         },
         "chart.run": {
           "label": "Direction",
-          "hint": "A table always has a row to a line; Parted sets its words at the two sides and leaves the middle to a picture.",
+          "hint": "A table always has a row to a line; Parted sets its words at the two sides and leaves the middle to a picture; in one half, the lines run on through the other.",
           "options": {
             "across": "Across",
             "down": "Down",
-            "parted": "Parted"
+            "parted": "Parted",
+            "start": "Left half",
+            "end": "Right half"
           }
         },
         "chart.fill": {

@@ -17,6 +17,8 @@ export interface Look {
   down: boolean
   /** A table's names stand at one side and the rest at the other, its middle clear. */
   parted?: boolean
+  /** A table's words stand in this half, and its lines run on through the other. */
+  half?: 'start' | 'end'
   solid: boolean
   /** How thick a line is, px; 0 = none. */
   line: number
@@ -36,6 +38,8 @@ const APART = 6
 const LEADS = 2.4
 /** The share of its width that the type of a parted table may take. */
 const PARTED = 0.58
+/** The share of its width that the words of a table in one half take. */
+export const HALF = 0.48
 /** A note under its name, and the room between them, shares of the name's size. */
 const NOTE = 0.62
 const UNDER = 0.22
@@ -58,7 +62,7 @@ export interface Chart {
   smallest: number
   /** The px that the type runs past the frame. */
   over: number
-  /** Where a parted table has no type, from and to, px from its left. */
+  /** Where a parted table, or one in one half, has no type, from and to, px from its left. */
   clear?: [number, number]
 }
 
@@ -157,8 +161,10 @@ function fills(look: Look, anyMarked: boolean): { plain?: string; marked: string
 const inLine = (cells: string[]) => cells.filter(Boolean).join(' · ')
 
 function table(board: Board, { head, rows }: Rows) {
-  const { w, h, look } = board
-  const { voice, solid } = look
+  const { h, look } = board
+  const { voice, solid, half } = look
+  const w = half ? board.w * HALF : board.w
+  const start = half === 'end' ? board.w - w : 0
   const all = [...(head ? [head] : []), ...rows.map(({ cells }) => cells)]
   const every = Array.from({ length: Math.max(...all.map((cells) => cells.length)) }, (_, i) => i)
   // The column that is read first: the first one that says more than a number.
@@ -176,15 +182,17 @@ function table(board: Board, { head, rows }: Rows) {
   const fits = (long: number[]) => w / (sum(long) + COLUMN * (long.length - 1) + 2 * pad)
   // Where the rows leave width over, the small columns are set larger and not only further apart.
   const share = (columns: number[]) => [0.86, 0.72, 0.64, 0.56].find((small) => fits(setIn(columns, small)) >= tall * 1.25) ?? SMALL
-  // In a narrow frame a last column of words stands under the name, where that makes the type larger.
+  // In a narrow frame a last column of words stands under the name, where that makes the type larger: under a name with
+  // another column after it, it would run into that.
   const last = every.length - 1
-  const parted = !!look.parted && every.length > 1
-  const under = !parted && every.length > 1 && last !== lead && !figures[last] && !head ? last : -1
+  const parted = !!look.parted && !half && every.length > 1
+  const under = !parted && every.length > 1 && lead === last - 1 && !figures[last] && !head ? last : -1
   const beside = every.filter((i) => i !== under)
   const [whole, part] = [share(every), share(beside)]
   const flat = Math.min(tall, fits(setIn(every, whole))) * whole
   const high = 1 + UNDER + NOTE
-  const noted = under < 0 ? 0 : Math.min(((step - line) * 0.8) / high, most, fits(setIn(beside, part)), w / (Math.max(...rows.map(({ cells }) => longOf(voice, cells[under] ?? '', false))) * NOTE + sum(setIn(beside, part).slice(0, lead)) + COLUMN * lead + 2 * pad))
+  const below = under < 0 ? 0 : Math.max(...rows.map(({ cells }) => longOf(voice, cells[under] ?? '', false))) * NOTE
+  const noted = under < 0 ? 0 : Math.min(((step - line) * 0.8) / high, most, fits(setIn(beside, part)), w / (below + sum(setIn(beside, part).slice(0, lead)) + COLUMN * lead + 2 * pad))
   const stacked = noted * Math.min(part, NOTE) > flat * 1.15
   const columns = stacked ? beside : every
   const small = stacked ? part : whole
@@ -192,7 +200,7 @@ function table(board: Board, { head, rows }: Rows) {
   const size = (stacked ? noted : Math.min(tall, fits(long))) * (parted ? Math.min(1, PARTED / (Math.min(tall, fits(long)) / fits(long))) : 1)
   const room = (w - size * (sum(long) + 2 * pad)) / Math.max(1, columns.length - 1)
   // Columns so far apart that a row is not read across any more stand together at the start.
-  const loose = !parted && !solid && room > size * APART
+  const loose = !parted && !solid && room > size * APART && (!stacked || size * (sum(long.slice(0, lead)) + below + 2 * lead + 2 * pad) <= w)
   const spare = loose ? size * 2 : room
   // A parted one keeps its middle clear: the names at one side, what is said of them at the other.
   const cut = lead < last ? lead + 1 : last
@@ -200,7 +208,8 @@ function table(board: Board, { head, rows }: Rows) {
     if (!parted) return size * (pad + sum(long.slice(0, i))) + spare * i
     return i < cut ? size * (pad + sum(long.slice(0, i)) + COLUMN * i) : w - size * (pad + sum(long.slice(i)) + COLUMN * (last - i))
   })
-  if (parted) board.clear = [from[cut - 1] + size * long[cut - 1], from[cut]]
+  if (half) board.clear = half === 'end' ? [0, start] : [w, board.w]
+  else if (parted) board.clear = [from[cut - 1] + size * long[cut - 1], from[cut]]
   const ground = solid ? look.colors.ink : look.colors.ground
   const say = (cells: string[], middle: number, color: string, heading: boolean) =>
     columns.forEach((at, i) => {
@@ -208,17 +217,17 @@ function table(board: Board, { head, rows }: Rows) {
       // Numbers stand under each other by their last figure, and the last column by the frame's edge.
       const ends = columns.length > 1 && (figures[at] || (i === columns.length - 1 && !loose)) && i > 0
       const main = at === lead && !heading
-      const x = ends ? from[i] + long[i] * size : from[i]
+      const x = start + (ends ? from[i] + long[i] * size : from[i])
       const note = main && stacked ? (cells[under] ?? '') : ''
       board.type({ text, main, size: size * (main ? 1 : small) }, x, note ? middle - ((high - 1) * size) / 2 : middle, color, ends ? 'end' : 'start', 'center')
       if (note) board.type({ text: note, main: false, size: size * NOTE }, x, middle + ((high - NOTE) * size) / 2, color, ends ? 'end' : 'start', 'center')
     })
   const put = (cells: string[], y: number, high: number, marked: boolean, heading: boolean, last: boolean) => {
-    const box = { x: 0, y, w, h: high }
+    const box = { x: 0, y, w: board.w, h: high }
     const under = marked ? markOf(look, ground) : ground
     if (solid || marked) board.rect(box, under)
     say(cells, y + (high - (last ? 0 : line)) / 2, typeOn(under, look), heading)
-    if (!last) board.rect({ x: 0, y: y + high - line, w, h: line }, typeOn(ground, look))
+    if (!last) board.rect({ x: 0, y: y + high - line, w: board.w, h: line }, typeOn(ground, look))
     board.part(box, false)
   }
   if (head) put(head, 0, headed * step, false, true, false)

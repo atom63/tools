@@ -69,7 +69,7 @@ export const SKELETONS = {
     } else {
       const figure = page.lines('meta', [big], page.manner.title, { l: m, t: foot(top) + GAP * 0.8 }, w * 0.8, H * 0.08)
       const end = page.notes(m, foot(figure) + GAP, w, n)
-      page.rows({ x: m, y: end + GAP, w, h: b - end - GAP }, COLUMN, false)
+      page.through({ x: m, y: end + GAP, w: W - m, h: b - end - GAP }, 'start')
       // It crosses from one field into the other, and stands in the title where that leaves it no room beside it.
       const from = title.w > wide * 0.55 ? foot(title) - title.h * 0.15 : m * 0.6
       page.place({ x: m + w + GAP * 0.6, y: from, w: W - (m + w + GAP * 0.6) - m * 0.3, h: foots[0].y - GAP * 0.6 - from }, area(page) * 0.66, { x: 0.6, y: 1 }, true)
@@ -86,8 +86,9 @@ export const SKELETONS = {
     const second = page.second({ l: m, b: title.y - GAP }, wide * 0.6, H * 0.07, 1, 'loud')
     const facts = page.stack(small, { l: m, t: m }, n * 1.45, w)
     const figure = page.lines('meta', [big], page.manner.title, { l: m, t: foot(facts) + GAP }, w * 0.72, H * 0.075, 'loud')
-    const end = page.columns(m, foot(figure) + GAP, w, n)
-    page.rows({ x: m, y: end + GAP, w, h: second.y - GAP * 1.2 - end - GAP }, COLUMN, false)
+    const end = page.columns(m, foot(figure) + GAP, page.alone ? wide : w, n)
+    if (page.alone) page.apart(end, second)
+    page.through({ x: m, y: end + GAP, w: W - m, h: second.y - GAP * 1.2 - end - GAP }, 'start')
     page.place({ x: m + w + GAP * 0.6, y: 0, w: W - (m + w + GAP * 0.6) - m * 0.4, h: title.y - GAP * 0.6 }, area(page) * 0.62, { x: 0.6, y: page.squat() ? 0.4 : 0 }, true)
   },
   /** Lines of type down the page, each its own size, face and colour, with the picture standing in front of them. */
@@ -96,18 +97,20 @@ export const SKELETONS = {
     const wide = W - 2 * m
     const n = page.notesIn[tight]
     const { big, small } = lead(page)
+    // The rows are to be read: smaller notes come with a lower foot.
+    const low = tight > 1 ? 0.052 : 0.072
     const [one, two] = titleLines(words.subtitle, 2)
     const top = page.lines('subtitle', [one], page.manner.second, { r: W - m, t: m }, wide, H * 0.13)
     const next = two ? page.lines('subtitle', [two], page.manner.second, { r: W - m, t: foot(top) + GAP * 0.7 }, wide * 0.68, H * 0.12) : top
-    const title = page.title(words.title, { r: W - m, t: foot(next) + GAP }, wide * 0.6, H * 0.24, 'loud')
-    const last = page.lines('meta', [small.at(-1) ?? ''], page.manner.title, { r: W - m, b: H - m }, wide * 0.62, H * 0.075, 'loud')
+    const title = page.title(words.title, { r: W - m, t: foot(next) + GAP }, wide * 0.6, H * (tight > 1 ? 0.2 : 0.24), 'loud')
+    const last = page.lines('meta', [small.at(-1) ?? ''], page.manner.title, { r: W - m, b: H - m }, wide * 0.62, H * low, 'loud')
     page.stack(small.slice(1, -1), { l: m, b: H - m }, n, wide * 0.32)
-    const figure = page.lines('meta', [big], page.manner.title, { l: m, b: last.y - GAP * 0.9 }, wide * 0.36, H * 0.07, 'loud')
-    const date = small.length > 1 ? page.lines('meta', [small[0]], page.manner.second, { r: W - m, b: last.y - GAP * 0.9 }, wide * 0.54, H * 0.07) : figure
+    const figure = page.lines('meta', [big], page.manner.title, { l: m, b: last.y - GAP * 0.9 }, wide * 0.36, H * low, 'loud')
+    const date = small.length > 1 ? page.lines('meta', [small[0]], page.manner.second, { r: W - m, b: last.y - GAP * 0.9 }, wide * 0.54, H * low) : figure
     const l = m + wide * 0.45
     const b = Math.min(date.y, figure.y) - GAP * 1.2
     const end = page.columns(l, foot(title) + GAP, W - m - l, n)
-    page.rows({ x: l, y: end + GAP, w: W - m - l, h: b - end - GAP }, COLUMN, false)
+    page.through({ x: 0, y: end + GAP, w: W - m, h: b - end - GAP }, 'end')
     page.place({ x: m * 0.3, y: foot(top) - top.h * 0.1, w: l - GAP * 0.6 - m * 0.3, h: figure.y - GAP * 0.7 - foot(top) + top.h * 0.1 }, area(page) * 0.6, { x: 0.5, y: 1 }, true)
   },
   /** The title on two plates that step down the page, the second title turned along the edge. */
@@ -236,9 +239,9 @@ export const SKELETONS = {
     page.ground = 'paper'
     const w = wide * 0.5
     const t = y1 + H * 0.09 + GAP
-    const end = page.columns(m, t, w, n)
+    const end = page.columns(m, t, page.alone ? wide : w, n)
     const y2 = H - H * 0.15
-    page.rows({ x: m, y: end + GAP, w, h: page.deep(y2 - GAP - end - GAP) }, COLUMN, false)
+    page.through({ x: m, y: end + GAP, w: W - m, h: page.deep(y2 - GAP - end - GAP) }, 'start')
     page.apart(end, { x: 0, y: y2, w: 0, h: 0 })
     band(y2, H - y2)
     page.lines('meta', [big], page.manner.title, { l: m, b: H - m * 0.7 }, w * 0.9, H * 0.15 - m * 0.7 - pad)
@@ -311,7 +314,8 @@ export const SKELETONS = {
       const end = page.columns(m, foot(sub) + GAP * 0.8, wide, n)
       page.place({ x: 0, y: end + GAP, w: W, h: top - GAP * 1.5 - end }, area(page) * 0.62, { x: 0.5, y: 0.5 }, true)
     } else {
-      page.notes(m, foot(sub) + GAP, half, n)
+      if (page.alone) page.columns(m, foot(sub) + GAP, wide, n)
+      else page.notes(m, foot(sub) + GAP, half, n)
       page.place({ x: m + half + GAP, y: from, w: W - m * 0.4 - (m + half + GAP), h: top - GAP - from }, area(page) * 0.5, { x: 0.6, y: 1 }, true)
     }
     const foots = page.line(m, wide, { b: H - m }, words.facts, n)
@@ -334,6 +338,7 @@ export const SKELETONS = {
     const low = H * 0.62
     page.place({ x: l - GAP * 0.5, y: from, w: W - l + GAP * 0.5 - m * 0.2, h: low - GAP - from }, area(page) * 0.5, { x: 0.6, y: 0.8 })
     const end = page.columns(l, low, w, n)
+    page.apart(end, { x: 0, y: H - m + GAP, w: 0, h: 0 })
     page.rows({ x: l, y: end + GAP, w, h: H - m - end - GAP }, COLUMN, false)
   },
   /** The rows hang from the paper's top edge over its whole width, the title stands under them. */
@@ -363,11 +368,12 @@ export const SKELETONS = {
     const title = page.title(titleLines(words.title, count), { l: m, t: m }, wide, H * 0.3, 'loud', 0.08)
     page.place({ x: m + w + GAP * 0.6, y: H * 0.18, w: W * (page.squat() ? 0.68 : 0.9), h: H * 0.8 }, area(page) * 0.76, { x: 0, y: 1 }, true)
     const sub = page.second({ l: m, t: foot(title) + GAP }, w, H * 0.09, 2)
-    const end = page.notes(m, foot(sub) + GAP * 0.8, w, n)
+    const end = page.alone ? page.columns(m, foot(sub) + GAP * 0.8, wide, n) : page.notes(m, foot(sub) + GAP * 0.8, w, n)
     const { big, small } = lead(page)
     const info = page.stack(small, { l: m, b: H - m }, n, w)
     const figure = page.lines('meta', [big], page.manner.title, { l: m, b: info.y - GAP * 0.8 }, w * 0.9, H * 0.065, 'loud')
-    page.rows({ x: m, y: end + GAP, w, h: figure.y - GAP - end - GAP }, COLUMN, false)
+    page.apart(end, figure)
+    page.through({ x: m, y: end + GAP, w: W - m, h: figure.y - GAP - end - GAP }, 'start')
   },
   /** The title in two corners, the picture between them, words and rows on its two sides. */
   corners(page, m, tight) {

@@ -34,7 +34,7 @@ export const properties: Property[] = [
     },
   },
   {
-    name: 'data chart: a parted table keeps its middle clear',
+    name: 'data chart: a parted table keeps its middle clear, and one in one half the other half',
     fix: 'no past bug: written with the picture that stands among the rows',
     check: async () => {
       await load()
@@ -43,6 +43,10 @@ export const properties: Property[] = [
         const { over, clear } = drawChart('table', readRows(rows.map((cells) => cells.join('  ')).join('\n')), frame.w, frame.h, { ...whole({ voice, down: false, solid: false, line: 2 }), parted: true })
         assert(over <= Math.min(frame.w, frame.h) * 0.012, `${over} px over`)
         assert(!!clear && clear[1] - clear[0] > frame.w * 0.3, `only ${clear} of ${frame.w} is clear`)
+        for (const half of ['start', 'end'] as const) {
+          const one = drawChart('table', readRows(rows.map((cells) => cells.join('  ')).join('\n')), frame.w, frame.h, { ...whole({ voice, down: false, solid: false, line: 2 }), half })
+          assert(one.over <= Math.min(frame.w, frame.h) * 0.012 && !!one.clear && one.clear[1] - one.clear[0] > frame.w * 0.5, `${half}: ${one.over} px over, ${one.clear} clear`)
+        }
       })
     },
   },

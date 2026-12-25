@@ -253,7 +253,7 @@ A page file has `"format": "axis/2"`. It lists elements from back to front: pict
   columns, `*` in front of the row that stands out and `#` in front of a line of headings. `chart.kind` is `table`, `timeline` (the first column
   is a time, `19:30`, or a span, `19:30-21:00`; dates such as `3月5日`, `Mar 5` or `2026-03-05`, years and plain numbers work too; a row without one stands under the scale), `bars` (the first number after the name is measured, from 0; `0:58.2` counts as a time, `1.2万` as 12,000), `lanes` (a number, a name, then the rest) or
   `grid` (one cell a row). `chart.run` is `across`, `down` or, for a table, `parted` (the words at the two sides, the middle left to a picture that stands
-  on the lines), `chart.fill` `open`, `solid`, `mono` (the ink alone, on a panel) or `reversed` (the paper's colour, on a photo or a dark panel), `chart.line` the line in canvas px,
+  on the lines), `start` or `end` (the words in that half, the lines running on through the other, behind a picture), `chart.fill` `open`, `solid`, `mono` (the ink alone, on a panel) or `reversed` (the paper's colour, on a photo or a dark panel), `chart.line` the line in canvas px,
   `chart.face` `sans`, `narrow`, `wide`, `mono` or `serif`. Type is as large as the `frame` lets it be, so give it one and
   change its proportion to change the type. Lines and bars are to scale, so type real numbers. Small type is about half as large as the names, so look at the PNG
   when the rows are long. Key `<id>.parameters.chart.grow` from 0 to 1 to draw it row by row.

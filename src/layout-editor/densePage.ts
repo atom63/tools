@@ -2,7 +2,7 @@ import type { Rect } from '../page/grid'
 import { TEXT_DEFAULTS } from '../page/resolve'
 import { setText } from '../page/text'
 import type { Align, LayoutText, ResolvedText, TextColor } from '../page/types'
-import { drawChart, type Kind } from '../tools/data-chart/layouts'
+import { drawChart, HALF, type Kind } from '../tools/data-chart/layouts'
 import { readRows } from '../tools/data-chart/rows'
 import { VOICES, type Voice } from '../tools/data-chart/type'
 import type { FaceName } from '../tools/layout/face'
@@ -81,12 +81,18 @@ export const GAP = 48
 const NEAR = 20
 const FAR = 100000
 export const NOTES = [40, 35, 31, 27]
+/** Words alone fill the page: the notes are set so much larger than the facts. */
+const ALONE = [1.6, 1.6, 1.62, 1.7]
+/** The fewest letters a line of a note holds, a share of its size. */
+const MEASURE = 9
 const LARGER = [60, 50, 42, 34]
 /** How much of a letter of the title the picture may cover, and how small it may get for it, a share of the size asked for. */
 const HIDDEN = 0.4
 const LEAST = 0.55
 /** The smallest type rows may be set in, px of a page 1600 wide. */
 const READABLE = 23
+/** Rows this large are read from a step away: the first kind that has them is taken. */
+const CLEAR = 36
 /** The rows are never much smaller than the notes, a share of their size: else the notes give way. */
 const ROWS = 0.74
 /** Type under this size, px, is small: it needs its ground clear, and more contrast. */
@@ -185,6 +191,12 @@ export class Page {
     return this.words.rows.trim() ? NOTES : LARGER
   }
 
+  /** Whether the words are all there is: no picture and no rows. */
+  get alone() {
+    const { main, pieces } = this.pictures
+    return !main && !pieces?.length && !this.words.rows.trim()
+  }
+
   /** The height rows get: none where there are none. */
   deep(h: number) {
     return this.words.rows.trim() ? h : 0
@@ -271,19 +283,28 @@ export class Page {
     return this.lines('subtitle', lines, this.manner.second, spot, w, h, tone, gap)
   }
 
+  /** How much larger than the facts the notes are. */
+  private get voice() {
+    return this.alone ? ALONE[this.tight] : 1
+  }
+
   /** One note, its head over it; where its ink ends. */
-  note({ head, body }: DenseWords['notes'][number], l: number, t: number, w: number, size: number) {
+  note({ head, body }: DenseWords['notes'][number], l: number, t: number, w: number, facts: number) {
+    const size = facts * this.voice
     let y = t
     if (head) y = foot(this.put('body', head, faceOf(BOLD, head), size * 1.12, { l, t: y }, w, { leading: 1.15 })) + NEAR
     return foot(this.put('body', body, faceOf(PLAIN, body), size, { l, t: y }, w, { leading: han(body) ? 1.5 : 1.3 }))
   }
 
   notes(l: number, t: number, w: number, size: number, notes = this.words.notes) {
-    return notes.reduce((y, note, i) => this.note(note, l, i ? y + GAP : y, w, size), t)
+    return notes.reduce((y, note, i) => this.note(note, l, i ? y + GAP * this.voice : y, w, size), t)
   }
 
   /** The notes side by side; where the longest ends. */
-  columns(l: number, t: number, w: number, size: number, notes = this.words.notes) {
+  columns(l: number, t: number, w: number, size: number, notes = this.words.notes): number {
+    // Alone they are large, and as many stand side by side as leave each a line worth reading.
+    const most = this.alone ? Math.max(1, Math.floor((w + GAP) / (size * this.voice * MEASURE + GAP))) : notes.length
+    if (notes.length > most) return this.columns(l, this.columns(l, t, w, size, notes.slice(0, most)) + GAP * this.voice, w, size, notes.slice(most))
     const each = (w - GAP * (notes.length - 1)) / Math.max(1, notes.length)
     return Math.max(t, ...notes.map((note, i) => this.note(note, l + i * (each + GAP), t, each, size)))
   }
@@ -322,10 +343,25 @@ export class Page {
       return [{ kind, down, size: over > 1 ? 0 : smallest }]
     })
     const most = Math.max(...tried.map(({ size }) => size))
-    const best = tried.find(({ size }) => size >= Math.min(READABLE * 1.25, most)) ?? { kind: 'table' as const, down: false, size: 0 }
+    const best = tried.find(({ size }) => size >= Math.min(CLEAR, most)) ?? { kind: 'table' as const, down: false, size: 0 }
     if (h < this.size.height * 0.08 || best.size < Math.max(READABLE, this.notesIn[this.tight] * ROWS)) this.unread = true
     this.rowType = best.size
     this.chart = { frame, parameters: { 'chart.kind': best.kind, 'chart.run': best.down ? 'down' : 'across', 'chart.fill': solid ? 'solid' : 'open', 'chart.face': this.manner.rows, 'chart.line': 2, ...more } }
+    this.chartOn = this.ground
+  }
+
+  /**
+   * The rows in one half of a frame that reaches to the picture's side of the paper: their lines run on behind the
+   * picture, which stands on them. Amounts are drawn as bars in the half itself, and so is a page without a cut-out.
+   */
+  through(frame: Rect, half: 'start' | 'end') {
+    const w = Math.round(frame.w * HALF)
+    if (!this.words.rows.trim()) return
+    if (!this.pictures.main || this.pictures.scene || kindsOf(this.words.rows).includes('bars')) return this.rows({ ...frame, x: half === 'end' ? right(frame) - w : frame.x, w }, ['timeline', 'bars', 'table'], false)
+    const { smallest, over, clear } = drawChart('table', readRows(this.words.rows), frame.w, frame.h, { voice: this.manner.rows, down: false, half, solid: false, line: 3, grow: 1, colors: PRINT })
+    if (frame.h < this.size.height * 0.08 || !clear || over > 1 || smallest < Math.max(READABLE, this.notesIn[this.tight] * ROWS)) this.unread = true
+    this.rowType = smallest
+    this.chart = { frame, parameters: { 'chart.kind': 'table', 'chart.run': half, 'chart.fill': 'open', 'chart.face': this.manner.rows, 'chart.line': 3 }, clear: [frame.x + (clear?.[0] ?? 0), frame.x + (clear?.[1] ?? 0)] }
     this.chartOn = this.ground
   }
 
@@ -544,7 +580,7 @@ export class Page {
     }
     const { frame, clear } = this.chart ?? {}
     // On parted rows the picture stands on the lines, never on the type at their ends.
-    if (frame && clear && [{ ...frame, w: clear[0] - frame.x }, { ...frame, x: clear[1], w: right(frame) - clear[1] }].some((side) => this.onArt(side, 12))) return 'the rows are on the picture'
+    if (frame && clear && [{ ...frame, w: clear[0] - frame.x }, { ...frame, x: clear[1], w: right(frame) - clear[1] }].some((side) => side.w > 0 && this.onArt(side, 12))) return 'the rows are on the picture'
     if (frame && !clear && this.chartOn !== 'scene' && this.onArt(frame, -8)) return 'the rows are on the picture'
     this.paint()
     return this.unread ? 'the scene is too restless for type' : undefined

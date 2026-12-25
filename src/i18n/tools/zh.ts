@@ -929,11 +929,13 @@ export const zhTools: ToolTexts = {
         },
         "chart.run": {
           "label": "方向",
-          "hint": "表格总是一行一条；「分开」把字放到两边，中间空给图片。",
+          "hint": "表格总是一行一条；「分开」把字放到两边，中间空给图片；「左半」「右半」把字放在一边，线继续穿过另一边。",
           "options": {
             "across": "横",
             "down": "竖",
-            "parted": "分开"
+            "parted": "分开",
+            "start": "左半",
+            "end": "右半"
           }
         },
         "chart.fill": {

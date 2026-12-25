@@ -1,5 +1,7 @@
 import { letteringTool } from '../../src/tools/lettering'
 import { drawWord, STYLES, type StyleName } from '../../src/tools/lettering/word'
+import { outlineOf, type Point, type Stroke } from '../../src/tools/lettering/pen'
+import { loosened } from '../../src/tools/lettering/seam'
 import { buildToolRequest } from '../../src/tools/request'
 import { parsePath } from '../../src/shape/path'
 import { readToolAsset } from '../toolAssets'
@@ -70,5 +72,27 @@ export const properties: Property[] = [
         assert(most - least < most * 0.03, `rows of ${widths.map(Math.round).join(', ')}`)
       })
     },
+  },
+  {
+    name: 'lettering: a bar across a box is let loose at one end by the slit, and only when a stroke is left of it',
+    fix: 'no past bug: written with the rule',
+    check: () =>
+      holds(fc.record({ wide: fc.integer({ min: 400, max: 900 }), high: fc.integer({ min: 400, max: 900 }), upright: fc.integer({ min: 60, max: 190 }), level: fc.integer({ min: 50, max: 160 }), slit: fc.integer({ min: 10, max: 40 }), standing: fc.boolean() }), 400, ({ wide, high, upright, level, slit, standing }) => {
+        const drawn = (bone: Point[]) => {
+          const stroke: Stroke = { bone, upright, level, turns: new Map(), cuts: ['axis', 'axis'], reach: [false, false], inner: 0 }
+          return { outlines: outlineOf(stroke), stroke }
+        }
+        const box = drawn([[0, 0], [wide, 0], [wide, high], [0, high], [0, 0]])
+        const bar = drawn(standing ? [[wide / 2, 0], [wide / 2, high]] : [[0, high / 2], [wide, high / 2]])
+        const [sameBox, now] = loosened([box, bar], slit)
+        assert(sameBox === box, 'the box itself has changed')
+        const along = standing ? 1 : 0
+        const [from, to] = now.stroke!.bone
+        const [long, half] = standing ? [high, level / 2] : [wide, upright / 2]
+        const gaps = [from[along] - half, long - half - to[along]].filter((gap) => gap > 0)
+        if (now === bar) return assert(long < 1.7 * upright || long - 2 * half - slit < (standing ? upright : level), 'a bar with room for the slit is still tied at both ends')
+        assert(gaps.length === 1 && Math.abs(gaps[0] - slit) < 1e-6, `gaps of ${gaps.join(' and ')} for a slit of ${slit}`)
+        assert(to[along] - from[along] - half >= (standing ? upright : level) - 1e-6, 'only a stub is left')
+      }),
   },
 ]

@@ -1,6 +1,7 @@
 import type { Drawn } from './character'
 import { disc, isClosed, outlineOf, polygon, type Cut, type Outline, type Point, type Turn } from './pen'
 import { settled, type Fan } from './optical'
+import { loosened } from './seam'
 import type { Letter } from './word'
 
 /*
@@ -25,6 +26,8 @@ interface DrawnWord {
   fan?: Fan
   /** How wide the slits between a leg and its strokes are. */
   seam?: number
+  /** How far straight strokes are let loose where they end on another. */
+  loose?: number
   /** How far the word leans, and how far it climbs. */
   lean?: number
   climb?: number
@@ -40,7 +43,7 @@ const DRAWN: Record<string, DrawnWord> = {
     ],
   },
   晚点再说: {
-    upright: 110, level: 110, gap: 120, cap: 54, inner: 16,
+    upright: 110, level: 110, gap: 120, cap: 54, inner: 16, loose: 34,
     characters: [
       [870, '55,55~170 255,55~170 255,945~170 55,945~170 55,55~170;55,500 255,500;540,20 440,235;530,135 745,135~110 700,290;415,300~150 815,300~150 815,580~150 415,580~150 415,300~150;615,300 615,560 615,945~s 385,945;690,580 690,945~150 870,945~110 870,800'],
       [850, '425,0 425,320;425,165 740,165;70,320~190 780,320~190 780,640~190 70,640~190 70,320~190;o 70,900,72;o 307,900,72;o 543,900,72;o 780,900,72'],
@@ -68,7 +71,7 @@ const DRAWN: Record<string, DrawnWord> = {
     ],
   },
   临时起意: {
-    upright: 158, level: 110, gap: 62, seam: 24, lean: 0.28,
+    upright: 158, level: 110, gap: 62, seam: 24, loose: 24, lean: 0.28,
     characters: [
       [1000, '75,95 75,860;255,0 255,1000;545,0 420,340 @h;470,190 1000,190;700,295 700,420;450,560 925,560 925,948 450,948 450,560;687,560 687,948'],
       [970, '75,52 345,52 345,948 75,948 75,52;75,500 345,500;460,270 970,270;815,0 815,948 620,948;580,430 580,600'],
@@ -77,10 +80,10 @@ const DRAWN: Record<string, DrawnWord> = {
     ],
   },
   逆流而上: {
-    upright: 158, level: 134, gap: 66, seam: 26, climb: 0.2,
+    upright: 158, level: 134, gap: 66, seam: 26, loose: 26, climb: 0.2,
     characters: [
       [1000, '60,40 150,200 @h;0,330 130,330 130,889;430,0 480,180 @h;850,0 800,180 @h;260,235 1000,235;330,330 330,530 945,530 945,330;640,235 640,530 500,775 @h'],
-      [1000, '70,0 150,150 @h;50,250 130,400 @h;170,480 60,775 @h;640,0 640,185;270,185 1000,185;560,185 400,420 860,420 @h;790,280 900,480 @h w120;420,540 420,650 330,775 @h;640,540 640,775;850,540 850,708 960,708'],
+      [1000, '70,0 150,150 @h;50,250 130,400 @h;170,480 60,775 @h;640,0 640,185;270,185 1000,185;560,185 400,420 860,420 @h;p 722,280 858,280 972,487 834,487;420,540 420,650 330,775 @h;640,540 640,775;850,540 850,708 960,708'],
       [980, '0,60 980,60;490,60 490,280;70,775 70,280~230 910,280 910,775;350,280 350,775;630,280 630,775'],
       [700, '190,0 190,889;190,400 640,400;-3202,889 698,889'],
     ],
@@ -116,7 +119,8 @@ export function drawnWord(words: string): { letters: Letter[]; lean: number; cli
   const letters: Letter[] = word.characters.map(([width, strokes], i) => {
     const at: Point = word.rows ? [(i % 2) * (width + word.gap), Math.floor(i / 2) * word.rows] : [x, 0]
     x += width + word.gap
-    return { drawn: settled(strokesOf(strokes, word, at), word.fan ?? [0.74, 1.16]) }
+    const drawn = strokesOf(strokes, word, at)
+    return { drawn: settled(word.loose ? loosened(drawn, word.loose) : drawn, word.fan ?? [0.74, 1.16]) }
   })
   if (word.accent) letters.push({ drawn: strokesOf(word.accent, word, [0, 0]), accent: true })
   return { letters, lean: word.lean ?? 0, climb: word.climb ?? 0, seam: word.seam ?? 0 }

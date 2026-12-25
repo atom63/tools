@@ -123,7 +123,8 @@ Type Rings (`type-rings.ts`): a whole push is the same picture, nothing jumps wh
 whole rings from any push. Type Cone (`type-cone.ts`): a whole turn is the same picture, and every word is back in its place before
 the loop closes. Type Flake (`type-flake.ts`): three turns on it is the same picture, a turn ends as the next begins, and every
 arm has another face after a change. Lettering (`lettering.ts`): whatever the word, style and surprise, the picture is on its canvas and
-fills it one way, its box is that of its ink, and the rows of a word come out one width.
+fills it one way, its box is that of its ink, the rows of a word come out one width, and a bar across a box is let loose at one end by exactly
+the slit's width, or not at all where only a stub would be left.
 
 The page effects (`page-effects.ts`): whatever a file asks for, the shader gets numbers in range, the page reads back what
 it holds, and the ripple closes its loop. The paper in the same module: numbers in range, a light sheet on every palette,

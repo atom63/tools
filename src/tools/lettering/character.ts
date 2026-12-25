@@ -1,5 +1,7 @@
 import type { Coordinate, Tree } from './bones'
 import { cross, disc, isClosed, long, mapped, minus, near, outlineOf, plus, polygon, unit, weightOf, type Cut, type Outline, type Point, type Stroke, type Turn } from './pen'
+import { thickest } from './clear'
+import { cutLegs } from './seam'
 import { lifted, settled, type Fan } from './optical'
 import { fit, Measure, place, widthOf, type Placed } from './solve'
 
@@ -47,6 +49,9 @@ interface Bones {
 /** The share of its weight a character may lose in the tighter direction before the other loses some too. */
 const EVEN = 0.88
 
+/** How much of a stroke's weight the ink may be thick, half its thickness: more than a crossing has is a lump. */
+const LUMP = 0.95
+
 /** Draws a character in its box; `most` is the largest share of the style's weight it may have. */
 export function drawCharacter(tree: Tree, style: Style, width: number, most?: number): { drawn: Drawn[]; share: number } {
   let gap = style.gap
@@ -56,12 +61,28 @@ export function drawCharacter(tree: Tree, style: Style, width: number, most?: nu
     ;[across, down] = fit(tree, width, style.height, new Measure(style.upright, style.level, gap, style.most)).map((share) => Math.min(share, 0.86))
   }
   if (most) [across, down] = [Math.min(across, most), Math.min(down, most)]
-  const least = most ? Math.min(across, down) : Math.min(across, down, 1)
-  const [x, y] = [Math.min(across, least / EVEN, 1), Math.min(down, least / EVEN, 1)]
-  const measure = new Measure(style.upright * x, style.level * y, gap, style.most)
-  const level = (y: number, { level: weight }: Measure) => lifted(y, weight / 2, style.height - weight / 2)
-  const drawn = place(tree, width, style.height, measure).flatMap((placed) => drawComponent(placed, measure, style, (y) => level(y, measure)))
-  return { drawn: settled(drawn, style.fan), share: Math.min(x, y) }
+  const draw = (share: number) => {
+    const least = most ? Math.min(across, down) : Math.min(across, down, 1)
+    const [x, y] = [Math.min(across, least / EVEN, 1) * share, Math.min(down, least / EVEN, 1) * share]
+    const measure = new Measure(style.upright * x, style.level * y, gap, style.most)
+    const lift = (at: number) => lifted(at, measure.level / 2, style.height - measure.level / 2)
+    const drawn = place(tree, width, style.height, measure).flatMap((placed) => drawComponent(placed, measure, style, lift))
+    return { drawn: settled(drawn, style.fan), share: Math.min(x, y) }
+  }
+  let best = draw(1)
+  if (!style.seam) return best
+  // Slanting strokes crowd in ways the bands do not know of: the weight comes down until the ink shows no lump.
+  const lump = ({ drawn, share }: typeof best) => {
+    const free = cutLegs(drawn).cut.map(({ stroke }) => stroke)
+    return thickest(drawn.filter(({ stroke }) => !stroke || !free.includes(stroke)).flatMap(({ outlines }) => outlines), width, style.height) / (style.upright * share)
+  }
+  let least = lump(best)
+  for (let share = 0.9; least > LUMP && share > 0.65; share -= 0.1) {
+    const lighter = draw(share)
+    const size = lump(lighter)
+    if (size < least * 0.95) [best, least] = [lighter, size]
+  }
+  return best
 }
 
 /** How much wider or narrower than the others each character gets: busy ones wider. */

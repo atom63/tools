@@ -94,6 +94,11 @@ export class RenderPool {
     return this.inline ? 1 : this.maxSize
   }
 
+  /** Previews wait for a worker. */
+  get previewsWait() {
+    return this.queue.some((job) => job.lane === 2)
+  }
+
   get usesWorkers() {
     return !this.inline
   }

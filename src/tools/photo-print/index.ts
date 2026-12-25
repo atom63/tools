@@ -55,7 +55,7 @@ export function secondInk({ ink, background, accent, secondary }: ToolRunRequest
   return [accent, secondary].flatMap((hex) => (hex ? [channels(hex)] : [])).find((color) => (!middle || between(color)) && Math.max(...color) - Math.min(...color) > 0.25 && apart(color, channels(ink)) > 0.35 && apart(color, channels(background)) > 0.35)
 }
 
-function render({ canvas, palette, parameters, inputs, seed }: ToolRunRequest): ToolOutput {
+function render({ canvas, palette, parameters, inputs, seed, draft }: ToolRunRequest): ToolOutput {
   const { width, height } = canvas
   const size = { width, height }
   const svg = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="Photo print">
@@ -74,7 +74,7 @@ ${body}
   const subject = found && found.mask.source !== 'full' ? found : undefined
   const whole = Math.max(width / photo.width, height / photo.height)
   const place = subject ? placeSubject(subject, canvas.content, 0) : { s: whole, x: (width - photo.width * whole) / 2, y: (height - photo.height * whole) / 2 }
-  const detail = Math.min(1, Math.min(width, height) / 800)
+  const detail = Math.min(1, Math.min(width, height) / 800) * (draft ? 0.5 : 1)
   const unit = Math.min(width, height) / 1200 / detail
   const [wide, tall] = [Math.round(width / unit), Math.round(height / unit)]
   const inside =
@@ -141,6 +141,7 @@ export const photoPrintTool: ToolDefinition = {
   canvas: { width: 1600, height: 2000, marginRatio: 0.07 },
   ratios: ['4:5', '3:4', '1:1', '16:9', '9:16'],
   inkOnly: true,
+  drafts: true,
   async prepare(loadAsset) {
     await loadSampleImages(loadAsset)
   },

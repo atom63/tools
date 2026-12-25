@@ -148,7 +148,7 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
   const frame = useFrame(playhead)
   const at = resolved ? Math.min(frame, frameCount(resolved.timeline) - 1) / frameCount(resolved.timeline) : 0
   const layers = useMemo(() => (resolved ? moveLayers(resting, resolved.timeline, at) : resting), [resting, resolved, at])
-  const frames = useFramePictures(resolved, at)
+  const frames = useFramePictures(resolved, playhead, playing)
   const host = useRef<HTMLDivElement>(null)
   const svg = useRef<SVGSVGElement>(null)
   const [size, setSize] = useState({ w: 0, h: 0 })

@@ -134,6 +134,13 @@ whole rings from any push. Type Cone (`type-cone.ts`): a whole turn is the same 
 the loop closes. Type Flake (`type-flake.ts`): three turns on it is the same picture, a turn ends as the next begins, and every
 arm has another face after a change. In every face of the two a mark is a mere stroke and a letter with arms is not.
 
+Playing (`play-ahead.ts`): a picture that draws slower than the loop plays is shown in even steps from the first round,
+no frame is asked for twice, and none outside the stretch that is played.
+
+Sticker (`sticker.ts`): a long line is broken between words where that sets it larger, and no character is lost.
+The shadows of the pieces have room in their masks, and only a plain shape is filtered: Safari's engine cuts a masked
+group to its shapes and mixes colours another way inside a filter.
+
 Data Chart (`data-chart.ts`): no type runs out of the frame whatever the rows, bars and time bars are
 to scale, and spans of time side by side never overlap; a parted table keeps its middle clear, and one in one half the
 other half.

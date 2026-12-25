@@ -95,6 +95,8 @@ export interface ToolRunRequest {
   place?: { turn: number; w?: number; h?: number }
   /** Spot separation is on: a picture that places a photo is gradient-mapped at full strength first. */
   premap?: true
+  /** Shown for a moment while a loop plays: a tool with `drafts` draws it half as fine. */
+  draft?: true
 }
 
 /**
@@ -184,6 +186,8 @@ export interface ToolDefinition {
   parameters: ParameterDefinition[]
   /** Draws photos in the palette's own colours already, so they need no mapping before separation. */
   inkOnly?: true
+  /** Takes long to draw and can draw a frame half as fine, looking the same but for its finest detail. */
+  drafts?: true
   palettes: ToolPalettePreset[]
   presets: ToolPreset[]
   /** Default output size (its ratio is the default ratio); defaults to a 1600 square. */

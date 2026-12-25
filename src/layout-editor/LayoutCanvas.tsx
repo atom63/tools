@@ -365,7 +365,8 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
   const effects = shaded || !!resolved.output.separation
   const percent = `${Math.round(view.zoom * 100)}%`
   const middle = { x: size.w / 2, y: size.h / 2 }
-  const waiting = targets.filter(({ id }) => !layers.some((layer) => layer.id === id))
+  // A frame larger than the page, as loosely set words may have, does not say where they will stand.
+  const waiting = targets.filter(({ id, rect }) => rect.w <= canvas.width && rect.h <= canvas.height && !layers.some((layer) => layer.id === id))
 
   return (
     <div className="layout-canvas" ref={host} data-drawing={drawing || undefined} data-panning={panning || undefined}>

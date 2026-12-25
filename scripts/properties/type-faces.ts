@@ -78,4 +78,12 @@ export const properties: Property[] = [
       }
     },
   },
+  {
+    name: 'type faces: every face draws accents, the letters of Polish or Turkish and a euro sign',
+    fix: 'CAFÉ lost its É in the Chinese faces and in five tools, and no face had € or ł',
+    check: async () => {
+      await loadFaces(FACE_NAMES, readToolAsset)
+      for (const name of FACE_NAMES) for (const char of 'ÀÉÑÖØßçñöŁłŒœŠšžğıİ€™•–') assert(getFace(name)?.glyph(char)?.bounds, `${name} has no ${char}`)
+    },
+  },
 ]

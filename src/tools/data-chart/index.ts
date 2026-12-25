@@ -92,7 +92,7 @@ export const dataChartTool: ToolDefinition = {
   ratios: ['4:5', '3:4', '1:1', '16:9', '9:16'],
   inkOnly: true,
   prepareFor: (parameters, loadAsset, inputs = {}) => loadVoice(voiceOf(parameters[FACE]), cellsOf(inputs.rows ?? TABLE), loadAsset),
-  inputs: [{ id: 'rows', kind: 'text', label: '内容（两个空格分列，行首 * 突出，# 是表头）Rows', defaultValue: TABLE, minLength: 0, maxLength: 1200, multiline: true }],
+  inputs: [{ id: 'rows', kind: 'text', label: '内容（两个空格分列，* 突出，# 表头）Rows', defaultValue: TABLE, minLength: 0, maxLength: 1200, multiline: true }],
   parameters: [
     { id: KIND, kind: 'select', label: '结构 Structure', hint: '同样几行字，换一种排法。时间轴读第一列的时间，柱状图读名字后面的第一个数字。', options: [...KINDS], optionLabels: KIND_LABELS, defaultValue: 'table' },
     { id: RUN, kind: 'select', label: '方向 Direction', hint: '表格总是一行一条；「分开」把字放到两边，中间空给图片；「左半」「右半」把字放在一边，线继续穿过另一边。', options: ['across', 'down', 'parted', 'start', 'end'], optionLabels: { across: '横 Across', down: '竖 Down', parted: '分开 Parted', start: '左半 Left half', end: '右半 Right half' }, defaultValue: 'across' },

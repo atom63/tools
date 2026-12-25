@@ -47,7 +47,16 @@ export type FaceName =
   | 'mono' | 'monoBold' | 'monoLight' | 'hanSans' | 'hanSong' | 'hanSongLight' | 'hanText' | 'hanTextBold' | 'hanTextLight' | 'italic' | 'grotesk'
   | LatinFace
 
-const ASSETS: Record<FaceName, string[]> = {
+/** Behind every face: the accents that the Chinese files lack, the letters of Polish, Czech or Turkish, and a euro sign. */
+const MORE = { sans: 'fonts/MoreSans-Regular.woff', sansBold: 'fonts/MoreSans-Bold.woff', sansBlack: 'fonts/MoreSans-Black.woff', serif: 'fonts/MoreSerif-Regular.woff', serifBold: 'fonts/MoreSerif-Bold.woff' }
+const SERIF = /Song|Serif|italic|newsreader|gupter|specialElite|libertinus|^kai|^qiji/
+const BLACK: FaceName[] = ['hanSans', 'hanGlow', 'mattoneBlack', 'bartle']
+const moreFor = (face: FaceName) => {
+  const bold = /Bold|^han(?!Text|Song)|^bebas|^gothicWide/.test(face)
+  return SERIF.test(face) ? (bold || face === 'hanSong' || face === 'youngSerif' ? MORE.serifBold : MORE.serif) : BLACK.includes(face) ? MORE.sansBlack : bold ? MORE.sansBold : MORE.sans
+}
+
+const ASSETS: Record<FaceName, string[]> = withMore({
   // Micrographics labels, chosen per character by TextKit: M PLUS 1 Code for Latin, digits and
   // kana (Latin exactly half a kana's width, so mixed lines keep a grid), Geist Mono for the few
   // symbols M PLUS lacks; Han at display size in 黑体 (the Black sans every tool loads already)
@@ -71,6 +80,10 @@ const ASSETS: Record<FaceName, string[]> = {
   ...latinFaces(),
   ...picked(PICKED_LATIN),
   ...picked(PICKED_HAN, (face, file) => [`fonts/${file}.woff`, ...(face.startsWith('han') ? ['fonts/InterTight-Bold.woff', 'fonts/PunctSans-Bold.woff'] : ['fonts/InstrumentSerif-Regular.woff', 'fonts/PunctSerif-Light.woff'])]),
+})
+
+function withMore(files: Record<FaceName, string[]>) {
+  return Object.fromEntries((Object.entries(files) as [FaceName, string[]][]).map(([face, paths]) => [face, [...paths, moreFor(face)]])) as Record<FaceName, string[]>
 }
 
 /** Every face, in the order above. */

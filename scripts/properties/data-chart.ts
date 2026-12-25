@@ -80,6 +80,35 @@ export const properties: Property[] = [
     },
   },
   {
+    name: 'data chart: bars are drawn for `Mon 12` as for two columns, and rows without a number are set as a table',
+    fix: 'one space or a comma before the number, or no number at all, left the chart without a bar',
+    check: async () => {
+      await load()
+      const amounts = fc.array(fc.integer({ min: 21, max: 900 }), { minLength: 2, maxLength: 9 })
+      holds(fc.record({ amounts, by: fc.constantFrom(' ', ', ', '，', '：'), look, frame }), 100, ({ amounts, by, look, frame }) => {
+        const draw = (by: string) => drawChart('bars', readRows(amounts.map((amount) => `* I${by}${amount}`).join('\n')), frame.w, frame.h, whole(look)).body
+        assert(draw(by) === draw('  '), `"${by}" is not read as two spaces are`)
+      })
+      holds(fc.record({ words: fc.array(fc.constantFrom('Lighthouse', '灯塔', 'I'), { minLength: 1, maxLength: 6 }), look, frame }), 50, ({ words, look, frame }) => {
+        const draw = (kind: 'bars' | 'table') => drawChart(kind, readRows(words.join('\n')), frame.w, frame.h, whole(look)).body
+        assert(draw('bars') === draw('table'), 'words alone are not a table')
+      })
+    },
+  },
+  {
+    name: 'data chart: the numbers of lanes that run down stand upright in all of them or in none',
+    fix: '`23:00` ran down its lane beside an upright `0:30`',
+    check: async () => {
+      await load()
+      const times = fc.array(fc.record({ hour: fc.integer({ min: 0, max: 23 }), minute: fc.integer({ min: 0, max: 59 }) }), { minLength: 2, maxLength: 7 })
+      holds(fc.record({ times, frame }), 100, ({ times, frame }) => {
+        const rows = times.map(({ hour, minute }) => `${hour}:${String(minute).padStart(2, '0')}  I`).join('\n')
+        const { body } = drawChart('lanes', readRows(rows), frame.w, frame.h, whole({ voice: 'sans', down: true, solid: false, line: 0 }))
+        assert(body.split('rotate(').length - 1 === times.length, 'a time lies on its side')
+      })
+    },
+  },
+  {
     name: 'data chart: times and numbers are read as they are written, a scale is round and spans side by side never overlap',
     fix: 'no past bug: written with the tool',
     check: async () => {
@@ -94,6 +123,8 @@ export const properties: Property[] = [
       const day = (year: number, month: number, date: number) => Date.UTC(year, month - 1, date) / 864e5
       reads(['3月5日-8日', '4月2日', 'Mar 20'], 'date', [[day(2024, 3, 5), day(2024, 3, 8)], [day(2024, 4, 2), day(2024, 4, 2)], [day(2024, 3, 20), day(2024, 3, 20)]])
       reads(['2026-03-01', '2026-04-15'], 'date', [[day(2026, 3, 1), day(2026, 3, 1)], [day(2026, 4, 15), day(2026, 4, 15)]])
+      reads(['3/14', '4/2-4/9', '12/31/2025'], 'date', [[day(2024, 3, 14), day(2024, 3, 14)], [day(2024, 4, 2), day(2024, 4, 9)], [day(2025, 12, 31), day(2025, 12, 31)]])
+      reads(['24/7', '3'], 'number', [[7, 24], [3, 3]])
       for (const [cell, number] of [['0:58.2', 58.2], ['1:02.8', 62.8], ['1.2万', 12000], ['5 000', 5000], ['.5', 0.5], ['−5', -5], ['-¥8', -8], ['1,200 kg', 1200], ['31 杯', 31], ['Bus 12', 12]] as const) assert(numberIn(cell) === number, `${cell} reads ${numberIn(cell)}`)
       assert(ticks(2023, 2025, 'number', 9).join() === '2023,2024,2025', 'years are cut in parts')
       const { body } = drawChart('timeline', readRows('#Hall one\n19:00  I\nTBA  Bo\n20:00-21:00  A'), 800, 600, whole({ voice: 'sans', down: false, solid: false, line: 2 }))

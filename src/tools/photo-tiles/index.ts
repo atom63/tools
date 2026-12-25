@@ -21,7 +21,7 @@ const METHODS = ['grit', 'copier', 'newsprint', 'stipple', 'laid'] as const sati
 
 const fmt = (value: number) => Number(value.toFixed(3)).toString()
 
-function render({ canvas, palette, parameters, inputs, seed, seedBlend }: ToolRunRequest): ToolOutput {
+function render({ canvas, palette, parameters, inputs, seed, seedBlend, draft }: ToolRunRequest): ToolOutput {
   const { width, height } = canvas
   const size = { width, height }
   const svg = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="Photo tiles">
@@ -45,7 +45,7 @@ ${body}
   const down = tracks(rows, height, gap, uneven, lengths)
   const places = details(photo.analysis)
 
-  const detail = Math.min(1, Math.min(width, height) / 800)
+  const detail = Math.min(1, Math.min(width, height) / 800) * (draft ? 0.5 : 1)
   const unit = Math.min(width, height) / 1200 / detail
   // The photo runs a little past the canvas, and past each cell it is laid in: its own edge, half read, would print as a line.
   const bleed = 3 * unit
@@ -126,6 +126,7 @@ export const photoTilesTool: ToolDefinition = {
   canvas: { width: 1600, height: 2000, marginRatio: 0 },
   ratios: ['4:5', '3:4', '1:1', '16:9', '9:16'],
   inkOnly: true,
+  drafts: true,
   async prepare(loadAsset) {
     await loadSampleImages(loadAsset)
   },

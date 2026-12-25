@@ -199,15 +199,28 @@ function speck(x: number, y: number, seed: number) {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296
 }
 
-/** Soft grain, spread about 1 around 0, with grains of a size in fine pixels. */
-function grain(x: number, y: number, size: number, seed: number) {
-  const i = Math.floor(x / size)
-  const j = Math.floor(y / size)
-  const fx = x / size - i
-  const fy = y / size - j
-  const top = speck(i, j, seed) * (1 - fx) + speck(i + 1, j, seed) * fx
-  const foot = speck(i, j + 1, seed) * (1 - fx) + speck(i + 1, j + 1, seed) * fx
-  return (top * (1 - fy) + foot * fy - 0.5) * 5
+/**
+ * Soft grain, spread about 1 around 0, with grains of a size in fine pixels. It is asked along rows, so the corners of
+ * the grain it stands on are kept until the next one.
+ */
+function grains(size: number, seed: number) {
+  let [i, j, top, topNext, foot, footNext] = [NaN, NaN, 0, 0, 0, 0]
+  return (x: number, y: number) => {
+    const column = Math.floor(x / size)
+    const row = Math.floor(y / size)
+    if (column !== i || row !== j) {
+      const next = row === j && column === i + 1
+      top = next ? topNext : speck(column, row, seed)
+      foot = next ? footNext : speck(column, row + 1, seed)
+      topNext = speck(column + 1, row, seed)
+      footNext = speck(column + 1, row + 1, seed)
+      i = column
+      j = row
+    }
+    const fx = x / size - column
+    const fy = y / size - row
+    return ((top * (1 - fx) + topNext * fx) * (1 - fy) + (foot * (1 - fx) + footNext * fx) * fy - 0.5) * 5
+  }
 }
 
 export function printPhoto(photo: RasterImage, width: number, height: number, stand: Stand, inside: ((x: number, y: number) => number) | undefined, settings: PrintSettings): Plate[] {
@@ -347,11 +360,13 @@ export function printPhoto(photo: RasterImage, width: number, height: number, st
     case 'copier': {
       // Toner or none. The line between them follows the light around it, so a dark corner keeps its shapes.
       const around = soft(even, 45)
-      const size = 1.5 * cell * FINE
+      const grain = grains(1.5 * cell * FINE, seed)
       return [
         plate(ink, soft(even, 0.6), (value, x, y, index) => {
           const line = 0.52 - 0.22 * tone + 0.3 * (around[index] - 0.5)
-          return (value - line + 0.11 * grain(x, y, size, seed)) * 4.5 + 0.35
+          // Grain reaches 2.5 either way: where not even that would turn the place, none is drawn.
+          const plain = value - line
+          return plain < -0.36 ? 0 : plain > 0.42 ? 1 : (plain + 0.11 * grain(x, y)) * 4.5 + 0.35
         }),
       ]
     }
@@ -395,9 +410,9 @@ export function printPhoto(photo: RasterImage, width: number, height: number, st
       return [plate(ink, soft(toned(1.05), 0.8), screen(5, 0, 0.1))]
     case 'duotone': {
       // A film's grain, which also hides the steps of a plate.
-      const size = 1.2 * cell * FINE
+      const grain = grains(1.2 * cell * FINE, seed)
       const tones = soft(toned(1.05), 0.4)
-      const grained = (value: number, x: number, y: number) => value + 0.045 * grain(x, y, size, seed) * Math.min(1, value * 6)
+      const grained = (value: number, x: number, y: number) => value + 0.045 * grain(x, y) * Math.min(1, value * 6)
       if (!second) return [plate(ink, tones, grained)]
       if (!settings.subject) {
         // Over a whole page a strong second colour looks like a heat map: the ink carries the photo and the second only tints it.
@@ -424,13 +439,18 @@ export function printPhoto(photo: RasterImage, width: number, height: number, st
       // A photo pushed to flat ink and bare paper, as on a cheap two-colour poster. What lies between breaks up into clumps of
       // grain, the line follows the light around it so that folds and faces stay, and the flat ink has pinholes from a dirty plate.
       const size = 1.3 * cell * FINE
+      const [fine, coarse] = [grains(size, seed), grains(size * 3.1, seed + 7)]
       const around = soft(even, 26)
       return [
         plate(ink, soft(even, 0.7), (value, x, y, index) => {
           const own = value - around[index]
           const from = 0.55 * (value - 0.5) + 1.15 * own + 0.2 * tone
-          const broken = (0.075 * grain(x, y, size, seed) + 0.05 * grain(x, y, size * 3.1, seed + 7)) * (1 - 0.75 * Math.abs(2 * value - 1))
+          const breaks = 1 - 0.75 * Math.abs(2 * value - 1)
+          // Grain reaches 2.5 either way: where not even that would turn the place, none is drawn.
+          if (from + 0.3125 * breaks < -0.072) return 0
           const hole = value > 0.5 && speck(Math.floor(x / size / 1.4), Math.floor(y / size / 1.4), seed + 13) < 0.006 ? 1 : 0
+          if (!hole && from - 0.3125 * breaks > 0.072) return 1
+          const broken = (0.075 * fine(x, y) + 0.05 * coarse(x, y)) * breaks
           return (from + broken) * 7 + 0.5 - hole * 6
         }),
       ]

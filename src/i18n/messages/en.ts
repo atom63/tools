@@ -258,6 +258,7 @@ export const en: Messages = {
   'index.line.pattern-ground': 'Hide a word in a pattern',
   'index.line.drawing': 'Hand-drawn pictures, cut out',
   'index.line.merged-outline': 'Let the outlines run together',
+  'index.line.type-void': 'Big letters round an empty shape',
   'appearance.mode': 'Colour',
   'appearance.mode.dark': 'Dark',
   'appearance.mode.light': 'Light',

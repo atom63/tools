@@ -1030,6 +1030,59 @@ export const enTools: ToolTexts = {
         "fruit": "RIPE · Sticker"
       }
     },
+    "type-void": {
+      "name": "Type Void",
+      "description": "A few large letters round an empty shape, each reaching from the shape to the edge of the page. Where the shape comes near an edge the letters there are short, and on the other side long. Three to six letters a half read best.",
+      "inputs": {
+        "word": "Words, half above and half below"
+      },
+      "params": {
+        "void.shape": {
+          "label": "Empty shape",
+          "options": {
+            "circle": "Circle",
+            "square": "Square",
+            "flower": "Flower",
+            "star": "Star",
+            "diamond": "Diamond"
+          }
+        },
+        "void.size": {
+          "label": "Size"
+        },
+        "void.away": {
+          "label": "Off centre",
+          "hint": "How far the empty shape is from the middle. 0 is the middle."
+        },
+        "void.orbit": {
+          "label": "Orbit",
+          "hint": "Which way the empty shape is off the centre; once round is 1, and the letters follow. At a whole number the picture is the same as at 0, so it loops without a seam. With no distance off centre nothing moves."
+        },
+        "void.look": {
+          "label": "Look",
+          "options": {
+            "letters": "Letters only",
+            "cells": "A colour for each"
+          }
+        },
+        "void.face": {
+          "label": "Face",
+          "options": {
+            "heavy": "Heavy",
+            "narrow": "Narrow",
+            "wide": "Wide",
+            "black": "Black",
+            "hanWide": "Wide Chinese"
+          }
+        }
+      },
+      "presets": {
+        "open": "OPEN SPACE · Circle",
+        "moon": "MOON · Letters only",
+        "table": "ROUND TABLE · Flower",
+        "door": "下雨了 别出门 · Square"
+      }
+    },
     "pattern-ground": {
       "name": "Pattern Ground",
       "description": "Five patterns that fill the page: stripes, braids, rings, geometric parts and strata. A word can hide in them: inside its letters the stripes turn, the colours change or the layers slip.",

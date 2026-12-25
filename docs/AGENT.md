@@ -281,6 +281,9 @@ A page file has `"format": "axis/2"`. It lists elements from back to front: pict
 - A page filled with a pattern is the `pattern-ground` tool, put first in `elements`: `pattern.kind` is `stripes`, `braid`, `rings`, `parts` or
   `strata`. Its `word` is drawn by the pattern alone, so keep it to a few large letters; leave it empty for a plain ground.
   Small type on it needs a flat area under it. Key `<id>.parameters.pattern.shift` by a whole number with a `linear` curve for a loop.
+- `type-void` sets its `word` round an empty shape, half of the words above it and half below; one word alone is set twice, and a half with only
+  one or two letters repeats them. Three to six letters a half read best. The empty shape is a place for small type; `voidX` and `voidY` in the
+  stats say where its middle is. Key `<id>.parameters.void.orbit` by a whole number for a loop.
 - `merged-outline` sets its `word` as a large sticker: a space starts a row, `merge.bands` × `merge.width` is how far the colour reaches past the
   letters, `merge.shapes` puts small shapes round them (`none` for the word alone). Key `<id>.parameters.merge.push` in the same way for a loop.
 - Tape, stickers, small objects and an overlay sheet are pictures by tools (`tape`, `sticker`, `object`, `overlay-sheet`) that lie on the finished

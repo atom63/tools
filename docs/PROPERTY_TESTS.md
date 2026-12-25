@@ -147,7 +147,8 @@ other half.
 Pattern Ground (`pattern-ground.ts`): shifted by whole numbers it is the same picture, it moves
 in between, and in a braid, rings or parts a word shares no colour with the ground round it. Merged
 Outline (`merged-outline.ts`): pushed by whole numbers it is the same picture, every letter is drawn and stays on the page, and
-one band more is one more to see.
+one band more is one more to see. Type Void (`type-void.ts`): a whole orbit is the same picture, every letter is drawn inside the
+margin and none reaches into the empty shape.
 
 Overlay Sheet (`overlay-sheet.ts`): at every height the rows can be read, no text lies over another, a long
 line is not made smaller by the layout for low sheets, and another preset brings its own words.

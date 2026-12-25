@@ -1,7 +1,7 @@
 import { ChevronLeft, Dices, Grid3x3, Unlink, X } from 'lucide-react'
 import { ControlRow } from '../components/ControlRow'
 import { FieldRows } from '../components/fieldRows'
-import { SelectField, SwitchField, TextField } from '../components/fields'
+import { SelectField, SwitchField, TextareaField, TextField } from '../components/fields'
 import { KeyButton } from '../components/KeyButton'
 import { ParameterControl } from '../components/ParameterPanel'
 import { foldsOn, splitOf } from '../fold/fold'
@@ -204,6 +204,8 @@ function GraphicPanel({ editor, element, uploads, playhead, keys }: Omit<LookPan
             <ControlRow key={input.id} label={input.label}>
               <PhotoPicker input={input} config={config} graphic={graphic} uploads={uploads} side="left" />
             </ControlRow>
+          ) : input.multiline ? (
+            <TextareaField key={input.id} id={`tool-input-${input.id}`} label={input.label} maxRows={14} value={config.texts[input.id] ?? ''} onChange={(value) => setInput(input.id, Array.from(value).slice(0, input.maxLength).join(''))} />
           ) : (
             <TextField key={input.id} id={`tool-input-${input.id}`} label={input.label} value={config.texts[input.id] ?? ''} onChange={(value) => setInput(input.id, Array.from(value).slice(-input.maxLength).join(''))} />
           ),

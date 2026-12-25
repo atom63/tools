@@ -8,7 +8,9 @@ import { findTool, tools } from '../src/tools'
 import { RATIO_IDS, RATIO_SIZES, toolRatios, type RatioId } from '../src/tools/ratios'
 import { animatableParameters, videoSize } from '../src/tools/timeline'
 import { lazySession } from './browser'
+import { applyFormulas, FORMULA_KINDS, FORMULAS, readFormulas, type Formula } from '../src/formulas/formulas'
 import { isPage, resolvePage } from '../src/page/resolve'
+import type { AxisPage } from '../src/page/types'
 import { effectPass, pageMoves } from '../src/page/effects'
 import { describePage, loadPage, packPage, unpackPage } from './page'
 import { changesText, generatePages, generateSeriesPages, inspectPage, pageChanges, verdictLines } from './loop'
@@ -157,6 +159,62 @@ async function pageTarget(command: string, argv: string[], io: CliIO) {
   if (target !== source && !flags.force && (await access(target).then(() => true, () => false))) throw new Error(`${flags.o} exists; add --force to replace it`)
   await mkdir(dirname(target), { recursive: true })
   return { source, target }
+}
+
+function formulaText(formula: Formula): string {
+  const lines = [`${formula.kind}  ${formula.name}  ${formula.en}  (${formula.id})`, `  how: ${formula.how}`, `  fits: ${formula.fits}`]
+  if (formula.watch) lines.push(`  watch: ${formula.watch}`)
+  if (formula.page || formula.title) lines.push(`  keys: \`axis apply <page> "${formula.name}"\` puts them on a page: ${JSON.stringify({ ...formula.page, ...(formula.title ? { 'finish of the title': formula.title } : {}) })}`)
+  if (formula.example) lines.push(`  start from: ${formula.example}`)
+  if (formula.doc) lines.push(`  recipe: ${formula.doc}`)
+  return `${lines.join('\n')}\n`
+}
+
+/** Without words the whole list; with a request, what each name in it means and how to build it. */
+export function formulasCommand(argv: string[], io: CliIO) {
+  const { positional, flags } = parseArgs(argv)
+  const request = positional.join(' ')
+  if (!request) {
+    if (flags.json) io.stdout(`${JSON.stringify(FORMULAS, null, 2)}\n`)
+    else {
+      for (const kind of FORMULA_KINDS) for (const formula of FORMULAS.filter((item) => item.kind === kind)) io.stdout(`${kind}\t${formula.name}\t${formula.en}\t${formula.says}\n`)
+    }
+    return 0
+  }
+  const read = readFormulas(request)
+  if (flags.json) io.stdout(`${JSON.stringify(read, null, 2)}\n`)
+  else {
+    if (read.subject) io.stdout(`subject: ${read.subject}\n`)
+    if (read.count) io.stdout(`posters: ${read.count}\n`)
+    if (read.dense.includes('layout')) io.stdout('dense layout: .claude/skills/poster-layout/dense-mode.md\n')
+    if (read.dense.includes('fx')) io.stdout('dense fx, five or six surface layers: .claude/skills/poster-layout/dense-fx.md\n')
+    if (read.plain) io.stdout('平印: no fx, no deco\n')
+    if (read.sparse) io.stdout('留白: few words, much room\n')
+    for (const formula of read.formulas) io.stdout(`\n${formulaText(formula)}`)
+    for (const note of read.notes) io.stdout(`\nnote: ${note}\n`)
+    for (const part of read.unknown) io.stdout(`\nnot a name, read it as plain words: ${part}\n`)
+  }
+  const named = read.formulas.length || read.dense.length || read.plain || read.sparse
+  if (!named) io.stderr('no formula is named there; see `axis formulas`\n')
+  return named ? 0 : 1
+}
+
+export async function applyCommand(argv: string[], io: CliIO) {
+  const [file, ...words] = parseArgs(argv).positional
+  const request = words.join(' ')
+  if (!file || !request) throw new Error('axis apply needs a page file and the names, for example: axis apply poster.axis.json "错版 + 封膜" -o out.axis.json')
+  const { formulas, notes } = readFormulas(request)
+  const raw = JSON.parse(await readFile(resolve(io.cwd, file), 'utf8')) as AxisPage
+  if (!isPage(raw)) throw new Error(`${file} is not a page (axis/2)`)
+  const { page, applied, byHand } = applyFormulas(raw, formulas)
+  if (!applied.length) throw new Error(byHand.length ? `${byHand.map((formula) => formula.name).join(', ')}: pieces on the page, built by hand; see \`axis formulas "${request}"\`` : 'no fx or film is named there; see `axis formulas`')
+  const { target } = await pageTarget('apply', [file, ...argv.filter((arg) => arg !== file && !words.includes(arg))], io)
+  await writeFile(target, `${JSON.stringify(page, null, 2)}\n`)
+  io.stdout(`${target}\n`)
+  for (const formula of applied) if (formula.watch) io.stderr(`${formula.name}: ${formula.watch}\n`)
+  for (const formula of byHand) io.stderr(`${formula.name}: not applied, it is built by hand. ${formula.how}\n`)
+  for (const note of notes) io.stderr(`note: ${note}\n`)
+  return 0
 }
 
 export async function packCommand(argv: string[], io: CliIO) {

@@ -470,7 +470,7 @@ await check("the editor's sample fits its frames in both languages, and no line 
 })
 
 await check("the poster-layout skill's example pages read clean and every text fits its frame", async () => {
-  for (const part of ['examples', 'shapes']) {
+  for (const part of ['examples', 'shapes', 'formulas']) {
     const folder = new URL(`../.claude/skills/poster-layout/${part}/`, import.meta.url)
     const files = (await readdir(folder)).filter((name) => name.endsWith('.axis.json'))
     assert.ok(files.length > 0, `no pages found in ${part}`)

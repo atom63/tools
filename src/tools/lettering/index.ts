@@ -6,8 +6,10 @@ import { contrast, fmt, pictureSvg } from '../pieces/draw'
 import { PALETTE_PARAMETER } from '../request'
 import type { ToolDefinition, ToolOutput, ToolRunRequest } from '../types'
 import { loadBones } from './bones'
+import type { Style } from './character'
 import { DRAWN_WORDS, drawnWord } from './drawn'
 import { mapped, outlineOf, polygon, unit, type Outline, type Point } from './pen'
+import { seams } from './seam'
 import { drawWord, outlinesOf, STYLES, typedIn, type Letter, type StyleName } from './word'
 
 /*
@@ -169,8 +171,14 @@ function render(request: ToolRunRequest): ToolOutput {
   const parts = (color: string, outlines: Outline[]) => (outlines.length ? `<path d="${pathOf(outlines, to)}" fill="${color}" />` : '')
   let body = `${parts(palette.ink, main)}${parts(accent, second)}`
   let defs = ''
+  const seam = drawn ? drawn.seam : (STYLES[style] as Style).seam
+  if (seam) {
+    const own = set.letters.filter((letter) => !letter.accent).map((letter) => letter.drawn)
+    defs = `<mask id="seams" maskUnits="userSpaceOnUse" x="0" y="0" width="${width}" height="${height}">${seams(own, (outlines) => pathOf(outlines, to), fmt(2 * seam * scale))}</mask>`
+    body = `<g mask="url(#seams)">${parts(palette.ink, main)}</g>${parts(accent, second)}`
+  }
   const masked = (holes: string) => {
-    defs = `<mask id="open" maskUnits="userSpaceOnUse" x="0" y="0" width="${width}" height="${height}"><rect width="${width}" height="${height}" fill="#fff" />${holes}</mask>`
+    defs += `<mask id="open" maskUnits="userSpaceOnUse" x="0" y="0" width="${width}" height="${height}"><rect width="${width}" height="${height}" fill="#fff" />${holes}</mask>`
     body = `<g mask="url(#open)">${body}</g>`
   }
   if (surprise === 'shutter' && amount) masked(`<path d="${pathOf(shutter(word, amount).flatMap(polygon), to)}" fill="#000" />`)
@@ -200,7 +208,7 @@ function render(request: ToolRunRequest): ToolOutput {
       return pathOf(polygon([edge(middleX - far), edge(middleX + far), [middleX + far, middle - way * far], [middleX - far, middle - way * far]]), to)
     }
     const [dx, dy] = sheared([slide * along[0], slide * along[1]]).map((value) => value * scale)
-    defs = `<clipPath id="over"><path d="${half(1)}" /></clipPath><clipPath id="under"><path d="${half(-1)}" /></clipPath>`
+    defs += `<clipPath id="over"><path d="${half(1)}" /></clipPath><clipPath id="under"><path d="${half(-1)}" /></clipPath>`
     body = ([['over', 1], ['under', -1]] as const).map(([id, way]) => `<g transform="translate(${fmt(way * dx)} ${fmt(way * dy)})"><g clip-path="url(#${id})">${body}</g></g>`).join('')
   }
   const svg = pictureSvg(request, 'Lettering', defs, `${body}${parts(accent, latin)}`)
@@ -226,7 +234,7 @@ export const letteringTool: ToolDefinition = {
     { id: 'latin', kind: 'text', label: '下面的英文 Latin line', defaultValue: 'OPEN UNTIL FOUR', minLength: 0, maxLength: 40 },
   ],
   parameters: [
-    { id: STYLE, kind: 'select', label: '风格 Style', hint: `逐笔画只有这几个词：${DRAWN_WORDS.join('、')}。别的词用斜切。`, options: [OWN, ...Object.keys(STYLES)], optionLabels: { drawn: '逐笔画 Hand-drawn', cut: '斜切 Cut', curved: '弧腿 Curved', round: '圆头 Round', heavy: '重黑 Heavy', tall: '高瘦 Tall' }, defaultValue: OWN },
+    { id: STYLE, kind: 'select', label: '风格 Style', hint: `逐笔画只有这几个词：${DRAWN_WORDS.join('、')}。别的词用斜切。`, options: [OWN, ...Object.keys(STYLES)], optionLabels: { drawn: '逐笔画 Hand-drawn', cut: '斜切 Cut', curved: '弧腿 Curved', round: '圆头 Round', heavy: '重黑 Heavy', tall: '高瘦 Tall', seamed: '细缝 Seamed' }, defaultValue: OWN },
     { id: WEIGHT, kind: 'range', label: '粗细 Weight', hint: '笔画多的词放不下的时候，会自己变细。', min: 0.5, max: 1.2, step: 0.05, defaultValue: 1 },
     { id: LEAN, kind: 'range', label: '倾斜 Lean', min: 0, max: 0.4, step: 0.02, defaultValue: 0 },
     { id: STEP, kind: 'range', label: '错落 Step', hint: '每个字比前一个低多少。', min: 0, max: 0.3, step: 0.01, defaultValue: 0 },

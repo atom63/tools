@@ -1259,7 +1259,8 @@ export const zhTools: ToolTexts = {
             "curved": "弧腿",
             "round": "圆头",
             "heavy": "重黑",
-            "tall": "高瘦"
+            "tall": "高瘦",
+            "seamed": "细缝"
           }
         },
         "lettering.weight": {

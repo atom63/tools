@@ -1,5 +1,6 @@
 import type { Coordinate, Tree } from './bones'
 import { cross, disc, isClosed, long, mapped, minus, near, outlineOf, plus, polygon, unit, weightOf, type Cut, type Outline, type Point, type Stroke, type Turn } from './pen'
+import { lifted, settled, type Fan } from './optical'
 import { fit, Measure, place, widthOf, type Placed } from './solve'
 
 /* From a character's tree to its strokes: where a bone slants, how it bends, where it rounds, how it ends. */
@@ -23,6 +24,10 @@ export interface Style {
   inner: number
   cap?: number
   dots: 'square' | 'round'
+  /** How wide the slit is that keeps a leg off the strokes it leaves; none where they grow together. */
+  seam?: number
+  /** How a slanting leg opens from its root to its foot. */
+  fan: Fan
 }
 
 /** One stroke as it is drawn; `stroke` is what it was drawn from, for the ones a line can run down the middle of. */
@@ -54,8 +59,9 @@ export function drawCharacter(tree: Tree, style: Style, width: number, most?: nu
   const least = most ? Math.min(across, down) : Math.min(across, down, 1)
   const [x, y] = [Math.min(across, least / EVEN, 1), Math.min(down, least / EVEN, 1)]
   const measure = new Measure(style.upright * x, style.level * y, gap, style.most)
-  const drawn = place(tree, width, style.height, measure).flatMap((placed) => drawComponent(placed, measure, style))
-  return { drawn, share: Math.min(x, y) }
+  const level = (y: number, { level: weight }: Measure) => lifted(y, weight / 2, style.height - weight / 2)
+  const drawn = place(tree, width, style.height, measure).flatMap((placed) => drawComponent(placed, measure, style, (y) => level(y, measure)))
+  return { drawn: settled(drawn, style.fan), share: Math.min(x, y) }
 }
 
 /** How much wider or narrower than the others each character gets: busy ones wider. */
@@ -76,7 +82,7 @@ function inFrame(at: Coordinate, from: number, band: number, to: number, weight:
   return from + weight / 2 + by * (to - from - weight)
 }
 
-function drawComponent({ component, box: [x0, y0, x1, y1], alone }: Placed, solved: Measure, style: Style): Drawn[] {
+function drawComponent({ component, box: [x0, y0, x1, y1], alone }: Placed, solved: Measure, style: Style, lift: (y: number) => number): Drawn[] {
   const { upright, level } = solved
   let measure = solved
   let x: (at: Coordinate) => number
@@ -88,11 +94,11 @@ function drawComponent({ component, box: [x0, y0, x1, y1], alone }: Placed, solv
       measure.y = Math.min(level + solved.gap * 1.6, (y1 - y0 - level) / 2)
     }
     x = (at) => inFrame(at, x0, measure.x, x1, upright)
-    y = (at) => inFrame(at, y0, measure.y, y1, level)
+    y = (at) => lift(inFrame(at, y0, measure.y, y1, level))
   } else {
     const { columns, rows } = component
     x = (at) => (columns ? x0 + upright / 2 + (Number(at) / columns) * (x1 - x0 - upright) : (x0 + x1) / 2)
-    y = (at) => (rows ? y0 + level / 2 + (Number(at) / rows) * (y1 - y0 - level) : (y0 + y1) / 2)
+    y = (at) => lift(rows ? y0 + level / 2 + (Number(at) / rows) * (y1 - y0 - level) : (y0 + y1) / 2)
   }
   const placed = component.bones.map((bone) => (bone.kind === 'stub' ? { kind: bone.kind, points: [[x(bone.x), y0] as Point] } : { kind: bone.kind, points: bone.points.map(([ax, ay]): Point => [x(ax), y(ay)]) }))
   const strokes = placed.filter(({ kind }) => kind === 'stroke').map(({ points }) => points)
@@ -110,7 +116,7 @@ function drawComponent({ component, box: [x0, y0, x1, y1], alone }: Placed, solv
       const high = 0.5 * level
       drawn.push({ outlines: polygon([[at[0] - upright / 2, y0 - high], [at[0] + upright / 2, y0 - high], [at[0] + upright / 2, y0 + level / 2], [at[0] - upright / 2, y0 + level / 2]]) })
     } else if (kind === 'dot') drawn.push({ outlines: drawDot(at, upright, level, style, x0, x1) })
-    else if (!joined.has(points)) drawn.push(drawStroke(points, measure, style, bones, !!component.room, y0 + level / 2, y1 - level / 2))
+    else if (!joined.has(points)) drawn.push(drawStroke(points, measure, style, bones, !!component.room, lift(y0 + level / 2), lift(y1 - level / 2)))
   }
   return drawn
 }
@@ -120,7 +126,7 @@ function drawDot([x, y]: Point, upright: number, level: number, { dots }: Style,
     const r = Math.max(upright, level) * 0.6
     return disc([Math.min(Math.max(x, x0 + r), Math.max(x1 - r, x0 + r)), y], r)
   }
-  const [w, h] = [upright / 2, level * 0.62]
+  const [w, h] = [upright * 0.47, level * 0.56]
   return polygon([[x - w, y - h], [x + w, y - h], [x + w, y + h], [x - w, y + h]])
 }
 
@@ -143,6 +149,7 @@ function roofs({ strokes, upright: posts }: Bones, { upright, level, x }: Measur
         drawn.push({ outlines: outlineOf(stroke), stroke })
         continue
       }
+      const [root, opens] = style.fan
       const high = top[1] - level / 2
       const flat = 0.7 * upright
       const [one, two] = ([[left[1], -1], [right[1], 1]] as const).map(([foot, side]) => {
@@ -152,14 +159,14 @@ function roofs({ strokes, upright: posts }: Bones, { upright, level, x }: Measur
         if (low - high >= 0.75 * run) {
           const slope = (low - high) / run
           const thick = (weightOf(unit([1, slope]), upright, level) * Math.hypot(1, slope)) / slope
-          return { foot: [[out, low], [out - side * thick, low]] as Point[], inside: low - (Math.abs(out - top[0]) - thick) * slope }
+          return { foot: [[out, low], [out - side * thick * opens, low]] as Point[], inside: low - (Math.abs(out - top[0]) - thick * root) * slope }
         }
         let [thick, slope] = [level, 0]
         for (let i = 0; i < 6; i += 1) {
           slope = Math.max((low - thick - high) / run, 0.02)
           thick = weightOf(unit([1, slope]), upright, level) * Math.hypot(1, slope)
         }
-        return { foot: [[out, low - thick], [out, low]] as Point[], inside: low - Math.abs(out - top[0]) * slope }
+        return { foot: [[out, low - thick * opens], [out, low]] as Point[], inside: Math.max(low - Math.abs(out - top[0]) * slope - thick * (1 - root), high + 0.5 * level) }
       })
       drawn.push({ outlines: polygon([[top[0] - flat / 2, high], [top[0] + flat / 2, high], ...two.foot, [top[0], Math.max(one.inside, two.inside)], ...one.foot.reverse()]) })
     }
@@ -168,10 +175,10 @@ function roofs({ strokes, upright: posts }: Bones, { upright, level, x }: Measur
 }
 
 /** The points without the ones that say nothing: twice the same, or on the line between their neighbours. */
-function plain(points: Point[]) {
+function plain(points: Point[], keep: Point[]) {
   const kept = points.reduce<Point[]>((all, point) => (all.length && !(long(minus(point, all[all.length - 1])) > 0.5) ? all : [...all, point]), [])
   for (let i = 1; i < kept.length - 1; ) {
-    if (Math.abs(cross(unit(minus(kept[i], kept[i - 1])), unit(minus(kept[i + 1], kept[i])))) < 0.004) kept.splice(i, 1)
+    if (!keep.includes(kept[i]) && Math.abs(cross(unit(minus(kept[i], kept[i - 1])), unit(minus(kept[i + 1], kept[i])))) < 0.004) kept.splice(i, 1)
     else i += 1
   }
   return kept
@@ -199,6 +206,10 @@ function footed(bone: Point[], { upright, level, x, y }: Measure): Point[] {
   }
   return points
 }
+
+/** How far a free leg bends away from its slant, 1 being a quarter of an ellipse, and how steep a leg may arrive. */
+const FREE = 0.6
+const ARRIVES = 0.42
 
 function drawStroke(original: Point[], measure: Measure, style: Style, { upright: posts, level: beams, falls }: Bones, framed: boolean, top: number, foot: number): Drawn {
   const { upright, level, x: bandX, y: bandY } = measure
@@ -252,8 +263,20 @@ function drawStroke(original: Point[], measure: Measure, style: Style, { upright
         path.push(to)
         return
       }
+      // There is no room for a curve in a tall narrow place: it would end in a boot.
+      if (wide < 1.45 * upright && high > 1.3 * wide && dy > 0) {
+        path.push(last ? inset(to, from, high / wide) : to)
+        return
+      }
       const pull: Point = [upper[0], (dy > 0 ? to : from)[1]]
-      const share = !held ? 0.45 : wide < 1.02 * bandX ? 0.35 : high > wide * 0.4 ? 1 : 0.6
+      // A quarter of an ellipse: it comes straight down and leaves along the line it stands on.
+      // Where the other leg sets off is where this one does too.
+      const twin = dy > 0 && falls.find((point) => Math.abs(point[0] - from[0]) < 0.35 * bandX && point[1] > from[1] + 1 && point[1] < from[1] + high * 0.6)
+      if (twin) path.push([from[0], twin[1]])
+      // It stays closer to its slant where it hangs free or lies low, which is what tells it from a bar, but it always
+      // arrives flat enough to be cut upright.
+      const flat = (ARRIVES * wide) / high
+      const share = held && high >= 0.45 * wide ? 1 : Math.max(FREE, (1 - flat) / (1 + flat))
       const middle: Point = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2]
       turns.set(path.length, { kind: 'sweep', share: 1 })
       path.push(plus(middle, minus(pull, middle), share), to)
@@ -309,7 +332,8 @@ function drawStroke(original: Point[], measure: Measure, style: Style, { upright
     } else radius = shorter > Math.min(bandY, bandX) ? style.bend : 0
     if (radius) turns.set(i, { kind: 'round', radius: Math.min(radius, 0.92 * shorter + Math.min(upright, level) / 2) })
   }
-  const kept = plain(path)
+  // A curve sets off from its own point, also where a straight piece leads up to it.
+  const kept = plain(path, [...turns].flatMap(([i, { kind }]) => (kind === 'sweep' ? [path[i - 1], path[i + 1]] : [])))
   if (kept.length !== path.length) {
     const moved = [...turns].flatMap(([i, turn]): [number, Turn][] => {
       const to = kept.findIndex((point) => same(point, path[i]))

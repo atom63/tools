@@ -1259,7 +1259,8 @@ export const enTools: ToolTexts = {
             "curved": "Curved legs",
             "round": "Round",
             "heavy": "Heavy",
-            "tall": "Tall"
+            "tall": "Tall",
+            "seamed": "Seamed"
           }
         },
         "lettering.weight": {

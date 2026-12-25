@@ -3,24 +3,26 @@ import type { Segment } from '../../shape/path'
 import { treeOf, type Tree } from './bones'
 import { drawCharacter, shifted, widthShares, type Drawn, type Style } from './character'
 import type { Outline } from './pen'
+import { spaced } from './spacing'
 
 /* A word: one weight for all its characters, rows of one width. */
 
 /** No character may be this much heavier than the lightest. */
-const HEAVIER = 1.08
+const HEAVIER = 1.2
 /** The gap between characters and between rows, in gaps of the style. */
 const APART = 1.2
 const ROWS_APART = 1.6
 
 const corners = (radius: number) => ({ topLeft: radius, topRight: radius, bottomRight: radius, bottomLeft: radius })
-const base: Style = { width: 1000, height: 1000, upright: 150, level: 124, gap: 38, most: 150, slant: 'broken', steep: 1.6, cut: 'axis', corners: corners(0), bend: 0, inner: 0, dots: 'square' }
+const base: Style = { width: 1000, height: 1000, upright: 160, level: 143, gap: 38, most: 150, slant: 'broken', steep: 1.6, cut: 'axis', corners: corners(0), bend: 0, inner: 0, dots: 'square', fan: [0.72, 1.2] }
 
 export const STYLES = {
   cut: base,
-  curved: { ...base, upright: 140, level: 118, gap: 40, slant: 'sweep', corners: { ...corners(0), topRight: 230 } },
-  round: { ...base, upright: 104, level: 104, gap: 56, slant: 'sweep', cut: 'square', corners: corners(210), bend: 60, inner: 14, cap: 51, dots: 'round' },
-  heavy: { ...base, width: 1080, upright: 195, level: 158, gap: 30, most: 90, corners: { ...corners(0), topRight: 200, bottomRight: 200 } },
-  tall: { ...base, width: 720, height: 1400, upright: 130, level: 112, gap: 36, steep: 2.4 },
+  curved: { ...base, fan: [0.62, 1.3], upright: 148, level: 132, gap: 40, slant: 'sweep', corners: { ...corners(0), topRight: 230 } },
+  round: { ...base, fan: [0.9, 1.04], upright: 106, level: 100, gap: 56, slant: 'sweep', cut: 'square', corners: corners(210), bend: 60, inner: 14, cap: 51, dots: 'round' },
+  heavy: { ...base, width: 1080, fan: [0.72, 1.12], upright: 200, level: 172, gap: 42, most: 90, slant: 'sweep', corners: { ...corners(0), topRight: 200, bottomRight: 200 } },
+  tall: { ...base, width: 720, height: 1400, fan: [0.75, 1.15], upright: 134, level: 118, gap: 36, steep: 2.4 },
+  seamed: { ...base, fan: [0.86, 1.3], upright: 186, level: 160, gap: 40, seam: 32, most: 150, slant: 'sweep', corners: { ...corners(0), topRight: 250 } },
 } satisfies Record<string, Style>
 export type StyleName = keyof typeof STYLES
 
@@ -101,16 +103,14 @@ export function drawWord(words: string, name: StyleName, weight: number, step: n
   sized.forEach((plan, row) => {
     const top = row * (style.height + style.gap * ROWS_APART + step * style.height * Math.max(0, plan.length - 1))
     const set = (wider: number): Drawn[][] => {
-      let x = 0
-      return plan.map((item, i) => {
+      const characters = plan.map((item): Drawn[] => {
         const width = item.width * wider
-        const drawn: Drawn[] = item.tree
+        return item.tree
           ? drawCharacter(item.tree, style, width, most).drawn
           : [{ outlines: outlinesOf(moved(item.letter.outline, (point) => ({ x: point.x * width, y: point.y * style.height }))) }]
-        const at = [x, top + i * step * style.height] as const
-        x += width + gap
-        return drawn.map((one) => shifted(one, at))
       })
+      const places = spaced(characters, gap, style.height, step * style.height)
+      return characters.map((drawn, i) => drawn.map((one) => shifted(one, [places[i], top + i * step * style.height])))
     }
     let drawn = set(1)
     if (sized.length > 1) {

@@ -13,6 +13,8 @@ export interface Outline {
 
 /** How a bone turns at a point: rounded by an outer radius, or one sweep over a share of both sides. */
 export type Turn = { kind: 'round'; radius: number } | { kind: 'sweep'; share: number }
+/** How far each edge of a run stands off its middle, at its start and its end, as shares of half its weight. */
+export type Swell = Record<'left' | 'right', [from: number, to: number]>
 /** How an end is cut: along whichever axis crosses it, level, upright, or square to the stroke. */
 export type Cut = 'axis' | 'level' | 'upright' | 'square'
 
@@ -29,9 +31,13 @@ export interface Stroke {
   inner: number
   /** Round ends of this radius. */
   cap?: number
+  /** One a run, where its edges do not run beside it at one distance. `left` is the edge on the left going along it. */
+  swell?: Swell[]
 }
 
-type Tangents = [before: number, after: number] | undefined
+type Tangents = [before: number, after: number, eased?: true] | undefined
+/** An eased corner sets off this much earlier than a circle's, and passes the same middle: it has no visible start. */
+const EASED = 1.12
 
 export const minus = (a: Point, b: Point): Point => [a[0] - b[0], a[1] - b[1]]
 export const plus = (a: Point, b: Point, by = 1): Point => [a[0] + b[0] * by, a[1] + b[1] * by]
@@ -79,7 +85,8 @@ function rounded(corners: Point[], tangents: Tangents[]): Outline {
     const into = unit(minus(corner, corners[(i + count - 1) % count]))
     const out = unit(minus(corners[(i + 1) % count], corner))
     const angle = Math.acos(between(dot(into, out), -1, 1))
-    const pull = Math.min(angle > 0.02 ? ((4 / 3) * Math.tan(angle / 4)) / Math.tan(angle / 2) : 0.66, 0.95)
+    const round = Math.min(angle > 0.02 ? ((4 / 3) * Math.tan(angle / 4)) / Math.tan(angle / 2) : 0.66, 0.95)
+    const pull = own?.[2] ? (4 - (4 - 3 * round) / EASED) / 3 : round
     const [from, to] = [plus(corner, into, -before), plus(corner, out, after)]
     sides.push({ to: 'L', points: [from] }, { to: 'C', points: [plus(from, into, before * pull), plus(to, out, -after * pull), to] })
   })
@@ -121,18 +128,29 @@ export function disc([x, y]: Point, r: number): Outline[] {
 
 export const isClosed = (bone: Point[]) => bone.length > 3 && near(bone[0], bone[bone.length - 1], 0.5)
 
-export function outlineOf({ bone, upright, level, turns, cuts, reach, inner, cap }: Stroke): Outline[] {
+export function outlineOf({ bone, upright, level, turns, cuts, reach, inner, cap, swell }: Stroke): Outline[] {
   const count = bone.length
   const closed = isClosed(bone)
   const heavy = Math.max(upright, level)
   const runs = bone.slice(1).map((to, i) => unit(minus(to, bone[i])))
   const half = runs.map((run) => weightOf(run, upright, level) / 2)
-  /** A point on the edge of a run: `side` is 1 or -1. */
-  const edge = (run: number, side: number): Point => plus(bone[run], [-runs[run][1], runs[run][0]], side * half[run])
+  /** Where the edge of a run starts and which way it goes: `side` is 1 on its right, -1 on its left. */
+  const edges = runs.map((run, i) => [-1, 1].map((side) => {
+    const [from, to] = swell?.[i][side < 0 ? 'left' : 'right'] ?? [1, 1]
+    const across: Point = [-run[1], run[0]]
+    const start = plus(bone[i], across, side * half[i] * from)
+    const end = plus(bone[i + 1], across, side * half[i] * to)
+    return { start, end, way: unit(minus(end, start)) }
+  }))
+  const edgeAt = (run: number, side: number) => edges[run][side < 0 ? 0 : 1]
   const corner = (from: number, to: number, side: number): Point => {
-    const crossing = Math.abs(cross(runs[from], runs[to])) < 0.02 ? undefined : meet(edge(from, side), runs[from], edge(to, side), runs[to])
-    if (!crossing) return edge(to, side)
+    const [before, after] = [edgeAt(from, side), edgeAt(to, side)]
+    const crossing = Math.abs(cross(runs[from], runs[to])) < 0.02 ? undefined : meet(before.start, before.way, after.start, after.way)
+    if (!crossing) return after.start
     const out = minus(crossing, bone[to])
+    // Edges that hardly turn meet far away: not past the other end of either run.
+    const slight = Math.abs(cross(runs[from], runs[to])) < 0.5
+    if (slight && (dot(out, runs[from]) < -long(minus(bone[to], bone[from])) || dot(out, runs[to]) > long(minus(bone[to + 1], bone[to])))) return after.start
     return long(out) > 3.2 * heavy ? plus(bone[to], unit(out), 3.2 * heavy) : crossing
   }
   const tangents = (at: number, from: number, side: number): Tangents => {
@@ -146,7 +164,8 @@ export function outlineOf({ bone, upright, level, turns, cuts, reach, inner, cap
     }
     const angle = Math.acos(between(dot(runs[from], runs[to]), -1, 1))
     const radius = outside ? turn.radius : Math.max(turn.radius - 2 * Math.max(half[from], half[to]), inner)
-    return [radius * Math.tan(angle / 2), radius * Math.tan(angle / 2)]
+    const tangent = radius * Math.tan(angle / 2)
+    return radius > inner ? [tangent * EASED, tangent * EASED, true] : [tangent, tangent]
   }
 
   if (closed) {
@@ -157,7 +176,7 @@ export function outlineOf({ bone, upright, level, turns, cuts, reach, inner, cap
     const outlines = [rounded(outer.corners, outer.cut)]
     // A hole that turned inside out has closed up.
     if (Math.abs(areaOf(hole.corners)) > 1 && areaOf(hole.corners) * areaOf(outer.corners) > 0) {
-      outlines.push(rounded([...hole.corners].reverse(), [...hole.cut].reverse().map((own) => own && [own[1], own[0]])))
+      outlines.push(rounded([...hole.corners].reverse(), [...hole.cut].reverse().map((own) => own && [own[1], own[0], own[2]])))
     }
     return facing(outlines)
   }
@@ -166,18 +185,19 @@ export function outlineOf({ bone, upright, level, turns, cuts, reach, inner, cap
     const run = first ? 0 : count - 2
     const point = bone[first ? 0 : count - 1]
     const direction = runs[run]
-    const from = edge(run, side)
+    const { start, end: stop, way: along } = edgeAt(run, side)
+    const from = first ? start : stop
     const way = first ? -1 : 1
     const cut = cuts[first ? 0 : 1]
     const past = reach[first ? 0 : 1] ? 1 : 0
     const [dx, dy] = [Math.abs(direction[0]), Math.abs(direction[1])]
     if (cut === 'square') {
       const across = weightOf([direction[1], direction[0]], upright, level) / 2
-      return plus(plus(point, [-direction[1], direction[0]], side * half[run]), direction, way * across * past)
+      return plus(from, direction, way * across * past)
     }
     const level_ = cut === 'level' ? dy > 0.15 : cut === 'upright' ? dx < 0.15 : dy >= dx * 0.8
-    if (level_) return meet(from, direction, [point[0], point[1] + (way * (direction[1] > 0 ? 1 : -1) * level * past) / 2], [1, 0]) ?? from
-    return meet(from, direction, [point[0] + (way * (direction[0] > 0 ? 1 : -1) * upright * past) / 2, point[1]], [0, 1]) ?? from
+    if (level_) return meet(from, along, [point[0], point[1] + (way * (direction[1] > 0 ? 1 : -1) * level * past) / 2], [1, 0]) ?? from
+    return meet(from, along, [point[0] + (way * (direction[0] > 0 ? 1 : -1) * upright * past) / 2, point[1]], [0, 1]) ?? from
   }
   const ending: Tangents = cap ? [cap, cap] : undefined
   const edgeOf = (side: number) => {
@@ -190,12 +210,20 @@ export function outlineOf({ bone, upright, level, turns, cuts, reach, inner, cap
         const [out, node] = [unit(minus(d, e)), bone[i]]
         const upright_ = Math.abs(out[0]) >= Math.abs(out[1])
         const foot: Point = upright_ ? [node[0] + Math.sign(out[0]) * upright * 0.42, 0] : [0, node[1] + Math.sign(out[1]) * level * 0.5]
-        const ends = [meet(edge(i - 1, side), d, foot, upright_ ? [0, 1] : [1, 0]), meet(edge(i, side), e, foot, upright_ ? [0, 1] : [1, 0])]
-        if (ends.every((point) => point && near(point, node, 2.2 * heavy))) {
+        const [before, after] = [edgeAt(i - 1, side), edgeAt(i, side)]
+        const ends = [meet(before.start, before.way, foot, upright_ ? [0, 1] : [1, 0]), meet(after.start, after.way, foot, upright_ ? [0, 1] : [1, 0])]
+        // Where the edges meet before the foot there is nothing to cut off.
+        if (ends.every((point) => point && near(point, node, 2.2 * heavy)) && dot(minus(ends[1] as Point, ends[0] as Point), plus(d, e)) > 0) {
           corners.push(...(ends as Point[]))
           cut.push(ending, ending)
           continue
         }
+      }
+      const [before, after] = [edgeAt(i - 1, side), edgeAt(i, side)]
+      if (Math.abs(cross(d, e)) < 0.02 && !near(before.end, after.start, 1)) {
+        corners.push(before.end, after.start)
+        cut.push(undefined, undefined)
+        continue
       }
       corners.push(corner(i - 1, i, side))
       cut.push(tangents(i, i - 1, side))
@@ -203,7 +231,7 @@ export function outlineOf({ bone, upright, level, turns, cuts, reach, inner, cap
     return { corners: [...corners, end(false, side)], cut: [...cut, ending] }
   }
   const [one, two] = [edgeOf(1), edgeOf(-1)]
-  return facing([rounded([...one.corners, ...two.corners.reverse()], [...one.cut, ...two.cut.reverse().map((own): Tangents => own && [own[1], own[0]])])])
+  return facing([rounded([...one.corners, ...two.corners.reverse()], [...one.cut, ...two.cut.reverse().map((own): Tangents => own && [own[1], own[0], own[2]])])])
 }
 
 export const mapped = (outlines: Outline[], to: (point: Point) => Point): Outline[] =>

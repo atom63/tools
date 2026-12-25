@@ -274,6 +274,21 @@ A page file has `"format": "axis/2"`. It lists elements from back to front: pict
   for every `seed`, or one of `stairs`, `step`, `flag`, `comb` and `bite`; `card.stock` and `card.color` are what it is made of. It is cut to its frame: centre it, with
   one margin on all four sides (the page less 96 px a side). Hang the small type from its cuts, wholly on the card:
   `axis inspect` does not know where the card's edge is, so look at the PNG.
+- A `ribbed-glass` refracts whatever lies under it: put the photo and the large type first, the glass over part of them, then
+  the small type, which must stay readable, on top. `glass.kind` is `reeds`, `steps`, `waves` or `blocks`; `glass.rib` is in page px.
+  Leave a part of the title outside the glass, or nobody can read it. The refraction is an SVG displacement filter, so another
+  SVG reader than a browser may show the page unbent.
+- `photo-tiles` cuts a photo into square tiles: give it a frame of whole tiles (a square frame with `"canvas": "1:1"`), and a
+  subject that still reads in pieces. `tiles.cut` is `even`, `uneven` (cells of unequal
+  width and height) or `repeat` (the whole photo again in every cell, for a crowd). `tiles.change` is the share of tiles that show a detail, a negative or a flat colour.
+- `construction` has no picture of its own: it draws lines from the boxes of the page's other elements, the largest
+  `lines.count` of them. Frame it to the whole page. A line stops short of small type (up to 100 px) and goes on
+  behind it; count only the large elements, or small ones get lines along their own edges.
+  Numbers are real (page px or degrees) and are left out where they would lie on an element.
+- `"overprint": true` on any element prints it in ink that lets through what is under it: a blue cat over an orange word
+  makes a third, darker colour where they meet, as in two-colour offset. Where the palette's ink is
+  paler than its ground the colours add as light instead. It needs two clear colours, neither near black; the paler one
+  goes underneath. A white accent on a coloured ground disappears: printed ink cannot be paler than its paper. Not for small text over a picture.
 - `fold` pleats the page as one thin sheet, after the paper and its wear: `{ "lines": [{ "at", "depth" }], "amount", "thickness", "ground" }`.
   Write the page as the open sheet. `at` is a fold in canvas px from the top; the strip of `depth` px under it turns back,
   and as much again lies beneath the panel above, so a closed fold hides `2 × depth` px from `at` down. Up to four lines,

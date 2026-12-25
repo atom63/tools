@@ -265,6 +265,9 @@ export const enTools: ToolTexts = {
       "sample:wave": "Wave"
     },
     "stats": {
+      "ribs": "Ribs",
+      "tiles": "Tiles",
+      "changed": "Changed",
       "glyphs": "Glyphs",
       "rings": "Rings",
       "plates": "Plates",
@@ -1108,6 +1111,156 @@ export const enTools: ToolTexts = {
         "receipt": "Blank receipt"
       }
     },
+    "ribbed-glass": {
+      "name": "Ribbed Glass",
+      "description": "A pane of patterned glass over the page. Its ribs break up the photo and the type under it.",
+      "inputs": {},
+      "params": {
+        "palette.preset": {
+          "hint": "Only the ground follows; the glass has no colour of its own."
+        },
+        "glass.kind": {
+          "label": "Pattern",
+          "options": {
+            "reeds": "Reeds",
+            "steps": "Steps",
+            "waves": "Waves",
+            "blocks": "Blocks"
+          }
+        },
+        "glass.rib": {
+          "label": "Rib width",
+          "hint": "How wide one rib is, in page pixels."
+        },
+        "glass.bend": {
+          "label": "Refraction",
+          "hint": "Further right, the page under it is thrown further."
+        },
+        "glass.frost": {
+          "label": "Frost",
+          "hint": "How blurred it is behind the glass."
+        },
+        "glass.fade": {
+          "label": "Fade in",
+          "hint": "How long the way is from plain glass to full ribs, from the left (from the top for steps). 0 is a hard edge."
+        },
+        "glass.tall": {
+          "label": "Proportion",
+          "hint": "How many times as high as it is wide. On a page its frame decides."
+        }
+      },
+      "presets": {
+        "reeds": "Reeds",
+        "fine": "Fine reeds",
+        "fade": "Reeds fading in",
+        "steps": "Steps",
+        "waves": "Waves",
+        "blocks": "Blocks"
+      }
+    },
+    "photo-tiles": {
+      "name": "Photo Tiles",
+      "description": "A photo cut into a grid and printed in one or two inks. Some tiles stay in place, others turn into a detail, a negative or a flat colour.",
+      "inputs": {
+        "subject": "Photo"
+      },
+      "params": {
+        "palette.preset": {
+          "hint": "The ink, the second colour and the ground."
+        },
+        "tiles.columns": {
+          "label": "Columns",
+          "hint": "How many tiles across. The rows follow."
+        },
+        "tiles.change": {
+          "label": "Changed",
+          "hint": "How many tiles turn into a detail, a negative or a flat colour. 0 is the whole photo."
+        },
+        "tiles.gap": {
+          "label": "Gap",
+          "hint": "How much ground shows between tiles."
+        },
+        "tiles.method": {
+          "label": "Method",
+          "options": {
+            "grit": "Offset grit",
+            "copier": "Photocopy",
+            "newsprint": "Coarse dots",
+            "stipple": "Stipple",
+            "laid": "Engraved lines"
+          }
+        },
+        "tiles.tone": {
+          "label": "Ink",
+          "hint": "Further right there is more ink, further left more paper."
+        },
+        "tiles.cut": {
+          "label": "Cut",
+          "hint": "Even cells, uneven ones, or the whole photo again in every cell.",
+          "options": {
+            "even": "Even",
+            "uneven": "Uneven",
+            "repeat": "Repeated"
+          }
+        }
+      },
+      "presets": {
+        "runner": "Runner · five across",
+        "swimmer": "Swimmer · blue",
+        "dancer": "Dancer · two across",
+        "wave": "Wave · fine grid",
+        "crowd": "Repeated · runner",
+        "uneven": "Uneven · staircase"
+      }
+    },
+    "construction": {
+      "name": "Construction Lines",
+      "description": "Draws the layout's own structure: edges, nodes, dimensions or rays, all worked out from the elements on the page. When an element moves, the lines follow.",
+      "inputs": {},
+      "params": {
+        "palette.preset": {
+          "hint": "The lines take their colour from the palette."
+        },
+        "lines.style": {
+          "label": "Style",
+          "options": {
+            "edges": "Edges",
+            "nodes": "Nodes",
+            "measure": "Dimensions",
+            "rays": "Rays"
+          }
+        },
+        "lines.count": {
+          "label": "Elements",
+          "hint": "How many elements get lines, from the largest down."
+        },
+        "lines.reach": {
+          "label": "Reach",
+          "hint": "How far the lines run past the elements. 1 is to the edge of the page."
+        },
+        "lines.weight": {
+          "label": "Line width"
+        },
+        "lines.color": {
+          "label": "Colour",
+          "options": {
+            "accent": "Accent",
+            "ink": "Ink",
+            "secondary": "Secondary"
+          }
+        },
+        "lines.numbers": {
+          "label": "Numbers",
+          "hint": "The real places, sizes or angles, in page pixels and degrees."
+        }
+      },
+      "presets": {
+        "edges": "Edges",
+        "nodes": "Nodes",
+        "measure": "Dimensions",
+        "rays": "Rays"
+      }
+    },
     "drawing": {
       "name": "Drawing",
       "description": "Small pictures in torn paper, oil pastel, ink, felt pen and poster paint, already cut out, to lay on the page.",
@@ -1334,6 +1487,7 @@ export const enTools: ToolTexts = {
             "paper": "By the paper",
             "duotone": "Duotone",
             "stipple": "Stipple",
+            "grit": "Offset grit",
             "riso": "Riso",
             "xuan": "Ink wash",
             "map": "Flat colours",
@@ -1397,7 +1551,8 @@ export const enTools: ToolTexts = {
         "night-boat": "Paste-up · Night boat",
         "umbrella": "Letterpress · Umbrella in snow",
         "moving": "Duotone · Movement",
-        "grains": "Stipple · Dancer"
+        "grains": "Stipple · Dancer",
+        "grit": "Offset grit · runner"
       }
     },
   }

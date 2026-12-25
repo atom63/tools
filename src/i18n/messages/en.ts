@@ -662,6 +662,8 @@ export const en: Messages = {
   'page.fold.loop': 'Open and close',
   'page.fold.note': 'The sheet lies open while an element is chosen, so you can edit it. Folds are in the PNG and the video. The SVG is the open sheet.',
   'page.fold.unsupported': 'This browser has no WebGL 2, so it cannot draw folds.',
+  'page.overprint': 'Overprint',
+  'page.overprint.hint': 'What is under it shows through the ink, so two colours make a third.',
   'page.split': 'Cut at the fold',
   'page.split.hint': 'The lower part is printed below the pleat, so the halves meet when the page closes.',
   'page.split.none': 'No fold runs through it now. Move it onto one to cut it.',

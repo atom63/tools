@@ -62,9 +62,9 @@ for (const tool of tools) {
 
   const presets = tool.presets.length > 0 ? tool.presets : [{ id: 'defaults', label: 'defaults', inputs: {}, parameters: {} }]
   for (const ratio of toolRatios(tool)) {
-    // Photo Print works per pixel, over a second a picture, and each preset is another method: away from its own
-    // ratio one seed drawn once is enough.
-    const once = tool.id === 'photo-print' && ratio !== '4:5'
+    // Photo Print and Photo Tiles work per pixel, over a second a picture: away from their own ratio one seed drawn
+    // once is enough.
+    const once = ['photo-print', 'photo-tiles'].includes(tool.id) && ratio !== '4:5'
     for (const preset of presets) {
       for (const seed of once ? [1] : [1, 2, 90001]) {
         const first = run(tool, seed, preset.inputs, preset.parameters, ratio)
@@ -99,7 +99,8 @@ for (const tool of tools) {
   const { objectTool } = await import('../src/tools/pieces/objectTool')
   const { drawingTool } = await import('../src/tools/pieces/drawingTool')
   const { cardTool } = await import('../src/tools/pieces/cardTool')
-  for (const tool of [tapeTool, stickerTool, sheetTool, objectTool, drawingTool, cardTool]) {
+  const { glassTool } = await import('../src/tools/pieces/glassTool')
+  for (const tool of [tapeTool, stickerTool, sheetTool, objectTool, drawingTool, cardTool, glassTool]) {
     for (const preset of tool.presets) {
       await tool.prepareFor?.(preset.parameters, readToolAsset, preset.inputs)
       const { ink, width, height, stats } = run(tool, 1, preset.inputs, preset.parameters)
@@ -130,9 +131,56 @@ for (const tool of tools) {
   }
   const { w: across, h: down } = cardTool.piece!.size({}, { width: 1080, height: 1920, margin: 70 })
   if (across !== 940 || down !== 1780) throw new Error('cut-card: comes onto a page without one margin on all four sides')
+  const { toolRng } = await import('../src/tools/seed')
+  // Glass fades in from its left edge, or from the top where its ribs lie across.
+  const { glassPlates } = await import('../src/tools/pieces/glass')
+  for (const kind of ['reeds', 'steps'] as const) {
+    const { width, height, data } = glassPlates({ kind, w: 400, h: 400, rib: 40, bend: 1, fade: 1 }, toolRng(1, undefined)).throws
+    const most = (from: number, to: number) => Math.max(...Array.from({ length: Math.max(width, height) }, (_, i) => i).filter((i) => i >= from && i < to).map((i) => Math.abs(data[i * 4 + (kind === 'steps' ? 1 : 0)] - 128)))
+    if (most(0, 40) > 12 || most(360, 400) < 60) throw new Error(`ribbed-glass ${kind}: fades in from the wrong side`)
+  }
+  // Photo Tiles: columns of any width fill the photo with their gaps, and none is too narrow to read.
+  const { tracks } = await import('../src/tools/photo-tiles/tiles')
+  for (let seed = 1; seed <= 200; seed++) {
+    const [count, gap] = [2 + (seed % 9), seed % 41]
+    const all = tracks(count, 1600, gap, 1, toolRng(seed, undefined))
+    const last = all[all.length - 1]
+    if (Math.abs(last.at + last.long - 1600) > 1e-6 || all.some(({ at, long }, i) => long < 20 || (i > 0 && Math.abs(at - all[i - 1].at - all[i - 1].long - gap) > 1e-6))) throw new Error(`photo-tiles ${seed}: uneven columns do not fill the photo`)
+  }
+  // Photo Tiles: with no gap, neighbours overlap a hair and every print runs past the clip it is cut by, so no line shows between two tiles.
+  {
+    const { photoTilesTool } = await import('../src/tools/photo-tiles')
+    for (const cut of ['even', 'uneven', 'repeat']) {
+      const inputs = { subject: 'sample:runner' }
+      const parameters = { 'tiles.gap': 0, 'tiles.cut': cut, 'tiles.columns': 4, 'tiles.change': 0.5 }
+      await photoTilesTool.prepareFor?.(parameters, readToolAsset, inputs)
+      const { svg } = photoTilesTool.run(buildToolRequest(photoTilesTool, { seed: 3, inputs, parameters }))
+      const clips = new Map([...svg.matchAll(/<clipPath id="(pt-[^"]+)"><path d="M([\d.-]+) ([\d.-]+)h([\d.]+)v([\d.]+)h[^M"]*"/g)].map(([, id, ...box]) => [id, box.map(Number)]))
+      let seen = 0
+      for (const [, id, body] of svg.matchAll(/<g clip-path="url\(#(pt-[^)]+)\)">(.*?)<\/g>/g)) {
+        const box = clips.get(id)
+        const image = body.match(/<image x="([\d.-]+)" y="([\d.-]+)" width="([\d.]+)" height="([\d.]+)"/)?.slice(1).map(Number)
+        if (!box || !image) continue
+        seen += 1
+        if (image[0] >= box[0] || image[1] >= box[1] || image[0] + image[2] <= box[0] + box[2] || image[1] + image[3] <= box[1] + box[3]) throw new Error(`photo-tiles ${cut}: a print ends inside its tile ${id}`)
+      }
+      if (seen < 4) throw new Error(`photo-tiles ${cut}: only ${seen} printed tiles found`)
+    }
+  }
+  // Photo Tiles: a changed tile is on the grid and on no other, and more change only adds tiles.
+  const { changedTiles } = await import('../src/tools/photo-tiles/tiles')
+  for (let seed = 1; seed <= 300; seed++) {
+    const [columns, rows] = [2 + (seed % 9), 1 + (seed % 11)]
+    const at = (change: number) => changedTiles(columns, rows, change, [[0.5, 0.5]], toolRng(seed, undefined))
+    for (const change of [0, 0.4, 1]) {
+      const cells = at(change).flatMap(({ column, row, span }) => Array.from({ length: span * span }, (_, i) => [column + (i % span), row + Math.floor(i / span)]))
+      if (cells.some(([column, row]) => column >= columns || row >= rows)) throw new Error(`photo-tiles ${seed}: a tile runs off the grid`)
+      if (new Set(cells.join(';').split(';')).size !== cells.length && cells.length) throw new Error(`photo-tiles ${seed}: two tiles lie on one cell`)
+      if (cells.length !== Math.round(columns * rows * change)) throw new Error(`photo-tiles ${seed}: ${cells.length} cells changed at ${change}`)
+    }
+  }
   // However a card is cut, its outline reaches all four sides and never crosses itself, or a piece would fall out of it.
   const { CARD_SHAPES, cardOutline } = await import('../src/tools/pieces/card')
-  const { toolRng } = await import('../src/tools/seed')
   // Which side of a line a point is on; two pieces of one straight side do not cross, whatever the rounding says.
   const side = ([ax, ay]: number[], [bx, by]: number[], [cx, cy]: number[]) => {
     const area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax)

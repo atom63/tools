@@ -53,12 +53,33 @@ Merge these into the page file. `seed` moves the folds, creases and stains: when
   middle 30 px from the corner, last in `elements`. Longer tape covers the title.
 - `signal` has no paper.
 
+## Modes led by stickers, tape or plastic
+
+In these the surface carries information instead of lying over it: the tape is the line a text is written on, the sticker is
+the number. Each was tried on one dense poster so far. Pieces are elements (`tape`, `sticker`, `object`); put them before the texts they carry in `elements`. Sizes are
+for a page 1600 px wide.
+
+| Mode | What to do | Fits | Watch |
+| --- | --- | --- | --- |
+| **die-cut** 贴纸 | The picture as a `sticker` with `sticker.shape` `cutout`, plus a row of small copies that counts something | One clear figure | Peel a corner with no text beside it: the lifted corner covers what is there |
+| **shrink** 缩膜 | `film` `pulled`, amount 0.6, shine 0.7, and one `burst` sticker | Heavy type, food, goods | At 0.9 the streaks cut lines under 90 px |
+| **electric** 电工胶带 | `black` tape as the ground of each vertical or horizontal label | Hours, lists, bright type | Text needs 20 px of tape on both sides |
+| **masking** 纸胶带 | One strip of `masking` tape, 108 px high, for each row; the row's text in the page's dark colour | Track lists, schedules | Start the strip 45 px before the text: its torn end is rough |
+| **sleeve** 文件袋 | `film` `sleeve`, amount 0.45, shine 0.6 | Patterns, instructions, papers to keep | Creases gather at the margins: try seeds until the address reads |
+| **specimen** 标本 | Three strips of `masking` tape holding the picture, one `label` sticker with its name | Plants, objects, plates with leaders | Tape under the leaders, never over a text |
+| **torn** 撕贴 | `torn-kraft` behind the figure, `duct` tape at two corners and over what is crossed out | Ink drawings, collage | `duct` lets the print through; only dark text reads on it |
+| **dots** 圆贴 | Every number a `circle` sticker, its size growing with the value | Scales, steps, prices | Text beside the sticker, centred on it |
+| **scuffed** 磨花 | `film` `scuffed`, amount 1, shine 0.9, and `holo` `label` stickers for the marked words | Black grounds, music, night | On a pale ground the scratches hardly show |
+
+Use one kind of piece per poster, two at most. A sticker's own colours come from its `palette.preset`. Do not combine these with
+a mode of the first table that also has film, folds or halftone.
+
 ## Limits found while screening
 
 - `effects.chromatic` over 6 px doubles every small text. Keep 14 for a poster with a title alone.
 - `effects.halftone` over 0.3 eats dark type on a mid-tone ground, and thin type on any.
 - `wear.wear` over 0.15 cracks the ink through small text; `dirt` does no harm up to 1.
-- `film` `sleeve` crumples the margins, where a dense page has text.
+- `film` `sleeve` over 0.5 crumples the margins, where a dense page has text.
 - An `overlay-sheet` covers a third of the content: only over a picture, with words of its own.
 - `holo-film` over the whole page, and `ripple`, cost more reading than they give.
 - A page `fold` hides twice its depth: put it between two rows, never through one.

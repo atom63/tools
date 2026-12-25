@@ -257,6 +257,7 @@ export const zh = {
   'index.line.ribbed-glass': '盖一块有棱的压花玻璃',
   'index.line.photo-tiles': '把照片切成宫格来印',
   'index.line.construction': '画出版面自己的结构线',
+  'index.line.drawing': '手绘小插图，直接摆上画面',
   'appearance.mode': '颜色',
   'appearance.mode.dark': '深色',
   'appearance.mode.light': '浅色',

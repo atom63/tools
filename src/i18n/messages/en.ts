@@ -255,6 +255,7 @@ export const en: Messages = {
   'index.line.ribbed-glass': 'Lay ribbed glass over the page',
   'index.line.photo-tiles': 'Print a photo in tiles',
   'index.line.construction': 'Draw the lines of the layout',
+  'index.line.drawing': 'Hand-drawn pictures, cut out',
   'appearance.mode': 'Colour',
   'appearance.mode.dark': 'Dark',
   'appearance.mode.light': 'Light',

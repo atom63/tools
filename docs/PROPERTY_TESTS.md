@@ -123,7 +123,7 @@ Type Rings (`type-rings.ts`): a whole push is the same picture, nothing jumps wh
 whole rings from any push. Type Cone (`type-cone.ts`): a whole turn is the same picture, and every word is back in its place before
 the loop closes. Type Flake (`type-flake.ts`): three turns on it is the same picture, a turn ends as the next begins, and every
 arm has another face after a change. Pattern Ground (`pattern-ground.ts`): shifted by whole numbers it is the same picture, it moves
-in between, and a word keeps a colour that the ground round it does not have.
+in between, and in a braid, rings or parts a word shares no colour with the ground round it.
 
 The page effects (`page-effects.ts`): whatever a file asks for, the shader gets numbers in range, the page reads back what
 it holds, and the ripple closes its loop. The paper in the same module: numbers in range, a light sheet on every palette,

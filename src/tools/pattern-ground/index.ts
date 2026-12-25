@@ -22,13 +22,19 @@ const SHIFT = 'pattern.shift'
 
 const FACE: TypeFace = 'heavy'
 
-/** The palette's colours with none twice; two of a kind would run together where they meet. */
+/**
+ * Four colours that can be told apart: the palette's own as far as it has them, then mixes of them. The ground round a
+ * word takes the first two and the word the others, so none may be close to another.
+ */
 function colorsOf({ background, ink, accent, secondary }: ToolRunRequest['palette']): string[] {
   const colors = [background, ink]
-  for (const color of [accent, secondary, mix(background, ink, 0.55)]) {
-    if (color && colors.length < 4 && colors.every((own) => contrast(own, color) > (own === background ? 1.15 : 1.25))) colors.push(color)
+  const mixes = [mix(background, ink, 0.5), mix(background, '#000000', 0.45), mix(background, '#ffffff', 0.55), mix(ink, '#000000', 0.45), mix(ink, '#ffffff', 0.55)]
+  for (const apart of [1.35, 1.12]) {
+    for (const color of [accent, secondary, ...mixes]) {
+      if (color && colors.length < 4 && colors.every((own) => contrast(own, color) > apart)) colors.push(color)
+    }
   }
-  return colors.length > 2 ? colors : [...colors, mix(background, ink, 0.4)]
+  return colors
 }
 
 function render(request: ToolRunRequest): ToolOutput {
@@ -68,7 +74,7 @@ export const patternGroundTool: ToolDefinition = {
     { id: COUNT, kind: 'range', label: '数量 Count', hint: '横着排几格；编带和地层是竖着有几条。', min: 2, max: 16, step: 1, defaultValue: 8 },
     { id: FINE, kind: 'range', label: '细度 Fine', hint: '每一格里有几条线、几圈环，或几股带子。', min: 1, max: 12, step: 1, defaultValue: 5 },
     { id: WEIGHT, kind: 'range', label: '粗细 Weight', min: 0.15, max: 0.85, step: 0.05, defaultValue: 0.5 },
-    { id: CHANGE, kind: 'range', label: '变化 Change', hint: '0 是每一格都一样，1 是各有各的方向、大小和颜色。编带是越大越紧。', min: 0, max: 1, step: 0.05, defaultValue: 0.5 },
+    { id: CHANGE, kind: 'range', label: '变化 Change', hint: '0 是每一格都一样，越大方向、大小和颜色越不同。编带是越大越紧。条纹里有字的时候，只有字在变。', min: 0, max: 1, step: 0.05, defaultValue: 0.5 },
     { id: SHIFT, kind: 'range', label: '推移 Shift', hint: '整数的时候画面和 0 一样，所以动画从 0 走到整数就能无缝循环。', min: 0, max: 6, step: 0.01, defaultValue: 0 },
     { id: PALETTE_PARAMETER, kind: 'select', label: '配色 Palette', options: photoPalettes.map((preset) => preset.id), optionLabels: Object.fromEntries(photoPalettes.map((preset) => [preset.id, preset.label])), defaultValue: 'studio-white' },
   ],

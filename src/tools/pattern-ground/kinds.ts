@@ -70,7 +70,7 @@ function mixedCells(request: PatternRequest, rng: Rng) {
 /** With a word the ground keeps to the first two colours and the word has the others, or it could not be read. */
 function inksOf({ colors, word }: PatternRequest, inside: boolean): string[] {
   if (!word) return colors
-  return inside ? [...colors.slice(2), ...(colors.length < 4 ? [colors[1]] : [])] : colors.slice(0, 2)
+  return inside ? colors.slice(2) : colors.slice(0, 2)
 }
 
 interface Cell { x: number; y: number; size: number }
@@ -139,7 +139,7 @@ function braid(request: PatternRequest): Draw {
       const layers: [string, string] = ['', '']
       for (let strand = 0; strand < strands; strand += 1) {
         const phase = (2 * Math.PI * strand) / strands + (row % 2 ? Math.PI : 0) * (strands === 1 ? 1 : 0)
-        const goes = 2 * Math.PI * (shift + 1)
+        const goes = 2 * Math.PI * (wrap(shift, 1) + 1)
         const start = Math.floor((phase - goes - first) / half) - 1
         const ds: [string, string] = ['', '']
         let edges = ''
@@ -170,8 +170,7 @@ function rings(request: PatternRequest, rng: Rng): Draw {
   return (inside) =>
     tiled(drawn, inside ? 'in' : 'out', ({ form, from }, x, y, size) => {
       const [cx, cy, reach] = [x + size / 2, y + size / 2, form === 1 ? size / 2 : size * Math.SQRT1_2]
-      // A ring is never thinner than a hair, however small its cell.
-      const step = (size / 2 / Math.max(1, Math.min(fine, size / 24))) * 2
+      const step = size / Math.max(1, fine)
       const own = inksOf(request, inside)
       const color = (ring: number) => own[wrap(ring + from, own.length)]
       let body = ''
@@ -224,11 +223,18 @@ function parts(request: PatternRequest, rng: Rng): Draw {
   })
   return (inside) => {
     const own = inksOf(request, inside)
-    return tiled(drawn, inside ? 'in' : 'out', ({ part, turn, base, step }, x, y, size) => {
+    const inks = ({ base, step }: (typeof drawn)[number]) => {
       const under = base % own.length
-      const on = (under + 1 + ((step - 1) % (own.length - 1))) % own.length
-      return `<rect x="${fmt(x)}" y="${fmt(y)}" width="${fmt(size)}" height="${fmt(size)}" fill="${own[under]}" /><path transform="translate(${fmt(x)} ${fmt(y)}) scale(${fmt(size)}) rotate(${fmt(turn * 90 + wrap(shift, 1) * 360)} .5 .5)" d="${PARTS[part](Math.max(2, fine), weight)}" fill="${own[on]}" />`
-    })
+      return { under: own[under], on: own[(under + 1 + ((step - 1) % (own.length - 1))) % own.length] }
+    }
+    // All the squares lie under all the forms, and a form runs a little over its square's edge: two forms of one colour meet without a line.
+    const squares = [UNDER, 0].map((over) => drawn.map((cell) => `<rect x="${fmt(cell.x - over)}" y="${fmt(cell.y - over)}" width="${fmt(cell.size + 2 * over)}" height="${fmt(cell.size + 2 * over)}" fill="${inks(cell).under}" />`).join('')).join('')
+    const turned = wrap(shift, 1) * 360
+    return squares + drawn.map((cell, at) => {
+      const [x, y, size] = [cell.x - UNDER, cell.y - UNDER, cell.size + 2 * UNDER].map(fmt)
+      const id = `cell-${inside ? 'in' : 'out'}-${at}`
+      return `<clipPath id="${id}"><rect x="${x}" y="${y}" width="${size}" height="${size}" /></clipPath><g clip-path="url(#${id})"><path transform="translate(${x} ${y}) scale(${size}) rotate(${fmt(cell.turn * 90 + turned)} .5 .5)" d="${PARTS[cell.part](Math.max(1, fine), weight)}" fill="${inks(cell).on}" /></g>`
+    }).join('')
   }
 }
 
@@ -250,7 +256,7 @@ function strata(request: PatternRequest, rng: Rng): Draw {
   const steps = 64
   const edge = (layer: (typeof layers)[number], down: number) => Array.from({ length: steps + 1 }, (_, i): Point => {
     const x = (width * i) / steps
-    const rise = layer.waves.reduce((sum, { times, high, phase }) => sum + high * Math.sin(2 * Math.PI * times * (i / steps + layer.way * shift) + phase), 0)
+    const rise = layer.waves.reduce((sum, { times, high, phase }) => sum + high * Math.sin(2 * Math.PI * times * (i / steps + layer.way * wrap(shift, 1)) + phase), 0)
     return [x, layer.top + rise + down]
   })
   // Inside the word the ground has slipped, by about a layer and a half.

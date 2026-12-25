@@ -912,7 +912,7 @@ export const zhTools: ToolTexts = {
       },
       "params": {
         "palette.preset": {
-          "hint": "图案最多用四种颜色。有字的时候，底用两种，字用另外两种。"
+          "hint": "图案用四种颜色。编带、色环和几何零件里有字的时候，底用两种，字用另外两种。"
         },
         "pattern.kind": {
           "label": "图案",
@@ -937,7 +937,7 @@ export const zhTools: ToolTexts = {
         },
         "pattern.change": {
           "label": "变化",
-          "hint": "0 是每一格都一样，1 是各有各的方向、大小和颜色。编带是越大越紧。"
+          "hint": "0 是每一格都一样，越大方向、大小和颜色越不同。编带是越大越紧。条纹里有字的时候，只有字在变。"
         },
         "pattern.shift": {
           "label": "推移",

@@ -912,7 +912,7 @@ export const enTools: ToolTexts = {
       },
       "params": {
         "palette.preset": {
-          "hint": "A pattern takes up to four colours. With a word the ground keeps to two and the word has the others."
+          "hint": "A pattern takes four colours. With a word in a braid, rings or parts, the ground keeps to two and the word has the others."
         },
         "pattern.kind": {
           "label": "Pattern",
@@ -937,7 +937,7 @@ export const enTools: ToolTexts = {
         },
         "pattern.change": {
           "label": "Variation",
-          "hint": "At 0 every cell is alike, at 1 each has its own direction, size and colours. Braids get tighter."
+          "hint": "At 0 every cell is alike; higher, they differ in direction, size or colour. Braids get tighter. In stripes with a word only the letters change."
         },
         "pattern.shift": {
           "label": "Shift",

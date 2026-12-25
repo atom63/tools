@@ -1,3 +1,4 @@
+import { photoPalettes } from '../../src/tools/image/palettes'
 import { patternGroundTool } from '../../src/tools/pattern-ground'
 import { buildToolRequest } from '../../src/tools/request'
 import { readToolAsset } from '../toolAssets'
@@ -10,7 +11,7 @@ const asked = fc.record({
   fine: fc.integer({ min: 1, max: 12 }),
   weight: fc.constantFrom(0.15, 0.5, 0.85),
   change: fc.constantFrom(0, 0.5, 1),
-  palette: fc.constantFrom('studio-white', 'ref-white-red', 'ref-cream-blue', 'signal-blue'),
+  palette: fc.constantFrom(...photoPalettes.map(({ id }) => id)),
   ratio: fc.constantFrom('4:5' as const, '16:9' as const, '9:16' as const),
   seed: fc.integer({ min: 1, max: 99 }),
 })
@@ -35,11 +36,11 @@ export const properties: Property[] = [
         assert(still === draw(given, rounds), `${rounds} on is another picture`)
         assert(still !== draw(given, 0.4), 'it stands still')
         assert(!/NaN|undefined|Infinity/.test(still), 'a number is missing')
-      })
+      }, { examples: [{ given: { kind: 'braid', word: '', count: 2, fine: 1, weight: 0.15, change: 0, palette: 'studio-white', ratio: '4:5', seed: 1 }, rounds: 6 }] })
     },
   },
   {
-    name: 'pattern ground: the ground round a word leaves it a colour of its own',
+    name: 'pattern ground: the ground round a word shares no colour with it',
     fix: 'no past bug: written with the tool',
     check: async () => {
       await patternGroundTool.prepareFor?.({}, readToolAsset, { word: 'SEA夜' })
@@ -48,7 +49,9 @@ export const properties: Property[] = [
         const [ground, inside] = draw({ ...given, word }, 0).split('<mask id="word"')
         assert(inside !== undefined, 'the word is not drawn')
         const round = colours(ground)
-        assert([...colours(inside.slice(inside.indexOf('<g mask')))].some((color) => !round.has(color)), `the word has only the colours round it: ${[...round].join()}`)
+        // The first rectangle is what the word is drawn on, and the pattern covers all of it.
+        const own = [...colours(inside.slice(inside.indexOf('/>', inside.indexOf('<g mask')) + 2))]
+        assert(own.length > 0 && own.every((color) => !round.has(color)), `the word shares a colour with the ground round it: ${own.join()} on ${[...round].join()}`)
       })
     },
   },

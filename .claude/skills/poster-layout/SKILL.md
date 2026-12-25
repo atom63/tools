@@ -1,6 +1,6 @@
 ---
 name: poster-layout
-description: Lay out a poster or a page of type and pictures in ATOM63 Tools - pick a composition, set the grid, rank the text, make variants, check the result. Use when asked to make, vary or critique a poster layout (排版, 版式, 海报, 构图, 抄版式, 变版), to copy the layout of a reference, or when changing the layout engine in src/tools/layout.
+description: Lay out a poster or a page of type and pictures in ATOM63 Tools - pick a composition, set the grid, rank the text, make variants, check the result. Use when asked to make, vary or critique a poster layout (排版, 版式, 海报, 构图, 抄版式, 变版), when asked for dense mode, dense layout or dense fx (dense 排法, 高密度海报, 纸面效果, 叠加), to copy the layout of a reference, or when changing the layout engine in src/tools/layout.
 ---
 
 # Poster layout
@@ -16,6 +16,9 @@ so a composition can be written, rendered and moved without guessing pixels.
 - [examples/](./examples): one page file per family. Copy one and change it.
 - [shapes/](./shapes): twelve type-led posters: a flat shape, the type on it and a paper, in one page file each. The nearest
   thing here to a finished level, so look at two of them before you start.
+- [dense-mode.md](./dense-mode.md): **dense mode**, for a poster rich in content, with a structure made by its picture. Read it when
+  the user asks for it by name. [place.mjs](./place.mjs) places its many texts by their ink, and
+  [dense-fx.md](./dense-fx.md) stacks paper, print, pieces, finish, wear and film ("dense fx"); [dense-finishes.md](./dense-finishes.md) has the finishing modes that go with it (copy, foil, carton, stickers, tape, plastic …).
 - [check-type.mjs](./check-type.mjs): finds small text that a shape's edge cuts or crowds, and type that vanishes into a shape.
 
 ## How far to trust a rule

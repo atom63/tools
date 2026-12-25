@@ -13,7 +13,7 @@ export async function foldedFrames(page: AxisPage, width: number): Promise<Frame
   const resolved = resolvePage(page, tools)
   if (!('elements' in resolved) || !effectsSupported()) return undefined
   await prepareText(resolved, fetchToolAsset)
-  const { print: svg, width: wide, height: high, finishes } = pageDrawer(resolved, {})(0)
+  const { print: svg, width: wide, height: high, finishes, acrylics } = pageDrawer(resolved, {})(0)
   const height = Math.round((width * high) / wide)
   const sheet = await rasterise(svg, width, height)
   const total = Math.round(resolved.timeline.seconds * FPS)
@@ -23,7 +23,7 @@ export async function foldedFrames(page: AxisPage, width: number): Promise<Frame
     canvas.width = width
     canvas.height = height
     canvas.getContext('2d')!.drawImage(sheet, 0, 0)
-    const pass = effectPass(resolved, index / total, finishes)
+    const pass = effectPass(resolved, index / total, finishes, acrylics)
     if (pass) await applyEffects(canvas, pass)
     frames.push(await createImageBitmap(canvas))
   }

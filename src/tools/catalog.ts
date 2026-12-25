@@ -32,6 +32,7 @@ export const TOOL_CATALOG: ToolCatalogEntry[] = [
   { toolId: 'photo-tiles', number: 21, preview: { parameterId: 'tiles.change', to: 0 } },
   { toolId: 'construction', number: 22, preview: { parameterId: 'lines.reach', to: 0 } },
   { toolId: 'pattern-ground', number: 23, preview: { parameterId: 'pattern.shift', to: 1 } },
+  { toolId: 'drawing', number: 24 },
   { toolId: 'merged-outline', number: 25, preview: { parameterId: 'merge.push', to: 1 } },
 ]
 

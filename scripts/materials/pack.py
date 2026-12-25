@@ -26,3 +26,4 @@ pair('s-v1shade.png','s-v1gloss.png','vinyl',.08)
 f=Image.open('s-foil.png').convert('RGB'); w,h=f.size; f=f.crop((int(w*.09),int(h*.09),int(w*.91),int(h*.91))); save(ImageEnhance.Contrast(ImageEnhance.Color(f).enhance(1.75)).enhance(1.12),'foil',88)
 for k,p in {'crumpled':'crumpled-2','crumpled-2':'crumpled-3','pulled':'pulled-1','pulled-2':'pulled-2','sleeve':'sleeve-2','scuffed':'film-scuffed'}.items():
   save(Image.open(f'{p}.png').convert('L'),'film-'+k,82)
+for k in('acrylic','acrylic-2'): save(Image.open(k+'.png').convert('RGB'),k,78)

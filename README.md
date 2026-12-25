@@ -1,6 +1,6 @@
 # ATOM63 Tools
 
-ATOM63 Tools (tools.atom63.io) is a browser-only procedural visual toolset: twenty-four seeded image and type tools (a photo or a few characters in, a graphic out), each with presets, a seed, a keyframe timeline and loop/video export.
+ATOM63 Tools (tools.atom63.io) is a browser-only procedural visual toolset: twenty-five seeded image and type tools (a photo or a few characters in, a graphic out), each with presets, a seed, a keyframe timeline and loop/video export.
 
 Live: **https://tools.atom63.io** (production = `main`, deployed by Vercel). Branches get no Vercel preview.
 
@@ -33,6 +33,7 @@ The tool index (the home page) lists them in shipping order (`src/tools/catalog.
 | 21 | 宫格照片 Photo Tiles | `photo-tiles` | A photo cut into even or uneven tiles, or repeated in each of them, printed in one or two inks. Some stay in place, others turn into a detail, a negative or a flat colour. |
 | 22 | 构造线 Construction Lines | `construction` | Edges, nodes, dimensions or rays worked out from where the page's other elements stand, with real numbers. The lines follow when an element moves. |
 | 23 | 图案底 Pattern Ground | `pattern-ground` | A page filled with stripes, braids, rings, geometric parts or strata, with a word in it that only the pattern draws: inside the letters the stripes turn, the colours change or the layers slip. Shifted by a whole number the picture is the same again, so it loops without a seam. |
+| 24 | 手绘插图 Drawing | `drawing` | Hand-drawn pictures, cut out: thirteen in torn paper, nine in oil pastel, two in ink, three in felt pen, two cut-paper plants and seven painted marks. |
 | 25 | 融边字 Merged Outline | `merged-outline` | Letters and small shapes with bands of colour round them. The bands of neighbours run into one island, so the outermost takes the form of the word. Pushed outward by a whole number the picture is the same again. |
 
 Shared across tools:
@@ -42,8 +43,8 @@ Shared across tools:
 - **Annotation layer**: an optional tag line and tool marks set as glyph paths (`src/tools/annotation.ts`).
 - **Export**: PNG at 1/2/4x, SVG, the picture's `axis/1` configuration (JSON), and loop video (MP4/WebM), with or without the studio frame.
 - **Spot separation**: an Output setting that splits the picture into one riso plate per palette role (ink, accent, secondary), previews their overprint on paper with misregistration and grain, and exports the preview plus black-on-white plates (`<name>.plate-<role>.png`), optionally as halftone dots (`src/separation/`).
-- **Layout**: `#/layout` composes several pictures and text on a page grid. A tool on the index opens as a new page, and the browser keeps every page you change. A library beside the page (⌘B closes it) holds every tool's presets, flat shapes (text turns colour where it lies on one), photos, text styles, palettes, effects, papers, print finishes (foil, holographic foil, varnish, embossing), wear, folds, folded sheets with print on both sides, and plastic film, to click or drag onto it; "Generate" has the layout engine arrange what is there. It exports PNG, SVG and the page file.
-- **Command line**: the `axis` CLI renders configurations to SVG, PNG and MP4 without the browser, and composes several pictures and text on a grid from one page file (`axis/2`), still or moving, with effects over it, a paper under it, print finishes, wear, folds, folded sheets that lie on it and a plastic film; see [docs/AGENT.md](./docs/AGENT.md).
+- **Layout**: `#/layout` composes several pictures and text on a page grid. A tool on the index opens as a new page, and the browser keeps every page you change. A library beside the page (⌘B closes it) holds every tool's presets, flat shapes (text turns colour where it lies on one), photos, text styles, palettes, effects, papers, print finishes (foil, holographic foil, varnish, embossing), wear, folds, folded sheets with print on both sides, plastic film and sheets of acrylic (clear, frosted, dyed, scratched, with fingerprints), to click or drag onto it; "Generate" has the layout engine arrange what is there. It exports PNG, SVG and the page file.
+- **Command line**: the `axis` CLI renders configurations to SVG, PNG and MP4 without the browser, and composes several pictures and text on a grid from one page file (`axis/2`), still or moving, with effects over it, a paper under it, print finishes, wear, folds, folded sheets that lie on it, a plastic film and pieces of acrylic; see [docs/AGENT.md](./docs/AGENT.md).
 - **Crop, drop zone, hints** on every image tool.
 - Fonts: Noto Sans SC Black subset by default, plus lazily loaded 宋体 and serif italic faces. The poster type library (thin and Traditional Song and Hei, five Latin sans; `scripts/fonts/build_poster_fonts.py`) loads only for the face set and text that need it.
 

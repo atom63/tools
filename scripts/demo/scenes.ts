@@ -1,6 +1,7 @@
 import type { Page } from 'playwright'
 import { type Director, type Scene, SkipScene } from 'evertake'
 import { posterScenes } from './posters'
+import { zeroScenes } from './zero'
 
 /**
  * One scripted demo per tool. Each scene starts with the tool already open in the single view and
@@ -149,6 +150,7 @@ const track = (d: Director, label: RegExp) => d.track(d.slider(label))
 
 export const scenes: Scene[] = [
   ...posterScenes,
+  ...zeroScenes,
   {
     id: 'camera-push-in',
     setup: openTool('photo-glyph'),

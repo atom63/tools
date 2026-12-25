@@ -1,0 +1,202 @@
+{
+ "format": "axis/2",
+ "canvas": "4:5",
+ "palette": "ref-cream-blue",
+ "elements": [
+  {
+   "id": "photo",
+   "tool": "photo-print",
+   "preset": "swimmer",
+   "fit": "cover",
+   "frame": {
+    "x": -14,
+    "y": 430,
+    "w": 1628,
+    "h": 750
+   }
+  },
+  {
+   "id": "title",
+   "text": "FIFTY METRES",
+   "face": "interTightBold",
+   "size": 238,
+   "leading": 1.1,
+   "tracking": -45,
+   "color": "secondary",
+   "frame": {
+    "x": 56,
+    "y": 70,
+    "w": 1500,
+    "h": 1500
+   }
+  },
+  {
+   "id": "rules",
+   "text": "28 岁以上　不排名次，只报时间　7:00 检录",
+   "face": "hanText",
+   "size": 44,
+   "leading": 1.1,
+   "tracking": 0,
+   "color": "ink",
+   "frame": {
+    "x": 64,
+    "y": 345,
+    "w": 1500,
+    "h": 1500
+   }
+  },
+  {
+   "id": "zh",
+   "text": "五十米",
+   "face": "hanGlow",
+   "size": 470,
+   "leading": 1.1,
+   "tracking": 0,
+   "color": "background",
+   "frame": {
+    "x": 92,
+    "y": 515,
+    "w": 1500,
+    "h": 1500
+   }
+  },
+  {
+   "id": "slow",
+   "text": "SLOW IS FINE",
+   "face": "newsreader",
+   "size": 214,
+   "leading": 1.1,
+   "tracking": -30,
+   "color": "ink",
+   "frame": {
+    "x": 96,
+    "y": 1165,
+    "w": 1500,
+    "h": 1500
+   }
+  },
+  {
+   "id": "lane1",
+   "text": "1\n林\n0:41",
+   "face": "hanText",
+   "size": 52,
+   "leading": 1.2,
+   "tracking": 0,
+   "color": "ink",
+   "frame": {
+    "x": 64,
+    "y": 1395,
+    "w": 1500,
+    "h": 1500
+   }
+  },
+  {
+   "id": "lane2",
+   "text": "2\n何\n0:52",
+   "face": "hanText",
+   "size": 52,
+   "leading": 1.2,
+   "tracking": 0,
+   "color": "ink",
+   "frame": {
+    "x": 464,
+    "y": 1395,
+    "w": 1500,
+    "h": 1500
+   }
+  },
+  {
+   "id": "lane3",
+   "text": "3\n陈\n1:08",
+   "face": "hanText",
+   "size": 52,
+   "leading": 1.2,
+   "tracking": 0,
+   "color": "ink",
+   "frame": {
+    "x": 864,
+    "y": 1395,
+    "w": 1500,
+    "h": 1500
+   }
+  },
+  {
+   "id": "lane4",
+   "text": "4\n周\n3:07",
+   "face": "hanText",
+   "size": 52,
+   "leading": 1.2,
+   "tracking": 0,
+   "color": "ink",
+   "frame": {
+    "x": 1264,
+    "y": 1395,
+    "w": 1500,
+    "h": 1500
+   }
+  },
+  {
+   "id": "time",
+   "text": "(3:07)",
+   "face": "interTightBold",
+   "size": 330,
+   "leading": 1.1,
+   "tracking": -15,
+   "color": "secondary",
+   "frame": {
+    "x": 395,
+    "y": 1590,
+    "w": 1500,
+    "h": 1500
+   }
+  },
+  {
+   "id": "day",
+   "text": "6 月 20 日（周日）",
+   "face": "hanText",
+   "size": 40,
+   "leading": 1.1,
+   "tracking": 0,
+   "color": "ink",
+   "frame": {
+    "x": 64,
+    "y": 1915,
+    "w": 1500,
+    "h": 1500
+   }
+  },
+  {
+   "id": "last",
+   "text": "去年最慢的一位，今年还来",
+   "face": "hanText",
+   "size": 40,
+   "leading": 1.1,
+   "tracking": 0,
+   "color": "ink",
+   "frame": {
+    "x": 560,
+    "y": 1915,
+    "w": 1500,
+    "h": 1500
+   }
+  },
+  {
+   "id": "any",
+   "text": "红旗泳池，东门进",
+   "face": "hanText",
+   "size": 40,
+   "leading": 1.1,
+   "tracking": 0,
+   "color": "ink",
+   "frame": {
+    "x": 1216,
+    "y": 1915,
+    "w": 1500,
+    "h": 1500
+   }
+  }
+ ],
+ "paper": {
+  "kind": "riso"
+ }
+}

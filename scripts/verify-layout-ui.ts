@@ -946,10 +946,16 @@ try {
   const board = await drawnNow()
   await sheets.getByRole('button', { name: 'Sweep the light' }).click()
   assert.deepEqual((await kept()).timeline!.tracks.at(-1)!.keys.map(({ t, value }) => [t, value]), [[0, -1], [0.5, 1]])
-  // Without a graphics card a frame of the board can take longer than any fixed wait, so it is asked for until it changes.
-  let swept = await drawnNow()
-  for (const end = Date.now() + 10_000; swept === board && Date.now() < end; swept = await drawnNow()) await page.waitForTimeout(200)
-  assert.notEqual(swept, board, 'the board does not answer the light')
+  // Without a graphics card a frame of the board can take seconds, so the canvas is read until it changes. What was seen goes into the log.
+  const asked = Date.now()
+  let [swept, reads] = [await drawnNow(), 1]
+  for (; swept === board && Date.now() - asked < 90_000; reads += 1) {
+    await page.waitForTimeout(200)
+    swept = await drawnNow()
+  }
+  const lit = `${reads} reads in ${Date.now() - asked} ms, ${(await page.locator('.layout-canvas__art[data-covered]').count()) ? 'drawn' : 'not drawn'}`
+  assert.ok(swept !== board, `the board does not answer the light: ${lit}`)
+  console.log(`   the board under the light: ${lit}`)
   assert.ok((await timeline.innerText()).includes('Light'), 'the light has no row')
   if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, 'finish-sheet.png') })
   await sheets.getByRole('button', { name: 'None', exact: true }).click()
@@ -1003,6 +1009,31 @@ try {
   assert.ok((await kept()).elements.every(({ finish }) => !finish))
   await page.keyboard.press('Escape')
   ok('the sheet and an element take a finish from their panels, the light sweeps on the timeline, and none leaves nothing')
+
+  // Acrylic: a tile lays a sheet over the page and chooses it; its kind and its numbers are in the settings, and there it goes again.
+  await library('Paper')
+  const uncovered = (await kept()).elements.length
+  await page.locator('.library').getByRole('region', { name: 'Acrylic sheet', exact: true }).getByRole('button', { name: 'Frosted' }).click()
+  const pane = (await kept()).elements.at(-1) as { id: string; acrylic?: object }
+  assert.deepEqual([(await kept()).elements.length, pane.id, pane.acrylic], [uncovered + 1, 'acrylic', { kind: 'frosted' }])
+  if (!(await details.isVisible())) await settingsToggle.click()
+  const acrylic = details.getByRole('region', { name: 'Acrylic sheet', exact: true })
+  await acrylic.waitFor()
+  assert.equal(await details.getByRole('region', { name: 'Print finish', exact: true }).count(), 0, 'acrylic is offered a print finish')
+  await page.locator('.layout-canvas__art[data-covered]').waitFor({ state: 'attached', ...slowly })
+  await page.waitForFunction(() => document.querySelectorAll('.library [aria-label="Acrylic sheet"] img').length === 6, undefined, slowly)
+  if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, 'acrylic.png') })
+  await acrylic.getByRole('button', { name: 'Fingerprints' }).click(slowly)
+  await acrylic.getByRole('button', { name: 'Another sheet' }).click(slowly)
+  const handled = (await kept()).elements.at(-1) as { acrylic?: { kind: string; seed: number; prints: number } }
+  assert.deepEqual([handled.acrylic?.kind, handled.acrylic?.seed, handled.acrylic?.prints], ['handled', 2, 1.5])
+  await acrylic.getByRole('button', { name: 'None', exact: true }).click(slowly)
+  await page.waitForFunction(() => !document.querySelector('.layout-canvas__effects'))
+  assert.equal('acrylic' in (await kept()).elements.at(-1)!, false)
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+  await page.keyboard.press('Delete')
+  assert.equal((await kept()).elements.length, uncovered)
+  ok('a sheet of acrylic comes from the Paper tab, turns into another kind, and back into a plain shape')
 
   // Tape and a sheet: they come from the graphics, lie on the page turned, and a chosen one does not turn into the next.
   await library('Graphics')
@@ -1545,7 +1576,7 @@ try {
   await toolTiles.first().waitFor({ timeout: 15_000 })
   if (await page.locator('.home__pages').count()) throw new Error('home shows a list of pages when none is kept')
   const shown = await toolTiles.count()
-  if (shown !== 24) throw new Error(`home should list 24 tools, got ${shown}`)
+  if (shown !== 25) throw new Error(`home should list 25 tools, got ${shown}`)
   if (await page.getByRole('button', { name: /^Actions for/ }).count()) throw new Error('a tool on home should have no menu: it has no page of its own')
   await toolTiles.filter({ hasText: 'Image Stretch' }).hover()
   await toolTiles.filter({ hasText: 'Image Stretch' }).locator('.tool-preview[data-playing]').waitFor({ timeout: 60_000 })

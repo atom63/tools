@@ -1,6 +1,6 @@
 # ATOM63 Tools
 
-ATOM63 Tools (tools.atom63.io) is a browser-only procedural visual toolset: fourteen seeded image and type tools (a photo or a few characters in, a graphic out), each with presets, a seed, a keyframe timeline and loop/video export.
+ATOM63 Tools (tools.atom63.io) is a browser-only procedural visual toolset: seventeen seeded image and type tools (a photo or a few characters in, a graphic out), each with presets, a seed, a keyframe timeline and loop/video export.
 
 Live: **https://tools.atom63.io** (production = `main`, deployed by Vercel). Branches get no Vercel preview.
 
@@ -24,6 +24,9 @@ The tool index (the home page) lists them in shipping order (`src/tools/catalog.
 | 12 | 贴纸 Sticker | `sticker` | Words on a round sticker, a burst or a label, or a photo's subject cut out with a white edge; flat or holographic, and one corner can come away. |
 | 13 | 叠纸 Overlay Sheet | `overlay-sheet` | A smaller translucent sheet that softens the page under it and sets the same content in its own layout. Empty fields take the page's words. |
 | 14 | 小物件 Object | `object` | Photographed small things, cut out: a paper clip, a binder clip, a push pin, torn white and kraft paper, a hang tag, a blank stamp and a blank receipt. |
+| 15 | 字环 Type Rings | `type-rings` | Rings of type pushed out from behind a ball that carries type too. Pushed out by whole rings the picture is the same again, so it loops without a seam. |
+| 16 | 锥面字 Type Cone | `type-cone` | A word a tier round a cone or a tin, each tier turning the other way from the one above it. After half a turn the picture is the same again, so it loops without a seam. |
+| 17 | 字雪花 Type Flake | `type-flake` | A word on every arm of a snowflake that turns on an arm at a time and changes its faces half way, with evenly spaced lines running out from it. After three turns the picture is the first again. |
 
 Shared across tools:
 

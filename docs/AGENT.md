@@ -226,6 +226,9 @@ A page file has `"format": "axis/2"`. It lists elements from back to front: pict
   or eight, so ink cracked along the folds, crumpled, rubbed at the edges and stained. Another `seed` folds it otherwise. `film` is a clear plastic over the whole page, drawn last: `{ "kind", "amount", "shine", "seed" }` with `kind`
   `crumpled`, `sleeve`, `pulled` or `scuffed`. The page under it keeps its size; never shrink a page to show a film.
   Its light can cross small text, so look at the PNG and try another `seed`. Neither is in the SVG.
+- Rings of type that push outward are the `type-rings` tool. Key `<id>.parameters.rings.push` from any value to a whole number more, with its last key on the last frame at the end value, and the loop has no seam.
+- Words that turn round a cone are the `type-cone` tool: a space starts the next tier, up to eight. Key `<id>.parameters.cone.turn` by a whole number with a `linear` curve; the tiers ease by themselves.
+- A word on the arms of a snowflake is the `type-flake` tool. Key `<id>.parameters.flake.turn` by 3 (or 6, 9, 12) with a `linear` curve: the faces come round again after three turns.
 - Tape, stickers, small objects and an overlay sheet are pictures by tools (`tape`, `sticker`, `object`, `overlay-sheet`) that lie on the finished
   page: put them last in `elements`, with a frame in canvas px and a `rotate` in `overrides`. They move, turn and scale on
   the timeline like any element, and they are in the SVG. A tape is cut to its frame (about 104 px wide on a 1600 px page,

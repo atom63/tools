@@ -3,6 +3,7 @@ import type { PaletteAxis, PostAxis } from '../engine/types'
 import type { Occupancy } from './occupancy'
 import type { RatioId } from './ratios'
 import type { SeedBlend } from './seed'
+import type { Ease } from './timeline'
 
 /**
  * Tool tier: input-driven generators (glyph fill, pixel knit, image stretch, ...).
@@ -193,7 +194,13 @@ export interface ToolDefinition {
   ratios?: RatioId[]
   run: (request: ToolRunRequest) => ToolOutput
   /** Default for the loop video export: which range parameter to animate and where to swing to. */
-  loopDefault?: { parameterId: string; to: number }
+  loopDefault?: {
+    parameterId: string
+    to: number
+    /** For a number that closes its loop at the far value: the way there as [loop position, how far on], in place of a swing out and back. A page that does not move yet takes the curve too. */
+    keys?: [t: number, by: number][]
+    ease?: Ease
+  }
   /**
    * A thing that lies on the finished page (tape, a sticker, a sheet), and how it comes onto one: its size in px of a
    * page 1600 wide, and its turn. `cut` = the parameter its frame stands in for: how long it is cut. `sheet` = it is a

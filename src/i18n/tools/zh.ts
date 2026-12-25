@@ -266,6 +266,7 @@ export const zhTools: ToolTexts = {
     },
     "stats": {
       "glyphs": "字数",
+      "rings": "圈数",
       "plates": "印版",
       "ink": "墨",
       "score": "得分",
@@ -853,6 +854,150 @@ export const zhTools: ToolTexts = {
         "fragile": "标签 · 易碎",
         "holo": "镭射 · 9",
         "camera": "抠图 · 相机"
+      }
+    },
+    "type-cone": {
+      "name": "锥面字",
+      "description": "一个词一层，绕着锥体转，相邻两层方向相反。转满半圈正好接上，可以无缝循环。",
+      "inputs": {
+        "words": "字（一个空格一层，最多八层）",
+        "top": "顶上（* 是星）"
+      },
+      "params": {
+        "palette.preset": {
+          "hint": "字、锥体和底色。"
+        },
+        "cone.turn": {
+          "label": "转动",
+          "hint": "转了几个半圈。转到整数，画面和 0 一样，所以能无缝循环。"
+        },
+        "cone.taper": {
+          "label": "锥度",
+          "hint": "1 是锥体，0 是直筒。"
+        },
+        "cone.tilt": {
+          "label": "俯视",
+          "hint": "从多高的地方看下去，越大弧线越弯。"
+        },
+        "cone.band": {
+          "label": "字带高度"
+        },
+        "cone.lines": {
+          "label": "横线",
+          "hint": "每层几条，0 是没有。"
+        },
+        "cone.face": {
+          "label": "字体",
+          "options": {
+            "heavy": "粗黑",
+            "narrow": "窄体",
+            "wide": "宽体",
+            "black": "特粗",
+            "hanWide": "中文宽体"
+          }
+        }
+      },
+      "presets": {
+        "tree": "ROCK AROUND THE TREE",
+        "hill": "一层一层往上爬",
+        "tin": "罐子",
+        "cone": "甜筒"
+      }
+    },
+    "type-flake": {
+      "name": "字雪花",
+      "description": "每条臂上写同一个词，一次转一条臂，转到一半换一套字体，外面一圈圈等距的线往外走。",
+      "inputs": {
+        "word": "臂上的字（从中心往外读）"
+      },
+      "params": {
+        "palette.preset": {
+          "hint": "字、线和底色。"
+        },
+        "flake.turn": {
+          "label": "转动",
+          "hint": "转过了几条臂。每 3 次画面和开头一样，所以从 0 走到 3 能无缝循环。"
+        },
+        "flake.arms": {
+          "label": "几条臂"
+        },
+        "flake.lines": {
+          "label": "外圈的线",
+          "hint": "0 是没有。"
+        },
+        "flake.gap": {
+          "label": "线距"
+        },
+        "flake.twigs": {
+          "label": "枝杈",
+          "hint": "枝杈伸多长，0 是没有。"
+        },
+        "flake.face": {
+          "label": "字体",
+          "hint": "选一种字体，转的时候就不换。",
+          "options": {
+            "mixed": "每条臂不同",
+            "heavy": "粗黑",
+            "narrow": "窄体",
+            "wide": "宽体",
+            "black": "特粗",
+            "hanWide": "中文宽体"
+          }
+        }
+      },
+      "presets": {
+        "snow": "SNOW",
+        "han": "大雪",
+        "bloom": "BLOOM",
+        "spin": "GO"
+      }
+    },
+    "type-rings": {
+      "name": "字环",
+      "description": "一圈圈字从球后面往外推，推满一圈正好接上，可以无缝循环。",
+      "inputs": {
+        "ring": "圈上的字",
+        "ball": "球上的字"
+      },
+      "params": {
+        "palette.preset": {
+          "hint": "字、球和底色。"
+        },
+        "rings.push": {
+          "label": "外推",
+          "hint": "往外推了几圈。推到整数，画面和 0 一样，所以能无缝循环。"
+        },
+        "rings.letters": {
+          "label": "每圈字数",
+          "hint": "取词长的整数倍。字越多，圈越密。"
+        },
+        "rings.ball": {
+          "label": "球的大小",
+          "hint": "0 是没有球，字从中心长出来。"
+        },
+        "rings.bounce": {
+          "label": "弹动",
+          "hint": "每推出一圈，球跟着弹一下。"
+        },
+        "rings.shade": {
+          "label": "网点阴影"
+        },
+        "rings.face": {
+          "label": "字体",
+          "options": {
+            "heavy": "粗黑",
+            "narrow": "窄体",
+            "wide": "宽体",
+            "black": "特粗",
+            "hanWide": "中文宽体"
+          }
+        }
+      },
+      "presets": {
+        "ho": "HO HO HO",
+        "echo": "回声",
+        "tunnel": "OUT 隧道",
+        "orbit": "绕一圈"
       }
     },
     "object": {

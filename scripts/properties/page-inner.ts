@@ -98,7 +98,7 @@ export const properties: Property[] = [
           const element = graphic(page)
           const swung = read(swingInner(page, read(page).timeline, element))
           const [track] = swung.timeline.tracks
-          assert(track && track.keys[0].value !== track.keys[1].value, `${tool.id} ${preset.id} does not move`)
+          assert(track && track.keys.some(({ value }) => value !== track.keys[0].value), `${tool.id} ${preset.id} does not move`)
           assert(same(elementRequest(swung, element, {}, 0), elementRequest(swung, element, {})), `${tool.id} ${preset.id} starts from another picture`)
         }
       }

@@ -1,7 +1,7 @@
 import { FLAT, type Corners } from '../shape/warp'
 import { CORNER_RANGE, cornersAt, cornersTarget, formatCorners, innerParameters, innerRange, innerTarget, MOVE_RANGES, formatShift, moveTarget, movesAt, setTimeline, type Inner, type Move, type Shift } from '../page/motion'
 import type { AxisPage, ResolvedElement, ResolvedPage } from '../page/types'
-import { addTrack, findTrack, removeTrack, setKey, type Timeline } from '../tools/timeline'
+import { addTrack, findTrack, loopKeys, removeTrack, setKey, timelineEase, type Timeline } from '../tools/timeline'
 import { patchOverride } from './document'
 
 /* What a hand sets on an element that may be moving: a key at the playhead where the property has a track, else the page itself. */
@@ -73,6 +73,9 @@ export function swingInner(page: AxisPage, timeline: Timeline, { id, config: { t
   if (definition?.kind !== 'range') return page
   const { min, max } = definition
   const from = clamp(Number(parameters[definition.id] ?? definition.defaultValue), [min, max])
+  const ease = timeline.tracks.length ? timelineEase(timeline) : (tool.loopDefault?.ease ?? 'smooth')
+  const run = definition.id === tool.loopDefault?.parameterId ? loopKeys(timeline, tool, from, [min, max], ease) : undefined
+  if (run) return setTimeline(page, { ...timeline, tracks: [...timeline.tracks, { target: innerTarget({ id, parameter: definition.id }), keys: run }] })
   const asked = definition.id === tool.loopDefault?.parameterId ? clamp(tool.loopDefault.to, [min, max]) : from
   const to = asked !== from ? asked : from - min > max - from ? min : max
   return setTimeline(page, addTrack(timeline, { target: innerTarget({ id, parameter: definition.id }), keys: [{ t: 0, value: from, ease: 'smooth' }, { t: 0.5, value: to, ease: 'smooth' }] }))

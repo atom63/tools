@@ -266,6 +266,7 @@ export const enTools: ToolTexts = {
     },
     "stats": {
       "glyphs": "Glyphs",
+      "rings": "Rings",
       "plates": "Plates",
       "ink": "Ink",
       "score": "Score",
@@ -853,6 +854,150 @@ export const enTools: ToolTexts = {
         "fragile": "Label · Fragile",
         "holo": "Holographic · 9",
         "camera": "Cut-out · Camera"
+      }
+    },
+    "type-cone": {
+      "name": "Type Cone",
+      "description": "A word a tier, turning round a cone, each tier the other way from the one above. After half a turn the picture is the same again, so it loops without a seam.",
+      "inputs": {
+        "words": "Words, one a tier, up to eight",
+        "top": "On top (* is a star)"
+      },
+      "params": {
+        "palette.preset": {
+          "hint": "The type, the cone and the ground."
+        },
+        "cone.turn": {
+          "label": "Turn",
+          "hint": "How many half turns it has made. At a whole number the picture is the one at 0, so it loops without a seam."
+        },
+        "cone.taper": {
+          "label": "Taper",
+          "hint": "1 is a cone, 0 a straight tin."
+        },
+        "cone.tilt": {
+          "label": "Tilt",
+          "hint": "From how high up it is seen: more bends the lines more."
+        },
+        "cone.band": {
+          "label": "Band height"
+        },
+        "cone.lines": {
+          "label": "Lines",
+          "hint": "How many a tier; 0 is none."
+        },
+        "cone.face": {
+          "label": "Face",
+          "options": {
+            "heavy": "Heavy",
+            "narrow": "Narrow",
+            "wide": "Wide",
+            "black": "Black",
+            "hanWide": "Wide Han"
+          }
+        }
+      },
+      "presets": {
+        "tree": "ROCK AROUND THE TREE",
+        "hill": "Up, tier by tier",
+        "tin": "Tin",
+        "cone": "Cornet"
+      }
+    },
+    "type-flake": {
+      "name": "Type Flake",
+      "description": "One word on every arm of a snowflake that turns on an arm at a time and changes its faces half way, with evenly spaced lines running out from it.",
+      "inputs": {
+        "word": "On each arm, from the middle out"
+      },
+      "params": {
+        "palette.preset": {
+          "hint": "The type, the lines and the ground."
+        },
+        "flake.turn": {
+          "label": "Turn",
+          "hint": "How many arms it has turned on. After every 3 the picture is the first one again, so 0 to 3 loops without a seam."
+        },
+        "flake.arms": {
+          "label": "Arms"
+        },
+        "flake.lines": {
+          "label": "Lines",
+          "hint": "0 is none."
+        },
+        "flake.gap": {
+          "label": "Line gap"
+        },
+        "flake.twigs": {
+          "label": "Twigs",
+          "hint": "How far the twigs reach; 0 is none."
+        },
+        "flake.face": {
+          "label": "Face",
+          "hint": "With one face there is no change on the way.",
+          "options": {
+            "mixed": "Mixed",
+            "heavy": "Heavy",
+            "narrow": "Narrow",
+            "wide": "Wide",
+            "black": "Black",
+            "hanWide": "Wide Han"
+          }
+        }
+      },
+      "presets": {
+        "snow": "SNOW",
+        "han": "大雪 Heavy snow",
+        "bloom": "BLOOM",
+        "spin": "GO"
+      }
+    },
+    "type-rings": {
+      "name": "Type Rings",
+      "description": "Rings of type pushed out from behind a ball. After a whole ring the picture is the same again, so it loops without a seam.",
+      "inputs": {
+        "ring": "Round the ball",
+        "ball": "On the ball"
+      },
+      "params": {
+        "palette.preset": {
+          "hint": "The type, the ball and the ground."
+        },
+        "rings.push": {
+          "label": "Push",
+          "hint": "How many rings it has gone out. At a whole number the picture is the one at 0, so it loops without a seam."
+        },
+        "rings.letters": {
+          "label": "Letters a ring",
+          "hint": "A whole number of times the words. More letters make closer rings."
+        },
+        "rings.ball": {
+          "label": "Ball",
+          "hint": "At 0 there is no ball, and the letters grow from the middle."
+        },
+        "rings.bounce": {
+          "label": "Bounce",
+          "hint": "The ball jumps each time a ring goes out."
+        },
+        "rings.shade": {
+          "label": "Dot shade"
+        },
+        "rings.face": {
+          "label": "Face",
+          "options": {
+            "heavy": "Heavy",
+            "narrow": "Narrow",
+            "wide": "Wide",
+            "black": "Black",
+            "hanWide": "Wide Han"
+          }
+        }
+      },
+      "presets": {
+        "ho": "HO HO HO",
+        "echo": "回声 Echo",
+        "tunnel": "OUT tunnel",
+        "orbit": "Once more around"
       }
     },
     "object": {

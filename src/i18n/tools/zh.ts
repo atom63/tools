@@ -1171,6 +1171,8 @@ export const zhTools: ToolTexts = {
           "hint": "跟随纸张：页面用什么纸，就用那种纸的印法。",
           "options": {
             "paper": "跟随纸张",
+            "duotone": "双色调",
+            "stipple": "散点",
             "riso": "孔版",
             "xuan": "水墨",
             "map": "平涂分色",
@@ -1208,9 +1210,20 @@ export const zhTools: ToolTexts = {
           "label": "网点大小",
           "hint": "网点、颗粒和错版的大小。"
         },
+        "print.move": {
+          "label": "拖影",
+          "hint": "照片像按快门时晃动过，朝这个方向拖开。",
+          "options": {
+            "still": "不动",
+            "across": "横向",
+            "down": "竖向",
+            "rising": "斜向上",
+            "falling": "斜向下"
+          }
+        },
         "print.second": {
           "label": "第二色",
-          "hint": "照片里和强调色相近的部分用第二种墨，只用于孔版和压凹。"
+          "hint": "孔版和压凹：照片里和强调色相近的部分用第二种墨。双色调：第二种墨给中间调染色。"
         }
       },
       "presets": {
@@ -1221,7 +1234,9 @@ export const zhTools: ToolTexts = {
         "pebbles": "粗网点 · 石头",
         "cloth": "水墨 · 红布",
         "night-boat": "墙贴 · 夜里的船",
-        "umbrella": "压凹 · 雪里的伞"
+        "umbrella": "压凹 · 雪里的伞",
+        "moving": "双色调 · 拖影",
+        "grains": "散点 · 舞者"
       }
     },
   }

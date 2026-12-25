@@ -97,6 +97,10 @@ the layout.
 Text that comes and goes by the letter (`page-letters.ts`): every piece starts away and ends in place in its turn, and the
 styles of both ways survive the file and a hand on either.
 
+A photo printed as if the camera moved (`photo-print.ts`): a cut-out leaves a trail along its angle and none beside it,
+and what stood behind it in the photo never shows in the trail; however thin it is, its dark and
+its light parts stay apart.
+
 A shape pulled by its corners (`page-corners.ts`): every point of it lies where its place between the corners says, it
 opens from an edge and closes onto one and rests as it was in between, and an element whose entrance is changed or taken
 away stays where that entrance took it.

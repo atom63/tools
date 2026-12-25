@@ -1171,6 +1171,8 @@ export const enTools: ToolTexts = {
           "hint": "By the paper: a photo is printed the way the page’s paper is.",
           "options": {
             "paper": "By the paper",
+            "duotone": "Duotone",
+            "stipple": "Stipple",
             "riso": "Riso",
             "xuan": "Ink wash",
             "map": "Flat colours",
@@ -1208,9 +1210,20 @@ export const enTools: ToolTexts = {
           "label": "Dot size",
           "hint": "The size of the dots, the grain and the slips between plates."
         },
+        "print.move": {
+          "label": "Movement",
+          "hint": "The photo is dragged this way, as if the camera moved.",
+          "options": {
+            "still": "Still",
+            "across": "Across",
+            "down": "Down",
+            "rising": "Rising",
+            "falling": "Falling"
+          }
+        },
         "print.second": {
           "label": "Second ink",
-          "hint": "What is close to the accent in the photo takes a second ink. Riso and letterpress only."
+          "hint": "Riso and letterpress: what is close to the accent in the photo takes a second ink. Duotone: it colours the middle tones."
         }
       },
       "presets": {
@@ -1221,7 +1234,9 @@ export const enTools: ToolTexts = {
         "pebbles": "Coarse dots · Pebbles",
         "cloth": "Ink wash · Red cloth",
         "night-boat": "Paste-up · Night boat",
-        "umbrella": "Letterpress · Umbrella in snow"
+        "umbrella": "Letterpress · Umbrella in snow",
+        "moving": "Duotone · Movement",
+        "grains": "Stipple · Dancer"
       }
     },
   }

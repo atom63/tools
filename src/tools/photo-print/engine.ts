@@ -7,6 +7,10 @@ import type { RasterImage } from '../image/raster'
  */
 export const FINE = 2
 
+/** Ways to print that belong to no paper: the photo in the page's own colours, and grain alone. */
+export const OWN_METHODS = ['duotone', 'stipple'] as const
+export type PrintMethod = PaperKind | (typeof OWN_METHODS)[number]
+
 /** Where the photo stands: the photo pixel at unit (x, y) is `(x - this.x) / s`. */
 export interface Stand {
   x: number
@@ -15,13 +19,15 @@ export interface Stand {
 }
 
 export interface PrintSettings {
-  method: PaperKind
+  method: PrintMethod
   /** Only the subject is printed. */
   subject: boolean
   /** Pixels a unit the photo is read at, up to 1: a small preview needs no more than it shows. */
   detail: number
   /** -1 to 1: more ink above 0. */
   tone: number
+  /** The camera moved while the photo was taken: how far, in units along x and y. */
+  move?: [number, number]
   /** The size of the dots, the grain and the slips between plates, as a multiple. */
   cell: number
   seed: number
@@ -69,6 +75,34 @@ function blur(from: Float32Array, width: number, height: number, sigma: number):
   }
   return a
 }
+
+/** The mean along a line this long, centred on every place. At the sides the last value goes on. */
+function drag(from: Float32Array, width: number, height: number, [dx, dy]: [number, number]): Float32Array {
+  // The photo is walked in parallel lines at the angle, one step a column (a row, where it is steep), with a running sum.
+  const steep = Math.abs(dy) > Math.abs(dx)
+  const [length, lines] = steep ? [height, width] : [width, height]
+  const lean = steep ? dx / dy : dy / dx
+  const half = Math.max(1, Math.round(Math.abs(steep ? dy : dx) / 2))
+  const aside = Int32Array.from({ length }, (_, step) => Math.round(step * lean))
+  const last = aside[length - 1]
+  const to = new Float32Array(from.length)
+  const index = (step: number, line: number) => (steep ? step * width + line : line * width + step)
+  const row = new Float32Array(length)
+  for (let start = Math.min(0, -last); start < lines + Math.max(0, -last); start += 1) {
+    for (let step = 0; step < length; step += 1) row[step] = from[index(step, clamp(start + aside[step], 0, lines - 1))]
+    let sum = row[0] * (half + 1)
+    for (let step = 1; step <= half; step += 1) sum += row[Math.min(length - 1, step)]
+    for (let step = 0; step < length; step += 1) {
+      const line = start + aside[step]
+      if (line >= 0 && line < lines) to[index(step, line)] = Math.max(0, sum / (2 * half + 1))
+      sum += row[Math.min(length - 1, step + half + 1)] - row[Math.max(0, step - half)]
+    }
+  }
+  return to
+}
+
+/** How much of a moved photo stands still, as when a flash goes off at the end: the subject can still be made out. */
+const STILL = 0.35
 
 /** What the photo is at every unit: its light, how far its colour leans to the second ink, and whether it is there at all. */
 function read(photo: RasterImage, width: number, height: number, stand: Stand, second: number[] | undefined) {
@@ -170,6 +204,18 @@ export function printPhoto(photo: RasterImage, width: number, height: number, st
   const end = method === 'cotton' ? 0.0005 : 0.01
   const low = shareBelow(lightness, there, end)
   const high = Math.max(low + 0.3, shareBelow(lightness, there, 1 - end))
+  const { move } = settings
+  const moved = !!move && Math.hypot(...move) >= 2
+  if (moved) {
+    // Only what is there leaves a trail, so a cut-out does not drag in its backdrop.
+    const shares = there.slice()
+    const trail = drag(shares, width, height, move)
+    for (let i = 0; i < there.length; i += 1) there[i] = STILL * shares[i] + (1 - STILL) * trail[i]
+    for (const field of lean ? [lightness, lean] : [lightness]) {
+      const dragged = drag(Float32Array.from(field, (value, i) => value * shares[i]), width, height, move)
+      for (let i = 0; i < field.length; i += 1) if (there[i]) field[i] = (STILL * shares[i] * field[i] + (1 - STILL) * dragged[i]) / there[i]
+    }
+  }
   // On a dark ground the ink is the light: the picture never turns negative.
   // A receipt and a carbon copy turn any ink dark, and a black card prints the ink of a plain light page in its light.
   const plain = light(ground) > 0.5 && Math.max(...ground) - Math.min(...ground) < 0.12
@@ -205,7 +251,9 @@ export function printPhoto(photo: RasterImage, width: number, height: number, st
         const here = there[at] * a + there[at + 1] * b + there[under] * c + there[under + 1] * d
         if (here <= 0) continue
         const value = of[at] * a + of[at + 1] * b + of[under] * c + of[under + 1] * d
-        cover[y * wide + x] = Math.round(255 * here * clamp(ink(value, x, y, (fy < 0.5 ? at : under) + (fx < 0.5 ? 0 : 1))))
+        const index = (fy < 0.5 ? at : under) + (fx < 0.5 ? 0 : 1)
+        // A trail is printed like any light tone, in smaller dots or fewer grains, not in thinner ink.
+        cover[y * wide + x] = Math.round(moved ? 255 * clamp(ink(value * here, x, y, index)) : 255 * here * clamp(ink(value, x, y, index)))
       }
     }
     return { cover, color }
@@ -235,6 +283,8 @@ export function printPhoto(photo: RasterImage, width: number, height: number, st
     }
   }
   const soft = (field: Float32Array, sigma: number) => blur(field, width, height, sigma * detail)
+  /** The least ink of a cut-out: less where it is only a trail. */
+  const floor = (least: number, index: number) => (moved ? least * there[index] : least)
   const toned = (power: number) => Float32Array.from(even, (value) => value ** (power * more))
 
   switch (method) {
@@ -252,7 +302,7 @@ export function printPhoto(photo: RasterImage, width: number, height: number, st
     case 'gold': {
       // No dots: a wash. A cut-out keeps a body of ink, so its light places do not open onto the sheet.
       const body = settings.subject ? 0.42 : 0
-      return [{ ...plate(ink, soft(toned(1.2), 0.7), (value) => body + (0.97 - body) * Math.max(0, value - 0.06) / 0.94), smooth: true }]
+      return [{ ...plate(ink, soft(toned(1.2), 0.7), (value, _x, _y, index) => floor(body, index) + (0.97 - body) * Math.max(0, value - 0.06) / 0.94), smooth: true }]
     }
     case 'map': {
       // Flat separations, one ink each, from the light one that lies over all the others to the darkest.
@@ -325,6 +375,33 @@ export function printPhoto(photo: RasterImage, width: number, height: number, st
     case 'form':
       // Pins strike on a square grid.
       return [plate(ink, soft(toned(1.05), 0.8), screen(5, 0, 0.1))]
+    case 'duotone': {
+      // A film's grain, which also hides the steps of a plate.
+      const size = 1.2 * cell * FINE
+      const tones = soft(toned(1.05), 0.4)
+      const grained = (value: number, x: number, y: number) => value + 0.045 * grain(x, y, size, seed) * Math.min(1, value * 6)
+      if (!second) return [plate(ink, tones, grained)]
+      if (!settings.subject) {
+        // Over a whole page a strong second colour looks like a heat map: the ink carries the photo and the second only tints it.
+        const clean = (value: number, x: number, y: number) => (grained(value, x, y) - 0.07) / 0.93
+        return [plate(second, tones, (value, x, y) => 0.4 * clamp(1.6 * clean(value, x, y))), plate(ink, tones, clean)]
+      }
+      // A subject alone goes from the ground through the second colour to the ink.
+      return [
+        plate(second, tones, (value, x, y) => grained(value, x, y) / 0.55),
+        plate(ink, tones, (value, x, y) => (grained(value, x, y) - 0.4) / 0.6),
+      ]
+    }
+    case 'stipple': {
+      // Grains of one size, thrown: the darker the photo, the more of them.
+      const size = Math.max(1, 1.6 * cell * FINE)
+      // A cut-out keeps some grains where it is light, or a pale hand would be gone.
+      const least = settings.subject ? 0.22 : 0
+      return [plate(ink, soft(toned(1.25), 0.6), (value, x, y, index) => {
+        const share = floor(least, index) + (1 - least) * value
+        return share > 0.04 && speck(Math.floor(x / size), Math.floor(y / size), seed) < share ? 1 : 0
+      })]
+    }
     case 'pearl':
       return [plate(ink, soft(toned(1.05), 0.5), screen(4.5, 45))]
     case 'thermal':

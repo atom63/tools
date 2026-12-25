@@ -23,4 +23,51 @@ export const properties: Property[] = [
         assert(method === 'thermal' || method === 'carbon' ? dark > 2 * lit : lit > 2 * dark, `${method}: ${dark} of ink on the dark half, ${lit} on the light one`)
       }),
   },
+  {
+    name: 'photo print: a cut-out that moves leaves a trail along its angle, of its own tone and not of its backdrop',
+    fix: 'written with the code',
+    check: () =>
+      holds(fc.record({ far: fc.integer({ min: 16, max: 60 }), down: fc.boolean(), backdrop: fc.integer({ min: 0, max: 255 }), method: fc.constantFrom('duotone', 'xuan', 'gold') }), 30, ({ far, down, backdrop, method }) => {
+        const size = 128
+        const [from, to] = [54, 74]
+        const within = (x: number, y: number) => x >= from && x < to && y >= from && y < to
+        const print = (behind: number, move: [number, number]) => {
+          const data = new Uint8ClampedArray(size * size * 4).fill(255)
+          for (let i = 0; i < size * size; i += 1) data.fill(within(i % size, Math.floor(i / size)) ? (i % 2 ? 20 : 70) : behind, i * 4, i * 4 + 3)
+          const [plate] = printPhoto({ width: size, height: size, data } as never, size, size, { x: 0, y: 0, s: 1 }, (x, y) => (within(x, y) ? 1 : 0), { method: method as 'duotone', subject: true, detail: 1, tone: 0, cell: 1, seed: 1, move, ink: [0, 0, 0], ground: [1, 1, 1] })
+          const wide = Math.sqrt(plate.cover.length)
+          // The share of ink in a small window about a place, in units.
+          return (x: number, y: number) => {
+            let sum = 0
+            for (let j = -4; j < 4; j += 1) for (let i = -4; i < 4; i += 1) sum += plate.cover[(Math.round(y * 2) + j) * wide + Math.round(x * 2) + i]
+            return sum / 64 / 255
+          }
+        }
+        const at = (ink: (x: number, y: number) => number, along: number, across: number) => (down ? ink(across, along) : ink(along, across))
+        const moved = print(backdrop, down ? [0, far] : [far, 0])
+        const mid = size / 2
+        for (const side of [from - far / 4, to + far / 4]) {
+          assert(at(moved, side, mid) > 0.05, `${method}: no trail ${far} long at ${side}`)
+          assert(at(moved, mid, side) < 0.02, `${method}: ink beside the trail at ${side}`)
+          const plain = print(255 - backdrop, down ? [0, far] : [far, 0])
+          assert(Math.abs(at(plain, side, mid) - at(moved, side, mid)) < 0.02, `${method}: the backdrop shows in the trail`)
+        }
+      }),
+  },
+  {
+    name: 'photo print: a cut-out that moves keeps its dark and its light parts apart, however thin it is',
+    fix: 'written with the code',
+    check: () =>
+      holds(fc.record({ thick: fc.integer({ min: 6, max: 30 }), far: fc.integer({ min: 10, max: 60 }), onDark: fc.boolean() }), 30, ({ thick, far, onDark }) => {
+        const size = 128
+        const from = Math.round((size - thick) / 2)
+        const data = new Uint8ClampedArray(size * size * 4).fill(255)
+        for (let i = 0; i < size * size; i += 1) data.fill(i < (size * size) / 2 ? 40 : 200, i * 4, i * 4 + 3)
+        const [ink, ground] = onDark ? [1, 0] : [0, 1]
+        const [plate] = printPhoto({ width: size, height: size, data } as never, size, size, { x: 0, y: 0, s: 1 }, (x) => (x >= from && x < from + thick ? 1 : 0), { method: 'duotone', subject: true, detail: 1, tone: 0, cell: 1, seed: 1, move: [far, 0], ink: [ink, ink, ink], ground: [ground, ground, ground] })
+        const half = plate.cover.length / 2
+        const [dark, lit] = [plate.cover.slice(0, half), plate.cover.slice(half)].map((part) => part.reduce((sum, value) => sum + value, 0))
+        assert(onDark ? lit > 2 * dark : dark > 2 * lit, `a bar ${thick} wide moved ${far}: ${dark} of ink on its dark half, ${lit} on its light one`)
+      }),
+  },
 ]

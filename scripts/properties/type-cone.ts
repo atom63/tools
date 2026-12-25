@@ -1,4 +1,5 @@
 import { buildToolRequest } from '../../src/tools/request'
+import { FACES, letterOf, loadTypeFace, type TypeFace } from '../../src/tools/pieces/bend'
 import { tierTurn, typeConeTool } from '../../src/tools/type-cone'
 import { readToolAsset } from '../toolAssets'
 import { assert, fc, holds, type Property } from './harness'
@@ -40,5 +41,16 @@ export const properties: Property[] = [
           assert(tier === 0 || now <= tierTurn(whole + at / 100, tier - 1, tiers) + 1e-9, `tier ${tier} is ahead of the one above it`)
         }
       }),
+  },
+  {
+    name: 'type cone, type flake: in every face a ! is a mere stroke and a letter with arms is not',
+    fix: 'the E, F, L and T of the narrow face were taken for strokes, so they stood thin between letters drawn out wide',
+    check: async () => {
+      for (const face of Object.keys(FACES) as TypeFace[]) {
+        await loadTypeFace(face, readToolAsset, 'EFLTCHI!')
+        for (const char of 'EFLTCH') assert(letterOf(char, face)?.stroke === false, `${char} of ${face} is taken for a stroke`)
+        assert(letterOf('!', face)?.stroke === true, `! of ${face} is not taken for a stroke`)
+      }
+    },
   },
 ]

@@ -1,5 +1,6 @@
 import { findTool } from '../tools'
 import { listToolImages, loadSampleInputs, registerToolImage, toolImageInfo, type ToolImage, type ToolImageInfo } from '../tools/image/store'
+import { withMissing } from '../tools/missing'
 import type { ToolAssetLoader, ToolOutput, ToolRunRequest } from '../tools/types'
 import { separate, type PlateRole, type Raster, type SeparationOptions } from '../separation/separate'
 
@@ -50,7 +51,9 @@ export async function runTool(toolId: string, request: ToolRunRequest, loadAsset
   const tool = requireTool(toolId)
   await prepareTool(toolId, loadAsset)
   await Promise.all([tool.prepareFor?.(request.parameters, loadAsset, request.inputs), loadSampleInputs(request.inputs, loadAsset)])
-  return tool.run(request)
+  const words = tool.inputs.flatMap(({ id, kind }) => (kind === 'text' ? [request.inputs[id] ?? ''] : []))
+  const { value, missing } = withMissing(words, () => tool.run(request))
+  return missing.length ? { ...value, missing } : value
 }
 
 /** Spot separation off the page's thread: the preview, and the plates when asked (an export). */

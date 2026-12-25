@@ -175,7 +175,7 @@ export const photoPrintTool: ToolDefinition = {
       optionLabels: { still: '不动 Still', across: '横向 Across', down: '竖向 Down', rising: '斜向上 Rising', falling: '斜向下 Falling' },
       defaultValue: 'still',
     },
-    { id: SECOND, kind: 'toggle', label: '第二色 Second ink', hint: '孔版和压凹：照片里和强调色相近的部分用第二种墨。双色调：中间调用第二种墨。', defaultValue: true },
+    { id: SECOND, kind: 'toggle', label: '第二色 Second ink', hint: '孔版和压凹：照片里和强调色相近的部分用第二种墨。双色调：第二种墨给中间调染色。', defaultValue: true },
     {
       id: PALETTE_PARAMETER,
       kind: 'select',

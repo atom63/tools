@@ -1160,7 +1160,7 @@ export const zhTools: ToolTexts = {
         },
         "print.second": {
           "label": "第二色",
-          "hint": "孔版和压凹：照片里和强调色相近的部分用第二种墨。双色调：中间调用第二种墨。"
+          "hint": "孔版和压凹：照片里和强调色相近的部分用第二种墨。双色调：第二种墨给中间调染色。"
         }
       },
       "presets": {

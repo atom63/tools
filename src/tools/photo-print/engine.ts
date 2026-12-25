@@ -376,11 +376,17 @@ export function printPhoto(photo: RasterImage, width: number, height: number, st
       // Pins strike on a square grid.
       return [plate(ink, soft(toned(1.05), 0.8), screen(5, 0, 0.1))]
     case 'duotone': {
-      // From the ground through the second colour to the ink, with a film's grain, which also hides the steps of a plate.
+      // A film's grain, which also hides the steps of a plate.
       const size = 1.2 * cell * FINE
       const tones = soft(toned(1.05), 0.4)
       const grained = (value: number, x: number, y: number) => value + 0.045 * grain(x, y, size, seed) * Math.min(1, value * 6)
       if (!second) return [plate(ink, tones, grained)]
+      if (!settings.subject) {
+        // Over a whole page a strong second colour looks like a heat map: the ink carries the photo and the second only tints it.
+        const clean = (value: number, x: number, y: number) => (grained(value, x, y) - 0.07) / 0.93
+        return [plate(second, tones, (value, x, y) => 0.4 * clamp(1.6 * clean(value, x, y))), plate(ink, tones, clean)]
+      }
+      // A subject alone goes from the ground through the second colour to the ink.
       return [
         plate(second, tones, (value, x, y) => grained(value, x, y) / 0.55),
         plate(ink, tones, (value, x, y) => (grained(value, x, y) - 0.4) / 0.6),

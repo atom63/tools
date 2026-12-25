@@ -1160,7 +1160,7 @@ export const enTools: ToolTexts = {
         },
         "print.second": {
           "label": "Second ink",
-          "hint": "Riso and letterpress: what is close to the accent in the photo takes a second ink. Duotone: the middle tones do."
+          "hint": "Riso and letterpress: what is close to the accent in the photo takes a second ink. Duotone: it colours the middle tones."
         }
       },
       "presets": {

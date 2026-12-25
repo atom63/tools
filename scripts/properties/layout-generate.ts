@@ -17,12 +17,15 @@ const GROUND = '#ffffff'
 const TITLES = ['一盏灯\n的重量', '夜读', '睡不着的城市', '城市里的无名灯火', 'The Weight\nof a Lamp', 'Echo']
 const BODY = '灯不只照亮房间，也决定房间从哪里开始变暗。这次展出十二盏灯，每一盏都由字组成。'
 
+/** Short lines, which the arrangements with the type round the picture set in their own blocks. */
+const LINES = ['十二盏灯', '每晚六点亮', '不收门票']
+
 const share = fc.double({ min: 0, max: 1, noNaN: true })
 const input = fc.record({
   title: fc.constantFrom(...TITLES),
   subtitle: fc.constantFrom('', 'Lights of the City', '十二盏灯'),
-  meta: fc.constantFrom('', '上海 · 2026.12.24'),
-  body: fc.constantFrom('', BODY),
+  meta: fc.constantFrom('', '上海 · 2026.12.24', '灯具展 · 2026.12.24 · 南岸旧仓库', '灯具展 · 南岸旧仓库 · 周一闭馆 · 免费 · 需预约 · 2026.12.24 · 三号厅 · 二层'),
+  body: fc.constantFrom('', BODY, LINES.join('\n')),
   canvas: fc.constantFrom('4:5' as const, '3:4' as const, '1:1' as const, '9:16' as const),
   margin: fc.constantFrom(64, 96, 128),
   /** The picture's ink: left, top, width and height as shares. */
@@ -88,14 +91,20 @@ export const properties: Property[] = [
         const { layers, notices } = composePage(page, pictures)
         assert(!notices.length, `the type does not fit its frames: ${JSON.stringify(notices)}`)
         const words = layers.filter(({ id }) => page.layout?.made?.[id])
+        // Every word is on the page, spaces of a Latin title and all.
+        const said = page.elements.flatMap((element) => (element.kind === 'text' ? [element.text.text] : []))
+        for (const line of [...meta.split(' · '), ...body.split('\n')].filter(Boolean)) assert(said.some((text) => text.includes(line)), `${line} is lost`)
+        if (/^[A-Z]/.test(title)) for (const word of title.split(/\s/)) assert(said.some((text) => text.toLowerCase().split(/\s/).includes(word.toLowerCase())), `${word} is not a word of its own`)
         const area = page.grid.area
         for (const { id, box } of words) {
           // A descender may hang under the last line.
           assert(box.x >= area.x - 6 && box.x + box.w <= area.x + area.w + 6 && box.y >= area.y - 6 && box.y + box.h <= area.y + area.h + 40, `${id} leaves the margins: ${JSON.stringify({ box, area })}`)
         }
         const set = (part: string) => words.filter(({ id }) => page.layout!.made![id] === part)
-        assert(set('title').length > 0 && (!subtitle || set(subtitle === '十二盏灯' ? 'meta' : 'subtitle').length > 0) && (!meta || set('meta').length > 0) && set('body').length === (body ? 1 : 0), `words are missing: ${JSON.stringify(page.layout)}`)
-        for (const copy of set('body')) for (const other of words) assert(other === copy || apart(copy.box, other.box, BODY_GAP - 16), `the running text stands on ${other.id}`)
+        assert(set('title').length > 0 && (!subtitle || set(subtitle === '十二盏灯' ? 'meta' : 'subtitle').length > 0) && (!meta || set('meta').length > 0) && (set('body').length === (body ? 1 : 0) || (body === LINES.join('\n') && set('body').length === LINES.length)), `words are missing: ${JSON.stringify(page.layout)}`)
+        // In the blocks round a picture its lines stand as close as small text does.
+        const keeps = set('body').length > 1 ? 6 : BODY_GAP - 16
+        for (const copy of set('body')) for (const other of words) assert(other === copy || apart(copy.box, other.box, keeps), `the running text stands on ${other.id}`)
         for (const id of Object.keys(start.overrides ?? {})) {
           assert(JSON.stringify(got.page.elements.find((element) => element.id === id)) === JSON.stringify(start.elements.find((element) => element.id === id)), `${id} is locked and changed`)
         }
@@ -108,6 +117,12 @@ export const properties: Property[] = [
             const at = [box.x - still.x, box.y - still.y, box.x + box.w - still.x, box.y + box.h - still.y].map((value) => value / still.scale) as [number, number, number, number]
             assert(!fine!(...at), `${id} stands on the locked picture`)
           }
+        }
+        // One line of a part locked, the others are still there.
+        const [line, ...others] = Object.entries(got.page.layout!.made!).filter(([, part]) => part === 'body').map(([id]) => id)
+        if (others.length) {
+          const next = run({ ...got.page, overrides: { ...got.page.overrides, [line]: { locked: true } } }, got.pick)
+          if ('page' in next) for (const id of others) assert(next.page.elements.some((element) => element.id === id), `${id} went when ${line} was locked`)
         }
         const again = run(got.page, got.pick)
         assert('page' in again && JSON.stringify(again.page) === JSON.stringify(got.page), 'asked again, the same arrangement differs')

@@ -133,6 +133,7 @@ function readText(raw: Record<string, unknown>, grid: PageGrid, at: string, issu
   const allowed: Record<string, [(value: unknown) => boolean, string]> = {
     face: [(value) => FACE_NAMES.includes(value as FaceName), 'not a face; see `axis describe page`'],
     color: [(value) => TEXT_COLORS.includes(value as never), `must be one of ${TEXT_COLORS.join(', ')}`],
+    textOver: [(value) => TEXT_COLORS.includes(value as never), `must be one of ${TEXT_COLORS.join(', ')}`],
     vertical: [(value) => typeof value === 'boolean', 'must be true or false'],
     outline: [(value) => typeof value === 'boolean', 'must be true or false'],
     ...Object.fromEntries(Object.entries(TEXT_RANGES).map(([key, range]) => [key, [(value: unknown) => within(value, range), `must be a number from ${range[0]} to ${range[1]}`]])),

@@ -14,7 +14,7 @@ import { innerAt, innerTracks, lettersTarget, moveLayers, scrambles } from './mo
 import { findTrack } from '../tools/timeline'
 import { shapeBody, shapeCore, shapeFrame } from '../shape/shape'
 import type { Corners } from '../shape/warp'
-import type { Align, ResolvedElement, ResolvedPage, ResolvedShape } from './types'
+import type { Align, ResolvedElement, ResolvedPage, ResolvedShape, TextColor } from './types'
 import { setText } from './text'
 
 type Graphic = Extract<ResolvedElement, { kind: 'graphic' }>
@@ -262,7 +262,7 @@ export type Layer = {
 } & (
   | { kind: 'graphic'; picture: Picture; x: number; y: number; scale: number }
   | { kind: 'shape'; shape: ResolvedShape; x: number; y: number; scale: { x: number; y: number }; /** Where its corners are pulled to; `shape` and `box` have it in them. */ corners?: Corners }
-  | { kind: 'text'; runs: TypeRun[]; color: string; /** Its letters on their way in or out. */ letters?: LettersAt }
+  | { kind: 'text'; runs: TypeRun[]; color: string; /** What text in front of it turns to on its letters. */ textOver?: TextColor; /** Its letters on their way in or out. */ letters?: LettersAt }
 )
 
 /** Places every visible element, at rest, whose picture is there. Pure; call `preparePage` (or `prepareText`) first. */
@@ -313,7 +313,7 @@ export function composePage(page: ResolvedPage, pictures: Record<string, Picture
     if (set.cut.length) notices.push({ id, kind: 'cut', text: set.cut.join(' ') })
     if (set.over.w > 0) notices.push({ id, kind: 'wider', px: Math.ceil(set.over.w) })
     if (set.over.h > 0) notices.push({ id, kind: 'taller', px: Math.ceil(set.over.h) })
-    layers.push({ kind: 'text', id, frame, box: set.box, ...extras(set.box), rotate, opacity, shift: { x: 0, y: 0 }, zoom: 1, clipped: false, runs: set.runs, color: roles[element.text.color] ?? roles.ink })
+    layers.push({ kind: 'text', id, frame, box: set.box, ...extras(set.box), rotate, opacity, shift: { x: 0, y: 0 }, zoom: 1, clipped: false, runs: set.runs, color: roles[element.text.color] ?? roles.ink, ...(element.text.textOver ? { textOver: element.text.textOver } : {}) })
   }
   return { layers, notices }
 }
@@ -358,6 +358,17 @@ export function backdropSvg(layer: Layer, { palette, canvas }: Pick<ResolvedPage
 }
 
 type ShapeLayer = Extract<Layer, { kind: 'shape' }>
+type TextLayer = Extract<Layer, { kind: 'text' }>
+/** What turns the text in front of it: a shape, or a text that names a colour. */
+type TurningLayer = ShapeLayer | TextLayer
+
+/** The colours that text on this page can turn to, each once. */
+export const turnColors = (layers: Layer[], roles: ResolvedPage['palette']['roles']): string[] => [
+  ...new Set(layers.flatMap((layer) => {
+    const over = layer.kind === 'shape' ? layer.shape.textOver : layer.kind === 'text' ? layer.textOver : undefined
+    return over ? [roles[over] ?? roles.ink] : []
+  })),
+]
 
 /** A shape as it lies on the page, or another drawing (`body`) of it there. */
 export function shapeSvg({ shape, x, y, scale }: ShapeLayer, roles: ResolvedPage['palette']['roles'], body = shapeBody(shape, roles)): string {
@@ -390,37 +401,34 @@ export interface TextTurns {
 const UNDER = 1.5
 
 /**
- * Where text turns colour on a shape behind it, for elements as they stand at one moment: the text is drawn again
- * in the other colour and shown only inside the shape, less what later shapes behind the text cover of it. Its own
- * colour goes from there, or it would show as a rim round every letter.
- * `clip` names an element's clip path.
+ * Where text turns colour on a shape or a text behind it, for elements as they stand at one moment: the text is drawn
+ * again in the other colour and shown only inside the shape, less what later shapes behind the text cover of it. Its
+ * own colour goes from there, or it would show as a rim round every letter.
+ * `clip` names an element's clip path; `written` draws a text's letters as they are now, in one colour, and `copy`
+ * keeps the ids in that drawing apart from those of its other copies.
  */
-export function textTurns(layers: Layer[], { palette, canvas }: Pick<ResolvedPage, 'palette' | 'canvas'>, clip: (id: string) => string): TextTurns {
+export function textTurns(layers: Layer[], { palette, canvas }: Pick<ResolvedPage, 'palette' | 'canvas'>, clip: (id: string) => string, written: (layer: TextLayer, color: string, copy: string) => string): TextTurns {
   const { roles } = palette
   const { width, height } = RATIO_SIZES[canvas]
-  const shapes: { layer: ShapeLayer; reach: Rect; color?: string }[] = []
+  const shapes: { layer: TurningLayer; reach: Rect; color?: string }[] = []
   const masks = new Map<string, string>()
   const over: TextTurns['over'] = {}
-  const area = (layer: ShapeLayer, body: string) => {
+  const area = (layer: TurningLayer, body: string) => {
     const transform = layerTransform(layer)
-    return cutAt(layer.split, { height }, `<g${transform ? ` transform="${transform}"` : ''}${layer.clipped ? ` clip-path="url(#${clip(layer.id)})"` : ''}${layer.opacity < 1 ? ` opacity="${fmt(layer.opacity)}"` : ''}>${shapeSvg(layer, roles, body)}</g>`)
+    return cutAt(layer.split, { height }, `<g${transform ? ` transform="${transform}"` : ''}${layer.clipped ? ` clip-path="url(#${clip(layer.id)})"` : ''}${layer.opacity < 1 ? ` opacity="${fmt(layer.opacity)}"` : ''}>${layer.kind === 'shape' ? shapeSvg(layer, roles, body) : body}</g>`)
   }
-  const flat = (layer: ShapeLayer, color: string) => area(layer, shapeBody(layer.shape, roles, color))
+  const flat = (layer: TurningLayer, color: string) => area(layer, layer.kind === 'shape' ? shapeBody(layer.shape, roles, color) : written(layer, color, `__area${color.slice(1)}`))
   const mask = (id: string, body: string) => `<mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="${width}" height="${height}">${body}</mask>`
   /** Where text over all of these keeps its colour. A shape that is only half there turns it only half, so the text stays under it. */
   const keeps = () =>
     shapes.map(({ layer, color }) => {
-      const by = UNDER / Math.max(1e-3, Math.min(layer.scale.x, layer.scale.y) * layer.zoom)
-      return color && layer.opacity === 1 ? area(layer, shapeCore(layer.shape, by)) : flat(layer, '#fff')
+      if (!color || layer.opacity < 1) return flat(layer, '#fff')
+      if (layer.kind === 'shape') return area(layer, shapeCore(layer.shape, UNDER / Math.max(1e-3, Math.min(layer.scale.x, layer.scale.y) * layer.zoom)))
+      // Outlined letters are too thin to draw in.
+      const [{ size, outline } = { size: 1, outline: true }] = layer.runs
+      return outline ? '' : area(layer, `<g stroke="#fff" stroke-width="${fmt((2 * UNDER * 1000) / size / Math.max(1e-3, layer.zoom))}" stroke-linejoin="round">${written(layer, '#000', '__core')}</g>`)
     })
-  for (const layer of layers) {
-    if (layer.kind === 'shape') {
-      const { textOver } = layer.shape
-      const wide = Math.max(0, ...layer.shape.parts.map(({ stroke, width }) => (stroke ? width : 0))) * Math.max(layer.scale.x, layer.scale.y) * layer.zoom
-      const { x, y, w, h } = reach(layer)
-      shapes.push({ layer, reach: { x: x - wide, y: y - wide, w: w + 2 * wide, h: h + 2 * wide }, color: textOver && (roles[textOver] ?? roles.ink) })
-    }
-    if (layer.kind !== 'text' || !shapes.some(({ color }) => color)) continue
+  const turn = (layer: TextLayer) => {
     // Letters on their way may be anywhere.
     const own = layer.letters ? { x: 0, y: 0, w: width, h: height } : reach(layer)
     const turns = shapes.flatMap(({ layer: shape, reach: at, color }, index) => {
@@ -432,10 +440,22 @@ export function textTurns(layers: Layer[], { palette, canvas }: Pick<ResolvedPag
       }
       return [{ color, mask: id }]
     })
-    if (!turns.length) continue
+    if (!turns.length) return
     const kept = `${shapes.at(-1)!.layer.id}__own`
     if (!masks.has(kept)) masks.set(kept, mask(kept, `<rect width="100%" height="100%" fill="#fff" />${keeps().join('')}`))
     over[layer.id] = { own: kept, turns }
+  }
+  for (const layer of layers) {
+    if (layer.kind === 'shape') {
+      const { textOver } = layer.shape
+      const wide = Math.max(0, ...layer.shape.parts.map(({ stroke, width }) => (stroke ? width : 0))) * Math.max(layer.scale.x, layer.scale.y) * layer.zoom
+      const { x, y, w, h } = reach(layer)
+      shapes.push({ layer, reach: { x: x - wide, y: y - wide, w: w + 2 * wide, h: h + 2 * wide }, color: textOver && (roles[textOver] ?? roles.ink) })
+    }
+    if (layer.kind !== 'text') continue
+    if (shapes.some(({ color }) => color)) turn(layer)
+    // It turns the text in front of it, not itself.
+    if (layer.textOver) shapes.push({ layer, reach: layer.letters ? { x: 0, y: 0, w: width, h: height } : reach(layer), color: roles[layer.textOver] ?? roles.ink })
   }
   return { masks: [...masks.values()].join(''), over }
 }
@@ -510,7 +530,7 @@ export function pageDrawer(page: ResolvedPage, pictures: Record<string, Picture>
   const apart = new Map(layers.flatMap((layer) => (layer.kind === 'text' && findTrack(page.timeline, lettersTarget(layer.id)) ? [[layer.id, new Letters(layer.runs, type, size, scrambles(page.timeline, layer.id))] as const] : [])))
   const lettered = (layer: Layer, color?: string, copy = '') => (layer.kind === 'text' && layer.letters ? apart.get(layer.id)?.draw(layer.letters, color ?? layer.color, `${layer.id}${copy}`, pageWithin(size, layer)) : undefined)
   // Written once for each colour a text can turn to.
-  const colors = [...new Set(layers.flatMap((layer) => (layer.kind === 'shape' && layer.shape.textOver ? [page.palette.roles[layer.shape.textOver] ?? page.palette.roles.ink] : [])))]
+  const colors = turnColors(layers, page.palette.roles)
   const copies = new Map(layers.flatMap((layer) => (layer.kind === 'text' ? colors.map((color) => [`${layer.id} ${color}`, layer.runs.map((run) => type.draw(run, color)).join('')] as const) : [])))
   const clips = layers.flatMap(({ id, frame, clipped }) => (clipped ? [`<clipPath id="${id}__frame"><rect x="${fmt(frame.x)}" y="${fmt(frame.y)}" width="${fmt(frame.w)}" height="${fmt(frame.h)}" /></clipPath>`] : []))
   const cuts = [...new Set(layers.flatMap(({ split }) => (split ? [split.at] : [])))].map((at) => splitClips(at, size).map(({ id, y, h }) => `<clipPath id="${id}"><rect x="${-size.width}" y="${fmt(y)}" width="${3 * size.width}" height="${fmt(h)}" /></clipPath>`).join(''))
@@ -551,7 +571,7 @@ export function pageDrawer(page: ResolvedPage, pictures: Record<string, Picture>
     }, '')
     /** The page, but for the elements in `without`: they turn no text either. */
     const write = (without?: Set<string>) => {
-      const turns = textTurns(without ? moved.filter(({ id }) => !without.has(id)) : moved, page, (id) => `${id}__frame`)
+      const turns = textTurns(without ? moved.filter(({ id }) => !without.has(id)) : moved, page, (id) => `${id}__frame`, (layer, color, copy) => lettered(layer, color, copy) ?? layer.runs.map((run) => type.draw(run, color)).join(''))
       return `${head}${turns.masks ? `\n<defs>${turns.masks}</defs>` : ''}
 ${body(writeAll(turns), without)}${options.guides ? `\n${guides(page)}` : ''}
 </svg>`

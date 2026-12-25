@@ -9,7 +9,7 @@ A layout is decided in this order: where the blocks stand, then the grid that ho
 colour. The output is a page file (`axis/2`, format in `docs/AGENT.md`), whose frames are grid columns and rows,
 so a composition can be written, rendered and moved without guessing pixels.
 
-- [compositions.md](./compositions.md): the 20 compositions in six families, with grid frames to start from.
+- [compositions.md](./compositions.md): 24 compositions in seven families, with grid frames to start from.
 - [copy.json](./copy.json): 12 sets of invented poster copy for tests, each with dates, hours, place, facts and a programme.
 - [font-pairs.md](./font-pairs.md): the font pairs a review kept and dropped, by face name. Pick from it before you pair faces yourself.
 - [examples/](./examples): one page file per family. Copy one and change it.

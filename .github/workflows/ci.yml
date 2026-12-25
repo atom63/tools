@@ -30,7 +30,7 @@ jobs:
             run: >-
               verify:layout-solver verify:layout-bench verify:layout-optical verify:type-posters verify:picture-posters
               verify:cut-posters verify:over-posters verify:bleed-posters verify:turn-posters verify:corner-posters
-              verify:surround-posters verify:properties
+              verify:surround-posters verify:layered-posters verify:properties
           - name: files
             run: >-
               verify:config verify:page verify:invariants verify:separation verify:cli build verify:workspace-server

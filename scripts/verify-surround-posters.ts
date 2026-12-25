@@ -44,7 +44,7 @@ const OWN = [
   { sample: 'moka-pot', palette: 'night-brass', title: '早晨', subtitle: 'Morning Brew', meta: '器物 03 · 2026.12.20 · 北仓 3 号库', body: '一壶两杯 · 水开就关火 · 不加糖 · 摄影 林又 · 文字 陈拾 · 设计 何以安' },
 ]
 const CASES: typeof OWN = casesArg > 0 ? JSON.parse(readFileSync(process.argv[casesArg + 1], 'utf8')) : OWN
-const RATIOS: RatioId[] = ['4:5', '1:1']
+const RATIOS: RatioId[] = ['4:5', '3:4', '1:1', '9:16']
 const PLACES = { on: 'within', half: 'corner', edge: 'edge', diagonal: 'diagonal', curve: 'curve' } as const
 const NAMES = { on: 'surround', half: 'half', edge: 'edge', diagonal: 'diagonal', curve: 'curve' } as const
 

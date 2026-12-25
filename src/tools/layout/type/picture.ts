@@ -47,6 +47,12 @@ export type PicturePlace = (typeof PICTURE_PLACES)[number] | typeof CORNERS_PLAC
 export const LOCKUP_MAX = 0.46
 export const PICTURE_MIN = 0.28
 
+/** A title in one row: Han closes up over a break of the hand, Latin words keep their spaces. */
+const titleRow = (title: string) => title.trim().replace(/\s+/gu, ' ').replace(/(?<=[\u2E80-\u9FFF\uF900-\uFAFF]) | (?=[\u2E80-\u9FFF\uF900-\uFAFF])/gu, '')
+
+/** Running text as the blocks round a picture take it: a line at every break or ·. */
+export const bodyLines = (body: string) => body.split(/\n|\s*[·|｜]\s*/u).map((line) => line.trim()).filter(Boolean)
+
 export interface PicturePoster {
   runs: TypeRun[]
   /** The picture: its ink box's corner on the page and its scale from its own frame. */
@@ -222,7 +228,7 @@ export const SURROUND_LATIN = 2.5
 export const SURROUND_LINES = 3
 
 export function surroundPoster(text: TypeText, ink: ArtInk, page: { width: number; height: number }, margin: number, faces: InterlockFaces = INTERLOCK_FACES): PicturePoster | undefined {
-  const name = text.title.replace(/\s/g, '')
+  const name = titleRow(text.title)
   const han = text.info.split('\u3000').filter(Boolean)
   const latin = faces.caps ? text.subtitle.toUpperCase() : text.subtitle
   if (!name || !latin || han.length < 2) return undefined
@@ -245,7 +251,7 @@ export function surroundPoster(text: TypeText, ink: ArtInk, page: { width: numbe
   const turned: TypeRun = { role: 'latin', text: latin, face: faces.latin, size: CORNER_SMALL, x: 0, y: 0, vertical: true, group: 'turn' }
   // The short lines of the body: a block at the top right (ink on the top and right margins, lines flush right)
   // and one at the bottom left (ink on the bottom and left margins, flush left), a tight step between lines.
-  const lines = text.body.split(/\n|\s*[·|｜]\s*/u).map((line) => line.trim()).filter(Boolean).slice(0, 2 * SURROUND_LINES)
+  const lines = bodyLines(text.body).slice(0, 2 * SURROUND_LINES)
   const block = (part: string[], at: 'head' | 'base'): TypeRun[] | undefined => {
     const set: TypeRun[] = part.map((line) => ({ role: 'info', text: line, face: faces.info, size: CORNER_SMALL, x: 0, y: 0, group: at === 'head' ? 'notes' : 'credits' }))
     let edge = at === 'head' ? T : B
@@ -321,10 +327,10 @@ export const HALF_TITLE = { wide: 8 / 12, tall: 0.12 }
 export const HALF_COLUMN = 3 / 12
 
 export function halfSurroundPoster(text: TypeText, ink: ArtInk, page: { width: number; height: number }, margin: number, faces: InterlockFaces = INTERLOCK_FACES): PicturePoster | undefined {
-  const name = text.title.replace(/\s/g, '')
+  const name = titleRow(text.title)
   const han = text.info.split('\u3000').filter(Boolean)
   const latin = faces.caps ? text.subtitle.toUpperCase() : text.subtitle
-  const lines = text.body.split(/\n|\s*[·|｜]\s*/u).map((line) => line.trim()).filter(Boolean).slice(0, 2 * SURROUND_LINES)
+  const lines = bodyLines(text.body).slice(0, 2 * SURROUND_LINES)
   const cut = lines.length > SURROUND_LINES ? Math.ceil(lines.length / 2) : lines.length
   const head = [...han.slice(1), ...lines.slice(0, cut)]
   if (!name || !latin || !han.length || !head.length) return undefined
@@ -405,10 +411,10 @@ export const EDGE_PICTURE = 2 / 3
 export const EDGE_PICTURE_MIN = 0.3
 
 export function edgePoster(text: TypeText, ink: ArtInk, page: { width: number; height: number }, margin: number, faces: InterlockFaces = INTERLOCK_FACES): PicturePoster | undefined {
-  const name = text.title.replace(/\s/g, '')
+  const name = titleRow(text.title)
   const han = text.info.split('\u3000').filter(Boolean)
   const latin = faces.caps ? text.subtitle.toUpperCase() : text.subtitle
-  const lines = text.body.split(/\n|\s*[·|｜]\s*/u).map((line) => line.trim()).filter(Boolean).slice(0, 2 * SURROUND_LINES)
+  const lines = bodyLines(text.body).slice(0, 2 * SURROUND_LINES)
   const low = [...han.slice(1), ...lines].slice(0, 2 * SURROUND_LINES)
   if (!name || !latin || !han.length || !low.length) return undefined
   const { width: W, height: H } = page
@@ -483,10 +489,10 @@ export const DIAGONAL_PICTURE = { wide: 7 / 12, tall: 9 / 15 }
 export const DIAGONAL_TITLE = { wide: 6 / 12, tall: 0.14 }
 
 export function diagonalPoster(text: TypeText, ink: ArtInk, page: { width: number; height: number }, margin: number, faces: InterlockFaces = INTERLOCK_FACES): PicturePoster | undefined {
-  const name = text.title.replace(/\s/g, '')
+  const name = titleRow(text.title)
   const han = text.info.split('\u3000').filter(Boolean)
   const latin = faces.caps ? text.subtitle.toUpperCase() : text.subtitle
-  const lines = text.body.split(/\n|\s*[·|｜]\s*/u).map((line) => line.trim()).filter(Boolean)
+  const lines = bodyLines(text.body)
   const low = [...han.slice(1), ...lines].slice(0, 2 * SURROUND_LINES)
   if (!name || !latin || !han.length || !low.length) return undefined
   const { width: W, height: H } = page
@@ -561,10 +567,10 @@ export const CURVE_PICTURE = 8 / 12
 export const CURVE_LINES = 4
 
 export function curvePoster(text: TypeText, ink: ArtInk, page: { width: number; height: number }, margin: number, faces: InterlockFaces = INTERLOCK_FACES): PicturePoster | undefined {
-  const name = text.title.replace(/\s/g, '')
+  const name = titleRow(text.title)
   const han = text.info.split('\u3000').filter(Boolean)
   const latin = faces.caps ? text.subtitle.toUpperCase() : text.subtitle
-  const lines = text.body.split(/\n|\s*[·|｜]\s*/u).map((line) => line.trim()).filter(Boolean)
+  const lines = bodyLines(text.body)
   const low = [...han.slice(1), ...lines].slice(0, CURVE_LINES)
   if (!name || !latin || !han.length || !low.length) return undefined
   const { width: W, height: H } = page
@@ -607,4 +613,21 @@ export function curvePoster(text: TypeText, ink: ArtInk, page: { width: number; 
   if (!(q > 0) || ah * q < PICTURE_MIN * H) return undefined
   const runs = [title, under, ...notes, foot]
   return { runs, art: { x: R - aw * q, y: (band.t + band.b - ah * q) / 2, q }, place: CURVE_PLACE, margin, layout: { runs, relations: [], width: W, height: H, sig: 'curve', score: 1 } }
+}
+
+/** The posters with the type all round the picture, by the name `layout.surround` and `layout.corners` ask for them with. */
+export const AROUND = { corners: cornersPoster, on: surroundPoster, half: halfSurroundPoster, edge: edgePoster, diagonal: diagonalPoster, curve: curvePoster } as const
+export type AroundKind = keyof typeof AROUND
+
+/**
+ * Every page has one main visual. In the arrangements whose type is small all through, that is the picture: its ink
+ * takes this share of the page's height or this share of its width. A wide picture on a tall page, or the narrow band
+ * a square page leaves the curve, does not.
+ */
+export const MAIN_VISUAL = { tall: 0.45, wide: 0.6 }
+const SMALL_TYPE: AroundKind[] = ['edge', 'diagonal', 'curve']
+
+/** Whether a poster with the type round the picture has its main visual. */
+export function hasMainVisual(kind: AroundKind, { art }: PicturePoster, ink: ArtInk, page: { width: number; height: number }): boolean {
+  return !SMALL_TYPE.includes(kind) || (ink.b - ink.t) * art.q >= MAIN_VISUAL.tall * page.height || (ink.r - ink.l) * art.q >= MAIN_VISUAL.wide * page.width
 }

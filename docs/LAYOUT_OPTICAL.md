@@ -506,6 +506,38 @@ picture is the main visual.
    margins (压脚, diagonally across from the title).
 
 A text with no Latin name, or with nothing for the third block, has no curve: the pair is set as usual.
-`npm run verify:surround-posters` measures it on pixels (8 more posters); the property "type curve" holds it over
+`npm run verify:surround-posters` measures it on pixels; the property "type curve" holds it over
 generated titles, texts, pages and pictures.
 
+"Generate" in the layout editor offers all six arrangements with the type round the picture (`AROUND`). It leaves out
+an edge, a diagonal or a curve whose picture is not the page's main visual: its ink takes neither 45% of the page's
+height nor 60% of its width (`MAIN_VISUAL`), as with a wide picture on a 9:16 page or the narrow band of a curve on a square.
+`npm run verify:surround-posters` measures them at 4:5, 3:4, 1:1 and 9:16.
+
+## Type over type
+
+字压字 (`layeredLayouts` in `src/tools/layout/type/layered.ts`): the Han title and the Latin one share a place on the page.
+Two scripts and two colours keep them apart, so it takes a Han title and a Latin subtitle; the press does without the
+subtitle. "Generate" offers the four kinds on a page without a picture.
+
+- **Cross** 相交: the title stands in one or two columns from the top right corner, the Latin in rows from the bottom left
+  one, both in the ink. Only the last character of the longest column meets the Latin: it stands on the baseline of one row. A
+  second row on it crosses as plainly (30% of the character's width) or keeps an item step off. What the two share takes a third colour.
+- **Cover** 盖住: the title is as wide as the type area at the head of the page, over the top of a column of Latin lines in the back colour.
+  The column starts on the left edge of one of the title's characters. No line lies more than 80% under the title.
+- **Ground** 垫底: the Latin in capitals, three to five rows of one size from the top margin to the bottom one, in the back
+  colour. The title lies over the lower half of a middle row, the last row stays whole, and the small text stands in the
+  gaps between rows, never on a letter.
+- **Press** 压印: the title in the back colour, and smaller lines in the ink that start 30% of its height up from its
+  foot, on the left edge of one of its characters.
+
+The back colour is the accent or the second colour where it leaves the ink 3:1 on it and shows on the ground (1.25:1),
+else the ink thinned until the ink on it has 3:1. The crossing takes whichever of the two is furthest from both the ink and the
+ground, else the ground's own colour. On a page that is `color`, `opacity` and `textOver` of the text elements, so each
+can be changed by hand.
+
+A list of small text as the ground was tried and left out: under a title nobody can read it.
+
+`npm run verify:layered-posters` renders every kind for twelve texts at 4:5, 3:4, 1:1 and 9:16 and checks on pixels that the ink keeps
+the margins, that the two texts meet and only where the kind says, that the small text lies on nothing but in the press, and
+that at least a third of every line behind is in view. The property is `type-layered.ts`.

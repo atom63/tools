@@ -248,6 +248,7 @@ try {
     assert.deepEqual(((await textNow()).frame as { columns: number[] }).columns, [first, last], 'a drag keeps the span before it is let go')
     await page.mouse.up()
     assert.deepEqual(((await textNow()).frame as { columns: number[] }).columns, [first, last - 1])
+    await details.getByRole('radiogroup', { name: 'Align' }).scrollIntoViewIfNeeded()
     const pad = (await details.getByRole('radiogroup', { name: 'Align' }).boundingBox())!
     await page.mouse.click(pad.x + pad.width - 4, pad.y + pad.height - 4)
     assert.deepEqual([(await textNow()).align, (await textNow()).anchor], ['end', 'end'])

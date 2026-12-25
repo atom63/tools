@@ -9,7 +9,7 @@ import { abs, hash, PAGE, rank, relationError, TOL, union, type TypeLayout } fro
 import { behindPosters, cropPosters, type ArtMask, type CutKind, type CutPoster } from './cut'
 import type { Occupancy } from '../../occupancy'
 import { drawHalo, lockupRoom, placeOver, type OverBody, type OverPoster } from './over'
-import { cornersPoster, curvePoster, diagonalPoster, edgePoster, halfSurroundPoster, surroundPoster, PICTURE_PLACES, pictureLockups, placePicture, type ArtInk, type PicturePoster } from './picture'
+import { AROUND, type AroundKind, PICTURE_PLACES, pictureLockups, placePicture, type ArtInk, type PicturePoster } from './picture'
 import { missingIn, TypeDrawer, type TypeRun } from './setter'
 import { steppedLayouts } from './stepped'
 import { typeText } from './text'
@@ -134,8 +134,9 @@ const pictureMemo = new Map<string, TypeLayout[]>()
 export function picturePoster(fields: { title: string; subtitle: string; body: string; meta: string }, page: { width: number; height: number }, margin: number, pick: number, ink: ArtInk, colours: TypeColours, style: InterlockStyle = 'auto', marks: InterlockMarks = 'none', corners = false, surround: boolean | 'half' | 'edge' | 'diagonal' | 'curve' = false): PictureType | undefined {
   // Four corners (picture.ts): a title of four characters in the corners, the picture between. Where the title or the page has none, the pair as it is.
   if (corners || surround) {
+    const around = (kind: AroundKind) => AROUND[kind](typeText(fields), ink, page, margin, interlockSet(style, marks))
     // Surround (picture.ts): the picture in the middle, type on all four sides.
-    const poster = (surround === 'curve' ? curvePoster(typeText(fields), ink, page, margin, interlockSet(style, marks)) : surround === 'diagonal' ? diagonalPoster(typeText(fields), ink, page, margin, interlockSet(style, marks)) : surround === 'edge' ? edgePoster(typeText(fields), ink, page, margin, interlockSet(style, marks)) : surround === 'half' ? halfSurroundPoster(typeText(fields), ink, page, margin, interlockSet(style, marks)) : surround ? surroundPoster(typeText(fields), ink, page, margin, interlockSet(style, marks)) : undefined) ?? (corners ? cornersPoster(typeText(fields), ink, page, margin, interlockSet(style, marks)) : undefined)
+    const poster = (surround ? around(surround === true ? 'on' : surround) : undefined) ?? (corners ? around('corners') : undefined)
     if (poster) {
       const drawer = new TypeDrawer()
       const svg = poster.runs.map((run) => drawer.draw(run, fillOf(run, colours))).join('\n')

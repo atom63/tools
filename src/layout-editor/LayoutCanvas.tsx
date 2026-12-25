@@ -8,7 +8,7 @@ import { pageShaded } from '../page/effects'
 import { frameRect, type PageGrid, type Rect } from '../page/grid'
 import { Letters, pageWithin } from '../page/letters'
 import { foldAmountAt, lettersTarget, moveLayers, scrambles, type Shift } from '../page/motion'
-import { backdropSvg, layerTransform, shapeSvg, splitClips, textTurns, type Layer } from '../page/render'
+import { backdropSvg, layerTransform, shapeSvg, splitClips, textTurns, turnColors, type Layer } from '../page/render'
 import type { AxisPage, Frame } from '../page/types'
 import { boxLength, CORNERS, FLAT, type Corners } from '../shape/warp'
 import { TypeDrawer } from '../tools/layout/type/setter'
@@ -327,14 +327,15 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
   const type = useMemo(() => {
     const drawer = new TypeDrawer()
     const write = (layer: Extract<Layer, { kind: 'text' }>, color: string) => ({ __html: layer.runs.map((run) => drawer.draw(run, color)).join('') })
-    const colors = [...new Set(resting.flatMap((layer) => (roles && layer.kind === 'shape' && layer.shape.textOver ? [roles[layer.shape.textOver] ?? roles.ink] : [])))]
+    const colors = roles ? turnColors(resting, roles) : []
     // Kept as the objects React compares, so a frame of the timeline writes no text again.
     const bodies = new Map(resting.flatMap((layer) => (layer.kind === 'text' ? [[layer.id, write(layer, layer.color)]] : roles && layer.kind === 'shape' ? [[layer.id, { __html: shapeSvg(layer, roles) }]] : [])))
     /** Each text once more in every colour a shape turns text to. */
     const turned = new Map(resting.flatMap((layer) => (layer.kind === 'text' ? colors.map((color) => [`${layer.id} ${color}`, write(layer, color)] as const) : [])))
     // Only a text whose letters move is taken apart.
     const apart = new Map(resting.flatMap((layer) => (layer.kind === 'text' && lettered.includes(` ${layer.id} `) ? [[layer.id, new Letters(layer.runs, drawer, { width: canvas.width, height: canvas.height }, lettered.includes(` ${layer.id}* `))] as const] : [])))
-    return { bodies, turned, apart, defs: { __html: drawer.defsSvg() } }
+    const flat = (layer: Extract<Layer, { kind: 'text' }>, color: string) => write(layer, color).__html
+    return { bodies, turned, apart, flat, defs: { __html: drawer.defsSvg() } }
   }, [resting, roles, lettered, canvas])
   /** A text as it is while its letters move, else as it is written. */
   const written = (layer: Layer, color?: string, copy = '') => {
@@ -345,7 +346,16 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
     if (layer.kind === 'shape' && layer.corners && roles) return { __html: shapeSvg(layer, roles) }
     return color ? type.turned.get(`${layer.id} ${color}`) : type.bodies.get(layer.id)
   }
-  const turns = useMemo(() => (resolved ? textTurns(layers, resolved, (id) => `layout-clip-${id}`) : undefined), [layers, resolved])
+  const turns = useMemo(
+    () =>
+      resolved
+        ? textTurns(layers, resolved, (id) => `layout-clip-${id}`, (layer, color, copy) => {
+            const letters = layer.letters && type.apart.get(layer.id)
+            return letters && layer.letters ? letters.draw(layer.letters, color, `layout-${layer.id}${copy}`, pageWithin(canvas, layer)) : type.flat(layer, color)
+          })
+        : undefined,
+    [layers, resolved, type, canvas],
+  )
 
   if (!resolved) return <div className="layout-canvas" ref={host} />
   const { grid } = resolved

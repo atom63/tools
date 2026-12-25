@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "check:all": "npm run lint && npm run verify:leaks && npm run verify:craft && npm run build && npm run verify:i18n && npm run verify:config && npm run verify:page && npm run verify:invariants && npm run verify:separation && npm run verify:determinism && npm run verify:tools && npm run verify:layout-solver && npm run verify:layout-bench && npm run verify:layout-optical && npm run verify:type-posters && npm run verify:picture-posters && npm run verify:cut-posters && npm run verify:over-posters && npm run verify:bleed-posters && npm run verify:turn-posters && npm run verify:corner-posters && npm run verify:surround-posters && npm run verify:properties && npm run verify:cli && npm run verify:workspace-server && npm run verify:demo-camera && npm run verify:ds-tokens && npm run verify:tool-ui && npm run verify:layout-ui && npm run verify:render-worker && npm run verify:phone-ui && npm run verify:workspace && npm run verify:stale-chunk",
+    "check:all": "npm run lint && npm run verify:leaks && npm run verify:craft && npm run build && npm run verify:i18n && npm run verify:config && npm run verify:page && npm run verify:invariants && npm run verify:separation && npm run verify:determinism && npm run verify:tools && npm run verify:layout-solver && npm run verify:layout-bench && npm run verify:layout-optical && npm run verify:type-posters && npm run verify:picture-posters && npm run verify:cut-posters && npm run verify:over-posters && npm run verify:bleed-posters && npm run verify:turn-posters && npm run verify:corner-posters && npm run verify:surround-posters && npm run verify:layered-posters && npm run verify:properties && npm run verify:cli && npm run verify:workspace-server && npm run verify:demo-camera && npm run verify:ds-tokens && npm run verify:tool-ui && npm run verify:layout-ui && npm run verify:render-worker && npm run verify:phone-ui && npm run verify:workspace && npm run verify:stale-chunk",
     "bench:tools": "tsx scripts/bench-tools.ts",
     "bench:ui": "tsx scripts/bench-ui.ts",
     "lint": "eslint .",
@@ -52,6 +52,7 @@
     "verify:turn-posters": "tsx scripts/verify-turn-posters.ts",
     "verify:corner-posters": "tsx scripts/verify-corner-posters.ts",
     "verify:surround-posters": "tsx scripts/verify-surround-posters.ts",
+    "verify:layered-posters": "tsx scripts/verify-layered-posters.ts",
     "verify:properties": "tsx scripts/verify-properties.ts",
     "demo:record": "evertake",
     "demo:reel": "tsx scripts/demo/variation-reel.ts"

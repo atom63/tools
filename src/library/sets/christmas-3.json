@@ -1,0 +1,62 @@
+{
+  "id": "christmas-3",
+  "name": "Christmas, nine more",
+  "zh": "圣诞 第三组",
+  "made": "2026-12-25",
+  "posters": [
+    {
+      "id": "north-pole-busy",
+      "zh": "北极占线",
+      "width": 1080,
+      "height": 1350
+    },
+    {
+      "id": "three-six-four",
+      "zh": "一共 364 件",
+      "width": 1080,
+      "height": 1350
+    },
+    {
+      "id": "ugly-but-warm",
+      "zh": "丑得很暖",
+      "width": 1080,
+      "height": 1350
+    },
+    {
+      "id": "one-a-day",
+      "zh": "一天开一扇",
+      "width": 1080,
+      "height": 1350
+    },
+    {
+      "id": "not-until-morning",
+      "zh": "先别拆",
+      "width": 1080,
+      "height": 1350
+    },
+    {
+      "id": "it-was-the-cat",
+      "zh": "猫先动的手",
+      "width": 1080,
+      "height": 1350
+    },
+    {
+      "id": "shake-for-snow",
+      "zh": "又下雪了",
+      "width": 1080,
+      "height": 1350
+    },
+    {
+      "id": "one-more-match",
+      "zh": "再划一根",
+      "width": 1080,
+      "height": 1350
+    },
+    {
+      "id": "wind-me-up",
+      "zh": "拧三圈",
+      "width": 1080,
+      "height": 1350
+    }
+  ]
+}

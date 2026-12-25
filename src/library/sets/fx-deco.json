@@ -1,0 +1,232 @@
+{
+  "id": "fx-deco",
+  "name": "FX and deco",
+  "zh": "fx 和 deco",
+  "made": "2026-12-25",
+  "posters": [
+    {
+      "id": "everything-at-once",
+      "zh": "先走一步 · 全叠上",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "misprint-and-electric-tape",
+      "zh": "先走一步 · 错版 + 电工胶带",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "foil-and-film",
+      "zh": "先走一步 · 烫金 + 封膜",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "street-and-torn",
+      "zh": "先走一步 · 街头 + 撕贴",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "pocket-and-receipt",
+      "zh": "先走一步 · 口袋 + 小票",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "holo-and-scuffed",
+      "zh": "先走一步 · 镭射 + 磨花",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "copy",
+      "zh": "先走一步 · 复印",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "street",
+      "zh": "先走一步 · 街头",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "pocket",
+      "zh": "先走一步 · 口袋",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "blueprint",
+      "zh": "先走一步 · 蓝图",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "carton",
+      "zh": "先走一步 · 纸箱",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "misprint",
+      "zh": "先走一步 · 错版",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "signal",
+      "zh": "先走一步 · 信号",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "foil",
+      "zh": "先走一步 · 烫金",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "holo",
+      "zh": "先走一步 · 镭射",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "varnish",
+      "zh": "先走一步 · 过油",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "emboss",
+      "zh": "先走一步 · 击凸",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "sealed",
+      "zh": "先走一步 · 封膜",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "shrink",
+      "zh": "先走一步 · 缩膜",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "sleeve",
+      "zh": "先走一步 · 文件袋",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "scuffed",
+      "zh": "先走一步 · 磨花",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "acrylic",
+      "zh": "先走一步 · 亚克力",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "diecut",
+      "zh": "先走一步 · 贴纸",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "dots",
+      "zh": "先走一步 · 圆贴",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "masking",
+      "zh": "先走一步 · 纸胶带",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "electric",
+      "zh": "先走一步 · 电工胶带",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "specimen",
+      "zh": "先走一步 · 标本",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "torn",
+      "zh": "先走一步 · 撕贴",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "card",
+      "zh": "先走一步 · 卡纸",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "receipt",
+      "zh": "先走一步 · 小票",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "tracing",
+      "zh": "先走一步 · 描图纸",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "flat",
+      "zh": "先走一步 · 平印",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # Architecture
 
-ATOM63 Tools is a set of input-driven image and type tools (twenty-one procedures, see below), rendered in a Web Worker pool and shipped as a desktop studio and a phone app shell at https://tools.atom63.io.
+ATOM63 Tools is a set of input-driven image and type tools (twenty-two procedures, see below), rendered in a Web Worker pool and shipped as a desktop studio and a phone app shell at https://tools.atom63.io.
 
 The poster recipe engine that came first (canvas, grid, palette, type, composition and post axes over five recipes, the `#/posters` lab) was removed before this repository began. What the tools still take from it lives in `src/engine/`: the parameter definitions (`parameterSchema.ts`), the seeded PRNG (`rng.ts`), the grain pass (`post.ts`), the palette roles (`types.ts`) and SVG to PNG (`rasterize.ts`).
 

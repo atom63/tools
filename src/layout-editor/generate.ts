@@ -3,7 +3,7 @@ import { frameRect } from '../page/grid'
 import { INK_FROM, type Layer } from '../page/render'
 import { TEXT_DEFAULTS } from '../page/resolve'
 import { setText } from '../page/text'
-import { LAYOUT_TEXTS, type Align, type AxisPage, type Frame, type LayoutText, type PageLayout, type ResolvedPage, type ResolvedText, type TextColor, type TextElement } from '../page/types'
+import { LAYOUT_TEXTS, type Align, type AxisPage, type Frame, type LayoutText, type MadePart, type PageLayout, type ResolvedPage, type ResolvedText, type ShapeElement, type TextColor, type TextElement } from '../page/types'
 import type { FaceName } from '../tools/layout/face'
 import { artInk, artMask, contrastRatio } from '../tools/layout/layer'
 import { cutPoster, overLockups, picturePoster, TYPE_FACES, typeLayouts, type ArtInk } from '../tools/layout/type'
@@ -17,6 +17,8 @@ import { createOccupancy, type Occupancy } from '../tools/occupancy'
 import { RATIO_SIZES } from '../tools/ratios'
 import { isCjk } from '../tools/layout/typeset'
 import { copyTracks, dropLostTracks, elementOf } from '../page/motion'
+import { DENSE_FACES, densePosters, denseWords, type DensePoster } from './dense'
+import { lightness, type DensePictures } from './densePage'
 import { freeId, isGraphic, without } from './document'
 
 /*
@@ -132,7 +134,7 @@ export interface SeriesRule {
 export const SERIES_KINDS = [...AROUND_KINDS, ...LAYERED]
 export type SeriesKind = AroundKind | (typeof LAYERED)[number]
 
-export type Refusal = 'title' | 'lockedTitle' | 'missing' | 'room'
+export type Refusal = 'title' | 'lockedTitle' | 'missing' | 'room' | 'dense'
 export type Generated = { page: AxisPage; pick: number; count: number } | { refused: Refusal; missing?: string }
 
 const overlap = (a: Box, b: Box) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b
@@ -382,6 +384,7 @@ export function generateLayout(source: AxisPage, page: ResolvedPage, layers: Lay
   const kept = new Set(made.filter(([id]) => locked(id)).map(([, part]) => part))
   const words = Object.fromEntries(LAYOUT_TEXTS.map((part) => [part, kept.has(part) ? '' : part === 'body' ? (layout.body ?? '').trim() : oneLine(layout[part] ?? '')])) as Record<LayoutText, string>
   if (!words.title) return { refused: 'title' }
+  const said = { ...words }
   // The engine's subtitle is a Latin line in a Latin face: a Chinese one is set with the small text.
   if ([...words.subtitle].some(isCjk)) {
     words.meta = kept.has('meta') ? '' : [words.subtitle, words.meta].filter(Boolean).join(' · ')
@@ -389,7 +392,7 @@ export function generateLayout(source: AxisPage, page: ResolvedPage, layers: Lay
   }
 
   // One line of a part that is locked keeps the part's other lines too, or they would be lost.
-  const replaced = new Set(made.filter(([, part]) => !kept.has(part)).map(([id]) => id))
+  const replaced = new Set(made.filter(([, part]) => part !== 'rows' && !(kept as Set<string>).has(part)).map(([id]) => id))
   const picture = layout.picture !== undefined && pixels && isFramed(page, layout.picture) && !page.overrides[layout.picture]?.hidden ? layout.picture : undefined
   let art: Art | undefined
   if (picture && pixels) {
@@ -413,6 +416,15 @@ export function generateLayout(source: AxisPage, page: ResolvedPage, layers: Lay
   if (picture && locked(picture)) art = undefined
   // The pages of a series share where the picture stands as well: none keeps its own, and none goes without.
   if (series && (series.kind in AROUND ? !art : picture)) return { refused: 'room' }
+  // Asked for by name, or because the page has rows, which the plain arrangements have no place for.
+  const dense = series || layout.style === 'plain' ? undefined : denseLayout(source, page, layers, said, replaced, picture, art, pixels)
+  if (dense && 'missing' in dense) {
+    if (layout.style === 'dense') return { refused: 'missing', missing: dense.missing }
+  } else if (dense) {
+    const index = (((Math.round(pick) - 1) % dense.length) + dense.length) % dense.length
+    return { page: keepMoves(source, setDense(source, dense[index], replaced, index + 1)), pick: index + 1, count: dense.length }
+  }
+  if (layout.style === 'dense' && !series) return { refused: 'dense' }
   let stays = standing(art && picture)
   let found = arrangements(page, words, stays, art, series)
   // Where the engine has no poster for the picture (a wide page), it stays and the words go round it.
@@ -450,7 +462,9 @@ export function generateLayout(source: AxisPage, page: ResolvedPage, layers: Lay
 
   const overrides = { ...source.overrides }
   for (const id of replaced) delete overrides[id]
-  let elements = source.elements.filter(({ id }) => !replaced.has(id))
+  // A chart that was drawn for a dark panel or a photo goes back to the page's own ink.
+  const dressed = new Set(made.filter(([, part]) => part === 'rows').map(([id]) => id))
+  let elements = source.elements.filter(({ id }) => !replaced.has(id)).map((element) => (dressed.has(element.id) && isGraphic(element) ? { ...element, parameters: { ...element.parameters, 'chart.fill': 'open' } } : element))
   if (art && picture && pixels && chosen.art) {
     const own = Math.min(pixels.width, pixels.height) / PAGE
     const { x, y, q } = chosen.art
@@ -463,7 +477,7 @@ export function generateLayout(source: AxisPage, page: ResolvedPage, layers: Lay
     if (opacity !== undefined) overrides[picture] = { opacity }
   }
 
-  const names: Record<string, LayoutText> = Object.fromEntries(made.filter(([, part]) => kept.has(part)))
+  const names: Record<string, MadePart> = Object.fromEntries(made.filter(([, part]) => (kept as Set<string>).has(part)))
   const texts: TextElement[] = []
   const add = (part: LayoutText, element: Omit<TextElement, 'id'>) => {
     const id = freeId({ ...source, elements: [...elements, ...texts] }, part)
@@ -489,6 +503,127 @@ export function generateLayout(source: AxisPage, page: ResolvedPage, layers: Lay
   return { page: keepMoves(source, next), pick: index + 1, count: all.length }
 }
 
+const CHART = 'data-chart'
+
+/** The faces a page needs to be arranged: those of the dense posters only where it is one or has rows. */
+export const generateFaces = (page: AxisPage): FaceName[] => (page.layout?.style === 'dense' || page.elements.some((element) => isGraphic(element) && element.tool === CHART) ? [...new Set([...GENERATE_FACES, ...DENSE_FACES])] : GENERATE_FACES)
+
+/** A picture known by its box alone. */
+function boxInk({ w, h }: Rect): ArtInk {
+  return { l: 0, t: 0, r: w, b: h, top: new Float32Array(), bottom: new Float32Array(), n: w * h * 0.6, mx: w / 2, my: h / 2, inks: () => true }
+}
+
+/** The darkest, the middle and the lightest of a part of a picture, without its few extremes. */
+function tonesOf({ data, width, height }: Pixels, engine: ArtInk): DensePictures['tones'] {
+  const own = Math.min(width, height) / PAGE
+  const ink = scaled({ l: engine.l, r: engine.r, t: engine.t, b: engine.b }, own)
+  return ({ x, y, w, h }) => {
+    const all: number[] = []
+    for (let i = 0; i < 24; i += 1) {
+      for (let j = 0; j < 24; j += 1) {
+        const at = (from: number, size: number, share: number, most: number) => Math.min(most - 1, Math.max(0, Math.round(from + size * share)))
+        const p = 4 * (at(ink.t, ink.b - ink.t, y + (h * (i + 0.5)) / 24, height) * width + at(ink.l, ink.r - ink.l, x + (w * (j + 0.5)) / 24, width))
+        all.push(lightness(`#${[0, 1, 2].map((k) => data[p + k].toString(16).padStart(2, '0')).join('')}`))
+      }
+    }
+    all.sort((a, b) => a - b)
+    return [all[Math.floor(all.length * 0.09)], all[Math.floor(all.length / 2)], all[Math.floor(all.length * 0.91)]]
+  }
+}
+
+const lacks = ({ text }: DensePoster['texts'][number]) => missingIn({ role: 'row', text: text.text, face: text.face, size: text.size, x: 0, y: 0 })
+
+interface Dense {
+  poster: DensePoster
+  /** The page's Data Chart; without one, a poster with rows gets its own. */
+  chart?: string
+  rows: string
+  picture?: string
+  pieces: string[]
+}
+
+/**
+ * A page with rows says a lot: its words stand in groups round them (dense.ts), and so does one that asks
+ * for it. Every other picture on it is a small piece. Undefined where it is neither, has something else that stays, or no such poster holds.
+ */
+function denseLayout(source: AxisPage, page: ResolvedPage, layers: Layer[], words: Record<LayoutText, string>, replaced: Set<string>, picture?: string, art?: Art, pixels?: Pixels): Dense[] | { missing: string } | undefined {
+  const locked = (id: string) => !!page.overrides[id]?.locked
+  const shown = layers.filter(({ id }) => !replaced.has(id) && isFramedOrText(page, id))
+  const graphics = shown.filter((layer) => layer.kind === 'graphic')
+  const charts = source.elements.flatMap((element) => (isGraphic(element) && element.tool === CHART && shown.some(({ id }) => id === element.id) ? [element] : []))
+  if (charts.length > 1 || (!charts.length && page.layout?.style !== 'dense') || shown.some((layer) => locked(layer.id) || layer.kind !== 'graphic')) return undefined
+  const chart = charts.at(0)
+  // The rows are not the picture.
+  if (chart && picture === chart.id) [picture, art] = [undefined, undefined]
+  const rows = chart ? (page.elements.flatMap((element) => (element.id === chart.id && element.kind === 'graphic' ? [element.config.texts.rows ?? ''] : []))[0] ?? '') : (page.layout?.rows ?? '')
+  if (picture && !art) return undefined
+  const small = graphics.filter(({ id }) => id !== chart?.id && id !== picture)
+  const { width, height } = RATIO_SIZES[page.canvas]
+  const { roles } = page.palette
+  const ink = art?.ink
+  // A whole photo is a scene, not a subject, and so is a picture with ink all over.
+  const shows = page.elements.flatMap((element) => (element.id === picture && element.kind === 'graphic' ? [element.config.parameters] : []))[0]
+  const scene = !!ink && (shows?.['mask.view'] === 'photo' || shows?.['print.area'] === 'whole' || ink.n > 0.97 * (ink.r - ink.l) * (ink.b - ink.t))
+  const pieces = small.flatMap((layer) => (layer.kind === 'graphic' ? [boxInk(layer.picture.ink)] : []))
+  const { posters } = densePosters(denseWords(words, rows), { width, height }, page.grid.margin, { ...roles, accent: roles.accent ?? roles.ink, secondary: roles.secondary ?? roles.ink }, { main: ink, scene, pieces, tones: scene && ink && pixels ? tonesOf(pixels, ink) : undefined }, MOST)
+  const whole = posters.filter((poster) => poster.pieces.length === pieces.length && !poster.texts.some((text) => lacks(text).length))
+  // Every arrangement fails for a character that no face of it has: say which.
+  const missing = [...new Set(posters.flatMap(({ texts }) => texts.flatMap(lacks)))]
+  if (!whole.length && missing.length) return { missing: missing.join(' ') }
+  return whole.length ? whole.slice(0, MOST).map((poster) => ({ poster, chart: chart?.id, rows, picture, pieces: small.map(({ id }) => id) })) : undefined
+}
+
+/** The page with a dense poster's frames: the pictures under the words, unless the main one lies over the title. */
+function setDense(from: AxisPage, { poster, chart: own, rows, picture, pieces }: Dense, replaced: Set<string>, pick: number): AxisPage {
+  const chart = own ?? freeId(from, 'rows')
+  const source: AxisPage = own || !poster.chart ? from : { ...from, elements: [...from.elements, { id: chart, tool: CHART, inputs: { rows } }] }
+  const overrides = { ...source.overrides }
+  for (const id of replaced) delete overrides[id]
+  const frames = new Map<string, Rect>([...(poster.chart ? [[chart, poster.chart.frame] as const] : []), ...(picture && poster.art ? [[picture, poster.art.ink] as const] : []), ...poster.pieces.map(({ index, ink }) => [pieces[index], ink] as const)])
+  for (const id of frames.keys()) {
+    const { opacity } = overrides[id] ?? {}
+    delete overrides[id]
+    if (opacity !== undefined) overrides[id] = { opacity }
+  }
+  const elements = source.elements.flatMap((element) => {
+    if (replaced.has(element.id)) return []
+    const frame = frames.get(element.id)
+    if (!frame || !isGraphic(element)) return [element]
+    const fit = element.id === picture && poster.art?.scene ? ('cover' as const) : undefined
+    return [without({ ...element, frame, fit, ...(element.id === chart ? { parameters: { ...element.parameters, ...poster.chart?.parameters } } : {}) })]
+  })
+  const made: Record<string, MadePart> = {}
+  const panels: ShapeElement[] = []
+  for (const { rect: { x, y, w, h }, fill, opacity } of poster.panels) {
+    const id = freeId({ ...source, elements: [...elements, ...panels] }, 'panel')
+    made[id] = 'shape'
+    panels.push({ id, shape: [{ d: `M${Math.round(x)} ${Math.round(y)}h${Math.round(w)}v${Math.round(h)}h${-Math.round(w)}z`, fill }] })
+    if (opacity !== undefined) overrides[id] = { opacity }
+  }
+  const texts: TextElement[] = []
+  for (const { part, text, frame, align } of poster.texts) {
+    const id = freeId({ ...source, elements: [...elements, ...panels, ...texts] }, part)
+    made[id] = part
+    const was = Object.entries(source.layout?.made ?? {}).findLast(([, one]) => one === part)?.[0]
+    const finish = source.elements.find((item) => item.id === was)?.finish
+    texts.push(without({ id, text: text.text, face: text.face, size: text.size, leading: text.leading, color: text.color === 'ink' ? undefined : text.color, vertical: text.vertical || undefined, align: align === 'start' ? undefined : align, frame, finish }) as TextElement)
+  }
+  const is = (id?: string) => elements.filter((element) => element.id === id)
+  if (poster.chart) made[chart] = 'rows'
+  const placed = new Set([chart, picture, ...pieces])
+  // What the arrangement has no place for keeps its side of the picture: a sticker on a photo stays on it.
+  const at = elements.findIndex(({ id }) => (picture ? id === picture : placed.has(id)))
+  const rest = (over: boolean) => elements.filter(({ id }, i) => !placed.has(id) && i > at === over)
+  const main = is(picture)
+  const front = !!poster.art?.front
+  return without({
+    ...source,
+    elements: [...rest(false), ...(poster.art?.scene ? main : []), ...panels, ...(front || poster.art?.scene ? [] : main), ...is(chart), ...texts, ...(front ? main : []), ...pieces.flatMap((id) => is(id)), ...rest(true)],
+    overrides: Object.keys(overrides).length ? overrides : undefined,
+    layout: without({ ...source.layout, rows: own || !poster.chart ? source.layout?.rows : undefined, pick, made }),
+  })
+}
+
 /** The new elements move as those they replace: one more line of the title than before enters as the title's last did. */
 function keepMoves(source: AxisPage, next: AxisPage): AxisPage {
   const moving = new Set(source.timeline?.tracks.map(({ target }) => elementOf(target)))
@@ -502,6 +637,6 @@ function keepMoves(source: AxisPage, next: AxisPage): AxisPage {
   return dropLostTracks(page)
 }
 
-/** What words keep clear of. A shape is their ground, so they may stand on it; a piece lies over the finished page. */
-const isFramedOrText = (page: ResolvedPage, id: string) => page.elements.some((element) => element.id === id && (element.kind === 'text' || (element.kind === 'graphic' && !element.config.tool.piece && isFramed(page, id))))
+/** What words keep clear of. A shape is their ground, so they may stand on it; a piece lies over the finished page, unless it is printed on it. */
+const isFramedOrText = (page: ResolvedPage, id: string) => page.elements.some((element) => element.id === id && (element.kind === 'text' || (element.kind === 'graphic' && (!element.config.tool.piece || element.config.tool.piece.printed) && isFramed(page, id))))
 const scaled = (box: Box, by: number): Box => ({ l: box.l * by, r: box.r * by, t: box.t * by, b: box.b * by })

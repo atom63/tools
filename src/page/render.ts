@@ -115,7 +115,7 @@ export function elementRequest(page: ResolvedPage, element: Graphic, inputs: Too
   if (piece) {
     const { frame = element.frame, rotate = 0 } = page.overrides[element.id] ?? {}
     // In steps, so a drag does not draw it anew for every px.
-    const { w, h } = frame && piece.cut ? frameRect(page.grid, frame) : { w: 0, h: 0 }
+    const { w, h } = frame && (piece.cut || piece.printed) ? frameRect(page.grid, frame) : { w: 0, h: 0 }
     const step = (value: number) => Math.max(4, Math.round(value / 4) * 4)
     request.place = { turn: Math.round(rotate), ...(w && h ? { w: step(w), h: step(h) } : {}) }
   }
@@ -286,8 +286,8 @@ export function composePage(page: ResolvedPage, pictures: Record<string, Picture
     const framed = moved ?? element.frame
     const whole: Rect = element.kind === 'graphic' ? { x: 0, y: 0, w: size.width, h: size.height } : element.kind === 'shape' ? shapeFrame(element.shape.box) : page.grid.area
     const frame = framed ? frameRect(page.grid, framed) : whole
-    // What lies on a board is not printed on it, so no metal shines through; an overlay sheet and clear glass let it, and lines are printed.
-    const lies = element.kind === 'sheet' || (element.kind === 'graphic' && !!element.config.tool.piece && !element.config.tool.piece.sheet && !pictures[id]?.backdrop?.bend && !pictures[id]?.construct)
+    // What lies on a board is not printed on it, so no metal shines through; an overlay sheet and clear glass let it, and lines and charts are printed.
+    const lies = element.kind === 'sheet' || (element.kind === 'graphic' && !!element.config.tool.piece && !element.config.tool.piece.sheet && !element.config.tool.piece.printed && !pictures[id]?.backdrop?.bend && !pictures[id]?.construct)
     const finish = element.finish ?? (lies && page.finish && page.finish.kind !== 'holo-film' ? ({ kind: 'white' } as const) : undefined)
     const extras = (box: Rect) => {
       const split = element.split && splitOf(foldsOn(page.fold, element.side, size.height), box)

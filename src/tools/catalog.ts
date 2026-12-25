@@ -27,6 +27,7 @@ export const TOOL_CATALOG: ToolCatalogEntry[] = [
   { toolId: 'type-cone', number: 16, preview: { parameterId: 'cone.turn', to: 1 } },
   { toolId: 'type-flake', number: 17, preview: { parameterId: 'flake.turn', to: 3 } },
   { toolId: 'cut-card', number: 18, preview: { parameterId: 'card.clear', to: 0 } },
+  { toolId: 'data-chart', number: 19, preview: { parameterId: 'chart.grow', to: 0 } },
   { toolId: 'ribbed-glass', number: 20, preview: { parameterId: 'glass.bend', to: 0.1 } },
   { toolId: 'photo-tiles', number: 21, preview: { parameterId: 'tiles.change', to: 0 } },
   { toolId: 'construction', number: 22, preview: { parameterId: 'lines.reach', to: 0 } },

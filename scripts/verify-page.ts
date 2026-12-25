@@ -667,6 +667,24 @@ try {
     }
   })
 
+  await check('an overprint makes a third colour where two inks meet, and leaves each alone elsewhere', async () => {
+    const block = (id: string, fill: string, x: number, more = {}) => ({ id, shape: [{ d: 'M0 0H100V100H0Z', fill }], frame: { x, y: 500, w: 800, h: 800 }, ...more })
+    const colors = async (palette: string, more: object) => {
+      const { svg } = await draw(page({ palette, elements: [block('under', 'accent', 200), block('over', 'secondary', 600, { overprint: true, ...more })] } as never))
+      const { data, width } = await pixels(svg, '4:5')
+      return [400, 800, 1200].map((x) => { const i = (Math.round(450) * width + x / 2) * 4; return [data[i], data[i + 1], data[i + 2]] })
+    }
+    const light = ([r, g, b]: number[]) => r + g + b
+    for (const [palette, darker] of [['ref-cream-blue', true], ['ref-black-yellow-orange', false]] as const) {
+      const plain = await colors(palette, { overprint: false })
+      for (const more of [{}, { split: true }, { fit: 'cover' }]) {
+        const [one, both, two] = await colors(palette, more)
+        assert.deepEqual(one, plain[0], `${palette}: the ink under it changes where nothing lies on it`)
+        assert.ok(darker ? light(both) < Math.min(light(one), light(two)) : light(both) > Math.max(light(one), light(two)), `${palette}: ${both} where ${one} and ${two} meet`)
+      }
+    }
+  })
+
   const inkOnPage = async (svg: string) => {
     const { data, width, height } = await pixels(svg, '4:5', 1)
     const ink = inkBounds(data, width, height, '#FFFFFF')

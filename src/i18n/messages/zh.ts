@@ -664,6 +664,8 @@ export const zh = {
   'page.fold.loop': '做成开合动画',
   'page.fold.note': '选中元素时纸会摊开，方便编辑。折纸只在 PNG 和视频里，SVG 导出的是摊开的整张纸。',
   'page.fold.unsupported': '这个浏览器没有 WebGL 2，画不出折纸。',
+  'page.overprint': '叠印',
+  'page.overprint.hint': '下面的颜色透过油墨，两种颜色叠出第三种。',
   'page.split': '沿折线切开',
   'page.split.hint': '下半部分印到褶子下面，合上时拼成完整的一个。',
   'page.split.none': '现在没有折线穿过它，移到折线上才会切开。',

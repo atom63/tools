@@ -19,6 +19,9 @@ Take one or two of the moves for a subject that asks for them; do not copy a who
 - The photo is repeated, cropped or set in tiles, and type fills the page edge to edge (Ref).
 - Here: `photo-print` with `print.method` `grit`, or `photo-tiles`. Take a subject with a clear outline: a bird, a cat, a runner.
   A cut-out in one ink over huge type in the other is the strongest use (Ours).
+- Where the two inks meet they make a third colour (Ref): put `"overprint": true` on the picture or the type that lies on top,
+  and keep the paler ink below. Orange under blue works; two dark inks turn to mud (Ours).
+- `tiles.cut` `repeat` makes a crowd of one figure, `uneven` keeps a building or a street from reading as a contact sheet (Ours).
 - Add `riso` or `newsprint` paper, not both paper wear and heavy grit (Ours).
 
 ## Ribbed glass
@@ -27,4 +30,5 @@ Take one or two of the moves for a subject that asks for them; do not copy a who
 - Few colours, soft light, small quiet type, one large word (Ref).
 - Here: `ribbed-glass` over a half or two thirds of the page, from edge to edge. Let the title run from the clear part into the
   glass, and lay the small type on the glass over a dark, even part of the picture (Ours).
+- Glass over a part of the title, with the rest in the clear, reads best; over all of it, only a very large word survives (Ours).
 - Wide ribs (56 px and up) for type, narrow ones (18 to 36) for a photo alone (Ours).

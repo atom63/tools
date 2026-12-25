@@ -263,6 +263,8 @@ export type Layer = {
   clipped: boolean
   /** Cut in two at a fold: the part below `at` is drawn `gap` px lower. */
   split?: { at: number; gap: number }
+  /** How its ink mixes with what is under it. */
+  over?: 'multiply' | 'screen'
   finish?: Finish
 } & (
   | { kind: 'graphic'; picture: Picture; x: number; y: number; scale: number }
@@ -276,6 +278,8 @@ export function composePage(page: ResolvedPage, pictures: Record<string, Picture
   const { roles } = page.palette
   const layers: Layer[] = []
   const notices: Notice[] = []
+  const ground = [1, 3, 5].map((at) => parseInt(roles.background.slice(at, at + 2), 16))
+  const mixes = 0.3 * ground[0] + 0.59 * ground[1] + 0.11 * ground[2] > 100 ? ('multiply' as const) : ('screen' as const)
   for (const element of visible(page)) {
     const { id, align, anchor } = element
     const { frame: moved, rotate = 0, opacity = 1 } = page.overrides[id] ?? {}
@@ -287,7 +291,7 @@ export function composePage(page: ResolvedPage, pictures: Record<string, Picture
     const finish = element.finish ?? (lies && page.finish && page.finish.kind !== 'holo-film' ? ({ kind: 'white' } as const) : undefined)
     const extras = (box: Rect) => {
       const split = element.split && splitOf(foldsOn(page.fold, element.side, size.height), box)
-      return { ...(split ? { split } : {}), ...(finish ? { finish } : {}) }
+      return { ...(split ? { split } : {}), ...(element.overprint ? { over: mixes } : {}), ...(finish ? { finish } : {}) }
     }
     if (element.kind === 'graphic' || element.kind === 'sheet') {
       const picture = pictures[id]
@@ -631,7 +635,12 @@ export function pageDrawer(page: ResolvedPage, pictures: Record<string, Picture>
       return cutAt(split, size, `<g data-element="${id}"${transform ? ` transform="${transform}"` : ''}${clipped ? ` clip-path="url(#${id}__frame)"` : ''}${opacity < 1 ? ` opacity="${fmt(opacity)}"` : ''}>${body}</g>`)
     }
     /** Every element as it is written where text turns colour so. */
-    const writeAll = ({ over }: TextTurns) => moved.map((layer, index) => {
+    const writeAll = (turns: TextTurns) => moved.map((layer, index) => {
+      const written = writeOne(turns, layer, index)
+      // The mix is on the outermost group: inside a cut or a mask there would be nothing to mix with.
+      return layer.over ? `<g style="mix-blend-mode:${layer.over}">${written}</g>` : written
+    })
+    const writeOne = ({ over }: TextTurns, layer: Layer, index: number) => {
       const { id, opacity, split } = layer
       const lines = constructSvg(layer, moved, page.canvas, frames[id])
       if (lines) return `<g data-element="${id}"${opacity < 1 ? ` opacity="${fmt(opacity)}"` : ''}>${lines}</g>`
@@ -644,7 +653,7 @@ export function pageDrawer(page: ResolvedPage, pictures: Record<string, Picture>
         return `<g data-element="${id}"${opacity < 1 ? ` opacity="${fmt(opacity)}"` : ''}>${through(turned.own, lettered(layer) ?? bodies[index])}${turned.turns.map(({ color, mask }, copy) => through(mask, lettered(layer, color, `__copy${copy}`) ?? copies.get(`${id} ${color}`)!)).join('')}</g>`
       }
       return stand(layer, layer.kind === 'graphic' && frames[id] ? drawn(layer, frames[id]) : layer.kind === 'shape' && layer.corners ? shapeSvg(layer, page.palette.roles) : (lettered(layer) ?? bodies[index]))
-    })
+    }
     // Under a translucent sheet, all that lies there is one group, so it can be drawn once more through the sheet.
     const body = (written: string[], without?: Set<string>) => written.reduce((below, element, index) => {
       if (without?.has(moved[index].id)) return below

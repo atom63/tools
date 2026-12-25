@@ -141,6 +141,8 @@ interface InFrame {
   finish?: Pick<Finish, 'kind'> & Partial<Finish>
   /** Cut along the fold that crosses it, its lower part printed below the pleat: its halves meet when the page closes. */
   split?: boolean
+  /** Printed over what is there with ink that lets it through, so two colours make a third. On a dark ground the two add as light. */
+  overprint?: boolean
   /** Printed on the back of the sheet, which shows through the paper. */
   side?: 'back'
 }
@@ -255,7 +257,7 @@ export interface ResolvedShape {
   textOver?: TextColor
 }
 
-export type ResolvedElement = { id: string; frame?: Frame; align: Align; anchor: Align; split?: true; side?: 'back'; finish?: Finish } & (
+export type ResolvedElement = { id: string; frame?: Frame; align: Align; anchor: Align; split?: true; overprint?: true; side?: 'back'; finish?: Finish } & (
   | { kind: 'graphic'; config: ResolvedConfig; ownPalette: boolean; fit: Fit }
   | { kind: 'shape'; shape: ResolvedShape; fit: ShapeFit }
   | { kind: 'text'; text: ResolvedText }

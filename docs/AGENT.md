@@ -258,6 +258,9 @@ A page file has `"format": "axis/2"`. It lists elements from back to front: pict
 - `construction` has no picture of its own: it draws lines from the boxes of the page's other elements, the largest
   `lines.count` of them. Frame it to the whole page, after what it measures and before type it should not cross.
   Numbers are real (page px or degrees) and are left out where they would lie on an element.
+- `"overprint": true` on any element prints it in ink that lets through what is under it: a blue cat over an orange word
+  makes a third, darker colour where they meet, as in two-colour offset. On a dark ground the colours add as light. It needs
+  two clear colours, neither near black; the paler one goes underneath. Not for small text over a picture.
 - `fold` pleats the page as one thin sheet, after the paper and its wear: `{ "lines": [{ "at", "depth" }], "amount", "thickness", "ground" }`.
   Write the page as the open sheet. `at` is a fold in canvas px from the top; the strip of `depth` px under it turns back,
   and as much again lies beneath the panel above, so a closed fold hides `2 × depth` px from `at` down. Up to four lines,

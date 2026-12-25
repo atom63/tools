@@ -434,7 +434,7 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
                 <>
                   {through ? <g id={under}>{below}</g> : below}
                   {through ? cut(<g dangerouslySetInnerHTML={{ __html: through }} />) : null}
-                  {body}
+                  {layer.over ? <g className="layout-canvas__overprint" data-mix={layer.over}>{body}</g> : body}
                 </>
               )
               const shared = {

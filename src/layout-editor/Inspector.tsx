@@ -135,6 +135,7 @@ function PlacePanel({ editor: { page, resolved, layers, edit, preview, setDraft 
           <AlignPad value={{ align, anchor }} onDraft={(stand) => preview(stand && ((now) => patchElement(now, id, stand)))} onChange={(stand) => edit((now) => patchElement(now, id, stand), `${id}:stand`)} />
         </ControlRow>
       ) : null}
+      <SwitchField id="layout-overprint" label={t('page.overprint')} description={t('page.overprint.hint')} checked={!!element.overprint} onChange={(on) => edit((now) => patchElement(now, id, { overprint: on || undefined }))} />
       {fold ? (
         <SwitchField
           id="layout-split"

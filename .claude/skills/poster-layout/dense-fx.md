@@ -17,7 +17,7 @@ Use five or six layers. Each has one job; choose it from the subject, bottom to 
 | 2 Print | `effects` | `grain` always; `chromatic` or `halftone` where the ink is flat and bold | grain 0.2 to 0.25, chromatic 2 to 4, halftone up to 0.12 |
 | 3 Pieces | elements `sticker`, `tape`, `object` | Two or three kinds: the picture as a cut-out sticker or on torn paper, tape under a row, one badge | They carry words or hold something |
 | 4 Finish | `finish` on one or two texts, `light` | `foil` or `holo` on the title or the date, `relief` 0.3 to 0.35 | `light` 0.1 to 0.2 |
-| 5 Wear | `wear` | Always, for the folds and stains that tie the pieces to the paper | dirt 0.6 to 1, wear 0.03 to 0.07 |
+| 5 Wear | `wear` | Always, for the folds and stains that tie the pieces to the paper | dirt 0.6 to 1 (0.3 to 0.4 under small light text on a dark ground), wear 0 to 0.07 |
 | 6 Film | `film` | `crumpled` on bright flat ink, `scuffed` on dark or old paper, `sleeve` on a document | crumpled 0.3 to 0.55, scuffed 0.45 to 1, sleeve 0.45 |
 
 One layer leads and can be seen across a room, nearly always the finish on the title; the others support it.
@@ -43,6 +43,16 @@ One layer leads and can be seen across a room, nearly always the finish on the t
   sixth layer keep `wear.wear` under 0.07, and drop `halftone` first when a line breaks up.
 - **Change the seeds** of `wear` and `film` until no fold or streak runs through a date, a time or an address.
 - **Vary the set:** another paper, lead and piece on each poster.
+
+## Drawn lettering and dark grounds
+
+Seen on nine posters with drawn titles.
+
+- Silver foil on a dark ground: `relief` about 0.15. At 0.45 the bevel's shades fall to the ground's tone and characters break up.
+- `holo` at 0.4 and `uv` at 0.4 to 0.75 stay readable on lettering.
+- Small light text on a dark ground: `wear.dirt` 0.3 to 0.4 with `wear.wear` 0. More dirt speckles it.
+- A `cutout` sticker is fitted by its subject's box: size its frame from the picture's ink, or a set of stickers comes out at
+  different scales.
 
 ## Never together
 

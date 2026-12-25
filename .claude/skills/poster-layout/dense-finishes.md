@@ -21,34 +21,11 @@ printed on, and give every poster of a set another.
 
 ## Page keys
 
-Merge these into the page file. `seed` moves the folds, creases and stains: when one runs through small text, try another.
+`axis apply poster.axis.json 街头` puts a mode on a page, by its Chinese or English name; `axis formulas 街头` prints its keys. The numbers are
+kept in `src/formulas/formulas.json` and nowhere else. `seed` moves the folds, creases and stains: when one runs through
+small text, try another. The films of the second table (shrink, sleeve, scuffed) go on the same way.
 
-```json
-{
-  "copy": { "paper": { "kind": "copier", "amount": 1 }, "effects": { "grain": { "amount": 0.2, "size": 2.5 } } },
-  "sealed": { "paper": { "kind": "riso", "amount": 0.8 }, "film": { "kind": "crumpled", "amount": 0.5, "shine": 0.5, "seed": 4 } },
-  "foil": { "light": 0.15 },
-  "street": {
-    "paper": { "kind": "paste", "amount": 1.1, "seed": 2 }, "wear": { "dirt": 0.6, "wear": 0.08, "seed": 3 },
-    "effects": { "halftone": { "amount": 0.18, "cell": 5, "angle": 45 } }
-  },
-  "pocket": { "paper": { "kind": "map", "amount": 0.6, "seed": 4 }, "wear": { "dirt": 0.5, "wear": 0, "seed": 2 } },
-  "blueprint": { "paper": { "kind": "blueprint", "amount": 0.9 } },
-  "carton": { "paper": { "kind": "corrugated", "amount": 0.9 } },
-  "misprint": {
-    "paper": { "kind": "screen", "amount": 1 },
-    "effects": { "chromatic": { "amount": 4, "angle": 20, "follow": 0 }, "grain": { "amount": 0.2, "size": 3 } }
-  },
-  "signal": {
-    "effects": {
-      "chromatic": { "amount": 5, "angle": 0, "follow": 1 }, "halftone": { "amount": 0.25, "cell": 5, "angle": 0 },
-      "grain": { "amount": 0.25, "size": 2 }
-    }
-  }
-}
-```
-
-- **foil** also needs `"finish": { "kind": "foil", "tint": "gold", "relief": 0.3 }` on the title, and on nothing small.
+- **foil** goes on the largest text, and on nothing small. 烫银 and 烫红 give silver and red.
 - **copy** and **carton** take tape at two corners: `tape` elements 240 × 66 px, `masking` or `kraft`, turned 45° with their
   middle 30 px from the corner, last in `elements`. Longer tape covers the title.
 - `signal` has no paper.
@@ -62,14 +39,14 @@ for a page 1600 px wide.
 | Mode | What to do | Fits | Watch |
 | --- | --- | --- | --- |
 | **die-cut** 贴纸 | The picture as a `sticker` with `sticker.shape` `cutout`, plus a row of small copies that counts something | One clear figure | Peel a corner with no text beside it: the lifted corner covers what is there |
-| **shrink** 缩膜 | `film` `pulled`, amount 0.6, shine 0.7, and one `burst` sticker | Heavy type, food, goods | At 0.9 the streaks cut lines under 90 px |
+| **shrink** 缩膜 | `film` `pulled`, and one `burst` sticker | Heavy type, food, goods | At 0.9 the streaks cut lines under 90 px |
 | **electric** 电工胶带 | `black` tape as the ground of each vertical or horizontal label | Hours, lists, bright type | Text needs 20 px of tape on both sides |
 | **masking** 纸胶带 | One strip of `masking` tape, 108 px high, for each row; the row's text in the page's dark colour | Track lists, schedules | Start the strip 45 px before the text: its torn end is rough |
-| **sleeve** 文件袋 | `film` `sleeve`, amount 0.45, shine 0.6 | Patterns, instructions, papers to keep | Creases gather at the margins: try seeds until the address reads |
+| **sleeve** 文件袋 | `film` `sleeve` | Patterns, instructions, papers to keep | Creases gather at the margins: try seeds until the address reads |
 | **specimen** 标本 | Three strips of `masking` tape holding the picture, one `label` sticker with its name | Plants, objects, plates with leaders | Tape under the leaders, never over a text |
 | **torn** 撕贴 | `torn-kraft` behind the figure, `duct` tape at two corners and over what is crossed out | Ink drawings, collage | `duct` lets the print through; only dark text reads on it |
 | **dots** 圆贴 | Every number a `circle` sticker, its size growing with the value | Scales, steps, prices | Text beside the sticker, centred on it |
-| **scuffed** 磨花 | `film` `scuffed`, amount 1, shine 0.9, and `holo` `label` stickers for the marked words | Black grounds, music, night | On a pale ground the scratches hardly show |
+| **scuffed** 磨花 | `film` `scuffed`, and `holo` `label` stickers for the marked words | Black grounds, music, night | On a pale ground the scratches hardly show |
 
 Use one kind of piece per poster, two at most. A sticker's own colours come from its `palette.preset`. Do not combine these with
 a mode of the first table that also has film, folds or halftone.

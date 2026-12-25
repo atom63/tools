@@ -29,6 +29,19 @@ shell's folder; `axis new` writes them relative to the new file. `axis new` refu
 use, so a written file always means what was asked. `axis render` prints the warnings of every file
 it reads (and of the ones it takes pictures `from`) and stops at the first error.
 
+## A poster asked for in one line
+
+A request such as 「满色大字 + 错版 + 电工胶带，题目 夜班，1 张」 is made of names: an idea, a look, fx and deco.
+
+```bash
+axis formulas                                  # all the names
+axis formulas "满色大字 + 错版，题目 夜班"         # what they mean, how they are built, a page file to start from
+axis apply poster.axis.json "错版 + 封膜" -o b.axis.json   # puts fx (paper and print) and films on a page
+```
+
+`--json` gives the same as data. The list is `src/formulas/formulas.json`; how to turn a request into a poster is in
+`.claude/skills/poster-layout/formulas.md`.
+
 ## When someone opens the folder
 
 Someone may open your folder with `npm run studio -- <folder>` (in this repository) to look at and adjust

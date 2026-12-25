@@ -1,0 +1,27 @@
+{
+  "format": "axis/2",
+  "canvas": "4:5",
+  "palette": "ref-orange-black",
+  "overrides": {},
+  "paper": {"kind": "riso", "amount": 0.7, "seed": 4},
+  "elements": [
+    {"id": "tiles", "tool": "photo-tiles", "fit": "cover", "frame": {"x": 0, "y": 630, "w": 1600, "h": 900}, "parameters": {"tiles.columns": 8, "tiles.cut": "repeat", "tiles.change": 0.22, "tiles.gap": 0, "tiles.method": "grit"}, "inputs": {"subject": {"sample": "long-coat"}}, "seed": 5, "canvas": "16:9"},
+    {"id": "t1", "text": "先走一步", "face": "hanNarrow", "size": 541.9, "leading": 1.2, "tracking": 0, "color": "ink", "align": "start", "frame": {"x": 56, "y": 83, "w": 3000, "h": 1500}},
+    {"id": "t2", "text": "LEAVING EARLY", "face": "bebas", "size": 177.2, "leading": 1.2, "tracking": 0, "color": "ink", "align": "start", "frame": {"x": 56, "y": 1622, "w": 3000, "h": 1500}},
+    {"id": "t3", "text": "20:10", "face": "bebas", "size": 44, "leading": 1.2, "tracking": 0, "color": "accent", "align": "start", "frame": {"x": 900, "y": 1602, "w": 1500, "h": 1500}},
+    {"id": "t4", "text": "明天要早起", "face": "hanSans", "size": 36, "leading": 1.2, "tracking": 0, "color": "ink", "align": "start", "frame": {"x": 1000, "y": 1605, "w": 1500, "h": 1500}},
+    {"id": "t5", "text": "20:35", "face": "bebas", "size": 44, "leading": 1.2, "tracking": 0, "color": "accent", "align": "start", "frame": {"x": 900, "y": 1668, "w": 1500, "h": 1500}},
+    {"id": "t6", "text": "最后一班车", "face": "hanSans", "size": 36, "leading": 1.2, "tracking": 0, "color": "ink", "align": "start", "frame": {"x": 1000, "y": 1672, "w": 1500, "h": 1500}},
+    {"id": "t7", "text": "21:05", "face": "bebas", "size": 44, "leading": 1.2, "tracking": 0, "color": "accent", "align": "start", "frame": {"x": 900, "y": 1734, "w": 1500, "h": 1500}},
+    {"id": "t8", "text": "猫还没喂", "face": "hanSans", "size": 36, "leading": 1.2, "tracking": 0, "color": "ink", "align": "start", "frame": {"x": 1000, "y": 1737, "w": 1500, "h": 1500}},
+    {"id": "t9", "text": "21:40", "face": "bebas", "size": 44, "leading": 1.2, "tracking": 0, "color": "accent", "align": "start", "frame": {"x": 1240, "y": 1602, "w": 1500, "h": 1500}},
+    {"id": "t10", "text": "有点头疼", "face": "hanSans", "size": 36, "leading": 1.2, "tracking": 0, "color": "ink", "align": "start", "frame": {"x": 1340, "y": 1606, "w": 1500, "h": 1500}},
+    {"id": "t11", "text": "22:15", "face": "bebas", "size": 44, "leading": 1.2, "tracking": 0, "color": "accent", "align": "start", "frame": {"x": 1240, "y": 1668, "w": 1500, "h": 1500}},
+    {"id": "t12", "text": "去接个电话", "face": "hanSans", "size": 36, "leading": 1.2, "tracking": 0, "color": "ink", "align": "start", "frame": {"x": 1340, "y": 1671, "w": 1500, "h": 1500}},
+    {"id": "t13", "text": "23:00", "face": "bebas", "size": 44, "leading": 1.2, "tracking": 0, "color": "accent", "align": "start", "frame": {"x": 1240, "y": 1734, "w": 1500, "h": 1500}},
+    {"id": "t14", "text": "其实没事", "face": "hanSans", "size": 36, "leading": 1.2, "tracking": 0, "color": "ink", "align": "start", "frame": {"x": 1340, "y": 1738, "w": 1500, "h": 1500}},
+    {"id": "t15", "text": "2.14 周日 19:30", "face": "hanSans", "size": 38, "leading": 1.2, "tracking": 0, "color": "ink", "align": "start", "frame": {"x": 58, "y": 1911, "w": 1500, "h": 1500}},
+    {"id": "t16", "text": "南站小剧场", "face": "hanSans", "size": 38, "leading": 1.2, "tracking": 0, "color": "ink", "align": "center", "frame": {"x": 50, "y": 1911, "w": 1500, "h": 1500}},
+    {"id": "t17", "text": "可以提前离场", "face": "hanSans", "size": 38, "leading": 1.2, "tracking": 0, "color": "ink", "align": "end", "frame": {"x": 42, "y": 1911, "w": 1500, "h": 1500}}
+  ]
+}

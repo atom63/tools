@@ -1,0 +1,30 @@
+{
+  "format": "axis/2",
+  "canvas": "4:5",
+  "palette": "ref-cream-blue",
+  "overrides": {"rc": {"rotate": 2}, "cl": {"rotate": 4}},
+  "elements": [
+    {"id": "shape1", "shape": [{"d": "M56 560h760v1080h-760Z", "fill": "#f4b41f"}]},
+    {"id": "t2", "text": "先走一步", "face": "hanGlow", "size": 383.0, "leading": 1.2, "tracking": 0, "color": "secondary", "align": "start", "frame": {"x": 56, "y": 74, "w": 3000, "h": 1500}},
+    {"id": "pic3", "tool": "subject-mask", "preset": "cutout", "inputs": {"subject": {"sample": "long-coat"}}, "fit": "contain", "frame": {"x": 264, "y": 578, "w": 344, "h": 1034}},
+    {"id": "rc", "tool": "object", "fit": "contain", "frame": {"x": 850, "y": 460, "w": 700, "h": 1240}, "parameters": {"object.kind": "receipt"}},
+    {"id": "t4", "text": "20:10", "face": "specialElite", "size": 46, "leading": 1.2, "tracking": 0, "color": "ink", "align": "start", "frame": {"x": 1040, "y": 711, "w": 1500, "h": 1500}},
+    {"id": "t5", "text": "明天要早起", "face": "hanSans", "size": 44, "leading": 1.2, "tracking": 0, "color": "ink", "align": "start", "frame": {"x": 1040, "y": 761, "w": 1500, "h": 1500}},
+    {"id": "t6", "text": "20:35", "face": "specialElite", "size": 46, "leading": 1.2, "tracking": 0, "color": "ink", "align": "start", "frame": {"x": 1040, "y": 853, "w": 1500, "h": 1500}},
+    {"id": "t7", "text": "最后一班车", "face": "hanSans", "size": 44, "leading": 1.2, "tracking": 0, "color": "ink", "align": "start", "frame": {"x": 1040, "y": 904, "w": 1500, "h": 1500}},
+    {"id": "t8", "text": "21:05", "face": "specialElite", "size": 46, "leading": 1.2, "tracking": 0, "color": "ink", "align": "start", "frame": {"x": 1040, "y": 995, "w": 1500, "h": 1500}},
+    {"id": "t9", "text": "猫还没喂", "face": "hanSans", "size": 44, "leading": 1.2, "tracking": 0, "color": "ink", "align": "start", "frame": {"x": 1040, "y": 1046, "w": 1500, "h": 1500}},
+    {"id": "t10", "text": "21:40", "face": "specialElite", "size": 46, "leading": 1.2, "tracking": 0, "color": "ink", "align": "start", "frame": {"x": 1040, "y": 1137, "w": 1500, "h": 1500}},
+    {"id": "t11", "text": "有点头疼", "face": "hanSans", "size": 44, "leading": 1.2, "tracking": 0, "color": "ink", "align": "start", "frame": {"x": 1040, "y": 1188, "w": 1500, "h": 1500}},
+    {"id": "t12", "text": "22:15", "face": "specialElite", "size": 46, "leading": 1.2, "tracking": 0, "color": "ink", "align": "start", "frame": {"x": 1040, "y": 1279, "w": 1500, "h": 1500}},
+    {"id": "t13", "text": "去接个电话", "face": "hanSans", "size": 44, "leading": 1.2, "tracking": 0, "color": "ink", "align": "start", "frame": {"x": 1040, "y": 1330, "w": 1500, "h": 1500}},
+    {"id": "t14", "text": "23:00", "face": "specialElite", "size": 46, "leading": 1.2, "tracking": 0, "color": "ink", "align": "start", "frame": {"x": 1040, "y": 1421, "w": 1500, "h": 1500}},
+    {"id": "t15", "text": "其实没事", "face": "hanSans", "size": 44, "leading": 1.2, "tracking": 0, "color": "ink", "align": "start", "frame": {"x": 1040, "y": 1472, "w": 1500, "h": 1500}},
+    {"id": "cl", "tool": "object", "fit": "contain", "frame": {"x": 1140, "y": 440, "w": 130, "h": 210}, "parameters": {"object.kind": "binder-clip"}},
+    {"id": "t16", "text": "LEAVING EARLY", "face": "zalandoWideBold", "size": 102.3, "leading": 1.2, "tracking": 0, "color": "ink", "align": "start", "frame": {"x": 56, "y": 1713, "w": 3000, "h": 1500}},
+    {"id": "t17", "text": "2.14", "face": "zalandoWideBold", "size": 140, "leading": 1.2, "tracking": -20, "color": "secondary", "align": "end", "frame": {"x": 44, "y": 1704, "w": 1500, "h": 1500}},
+    {"id": "t18", "text": "周日 19:30", "face": "hanSans", "size": 36, "leading": 1.2, "tracking": 0, "color": "ink", "align": "start", "frame": {"x": 58, "y": 1905, "w": 1500, "h": 1500}},
+    {"id": "t19", "text": "南站小剧场", "face": "hanSans", "size": 36, "leading": 1.2, "tracking": 0, "color": "ink", "align": "center", "frame": {"x": 50, "y": 1905, "w": 1500, "h": 1500}},
+    {"id": "t20", "text": "可以提前离场", "face": "hanSans", "size": 36, "leading": 1.2, "tracking": 0, "color": "ink", "align": "end", "frame": {"x": 42, "y": 1905, "w": 1500, "h": 1500}}
+  ]
+}

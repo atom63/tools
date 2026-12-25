@@ -4,9 +4,12 @@ import type { AxisPage } from '../../src/page/types'
 import type { FaceName } from '../../src/tools/layout/face'
 import { familyOf } from '../../src/layout-editor/families'
 import { en } from '../../src/i18n/messages/en'
-import { corner, find, holdPage, library, onScreen, paper, play, rest, settled, shape, slide, STAND, tap, tile, timeline, used } from './posters'
+import { corner, drawn, find, holdPage, library, onScreen, paper, play, rest, settled, shape, slide, STAND, tap, tile, timeline, used } from './posters'
 import call from './zero/call.axis.json' with { type: 'json' }
+import drum from './zero/drum.axis.json' with { type: 'json' }
 import land from './zero/land.axis.json' with { type: 'json' }
+import stairs from './zero/stairs.axis.json' with { type: 'json' }
+import swim from './zero/swim.axis.json' with { type: 'json' }
 
 /**
  * Posters made from nothing: home, a blank page, then every word typed, set and put in its place by hand. The finished
@@ -68,12 +71,13 @@ class Making {
     await page.mouse.move(0, 0)
   }
 
-  /** A blank page, in its colours. */
-  async begin(d: Director, colours: string) {
+  /** A blank page, in its colours; without any it keeps the white it starts with. */
+  async begin(d: Director, colours?: string) {
     await d.hold(500)
     await tap(d, d.page.getByText('Blank page').first())
     await d.page.locator('.layout-canvas__svg').waitFor()
     await d.hold(500)
+    if (!colours) return
     await library(d, 'Colours')
     await d.click(tile(d, new RegExp(`^${colours}`)))
     await d.hold(300)
@@ -107,18 +111,34 @@ class Making {
     await corner(d, 7, (last.x + last.width / 2 - at.x) / zoom, (first.y + first.height / 2 - at.y) / zoom + h)
   }
 
+  /** Words wider than the frame they came in would break: its last corner is pulled out until they stand as they should. */
+  private async wider(d: Director, id: string) {
+    const [first, last] = await Promise.all([0, 7].map(async (n) => (await d.page.locator(`[data-handle="${n}"]`).boundingBox())!))
+    const { zoom } = STAND.zero
+    const need = this.boxes[id].w + 60
+    if ((last.x - first.x) / zoom >= need) return
+    const at = await onScreen(d, 0, 0)
+    await corner(d, 7, (first.x + first.width / 2 - at.x) / zoom + need, (last.y + last.height / 2 - at.y) / zoom)
+  }
+
   /** The newest picture or shape, pulled by two corners to where the finished page has `id`. */
   async size(d: Director, id: string) {
     const { frame } = this.sheet.elements.find((element) => element.id === id) as { frame?: Box }
     const { x, y, w, h } = frame ?? this.boxes[id]
+    // A corner stops short of the one across from it: where the picture goes past its far edge, that edge leads.
+    const far = (await d.page.locator('[data-handle="7"]').boundingBox())!
+    const { zoom } = STAND.zero
+    const at = await onScreen(d, 0, 0)
+    const right = (far.x + far.width / 2 - at.x) / zoom
+    if (x > right - 160) await corner(d, 7, x + w, (far.y + far.height / 2 - at.y) / zoom)
     await corner(d, 0, x, y)
     await corner(d, 7, x + w, y + h)
   }
 
-  /** Gives the element that stands at `id` its way in. */
-  async enters(d: Director, id: string, way: string) {
+  /** Gives the element that stands at `id` its way in; `down` is how far down it is pressed, where nothing lies on it. */
+  async enters(d: Director, id: string, way: string, down = 0.5) {
     const { x, y, w, h } = this.boxes[id]
-    const at = await onScreen(d, x + w / 2, y + h / 2)
+    const at = await onScreen(d, x + w / 2, y + h * down)
     await d.moveTo(at.x, at.y, 450)
     await d.press()
     await tap(d, timeline(d).getByRole('button', { name: 'Entrance', exact: true }), QUICK)
@@ -150,6 +170,7 @@ class Making {
     if ((await settings.getAttribute('aria-pressed')) !== 'true') await tap(d, settings, QUICK)
     await this.set(d, words)
     if (words.vertical && from !== 'copy') await this.taller(d, 1100)
+    if (!words.vertical) await this.wider(d, id)
     // The words are drawn again a moment after they are typed; until then their box is the old one.
     await settled(page)
     await this.place(d, id)
@@ -189,6 +210,21 @@ const QUICK = 260
 
 const before = new Making(land as unknown as AxisPage)
 const answer = new Making(call as unknown as AxisPage)
+const metres = new Making(swim as unknown as AxisPage)
+const mouth = new Making(drum as unknown as AxisPage)
+const climb = new Making(stairs as unknown as AxisPage)
+
+/** Prints a photo of the library on the page, where the finished page has it. */
+async function print(d: Director, poster: Making, preset: RegExp) {
+  await library(d, 'Graphics')
+  await rest(d)
+  await find(d, 'photo print')
+  await tap(d, tile(d, preset))
+  await settled(d.page)
+  await poster.size(d, 'photo')
+  await tap(d, d.page.getByRole('button', { name: 'Fill and crop' }), QUICK)
+  await settled(d.page)
+}
 
 export const zeroScenes: Scene[] = [
   {
@@ -260,6 +296,86 @@ export const zeroScenes: Scene[] = [
       await slide(d, d.page.locator('#layout-wear-wear'), [0.5, 0.22], 900)
       await answer.enters(d, 'photo', 'Drop')
       await answer.enters(d, 'answer', 'Rise')
+      await rest(d)
+      await play(hand, 0.6)
+    },
+  },
+  {
+    id: 'zero-metres',
+    title: '五十米 Fifty Metres, from a blank page',
+    setup: metres.setup,
+    async run(hand) {
+      const d = brisk(hand)
+      await metres.begin(d, 'Cream & Blue')
+      await library(d, 'Text')
+      await metres.say(d, 'title', 'Sans title')
+      await print(d, metres, /Riso · Swimmer/)
+      await library(d, 'Text')
+      await metres.say(d, 'zh', 'Sans title')
+      await metres.say(d, 'slow', 'Subtitle')
+      await metres.say(d, 'time', 'Sans title')
+      await metres.say(d, 'rules', 'Body')
+      for (const id of ['lane1', 'lane2', 'lane3', 'lane4', 'day', 'last', 'any']) await metres.say(d, id, 'copy')
+      await rest(d)
+      await paper(d, 'Risograph')
+      await metres.enters(d, 'zh', 'Drop')
+      await metres.enters(d, 'time', 'Rise')
+      await rest(d)
+      await play(hand, 0.6)
+    },
+  },
+  {
+    id: 'zero-mouth',
+    title: '咚咚锵 Learn It by Mouth, from a blank page',
+    setup: mouth.setup,
+    async run(hand) {
+      const d = brisk(hand)
+      await mouth.begin(d, 'Magenta & Black')
+      await library(d, 'Text')
+      await mouth.say(d, 'title', 'Sans title')
+      await mouth.say(d, 'dong', 'Sans title')
+      await mouth.say(d, 'd3', 'copy')
+      await mouth.say(d, 'about', 'Subtitle')
+      for (const id of ['n1', 'n2', 'n4']) await mouth.say(d, id, 'copy')
+      await mouth.say(d, 'when', 'Body')
+      await mouth.say(d, 'then', 'Subtitle')
+      // The gongs come last: every change under foil takes a moment to draw.
+      await mouth.say(d, 'q1', 'Sans title')
+      await tap(d, d.page.getByRole('button', { name: 'Foil', exact: true }), QUICK)
+      await drawn(d)
+      await slide(d, d.page.locator('#layout-finish-relief'), [0.35, 0.75], 900)
+      // From the slider the keys would not reach the page.
+      await d.page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+      for (const id of ['q3', 'q5', 'q4']) await mouth.say(d, id, 'copy')
+      await mouth.enters(d, 'dong', 'Drop')
+      await mouth.enters(d, 'q1', 'Grow', 0.2)
+      await rest(d)
+      await play(hand, 0.6)
+    },
+  },
+  {
+    id: 'zero-stairs',
+    title: '上楼请走左边 Keep Left Going Up, from a blank page',
+    setup: climb.setup,
+    async run(hand) {
+      const d = brisk(hand)
+      await climb.begin(d)
+      await shape(d, 'Stairs')
+      await climb.size(d, 'steps')
+      await library(d, 'Text')
+      await climb.say(d, 'f2', 'Subtitle')
+      for (const id of ['f3', 'f4', 'f5', 'f6']) await climb.say(d, id, 'copy')
+      await climb.say(d, 'steps2', 'Sans title')
+      await climb.say(d, 'zh', 'Sans title')
+      await climb.say(d, 'en', 'Sans title')
+      await print(d, climb, /Photocopy · Stair/)
+      await library(d, 'Text')
+      await climb.say(d, 'what', 'Body')
+      await climb.say(d, 'lift', 'copy')
+      await rest(d)
+      await paper(d, 'Blueprint')
+      await climb.enters(d, 'steps', 'Rise', 0.42)
+      await climb.enters(d, 'photo', 'From left')
       await rest(d)
       await play(hand, 0.6)
     },

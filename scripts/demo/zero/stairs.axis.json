@@ -1,0 +1,189 @@
+{
+ "format": "axis/2",
+ "canvas": "4:5",
+ "palette": "studio-white",
+ "elements": [
+  {
+   "id": "photo",
+   "tool": "photo-print",
+   "preset": "stair",
+   "fit": "cover",
+   "frame": {
+    "x": 800,
+    "y": -14,
+    "w": 814,
+    "h": 914
+   }
+  },
+  {
+   "id": "steps",
+   "shape": [
+    {
+     "d": "M0 1000V800H200V600H400V400H600V200H800V0H1000V1000Z",
+     "fill": "ink"
+    }
+   ],
+   "fit": "stretch",
+   "textOver": "background",
+   "frame": {
+    "x": -14,
+    "y": 900,
+    "w": 1628,
+    "h": 1114
+   }
+  },
+  {
+   "id": "zh",
+   "text": "上楼请\n走左边",
+   "face": "hanSans",
+   "size": 236,
+   "leading": 1.05,
+   "tracking": 0,
+   "color": "ink",
+   "frame": {
+    "x": 50,
+    "y": 30,
+    "w": 1500,
+    "h": 1500
+   }
+  },
+  {
+   "id": "en",
+   "text": "Keep Left\nGoing Up",
+   "face": "instrumentSansBold",
+   "size": 128,
+   "leading": 1.0,
+   "tracking": -20,
+   "color": "ink",
+   "frame": {
+    "x": 58,
+    "y": 560,
+    "w": 1500,
+    "h": 1500
+   }
+  },
+  {
+   "id": "f2",
+   "text": "2F\n扶手",
+   "face": "hanText",
+   "size": 84,
+   "leading": 1.12,
+   "tracking": 0,
+   "color": "ink",
+   "frame": {
+    "x": 58,
+    "y": 1802,
+    "w": 1500,
+    "h": 1500
+   }
+  },
+  {
+   "id": "f3",
+   "text": "3F\n转角",
+   "face": "hanText",
+   "size": 84,
+   "leading": 1.12,
+   "tracking": 0,
+   "color": "ink",
+   "frame": {
+    "x": 346,
+    "y": 1580,
+    "w": 1500,
+    "h": 1500
+   }
+  },
+  {
+   "id": "f4",
+   "text": "4F\n窗",
+   "face": "hanText",
+   "size": 84,
+   "leading": 1.12,
+   "tracking": 0,
+   "color": "ink",
+   "frame": {
+    "x": 668,
+    "y": 1358,
+    "w": 1500,
+    "h": 1500
+   }
+  },
+  {
+   "id": "f5",
+   "text": "5F\n影子",
+   "face": "hanText",
+   "size": 84,
+   "leading": 1.12,
+   "tracking": 0,
+   "color": "ink",
+   "frame": {
+    "x": 990,
+    "y": 1136,
+    "w": 1500,
+    "h": 1500
+   }
+  },
+  {
+   "id": "f6",
+   "text": "6F\n天台",
+   "face": "hanText",
+   "size": 84,
+   "leading": 1.12,
+   "tracking": 0,
+   "color": "ink",
+   "frame": {
+    "x": 1312,
+    "y": 914,
+    "w": 1500,
+    "h": 1500
+   }
+  },
+  {
+   "id": "steps2",
+   "text": "132 steps",
+   "face": "instrumentSansBold",
+   "size": 205,
+   "leading": 1.1,
+   "tracking": -30,
+   "color": "ink",
+   "frame": {
+    "x": 690,
+    "y": 1610,
+    "w": 1500,
+    "h": 1500
+   }
+  },
+  {
+   "id": "what",
+   "text": "旧电信大楼建筑摄影展\n1.16 到 3.28，周二至周日",
+   "face": "hanText",
+   "size": 44,
+   "leading": 1.4,
+   "tracking": 0,
+   "color": "ink",
+   "frame": {
+    "x": 700,
+    "y": 1860,
+    "w": 1500,
+    "h": 1500
+   }
+  },
+  {
+   "id": "lift",
+   "text": "电梯停用\nNo lift",
+   "face": "hanText",
+   "size": 44,
+   "leading": 1.4,
+   "tracking": 0,
+   "color": "ink",
+   "frame": {
+    "x": 1330,
+    "y": 1860,
+    "w": 1500,
+    "h": 1500
+   }
+  }
+ ],
+ "paper": {
+  "kind": "blueprint"
+ }
+}

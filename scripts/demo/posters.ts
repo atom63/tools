@@ -258,7 +258,8 @@ const bar = (d: Director, name: RegExp) => timeline(d).locator('.page-timeline__
 export async function shape(d: Director, name: string) {
   await tap(d, d.page.getByRole('button', { name: 'Shapes: All' }))
   await d.hold(200)
-  await tap(d, tile(d, new RegExp(`^${name}$`)))
+  // Another graphic may have a preset of the same name.
+  await tap(d, d.page.getByRole('region', { name: 'Shapes', exact: true }).getByRole('button', { name, exact: true }))
   await d.hold(300)
 }
 
@@ -287,7 +288,7 @@ export async function rest(d: Director) {
   if (await d.page.locator('.context-bar__end').count()) await d.press()
 }
 /** Waits until the page is drawn with what was just set; the video cuts the wait short. */
-async function drawn(d: Director) {
+export async function drawn(d: Director) {
   await d.page.waitForTimeout(3 * DRAWN)
   await d.hold(500)
 }
@@ -297,8 +298,9 @@ export async function paper(d: Director, name: string) {
   await library(d, 'Paper')
   await d.page.waitForFunction(() => [...document.querySelectorAll<HTMLCanvasElement>('.library-paper')].every(({ width }) => width !== 300), undefined, { timeout: 90_000 })
   await d.hold(300)
+  if ((await tile(d, name).boundingBox())!.y > 800) await reveal(d, tile(d, name))
   await tap(d, tile(d, name))
-  await d.page.locator('.layout-canvas__art[data-covered]').waitFor({ state: 'attached', timeout: 30_000 })
+  await d.page.locator('.layout-canvas__art[data-covered]').waitFor({ state: 'attached', timeout: 90_000 })
   await d.hold(600)
 }
 

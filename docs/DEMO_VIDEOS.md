@@ -94,6 +94,6 @@ paper and the movement by hand.
   typed, then wear, tape, a sticker, an overlay sheet, film and a fold. Their start pages are `radio`, `lines` and `index`.
 - `tool-foil`, `tool-card` and `tool-photo` (`--style x`) each show one tool on one poster: foil on a character, a cut
   card between the title and the small type, a photo printed in ink. Their start pages are `foil`, `card` and `photo`.
-- `zero-landing` and `zero-answer` (`--style x`, about a minute each) make a whole poster by hand from a blank page.
+- `zero-landing`, `zero-answer`, `zero-metres`, `zero-mouth` and `zero-stairs` (`--style x`, about a minute each) make a whole poster by hand from a blank page.
   The finished pages in `scripts/demo/zero/` say what is typed and where it goes; `scripts/demo/zero.ts` does it. The
   editor's first load leaves about a third of a second of black after the click on Blank page: cut it from the MP4.

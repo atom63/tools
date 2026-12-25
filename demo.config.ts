@@ -8,7 +8,7 @@ import { scenes } from './scripts/demo/scenes'
 import { MOTION } from './src/motion/tokens'
 
 /** Scenes recorded in the `x` style: one per tool (not the camera, index or reel-intro scenes). */
-const X_SCENES = new Set(['glyph-fill', 'subject-mask', 'image-stretch', 'photo-glyph', 'slice-shift', 'contour', 'sign-wall', 'region-pattern', 'fold', 'make-radio', 'make-lines', 'make-index', 'tool-foil', 'tool-card', 'tool-photo', 'zero-landing', 'zero-answer'])
+const X_SCENES = new Set(['glyph-fill', 'subject-mask', 'image-stretch', 'photo-glyph', 'slice-shift', 'contour', 'sign-wall', 'region-pattern', 'fold', 'make-radio', 'make-lines', 'make-index', 'tool-foil', 'tool-card', 'tool-photo', 'zero-landing', 'zero-answer', 'zero-metres', 'zero-mouth', 'zero-stairs'])
 
 export default defineConfig({
   // The `x` style replays each tool scene's default script on a 16:9 page.

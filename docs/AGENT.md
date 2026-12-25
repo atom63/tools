@@ -225,7 +225,9 @@ A page file has `"format": "axis/2"`. It lists elements from back to front: pict
   where the back does; the finish of the whole sheet is on its front only. A sheet that lies on the page has its own `finish` and `light`, which stand still.
 - A photo is printed like the sheet by the `photo-print` tool: `{ "id", "tool": "photo-print", "inputs": { "subject": … } }`. Its `print.method` is `paper` by default, the way
   the page's own paper is printed (`newsprint` without a paper), or any paper's kind. `blueprint`, `black`,
-  `thermal` and `carbon` count on what that paper does to ink, so on another paper the photo can look like a negative. `print.area` prints the `whole` photo or its `subject` alone.
+  `thermal` and `carbon` count on what that paper does to ink, so on another paper the photo can look like a negative. `print.area` prints the `whole` photo or its `subject` alone. Two ways belong to no paper:
+  `duotone` (from the ground through the palette's accent or secondary colour to the ink, with grain; one ink alone where neither has a hue of its own and a light between the two) and `stipple` (thrown grains of one size, `print.cell`). `print.move` drags the photo as
+  if the camera moved, with any method: `still` (default), `across`, `down`, `rising` or `falling`.
 - `wear` is what handling did to the sheet, after the paper: `{ "dirt", "wear", "sheen", "seed" }`, each of the first two 0
   to 2 (default 1), `sheen` 0 to 1. `{}` is a used sheet with the defaults: it was folded in six
   or eight, so ink cracked along the folds, crumpled, rubbed at the edges and stained. Another `seed` folds it otherwise. `film` is a clear plastic over the whole page, drawn last: `{ "kind", "amount", "shine", "seed" }` with `kind`

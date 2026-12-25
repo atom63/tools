@@ -817,8 +817,9 @@ if (micro) {
 {
   const { photoPrintTool, printedOn } = await import('../src/tools/photo-print')
   const { PAPER_KINDS } = await import('../src/paper/paper')
+  const { OWN_METHODS } = await import('../src/tools/photo-print/engine')
   const ink = (method: string, parameters: Record<string, ParameterValue> = {}) => run(photoPrintTool, 1, { subject: 'sample:chair' }, { 'print.method': method, ...parameters }).stats.inkShare
-  for (const kind of PAPER_KINDS) {
+  for (const kind of [...PAPER_KINDS, ...OWN_METHODS]) {
     const [less, plain, more] = [-0.8, 0, 0.8].map((tone) => ink(kind, { 'print.tone': tone }))
     if (!(less < plain && plain < more)) throw new Error(`photo-print ${kind}: ink ${less}, ${plain}, ${more} does not grow with the tone`)
     // A chair on a plain backdrop: the backdrop stays paper.

@@ -253,6 +253,7 @@ export const zh = {
   'index.line.type-cone': '一层一个词，绕着锥体转',
   'index.line.type-flake': '雪花的每条臂写同一个词',
   'index.line.cut-card': '一张裁出形状的半透明卡纸',
+  'index.line.data-chart': '把数据画成条形图或表格',
   'appearance.mode': '颜色',
   'appearance.mode.dark': '深色',
   'appearance.mode.light': '浅色',

@@ -251,6 +251,7 @@ export const en: Messages = {
   'index.line.type-cone': 'A word a tier, going round',
   'index.line.type-flake': 'One word on every arm',
   'index.line.cut-card': 'A translucent card, cut out',
+  'index.line.data-chart': 'Set your rows as bars or a table',
   'appearance.mode': 'Colour',
   'appearance.mode.dark': 'Dark',
   'appearance.mode.light': 'Light',

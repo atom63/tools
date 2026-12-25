@@ -58,8 +58,8 @@
     "demo:reel": "tsx scripts/demo/variation-reel.ts"
   },
   "dependencies": {
-    "@atom63/styles": "0.1.0-beta.48",
-    "@atom63/ui-react": "0.2.0-beta.64",
+    "@atom63/styles": "0.1.0-beta.49",
+    "@atom63/ui-react": "0.2.0-beta.65",
     "@tanstack/react-router": "1.170.46",
     "fflate": "^0.8.4",
     "jpeg-js": "^0.4.4",
@@ -72,7 +72,7 @@
     "webm-muxer": "^5.1.4"
   },
   "devDependencies": {
-    "@atom63/cli": "0.1.0-beta.39",
+    "@atom63/cli": "0.1.0-beta.40",
     "@atom63/eslint-plugin": "0.1.0-beta.24",
     "@eslint/js": "^10.0.1",
     "@tailwindcss/vite": "^4.3.5",

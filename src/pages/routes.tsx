@@ -6,12 +6,13 @@ import { tools } from '../tools'
 import { loadPage } from '../lib/loadPage'
 import { retiredTool } from '../tools/retired'
 import { workspaceEnabled } from '../workspace/api'
-import type { LayoutSearch, ToolSearch, WorkSearch } from '../lib/routes'
+import type { LayoutSearch, LibrarySearch, ToolSearch, WorkSearch } from '../lib/routes'
 
 /* The route components: each reads its address and hands the page what it needs. */
 
 const IndexPage = lazy(() => loadPage(() => import('./IndexPage')).then((module) => ({ default: module.IndexPage })))
 const ToolLinkPage = lazy(() => loadPage(() => import('./ToolLinkPage')).then((module) => ({ default: module.ToolLinkPage })))
+const LibraryPage = lazy(() => loadPage(() => import('./LibraryPage')).then((module) => ({ default: module.LibraryPage })))
 const LayoutPage = lazy(() => loadPage(() => import('./LayoutPage')).then((module) => ({ default: module.LayoutPage })))
 // Only `npm run studio` has a workspace, and with it a page for each tool: the public build folds these away and never emits them.
 // The flag is read inline (not through an import) so the bundler folds it and drops the dead branch.
@@ -29,6 +30,13 @@ export function IndexRoute() {
 export function LayoutRoute() {
   const { page, tool, preset, seed, sample, select } = useSearch({ strict: false }) as LayoutSearch
   return page ? <LayoutPage id={page} tool={tool} preset={preset} seed={seed} sample={sample} initialSelected={select ?? tool} /> : null
+}
+
+/** `#/library`: the finished posters, maybe of one set or by words, `?poster=<set>/<poster>` with one of them large. */
+export function LibraryRoute() {
+  const navigate = useNavigate()
+  const search = useSearch({ strict: false }) as LibrarySearch
+  return <LibraryPage search={search} onSearch={(next, push) => void navigate({ to: '/library', search: next, replace: !push })} />
 }
 
 /** A tool's own page, in the local workspace. */

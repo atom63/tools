@@ -26,7 +26,7 @@
   min-block-size: --spacing(8);
 }
 
-.home__heading h2 {
+.home__heading :is(h2, h3) {
   margin: 0;
   font-size: --theme(--text-lg);
   font-weight: 600;
@@ -164,6 +164,35 @@
   color: var(--a63-text-secondary);
 }
 
+/* The library's page: its name, the search beside it, and the sets in a row that scrolls. */
+.library__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--a63-spacing-group);
+}
+
+.library__search {
+  flex: 1;
+  min-inline-size: --spacing(40);
+  max-inline-size: --spacing(72);
+}
+
+.library__sets {
+  flex: 1 0 100%;
+  min-inline-size: 0;
+}
+
+.library__none {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--a63-spacing-group);
+  padding-block: --spacing(16);
+  color: var(--a63-text-secondary);
+}
+
 /* On the text's two lines, at the end; out of the way until the tile is pointed at. */
 .home-tile__menu {
   position: absolute;
@@ -223,8 +252,12 @@
   align-self: center;
 }
 
-.home--phone :is(.home__heading h2, .brand h1) {
+.home--phone .home__heading h2 {
   font-size: --theme(--text-2xl);
+}
+
+.home--phone .home__heading h3 {
+  font-size: --theme(--text-base);
 }
 
 .home--phone .home-tile__note {

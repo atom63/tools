@@ -1,0 +1,71 @@
+{
+  "id": "surface-modes",
+  "name": "Stickers, tape and film",
+  "zh": "贴纸胶带塑料",
+  "made": "2026-12-25",
+  "posters": [
+    {
+      "id": "diecut",
+      "zh": "放鸽子 · 贴纸",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "shrink",
+      "zh": "挤一挤 · 缩膜",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "electric",
+      "zh": "天黑开门 · 电工胶带",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "washi",
+      "zh": "低音部 · 纸胶带",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "sleeve",
+      "zh": "织到春天 · 文件袋",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "specimen",
+      "zh": "里面开花 · 标本",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "torn",
+      "zh": "跳过星期一 · 撕贴",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "dots",
+      "zh": "趁热 · 圆贴",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "scuffed",
+      "zh": "数到一百 · 磨花",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    }
+  ]
+}

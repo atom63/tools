@@ -744,7 +744,7 @@ try {
 
   // A picture's own numbers: one press sets it moving, a hand on a number keys it, and the loop is filmed.
   {
-    await page.goto(`${url}#/layout?tool=contour`)
+    await page.goto(`${url}#/layout?tool=contour&preset=lamp-carve`)
     const drawing = page.locator('.layout-canvas__svg [data-element="contour"] image')
     await drawing.waitFor()
     await page.locator('.layout-canvas__svg').focus()
@@ -802,7 +802,7 @@ try {
 
   // The page as a spot-colour print: its inks on the canvas, and a plate for each in the export.
   {
-    await page.goto(`${url}#/layout?tool=contour`)
+    await page.goto(`${url}#/layout?tool=contour&preset=lamp-carve`)
     await page.locator('.layout-canvas__svg [data-element="contour"] image').waitFor()
     await library('Colours')
     const splitting = page.getByRole('switch', { name: 'Print in separate inks' })
@@ -1400,8 +1400,43 @@ try {
   if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, 'mineList.png') })
   ok('home names, copies and deletes pages, and brings one back')
 
+  // A poster of the library is shown large, by its address too, and Remix opens a copy of its page with its photos.
+  await page.locator('.home__library .home-tile__link').first().click()
+  await page.getByRole('dialog').waitFor()
+  await page.goBack()
+  await page.locator('.home__library').waitFor()
+  await page.goto(`${url}#/library?set=dense`)
+  await page.locator('.home-tile__link').nth(1).click()
+  await page.getByRole('dialog').waitFor()
+  await page.getByRole('dialog').getByRole('button', { name: 'Next poster' }).click()
+  await page.waitForFunction(() => decodeURIComponent(location.hash).endsWith('poster=dense/five-hills'))
+  await page.goBack()
+  await page.getByRole('dialog').waitFor({ state: 'detached' })
+  assert.equal(await page.evaluate(() => location.hash), '#/library?set=dense', 'back does not close the poster')
+  await page.locator('.home-tile__link').first().click()
+  await page.getByRole('dialog').waitFor()
+  await page.keyboard.press('Escape')
+  await page.getByRole('dialog').waitFor({ state: 'detached' })
+  assert.equal(await page.evaluate(() => location.hash), '#/library?set=dense')
+  await page.goto(`${url}#/library?poster=${encodeURIComponent('dense/last-boat')}`)
+  await page.getByRole('dialog').getByRole('button', { name: 'Remix' }).click()
+  await page.waitForFunction(() => document.title === 'Last boat | ATOM63')
+  // Its paper is drawn on a canvas over the elements, so the photo is there without being seen itself.
+  await page.locator('[data-element="pic1"] image').waitFor({ state: 'attached', timeout: 90_000 })
+  await page.locator('.layout-canvas__art[data-covered]').waitFor({ state: 'attached' })
+  assert.equal(await count(), listed + 1, 'a remixed poster is a page of its own')
+  await page.goto(`${url}#/library`)
+  await page.getByRole('searchbox', { name: 'Search posters' }).fill('dense boat')
+  assert.deepEqual(await page.locator('.home-tile__name').allTextContents(), ['Last boat', 'Last boat'])
+  await page.getByRole('searchbox', { name: 'Search posters' }).fill('末班船 dense')
+  assert.deepEqual(await page.locator('.home-tile__name').allTextContents(), ['Last boat', 'Last boat'])
+  await page.goto(url)
+  await homeMenu('Last boat', 'Delete page')
+  await tile('Last boat').first().waitFor({ state: 'detached' })
+  ok('the library shows its posters large and opens them as pages')
+
   // A sample opens as a new page that is not kept until it changes; a file is kept at once.
-  await page.locator('.home__samples').getByRole('link', { name: /^Folded sample/ }).click()
+  await page.locator('.home__tools').getByRole('link', { name: /^Folded sample/ }).click()
   await page.waitForFunction(() => document.querySelectorAll('[data-element]').length > 5, undefined, { timeout: 30_000 })
   assert.equal(await count(), listed, 'a sample nobody changed is kept')
   await page.goto(url)
@@ -1619,7 +1654,7 @@ try {
     links: [...document.querySelectorAll<HTMLLinkElement>('link[rel~="icon"], link[rel="apple-touch-icon"], link[rel="manifest"]')].map((link) => link.href),
     image: document.querySelector<HTMLMetaElement>('meta[property="og:image"]')?.content,
   }))
-  if (head.title !== 'Tools | ATOM63') throw new Error(`title should be "Tools | ATOM63", got "${head.title}"`)
+  if (head.title !== 'Agent visual experiment') throw new Error(`title should be "Agent visual experiment", got "${head.title}"`)
   if (head.links.length < 4 || head.links.some((href) => !href.includes('/favicons/'))) throw new Error(`head should link the ATOM63 favicons, got ${head.links.join(', ')}`)
   if (!head.image?.endsWith('/og.png')) throw new Error(`og:image should be the ATOM63 og.png, got ${head.image}`)
   for (const href of [...head.links, new URL('/og.png', page.url()).href]) {

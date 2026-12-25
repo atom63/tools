@@ -1,0 +1,71 @@
+{
+  "id": "dense-bw",
+  "name": "Dense, black and white",
+  "zh": "密集海报 黑白",
+  "made": "2026-12-24",
+  "posters": [
+    {
+      "id": "last-boat",
+      "zh": "末班船，露天放映",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "keep-left",
+      "zh": "上楼请走左边",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "five-hills",
+      "zh": "五座山，一个人",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "before-landing",
+      "zh": "落地之前",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "last-moon",
+      "zh": "月全食",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "sleeping-upright",
+      "zh": "站着睡",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "break-it",
+      "zh": "坏了再做",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "fifty-metres",
+      "zh": "五十米",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "no-answer",
+      "zh": "没人接",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    }
+  ]
+}

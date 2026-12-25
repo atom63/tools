@@ -5,7 +5,7 @@ import { renderPool } from '../../render/pool'
 import { previewCanvas } from '../../render/previewCanvas'
 import { rasterise } from '../../render/rasterise'
 import { uncaptioned } from '../../tools/annotation'
-import type { ToolCatalogEntry } from '../../tools/catalog'
+import { startOf, type ToolCatalogEntry } from '../../tools/catalog'
 import { buildToolRequest, defaultToolParameters } from '../../tools/request'
 import { evaluateTimeline, type Timeline } from '../../tools/timeline'
 import type { ToolDefinition } from '../../tools/types'
@@ -38,12 +38,12 @@ function previewTimeline(entry: ToolCatalogEntry, parameters: ReturnType<typeof 
 }
 
 /**
- * Renders the first `count` frames of a tool's loop with its first preset. Every frame is
+ * Renders the first `count` frames of a tool's loop as it starts. Every frame is
  * an ordinary tool run, so the preview is what the tool makes, not a recording. Frames render in the worker
  * pool a few at a time and land in order; the first one is the tool's still.
  */
 async function renderFrames(tool: ToolDefinition, entry: ToolCatalogEntry, count: number, signal: AbortSignal, onFrame: (state: Frames) => void) {
-  const preset = tool.presets[0]
+  const { preset, inputs } = startOf(tool)
   const parameters = { ...defaultToolParameters(tool), ...preset?.parameters }
   const timeline = previewTimeline(entry, parameters)
   const canvas = previewCanvas(tool)
@@ -51,7 +51,7 @@ async function renderFrames(tool: ToolDefinition, entry: ToolCatalogEntry, count
   const start = cache.get(tool.id)?.frames.length ?? 0
   const frame = (index: number) => {
     const at = evaluateTimeline(tool, timeline, { seed: 1, parameters }, index / frameCount(entry))
-    return renderOutput(tool.id, buildToolRequest(tool, { seed: at.seed, inputs: uncaptioned(tool, preset?.inputs), parameters: at.parameters, canvas }), { lane: 2, signal })
+    return renderOutput(tool.id, buildToolRequest(tool, { seed: at.seed, inputs: { ...uncaptioned(tool, preset?.inputs), ...inputs }, parameters: at.parameters, canvas }), { lane: 2, signal })
   }
   const ahead = renderPool().parallelism * 2
   const queued = new Map<number, ReturnType<typeof frame>>()
@@ -71,7 +71,7 @@ async function renderFrames(tool: ToolDefinition, entry: ToolCatalogEntry, count
   }
 }
 
-/** A tool's first preset as a picture, drawn once it is near the screen. `playing` runs its loop, rendered the first time it is asked for. */
+/** What a tool starts from as a picture, drawn once it is near the screen. `playing` runs its loop, rendered the first time it is asked for. */
 export function ToolPreview({ tool, entry, playing = false }: { tool: ToolDefinition; entry: ToolCatalogEntry; playing?: boolean }) {
   const { t } = useI18n()
   const root = useRef<HTMLSpanElement>(null)

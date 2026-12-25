@@ -1,0 +1,92 @@
+{
+  "id": "type-over-type",
+  "name": "Type over type",
+  "zh": "字压字",
+  "made": "2026-12-24",
+  "posters": [
+    {
+      "id": "before-landing",
+      "zh": "落地之前",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "last-boat-out",
+      "zh": "末班船",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "five-hills-one-walker",
+      "zh": "五座山，一个人",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "break-it-make-it-again",
+      "zh": "坏了再做",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "keep-the-change",
+      "zh": "找零",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "take-it-apart-first",
+      "zh": "先拆后建",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "leave-the-books-behind",
+      "zh": "搬家不带书",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "overtime-until-dawn",
+      "zh": "加班到天亮",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "lend-me-the-moon",
+      "zh": "月亮借我",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "nothing-happened-today",
+      "zh": "今日无事",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "do-not-look-back",
+      "zh": "别回头",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "rare-please",
+      "zh": "三分熟",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    }
+  ]
+}

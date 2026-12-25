@@ -1,0 +1,71 @@
+{
+  "id": "patterns",
+  "name": "Patterns",
+  "zh": "图案",
+  "made": "2026-12-25",
+  "posters": [
+    {
+      "id": "fault",
+      "zh": "站在断层上",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "knots",
+      "zh": "绳结夜校",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "echo",
+      "zh": "山谷里的七次回声",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "crossing",
+      "zh": "夜里过马路",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "blocks",
+      "zh": "借一块积木",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "half",
+      "zh": "半价",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "melt",
+      "zh": "冰棍摊",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "groove",
+      "zh": "一面一根线",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "lot",
+      "zh": "空地借九十天",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    }
+  ]
+}

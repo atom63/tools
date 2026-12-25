@@ -1,0 +1,48 @@
+{
+  "id": "folded",
+  "name": "Folded paper",
+  "zh": "叠纸",
+  "made": "2026-12-24",
+  "posters": [
+    {
+      "id": "slow-radio",
+      "width": 1080,
+      "height": 1440
+    },
+    {
+      "id": "reading-room",
+      "width": 1080,
+      "height": 1440
+    },
+    {
+      "id": "between-the-lines",
+      "width": 1080,
+      "height": 1440
+    },
+    {
+      "id": "index",
+      "width": 1080,
+      "height": 1440
+    },
+    {
+      "id": "quiet-loud",
+      "width": 1080,
+      "height": 1440
+    },
+    {
+      "id": "lost",
+      "width": 1080,
+      "height": 1440
+    },
+    {
+      "id": "december",
+      "width": 1080,
+      "height": 1440
+    },
+    {
+      "id": "unfolded",
+      "width": 1080,
+      "height": 1440
+    }
+  ]
+}

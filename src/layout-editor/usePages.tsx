@@ -81,21 +81,23 @@ export function usePages(open?: { id: string; page: AxisPage }) {
     },
   }
 
+  /** Opens a page that carries its photos as a page of its own. */
+  async function openPage(carried: AxisPage, name?: string) {
+    const { page, photos, missing } = await takePhotos(carried)
+    const added = keep(page, name)
+    if (!added) return
+    await keepPhotos(photos)
+    if (missing.length) toast.warning(t('page.photosMissing', { photos: missing.join(', ') }))
+    show(added)
+  }
+
   /**
    * Opens a file as a page of its own. A tool's configuration without type is a picture: the editor takes it
    * onto its page (`onPicture`, false when it cannot be drawn), the home page opens a new page with it.
    */
   async function openFile(file: File, onPicture?: (config: AxisConfig) => boolean) {
     const opened = await readOpenedFile(file)
-    if (opened?.kind === 'page') {
-      const { page, photos, missing } = await takePhotos(opened.page)
-      const added = keep(page, opened.name)
-      if (!added) return
-      await keepPhotos(photos)
-      if (missing.length) toast.warning(t('page.photosMissing', { photos: missing.join(', ') }))
-      show(added)
-      return
-    }
+    if (opened?.kind === 'page') return openPage(opened.page, opened.name)
     if (opened?.kind === 'typed') {
       toast.loading(t('page.typed.opening'), { id: 'page-typed' })
       if (!openNew(await opened.arrange())) {
@@ -130,5 +132,5 @@ export function usePages(open?: { id: string; page: AxisPage }) {
       }}
     />
   )
-  return { pages, nameOf, openNew, openFile, actions, dialog }
+  return { pages, nameOf, openNew, openFile, openPage, actions, dialog }
 }

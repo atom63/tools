@@ -1,0 +1,70 @@
+{
+  "id": "dense-2",
+  "name": "Dense Posters 2",
+  "zh": "密集海报 二",
+  "made": "2026-12-25",
+  "posters": [
+    {
+      "id": "left-hand",
+      "zh": "左手",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "side-b",
+      "zh": "只放 B 面",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "one-character",
+      "zh": "只写一个字",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "rejects",
+      "zh": "没选中的",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "library-staying-up",
+      "zh": "今晚不关灯",
+      "width": 1080,
+      "height": 1350
+    },
+    {
+      "id": "meet-me-on-the-roof",
+      "zh": "天台见",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "you-first",
+      "zh": "你先说",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "moved-out",
+      "zh": "搬走以后",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "learn-it-by-mouth",
+      "zh": "锣鼓班",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    }
+  ]
+}

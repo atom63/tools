@@ -54,6 +54,12 @@ try {
   await noSidewaysScroll('index')
   await phoneType('index')
 
+  await page.goto(`${url}#/library`)
+  await page.locator('.library__sets').waitFor()
+  await noSidewaysScroll('library')
+  await phoneType('library')
+  await page.goto(`${url}#/`)
+
   // A tile opens a new page with the tool's picture on it.
   await page.locator('.home__tools .home-tile__link', { hasText: '字符变图案' }).tap()
   const drawn = page.locator('.phone-editor [data-element] image')

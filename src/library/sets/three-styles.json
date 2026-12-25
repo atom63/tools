@@ -1,0 +1,112 @@
+{
+  "id": "three-styles",
+  "name": "Three styles",
+  "zh": "三种风格",
+  "made": "2026-12-25",
+  "posters": [
+    {
+      "id": "crows",
+      "zh": "乌鸦记仇",
+      "width": 1080,
+      "height": 1350
+    },
+    {
+      "id": "long-stretch",
+      "zh": "慢慢",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "thanks-withered",
+      "zh": "谢了",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "last-bus",
+      "zh": "赶不上也没事",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "all-your-fault",
+      "zh": "都怪你",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "rising-tide",
+      "zh": "涨潮",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "next-room",
+      "zh": "隔壁",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "still-burning",
+      "zh": "火还在",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "line-busy",
+      "zh": "占线",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "hold-your-breath",
+      "zh": "憋气",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "count-the-pieces",
+      "zh": "碎了也算",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "a-little-off",
+      "zh": "歪一点",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "thirteenth-step",
+      "zh": "第十三级",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "standing-asleep",
+      "zh": "站着睡",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "moon-far",
+      "zh": "月亮每年走远一点",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    }
+  ]
+}

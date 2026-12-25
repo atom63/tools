@@ -1,0 +1,50 @@
+{
+  "id": "ideas",
+  "name": "Ideas",
+  "zh": "点子配方",
+  "made": "2026-12-25",
+  "posters": [
+    {
+      "id": "blind-as-timetable",
+      "zh": "再睡五分钟 · A 当 B",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "pretend-blister-pack",
+      "zh": "再睡五分钟 · 假装是一板药",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "type-does-it",
+      "zh": "再睡五分钟 · 字做它说的事",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "all-the-same-but-one",
+      "zh": "再睡五分钟 · 全都一样，除了一个",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "from-shut-to-open",
+      "zh": "再睡五分钟 · 从闭到睁",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "take-it-apart",
+      "zh": "再睡五分钟 · 拆开看",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "id": "christmas",
+  "name": "Christmas, quiet",
+  "zh": "圣诞 安静版",
+  "made": "2026-12-25",
+  "posters": [
+    {
+      "id": "mind-the-tree",
+      "zh": "借过，有树",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "one-a-year",
+      "zh": "每年挂一个",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "untangle-first",
+      "zh": "解开了再说",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "step-seven",
+      "zh": "第七级会响",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "left-looking",
+      "zh": "找另一只",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "nine-pairs",
+      "zh": "门口九双鞋",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "off-duty",
+      "zh": "下班了",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "take-your-time",
+      "zh": "慢慢化",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    },
+    {
+      "id": "one-each",
+      "zh": "分橘子",
+      "width": 1080,
+      "height": 1350,
+      "page": true
+    }
+  ]
+}

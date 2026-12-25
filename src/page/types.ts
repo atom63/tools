@@ -103,15 +103,21 @@ export interface PageTrack {
 
 export const LAYOUT_TEXTS = ['title', 'subtitle', 'meta', 'body'] as const
 export type LayoutText = (typeof LAYOUT_TEXTS)[number]
+export const LAYOUT_STYLES = ['plain', 'dense'] as const
+export type LayoutStyle = (typeof LAYOUT_STYLES)[number]
 
 /** The words and the picture the layout engine sets, which arrangement it is at, and the elements it made. */
 export interface PageLayout extends Partial<Record<LayoutText, string>> {
   /** The picture element that is placed with the words; absent = the words alone. */
   picture?: string
+  /** `dense` sets the words in many groups round one structure; absent = dense where the page has a Data Chart. */
+  style?: LayoutStyle
+  /** For a dense page without a Data Chart: the rows of the one it gets, as they are typed there. */
+  rows?: string
   /** Counted from 1, over the arrangements that fit. */
   pick?: number
-  /** Which of the words each generated text element carries, by element id. The next run replaces these. */
-  made?: Record<string, LayoutText>
+  /** Which of the words each generated text element carries, by element id, or that it is a generated shape. The next run replaces these. */
+  made?: Record<string, LayoutText | 'shape'>
 }
 
 /** Lengths in canvas px. The margin is one number for all four sides. */

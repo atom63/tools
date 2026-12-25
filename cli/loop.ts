@@ -77,6 +77,7 @@ const REFUSED: Record<Refusal, string> = {
   title: 'it has no title: write one as a text element or in "layout": { "title": … }',
   lockedTitle: 'its title is locked; unlock it to arrange the page again',
   missing: 'the faces have no',
+  dense: 'no dense poster holds; shorten the words, unlock what stays, take away text of your own and a second chart, or write "style": "plain"',
   room: 'nothing fits; shorten the words, or unlock or move what stays',
 }
 
@@ -94,7 +95,7 @@ async function toArrange(path: string, session: () => Promise<RenderSession>) {
   const layout = resolved.layout ?? readLayoutFrom(front, layers)
   const graphic = page.elements.find((element) => element.id === layout.picture && isGraphic(element)) && layout.picture !== undefined ? drawn.pictures[layout.picture] : undefined
   const pixels = graphic && { ...(await (await session()).pixels(graphic.svg, graphic.width, graphic.height)), background: graphic.background }
-  await loadFaces(generateFaces(page), readToolAsset, Object.values(layout).filter((value) => typeof value === 'string').join(''))
+  await loadFaces(generateFaces({ ...page, layout }), readToolAsset, Object.values(layout).filter((value) => typeof value === 'string').join(''))
   await loadPhrases()
   return { source: { ...page, layout }, page: { ...resolved, layout }, layers, pixels }
 }

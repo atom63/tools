@@ -34,6 +34,19 @@ export const properties: Property[] = [
     },
   },
   {
+    name: 'data chart: a parted table keeps its middle clear',
+    fix: 'no past bug: written with the picture that stands among the rows',
+    check: async () => {
+      await load()
+      const row = fc.array(fc.constantFrom(...CELLS), { minLength: 2, maxLength: 4 })
+      holds(fc.record({ rows: fc.array(row, { minLength: 2, maxLength: 8 }), voice, frame }), 150, ({ rows, voice, frame }) => {
+        const { over, clear } = drawChart('table', readRows(rows.map((cells) => cells.join('  ')).join('\n')), frame.w, frame.h, { ...whole({ voice, down: false, solid: false, line: 2 }), parted: true })
+        assert(over <= Math.min(frame.w, frame.h) * 0.012, `${over} px over`)
+        assert(!!clear && clear[1] - clear[0] > frame.w * 0.3, `only ${clear} of ${frame.w} is clear`)
+      })
+    },
+  },
+  {
     name: 'data chart: bars are as long as their numbers, and a time bar lies where its times are',
     fix: 'no past bug: written with the tool',
     check: async () => {

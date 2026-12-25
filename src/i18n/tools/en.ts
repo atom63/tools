@@ -929,17 +929,21 @@ export const enTools: ToolTexts = {
         },
         "chart.run": {
           "label": "Direction",
-          "hint": "A table always has a row to a line.",
+          "hint": "A table always has a row to a line; Parted sets its words at the two sides and leaves the middle to a picture.",
           "options": {
             "across": "Across",
-            "down": "Down"
+            "down": "Down",
+            "parted": "Parted"
           }
         },
         "chart.fill": {
           "label": "Fill",
+          "hint": "One ink draws it in the ink alone, Reversed in the colour of the paper: for a panel or a photo.",
           "options": {
             "open": "Lines",
-            "solid": "Solid"
+            "solid": "Solid",
+            "mono": "One ink",
+            "reversed": "Reversed"
           }
         },
         "chart.line": {

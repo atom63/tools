@@ -929,17 +929,21 @@ export const zhTools: ToolTexts = {
         },
         "chart.run": {
           "label": "方向",
-          "hint": "表格总是一行一条。",
+          "hint": "表格总是一行一条；「分开」把字放到两边，中间空给图片。",
           "options": {
             "across": "横",
-            "down": "竖"
+            "down": "竖",
+            "parted": "分开"
           }
         },
         "chart.fill": {
           "label": "填充",
+          "hint": "单色只用墨，反白只用纸的颜色，放在色块或照片上。",
           "options": {
             "open": "线",
-            "solid": "实心"
+            "solid": "实心",
+            "mono": "单色",
+            "reversed": "反白"
           }
         },
         "chart.line": {

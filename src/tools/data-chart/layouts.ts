@@ -15,6 +15,8 @@ export interface Look {
   voice: Voice
   /** The rows run down the page: upright bars, lanes and a line of time from top to foot. */
   down: boolean
+  /** A table's names stand at one side and the rest at the other, its middle clear. */
+  parted?: boolean
   solid: boolean
   /** How thick a line is, px; 0 = none. */
   line: number
@@ -28,6 +30,12 @@ const SMALL = 0.5
 const GAP = 0.45
 /** The least room between two columns of a table. */
 const COLUMN = 0.7
+/** The most room there may be between them, a share of the large size. */
+const APART = 6
+/** How much larger than the rest of its cell the first line of a grid's cell may be. */
+const LEADS = 2.4
+/** The share of its width that the type of a parted table may take. */
+const PARTED = 0.58
 /** A note under its name, and the room between them, shares of the name's size. */
 const NOTE = 0.62
 const UNDER = 0.22
@@ -50,12 +58,15 @@ export interface Chart {
   smallest: number
   /** The px that the type runs past the frame. */
   over: number
+  /** Where a parted table has no type, from and to, px from its left. */
+  clear?: [number, number]
 }
 
 class Board {
   readonly drawer = new TypeDrawer()
   readonly parts: Part[] = []
   smallest = Infinity
+  clear?: [number, number]
   over = 0
   /** Where the structure starts under its headings, and how high it may be. */
   top = 0
@@ -111,7 +122,7 @@ class Board {
       clips += `<clipPath id="part${i}"><rect x="${fmt(cut.x)}" y="${fmt(cut.y)}" width="${fmt(cut.w)}" height="${fmt(cut.h)}" /></clipPath>`
       return `<g clip-path="url(#part${i})">${body}</g>`
     }).join('')
-    return { defs: this.drawer.defsSvg() + clips, body, smallest: Number.isFinite(this.smallest) ? this.smallest : 0, over: this.over }
+    return { defs: this.drawer.defsSvg() + clips, body, smallest: Number.isFinite(this.smallest) ? this.smallest : 0, over: this.over, clear: this.clear }
   }
 }
 
@@ -149,32 +160,58 @@ function table(board: Board, { head, rows }: Rows) {
   const { w, h, look } = board
   const { voice, solid } = look
   const all = [...(head ? [head] : []), ...rows.map(({ cells }) => cells)]
-  const columns = Array.from({ length: Math.max(...all.map((cells) => cells.length)) }, (_, i) => i)
+  const every = Array.from({ length: Math.max(...all.map((cells) => cells.length)) }, (_, i) => i)
   // The column that is read first: the first one that says more than a number.
-  const lead = Math.max(0, columns.findIndex((i) => !rows.every(({ cells }) => !cells[i] || isFigure(cells[i]))))
-  const figures = columns.map((i) => i !== lead && rows.every(({ cells }) => !cells[i] || isFigure(cells[i])))
+  const lead = Math.max(0, every.findIndex((i) => !rows.every(({ cells }) => !cells[i] || isFigure(cells[i]))))
+  const figures = every.map((i) => i !== lead && rows.every(({ cells }) => !cells[i] || isFigure(cells[i])))
   const banded = solid || rows.some(({ marked }) => marked)
   // A row with a ground needs room at its ends; bare ones stand on the frame's own edges.
   const pad = banded ? GAP : 0
   const headed = head ? 0.7 : 0
   const step = h / (rows.length + headed)
   const line = Math.min(look.line, step * 0.15)
-  const tall = Math.min((step - line) * 0.6, Math.min(w, h) * MOST)
-  const wide = (small: number) => columns.map((i) => Math.max(...rows.map(({ cells }) => longOf(voice, cells[i] ?? '', i === lead) * (i === lead ? 1 : small)), head?.[i] ? longOf(voice, head[i], false) * small : 0))
-  const fits = (long: number[]) => w / (sum(long) + COLUMN * (columns.length - 1) + 2 * pad)
+  const most = Math.min(w, h) * MOST
+  const tall = Math.min((step - line) * 0.62, most)
+  const setIn = (columns: number[], small: number) => columns.map((i) => Math.max(...rows.map(({ cells }) => longOf(voice, cells[i] ?? '', i === lead) * (i === lead ? 1 : small)), head?.[i] ? longOf(voice, head[i], false) * small : 0))
+  const fits = (long: number[]) => w / (sum(long) + COLUMN * (long.length - 1) + 2 * pad)
   // Where the rows leave width over, the small columns are set larger and not only further apart.
-  const small = [0.72, 0.64, 0.56].find((share) => fits(wide(share)) >= tall * 1.25) ?? SMALL
-  const long = wide(small)
-  const size = Math.min(tall, fits(long))
-  const spare = (w - size * (sum(long) + 2 * pad)) / Math.max(1, columns.length - 1)
-  const from = columns.map((i) => size * (pad + sum(long.slice(0, i))) + spare * i)
+  const share = (columns: number[]) => [0.86, 0.72, 0.64, 0.56].find((small) => fits(setIn(columns, small)) >= tall * 1.25) ?? SMALL
+  // In a narrow frame a last column of words stands under the name, where that makes the type larger.
+  const last = every.length - 1
+  const parted = !!look.parted && every.length > 1
+  const under = !parted && every.length > 1 && last !== lead && !figures[last] && !head ? last : -1
+  const beside = every.filter((i) => i !== under)
+  const [whole, part] = [share(every), share(beside)]
+  const flat = Math.min(tall, fits(setIn(every, whole))) * whole
+  const high = 1 + UNDER + NOTE
+  const noted = under < 0 ? 0 : Math.min(((step - line) * 0.8) / high, most, fits(setIn(beside, part)), w / (Math.max(...rows.map(({ cells }) => longOf(voice, cells[under] ?? '', false))) * NOTE + sum(setIn(beside, part).slice(0, lead)) + COLUMN * lead + 2 * pad))
+  const stacked = noted * Math.min(part, NOTE) > flat * 1.15
+  const columns = stacked ? beside : every
+  const small = stacked ? part : whole
+  const long = setIn(columns, small)
+  const size = (stacked ? noted : Math.min(tall, fits(long))) * (parted ? Math.min(1, PARTED / (Math.min(tall, fits(long)) / fits(long))) : 1)
+  const room = (w - size * (sum(long) + 2 * pad)) / Math.max(1, columns.length - 1)
+  // Columns so far apart that a row is not read across any more stand together at the start.
+  const loose = !parted && room > size * APART
+  const spare = loose ? size * 2 : room
+  // A parted one keeps its middle clear: the names at one side, what is said of them at the other.
+  const cut = lead < last ? lead + 1 : last
+  const from = columns.map((_, i) => {
+    if (!parted) return size * (pad + sum(long.slice(0, i))) + spare * i
+    return i < cut ? size * (pad + sum(long.slice(0, i)) + COLUMN * i) : w - size * (pad + sum(long.slice(i)) + COLUMN * (last - i))
+  })
+  if (parted) board.clear = [from[cut - 1] + size * long[cut - 1], from[cut]]
   const ground = solid ? look.colors.ink : look.colors.ground
   const say = (cells: string[], middle: number, color: string, heading: boolean) =>
-    cells.forEach((text, i) => {
+    columns.forEach((at, i) => {
+      const text = cells[at] ?? ''
       // Numbers stand under each other by their last figure, and the last column by the frame's edge.
-      const ends = columns.length > 1 && (figures[i] || i === columns.length - 1) && i > 0
-      const main = i === lead && !heading
-      board.type({ text, main, size: size * (main ? 1 : small) }, ends ? from[i] + long[i] * size : from[i], middle, color, ends ? 'end' : 'start', 'center')
+      const ends = columns.length > 1 && (figures[at] || (i === columns.length - 1 && !loose)) && i > 0
+      const main = at === lead && !heading
+      const x = ends ? from[i] + long[i] * size : from[i]
+      const note = main && stacked ? (cells[under] ?? '') : ''
+      board.type({ text, main, size: size * (main ? 1 : small) }, x, note ? middle - ((high - 1) * size) / 2 : middle, color, ends ? 'end' : 'start', 'center')
+      if (note) board.type({ text: note, main: false, size: size * NOTE }, x, middle + ((high - NOTE) * size) / 2, color, ends ? 'end' : 'start', 'center')
     })
   const put = (cells: string[], y: number, high: number, marked: boolean, heading: boolean, last: boolean) => {
     const box = { x: 0, y, w, h: high }
@@ -501,8 +538,8 @@ function grid(board: Board, { rows }: Rows) {
   const [cw, ch] = [w / columns, h / deep]
   const pad = Math.min(cw, ch) * 0.1
   const rest = Math.max(...rows.map(({ cells }) => cells.length - 1))
-  const small = Math.min(rest ? (ch * 0.42) / (rest * 1.25) : Infinity, fit(cw - 2 * pad, rows.flatMap(({ cells }) => cells.slice(1).map((text) => longOf(voice, text, false)))), Math.min(cw, ch) * 0.16)
-  const big = Math.min(ch - 2 * pad - (rest ? rest * small * 1.25 + pad : 0), fit(cw - 2 * pad, rows.map(({ cells }) => longOf(voice, cells[0], true))), ch * 0.5)
+  const small = Math.min(rest ? (ch * 0.42) / (rest * 1.25) : Infinity, fit(cw - 2 * pad, rows.flatMap(({ cells }) => cells.slice(1).map((text) => longOf(voice, text, false)))), Math.min(cw, ch) * 0.2)
+  const big = Math.min(ch - 2 * pad - (rest ? rest * small * 1.25 + pad : 0), fit(cw - 2 * pad, rows.map(({ cells }) => longOf(voice, cells[0], true))), ch * 0.5, rest ? small * LEADS : Infinity)
   const mark = markOf(look, colors.ground)
   // Where only the ink can mark a cell, the others leave it to it.
   const checked = solid && !(same(mark, colors.ink) && rows.some(({ marked }) => marked))

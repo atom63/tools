@@ -27,13 +27,16 @@ function render(request: ToolRunRequest): ToolOutput {
   const ink = { x: content.x + (content.w - w * s) / 2, y: content.y + (content.h - h * s) / 2, w: w * s, h: h * s }
   const rows = readRows(inputs.rows ?? '')
   const kind = KINDS.find((item) => item === parameters[KIND]) ?? 'table'
+  // On a photo or a dark area the paper's colour is the one that reads.
+  const [ground, own] = parameters[FILL] === 'reversed' ? [palette.ink, palette.background] : [palette.background, palette.ink]
   const { defs, body, smallest, over } = drawChart(kind, rows, w, h, {
     voice: voiceOf(parameters[FACE]),
     down: parameters[RUN] === 'down',
+    parted: parameters[RUN] === 'parted',
     solid: parameters[FILL] === 'solid',
     line: Number(parameters[LINE] ?? 3),
     grow: Number(parameters[GROW] ?? 1),
-    colors: { ground: palette.background, ink: palette.ink, accent: palette.accent, secondary: palette.secondary ?? palette.ink },
+    colors: { ground, ink: own, accent: parameters[FILL] === 'reversed' || parameters[FILL] === 'mono' ? own : palette.accent, secondary: palette.secondary ?? own },
   })
   const svg = pictureSvg(request, 'Data chart', defs, `<g transform="translate(${fmt(ink.x)} ${fmt(ink.y)}) scale(${Number(s.toFixed(5))})">${body}</g>`)
   return { svg, width, height, ink, stats: { rows: rows.rows.length, smallest: Math.round(smallest), over: Math.max(0, Math.round(over)), svgBytes: svg.length } }
@@ -91,8 +94,8 @@ export const dataChartTool: ToolDefinition = {
   inputs: [{ id: 'rows', kind: 'text', label: '内容（两个空格分列，行首 * 突出，# 是表头）Rows', defaultValue: TABLE, minLength: 0, maxLength: 1200, multiline: true }],
   parameters: [
     { id: KIND, kind: 'select', label: '结构 Structure', hint: '同样几行字，换一种排法。时间轴读第一列的时间，柱状图读名字后面的第一个数字。', options: [...KINDS], optionLabels: KIND_LABELS, defaultValue: 'table' },
-    { id: RUN, kind: 'select', label: '方向 Direction', hint: '表格总是一行一条。', options: ['across', 'down'], optionLabels: { across: '横 Across', down: '竖 Down' }, defaultValue: 'across' },
-    { id: FILL, kind: 'select', label: '填充 Fill', options: ['open', 'solid'], optionLabels: { open: '线 Lines', solid: '实心 Solid' }, defaultValue: 'open' },
+    { id: RUN, kind: 'select', label: '方向 Direction', hint: '表格总是一行一条；「分开」把字放到两边，中间空给图片。', options: ['across', 'down', 'parted'], optionLabels: { across: '横 Across', down: '竖 Down', parted: '分开 Parted' }, defaultValue: 'across' },
+    { id: FILL, kind: 'select', label: '填充 Fill', hint: '单色只用墨，反白只用纸的颜色，放在色块或照片上。', options: ['open', 'solid', 'mono', 'reversed'], optionLabels: { open: '线 Lines', solid: '实心 Solid', mono: '单色 One ink', reversed: '反白 Reversed' }, defaultValue: 'open' },
     { id: LINE, kind: 'range', label: '线粗 Line', hint: '分开两行、两格的线。', min: 0, max: 16, step: 0.5, defaultValue: 3 },
     { id: FACE, kind: 'select', label: '字体 Typeface', options: Object.keys(VOICES), optionLabels: Object.fromEntries(Object.entries(VOICES).map(([id, { label }]) => [id, label])), defaultValue: 'sans' },
     { id: GROW, kind: 'range', label: '画出 Drawn', hint: '从 0 到 1 一行一行画出来，可以放到时间轴上。', min: 0, max: 1, step: 0.01, defaultValue: 1 },

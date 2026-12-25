@@ -1477,8 +1477,17 @@ try {
       kinds.push(JSON.stringify(there.elements))
     }
     assert.notEqual(kinds[0], kinds[1])
+    // Asked for by name, a page without a chart is one too, and the rows typed with its words become its chart.
+    await elsewhere.locator('input[type=file][accept*=json]').setInputFiles({ name: 'asked.axis.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ format: 'axis/2', elements: [], layout: { title: 'Lights Out', subtitle: 'How long each lamp was on', meta: '7 March · From 18:00', body: 'Bring\nA torch.' } })) })
+    await arrange.getByText('Dense: many groups', { exact: true }).click()
+    await arrange.getByRole('textbox', { name: /^Rows/ }).fill('Hall  12 min\n* Kitchen  97 min\nStairs  8 min')
+    await arrange.getByRole('button', { name: 'Generate' }).click()
+    await arrange.getByRole('status').filter({ hasText: /^1 \/ \d+$/ }).waitFor({ timeout: 90_000 })
+    const asked = await elsewhere.evaluate(() => (JSON.parse(localStorage.getItem(`axis-studio:page:${new URLSearchParams(location.hash.split('?')[1]).get('page')}`)!) as { page: AxisPage }).page)
+    assert.ok(asked.elements.some((element) => 'tool' in element && element.tool === 'data-chart'), 'the typed rows did not become a chart')
+    if (process.env.SHOTS) await elsewhere.screenshot({ path: join(process.env.SHOTS, 'dense-asked.png') })
     await elsewhere.context().close()
-    ok('a page with rows is arranged as a dense poster, with every word')
+    ok('a page with rows, or one asked for by name, is arranged as a dense poster, with every word')
   }
 
   // Home shows the kept pages first; without any it starts with what a page can be made from.

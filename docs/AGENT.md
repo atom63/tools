@@ -59,8 +59,12 @@ title, a framed picture is placed with it, locked elements and what `layout` doe
 `--pick n` starts at the n-th arrangement; the last line says how many there are. They differ in arrangement
 only: write versions that differ in idea by hand.
 
-With one `data-chart` on the page, `axis generate` makes dense posters: six skeletons (title across the head, down the
-side, under hanging rows, beside a giant picture, in two corners, or the rows as the subject), each in several voices.
+With `"style": "dense"` in `layout`, or one `data-chart` on the page, `axis generate` makes dense posters: sixteen skeletons
+(a photo as the ground with the words on it, two fields of colour, bands across the paper, the title on plates or filling
+the page, the picture standing among the rows, and so on), each in several pairs of faces; the most fitting come first.
+`"style": "plain"` keeps a page with a chart to the plain arrangements. Rows can be typed in `layout.rows`, as a Data Chart's
+are, and the page then gets a chart of its own. Rows and picture are both optional, and the picture may be a photo, a
+cut-out or an illustration; on `9:16` keep the words short.
 `layout.meta` is split at ` · ` into facts, the first of them the date set large, and `layout.body` at empty lines into notes,
 a short first line being a note's head. No word is left out. The
 chart takes the kind, run, fill and face that suit the place. A locked element, a second chart, text of your own beside the
@@ -248,7 +252,8 @@ A page file has `"format": "axis/2"`. It lists elements from back to front: pict
 - Information with a structure is the `data-chart` tool: type the rows in `inputs.rows`, one to a line, two spaces between
   columns, `*` in front of the row that stands out and `#` in front of a line of headings. `chart.kind` is `table`, `timeline` (the first column
   is a time, `19:30`, or a span, `19:30-21:00`; dates such as `3月5日`, `Mar 5` or `2026-03-05`, years and plain numbers work too; a row without one stands under the scale), `bars` (the first number after the name is measured, from 0; `0:58.2` counts as a time, `1.2万` as 12,000), `lanes` (a number, a name, then the rest) or
-  `grid` (one cell a row). `chart.run` is `across` or `down`, `chart.fill` `open` or `solid`, `chart.line` the line in canvas px,
+  `grid` (one cell a row). `chart.run` is `across`, `down` or, for a table, `parted` (the words at the two sides, the middle left to a picture that stands
+  on the lines), `chart.fill` `open`, `solid`, `mono` (the ink alone, on a panel) or `reversed` (the paper's colour, on a photo or a dark panel), `chart.line` the line in canvas px,
   `chart.face` `sans`, `narrow`, `wide`, `mono` or `serif`. Type is as large as the `frame` lets it be, so give it one and
   change its proportion to change the type. Lines and bars are to scale, so type real numbers. Small type is about half as large as the names, so look at the PNG
   when the rows are long. Key `<id>.parameters.chart.grow` from 0 to 1 to draw it row by row.
@@ -283,7 +288,7 @@ A page file has `"format": "axis/2"`. It lists elements from back to front: pict
   as pictures. A middle panel is seen from one side at a time, so keep large type to one side of it. `#/layout?sample=sheets`
   is an example.
 - `layout` is the recipe the layout editor's "Generate" works from: `title`, `subtitle`, `meta`, `body`, the
-  `picture` it places, the `pick` it is at and the text elements it `made`. It draws nothing: the elements hold the
+  `picture` it places, the `style` (`plain` or `dense`) and `rows` of a dense poster, the `pick` it is at and the text elements it `made`. It draws nothing: the elements hold the
   result, so leave it out of a page written by hand. `axis generate` reads it too.
 
 For which frames to choose, see the `poster-layout` skill (`.claude/skills/poster-layout/SKILL.md`): 24 compositions

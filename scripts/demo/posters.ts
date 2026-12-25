@@ -25,7 +25,7 @@ import umbrella from './pages/umbrella.axis.json' with { type: 'json' }
 const PAGES = { landing, stairs, rope, boat, umbrella, bowl, ridges } as unknown as Record<string, AxisPage>
 
 /** Where the page stands in the window: clear of the open timeline, of a timeline with many rows, or of the settings at the right too. */
-const STAND = { wide: { zoom: 0.305, centre: 920 }, rows: { zoom: 0.262, centre: 920 }, settings: { zoom: 0.305, centre: 760 }, x: { zoom: 0.32, centre: 1000 } }
+export const STAND = { wide: { zoom: 0.305, centre: 920 }, rows: { zoom: 0.262, centre: 920 }, settings: { zoom: 0.305, centre: 760 }, x: { zoom: 0.32, centre: 1000 }, zero: { zoom: 0.305, centre: 1000 } }
 
 /** Keeps the pages in the browser, `first` the one changed last, and waits on home with the mouse parked. */
 function home(first: string, room: keyof typeof STAND = 'wide') {
@@ -78,7 +78,7 @@ function editor(id: string, sheet: unknown, control?: string) {
  * Runs in the page. The editor fits the page to the canvas each time the canvas changes, until someone zooms; so this
  * zooms and scrolls once, as a trackpad would, as soon as the page is there.
  */
-function holdPage({ zoom, x, y }: { zoom: number; x: number; y: number }) {
+export function holdPage({ zoom, x, y }: { zoom: number; x: number; y: number }) {
   function hold() {
     const svg = document.querySelector<SVGSVGElement>('.layout-canvas__svg')
     const at = svg?.getScreenCTM()
@@ -102,10 +102,10 @@ async function open(d: Director, id: string) {
   await d.hold(400)
 }
 
-const settled = (page: Page) => page.waitForFunction(() => document.querySelector('.layout-status')?.textContent !== 'Rendering…' && !document.querySelector('.layout-canvas__waiting'), undefined, { timeout: 60_000 })
+export const settled = (page: Page) => page.waitForFunction(() => document.querySelector('.layout-status')?.textContent !== 'Rendering…' && !document.querySelector('.layout-canvas__waiting'), undefined, { timeout: 60_000 })
 
 /** Canvas px to the window. */
-const onScreen = (d: Director, x: number, y: number) =>
+export const onScreen = (d: Director, x: number, y: number) =>
   d.page.evaluate(
     ([x, y]) => {
       const at = new DOMPoint(x, y).matrixTransform(document.querySelector<SVGSVGElement>('.layout-canvas__svg')!.getScreenCTM()!)
@@ -134,11 +134,11 @@ async function dragPage(d: Director, points: [number, number][], ms: number, key
  * Clicks a control that is in view already. `d.click` would first scroll one near the window's edge towards the
  * middle, and a wheel over the canvas moves the page instead.
  */
-async function tap(d: Director, target: Locator) {
+export async function tap(d: Director, target: Locator, ms = 650) {
   await target.waitFor({ state: 'visible' })
   const box = (await target.boundingBox())!
-  await d.moveTo(box.x + box.width / 2, box.y + box.height / 2, 650)
-  await d.hold(120)
+  await d.moveTo(box.x + box.width / 2, box.y + box.height / 2, ms)
+  await d.hold(ms / 6)
   await d.press()
 }
 /** Types over what a field holds. */
@@ -161,7 +161,7 @@ async function seek(d: Director, to: number) {
   await d.press()
 }
 /** Gives the chosen movement another curve. */
-async function curve(d: Director, name: string) {
+export async function curve(d: Director, name: string) {
   await tap(d, timeline(d).getByRole('button', { name: /^Curve/ }))
   await tap(d, d.page.locator('.curve-chooser__panel').getByRole('button', { name, exact: true }))
   await d.page.keyboard.press('Escape')
@@ -179,7 +179,7 @@ async function reveal(d: Director, control: Locator) {
   await d.hold(200)
 }
 /** Drags along a slider through shares of its track. */
-async function slide(d: Director, slider: Locator, stops: number[], ms: number) {
+export async function slide(d: Director, slider: Locator, stops: number[], ms: number) {
   await reveal(d, slider)
   const box = (await slider.boundingBox())!
   await steady(d, stops.map((share) => ({ x: box.x + share * box.width, y: box.y + box.height / 2 })), ms)
@@ -216,7 +216,7 @@ async function steady(d: Director, [from, ...rest]: { x: number; y: number }[], 
   await d.page.mouse.up()
 }
 /** Types over the words of a field that has the focus, a letter at a time, each drawn on the page before the next. */
-async function write(d: Director, text: string) {
+export async function write(d: Director, text: string) {
   await d.page.keyboard.press('ControlOrMeta+A')
   await d.animate(async () => {
     for (const char of text) {
@@ -238,7 +238,7 @@ async function stretch(d: Director, bar: Locator, px: number) {
   await d.page.mouse.up()
 }
 /** The corner of the chosen element, 0 the first and 7 the last, dragged to a canvas point off the grid. */
-async function corner(d: Director, handle: number, x: number, y: number) {
+export async function corner(d: Director, handle: number, x: number, y: number) {
   const box = (await d.page.locator(`[data-handle="${handle}"]`).boundingBox())!
   const to = await onScreen(d, x, y)
   await d.moveTo(box.x + box.width / 2, box.y + box.height / 2, 600)
@@ -249,13 +249,13 @@ async function corner(d: Director, handle: number, x: number, y: number) {
   await d.page.keyboard.up('Alt')
 }
 
-const library = (d: Director, name: string) => tap(d, d.page.locator('.studio-rail').getByRole('button', { name, exact: true }))
-const tile = (d: Director, name: string | RegExp) => d.page.locator('.library').getByRole('button', { name })
-const timeline = (d: Director) => d.page.locator('.page-timeline')
+export const library = (d: Director, name: string) => tap(d, d.page.locator('.studio-rail').getByRole('button', { name, exact: true }))
+export const tile = (d: Director, name: string | RegExp) => d.page.locator('.library').getByRole('button', { name })
+export const timeline = (d: Director) => d.page.locator('.page-timeline')
 const bar = (d: Director, name: RegExp) => timeline(d).locator('.page-timeline__bar').and(d.page.getByRole('button', { name }))
 
 /** Puts a shape from the library on the page; the rarer ones are behind "All". */
-async function shape(d: Director, name: string) {
+export async function shape(d: Director, name: string) {
   await tap(d, d.page.getByRole('button', { name: 'Shapes: All' }))
   await d.hold(200)
   await tap(d, tile(d, new RegExp(`^${name}$`)))
@@ -269,7 +269,7 @@ async function printed(d: Director) {
   await d.hold(500)
 }
 /** Looks something up in the library. */
-async function find(d: Director, words: string) {
+export async function find(d: Director, words: string) {
   await tap(d, d.page.getByRole('searchbox', { name: 'Search graphics' }))
   await write(d, words)
   await d.hold(400)
@@ -281,7 +281,7 @@ async function choose(d: Director, field: string, option: RegExp) {
   await drawn(d)
 }
 /** Lets go of what is chosen: a press beside the page. */
-async function rest(d: Director) {
+export async function rest(d: Director) {
   await pick(d, -160, 900)
   // With words open for typing, the first press only closes them.
   if (await d.page.locator('.context-bar__end').count()) await d.press()
@@ -293,9 +293,9 @@ async function drawn(d: Director) {
 }
 
 /** Prints the page on a paper: the library shows it on all of them first. */
-async function paper(d: Director, name: string) {
+export async function paper(d: Director, name: string) {
   await library(d, 'Paper')
-  await d.page.waitForFunction(() => [...document.querySelectorAll<HTMLCanvasElement>('.library-paper')].every(({ width }) => width !== 300))
+  await d.page.waitForFunction(() => [...document.querySelectorAll<HTMLCanvasElement>('.library-paper')].every(({ width }) => width !== 300), undefined, { timeout: 90_000 })
   await d.hold(300)
   await tap(d, tile(d, name))
   await d.page.locator('.layout-canvas__art[data-covered]').waitFor({ state: 'attached', timeout: 30_000 })
@@ -303,9 +303,9 @@ async function paper(d: Director, name: string) {
 }
 
 /** Wears the sheet, from the paper's settings further down the library. */
-async function used(d: Director) {
+export async function used(d: Director) {
   // The library grows while its papers are drawn, which moves everything below them.
-  await d.page.waitForFunction(() => [...document.querySelectorAll<HTMLCanvasElement>('.library-paper')].every(({ width }) => width !== 300))
+  await d.page.waitForFunction(() => [...document.querySelectorAll<HTMLCanvasElement>('.library-paper')].every(({ width }) => width !== 300), undefined, { timeout: 90_000 })
   await d.page.waitForTimeout(300)
   const wear = d.page.getByRole('switch', { name: 'Used' })
   await reveal(d, wear)
@@ -347,7 +347,7 @@ async function rounds(d: Director, loops: number) {
 }
 
 /** Plays `loops` rounds of the timeline at its real speed. The video ends on it, still playing: a stop would bring the marks back. */
-async function play(d: Director, loops = 1) {
+export async function play(d: Director, loops = 1) {
   const toggle = timeline(d).getByRole('button', { name: /^(Play|Pause)$/ })
   const box = (await toggle.boundingBox())!
   await d.moveTo(box.x + box.width / 2, box.y + box.height / 2, 650)

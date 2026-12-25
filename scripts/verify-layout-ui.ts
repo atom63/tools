@@ -1053,6 +1053,10 @@ try {
   assert.ok(unfolds, 'the page does not open while it plays')
   // The film holds the fold moving: its first frame is the closed page, the one half way through the open sheet.
   if (await page.evaluate(() => 'VideoEncoder' in window)) {
+    // Two seconds of film: every frame folds the sheet, which takes a machine without a graphics card up to a second.
+    await page.locator('#page-timeline-seconds').click()
+    await page.getByRole('option', { name: '2 s', exact: true }).click()
+    assert.equal((await kept()).timeline?.seconds, 2)
     await page.locator('.tool-export__trigger').click()
     const film = page.waitForEvent('download', { timeout: 120_000 })
     await page.locator('.loop-export').getByRole('button').click()

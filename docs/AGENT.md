@@ -253,7 +253,8 @@ A page file has `"format": "axis/2"`. It lists elements from back to front: pict
   Leave a part of the title outside the glass, or nobody can read it. The refraction is an SVG displacement filter, so another
   SVG reader than a browser may show the page unbent.
 - `photo-tiles` cuts a photo into square tiles: give it a frame of whole tiles (a square frame with `"canvas": "1:1"`), and a
-  subject that still reads in pieces. `tiles.change` is the share of tiles that show a detail, a negative or a flat colour.
+  subject that still reads in pieces. `tiles.cut` is `even`, `uneven` (cells of unequal
+  width and height) or `repeat` (the whole photo again in every cell, for a crowd). `tiles.change` is the share of tiles that show a detail, a negative or a flat colour.
 - `construction` has no picture of its own: it draws lines from the boxes of the page's other elements, the largest
   `lines.count` of them. Frame it to the whole page, after what it measures and before type it should not cross.
   Numbers are real (page px or degrees) and are left out where they would lie on an element.

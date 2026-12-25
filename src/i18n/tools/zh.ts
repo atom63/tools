@@ -1098,7 +1098,7 @@ export const zhTools: ToolTexts = {
         },
         "tiles.columns": {
           "label": "列数",
-          "hint": "横向切成几格，行数按方格算。"
+          "hint": "横向切成几格，行数跟着算。"
         },
         "tiles.change": {
           "label": "替换",
@@ -1122,16 +1122,23 @@ export const zhTools: ToolTexts = {
           "label": "墨量",
           "hint": "往右墨更多，往左露出更多纸。"
         },
-        "tiles.cell": {
-          "label": "颗粒",
-          "hint": "颗粒和网点的大小。"
+        "tiles.cut": {
+          "label": "切法",
+          "hint": "等分、不等分，或者每格都是整张照片。",
+          "options": {
+            "even": "等分",
+            "uneven": "不等分",
+            "repeat": "重复"
+          }
         }
       },
       "presets": {
         "runner": "奔跑 · 五列",
         "swimmer": "游泳的人 · 蓝",
         "dancer": "舞者 · 两列",
-        "wave": "浪 · 细格"
+        "wave": "浪 · 细格",
+        "crowd": "重复 · 奔跑",
+        "uneven": "不等分 · 楼梯"
       }
     },
     "construction": {

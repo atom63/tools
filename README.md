@@ -29,7 +29,7 @@ The tool index (the home page) lists them in shipping order (`src/tools/catalog.
 | 17 | 字雪花 Type Flake | `type-flake` | A word on every arm of a snowflake that turns on an arm at a time and changes its faces half way, with evenly spaced lines running out from it. After three turns the picture is the first again. |
 | 18 | 裁切卡纸 Cut Card | `cut-card` | A card cut by hand into a shape (another for every seed, or five plain ones by name), in corrugated, recycled or smooth stock. It lies over large type, which shows through it as one pale colour; small type goes on top. |
 | 20 | 长虹玻璃 Ribbed Glass | `ribbed-glass` | A pane of patterned glass (reeds, steps, waves, blocks) over the page. The photo and the type under it are refracted rib by rib, live in the editor. |
-| 21 | 宫格照片 Photo Tiles | `photo-tiles` | A photo cut into square tiles and printed in one or two inks. Some stay in place, others turn into a detail, a negative or a flat colour. |
+| 21 | 宫格照片 Photo Tiles | `photo-tiles` | A photo cut into even or uneven tiles, or repeated in each of them, printed in one or two inks. Some stay in place, others turn into a detail, a negative or a flat colour. |
 | 22 | 构造线 Construction Lines | `construction` | Edges, nodes, dimensions or rays worked out from where the page's other elements stand, with real numbers. The lines follow when an element moves. |
 
 Shared across tools:

@@ -6,6 +6,27 @@ import type { RasterImage } from '../image/raster'
 /** What a changed tile shows: a detail of the photo, larger; the photo there in the other colours; or one flat colour. */
 export type Look = 'close' | 'negative' | 'second' | 'flat'
 
+/** How the photo is cut: into even cells, into cells of unequal width and height, or into those with the whole photo again in each. */
+export const TILE_CUTS = ['even', 'uneven', 'repeat'] as const
+export type TileCut = (typeof TILE_CUTS)[number]
+
+/** Where the columns (or rows) of a grid stand: from where, and how long. Together with their gaps they fill the length. */
+export function tracks(count: number, length: number, gap: number, uneven: boolean, rng: Rng): { at: number; long: number }[] {
+  const shares = Array.from({ length: count }, () => {
+    const draw = rng.next()
+    return uneven ? 0.5 + 2 * draw * draw : 1
+  })
+  const all = shares.reduce((sum, share) => sum + share, 0)
+  const room = length - gap * (count - 1)
+  let at = 0
+  return shares.map((share) => {
+    const long = (room * share) / all
+    const track = { at, long }
+    at += long + gap
+    return track
+  })
+}
+
 export interface Tile {
   column: number
   row: number
@@ -24,34 +45,37 @@ const SIDE = 12
 
 /** The places of a photo with the most in them, best first: where the light changes most from one pixel to the next. */
 export function details(photo: RasterImage): [number, number][] {
-  const { width, height, data } = photo
   const found: { at: [number, number]; much: number }[] = []
+  for (let j = 1; j < SIDE - 1; j += 1) for (let i = 1; i < SIDE - 1; i += 1) found.push({ at: [(i + 0.5) / SIDE, (j + 0.5) / SIDE], much: detailIn(photo, i / SIDE, j / SIDE, 1 / SIDE, 1 / SIDE) })
+  return found.sort((a, b) => b.much - a.much || a.at[1] - b.at[1] || a.at[0] - b.at[0]).slice(0, 24).map(({ at }) => at)
+}
+
+/** How much there is to see in a part of a photo, its box as shares of the photo: how far the light changes from one pixel to the next. */
+export function detailIn(photo: RasterImage, x: number, y: number, w: number, h: number): number {
+  const { width, height, data } = photo
   const light = (x: number, y: number) => {
     const i = (y * width + x) * 4
     return (0.3 * data[i] + 0.59 * data[i + 1] + 0.11 * data[i + 2]) * (data[i + 3] / 255)
   }
-  for (let j = 1; j < SIDE - 1; j += 1) for (let i = 1; i < SIDE - 1; i += 1) {
-    const [x0, x1] = [Math.floor((i * width) / SIDE), Math.floor(((i + 1) * width) / SIDE) - 1]
-    const [y0, y1] = [Math.floor((j * height) / SIDE), Math.floor(((j + 1) * height) / SIDE) - 1]
-    let sum = 0
-    let count = 0
-    const step = Math.max(1, Math.floor((x1 - x0) / 24))
-    for (let y = y0; y < y1; y += step) for (let x = x0; x < x1; x += step) {
-      const here = light(x, y)
-      sum += Math.abs(here - light(x + 1, y)) + Math.abs(here - light(x, y + 1))
-      count += 1
-    }
-    found.push({ at: [(i + 0.5) / SIDE, (j + 0.5) / SIDE], much: count ? sum / count : 0 })
+  const [x0, x1] = [Math.max(0, Math.floor(x * width)), Math.min(width, Math.floor((x + w) * width)) - 1]
+  const [y0, y1] = [Math.max(0, Math.floor(y * height)), Math.min(height, Math.floor((y + h) * height)) - 1]
+  let sum = 0
+  let count = 0
+  const step = Math.max(1, Math.floor((x1 - x0) / 24))
+  for (let j = y0; j < y1; j += step) for (let i = x0; i < x1; i += step) {
+    const here = light(i, j)
+    sum += Math.abs(here - light(i + 1, j)) + Math.abs(here - light(i, j + 1))
+    count += 1
   }
-  return found.sort((a, b) => b.much - a.much || a.at[1] - b.at[1] || a.at[0] - b.at[0]).slice(0, 24).map(({ at }) => at)
+  return count ? sum / count : 0
 }
 
 /**
  * The changed tiles, about `change` of all the cells. Every cell draws its numbers whether it changes or not, so more
- * change adds tiles and leaves the ones that are there as they were.
+ * change adds tiles and leaves the ones that are there as they were. Cells with nothing in them (`bare`, 0 to 1) go first.
  */
-export function changedTiles(columns: number, rows: number, change: number, places: [number, number][], rng: Rng): Tile[] {
-  const cells = Array.from({ length: columns * rows }, (_, index) => ({ column: index % columns, row: Math.floor(index / columns), rank: rng.next(), look: rng.next(), place: rng.next(), zoom: rng.next(), wide: rng.next() }))
+export function changedTiles(columns: number, rows: number, change: number, places: [number, number][], rng: Rng, bare: (column: number, row: number) => number = () => 0): Tile[] {
+  const cells = Array.from({ length: columns * rows }, (_, index) => ({ column: index % columns, row: Math.floor(index / columns), rank: rng.next() - 0.7 * bare(index % columns, Math.floor(index / columns)), look: rng.next(), place: rng.next(), zoom: rng.next(), wide: rng.next() }))
   const order = [...cells].sort((a, b) => a.rank - b.rank)
   const most = Math.round(cells.length * change)
   const taken = new Set<number>()

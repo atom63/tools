@@ -1098,7 +1098,7 @@ export const enTools: ToolTexts = {
         },
         "tiles.columns": {
           "label": "Columns",
-          "hint": "How many tiles across. The rows follow, so that tiles are square."
+          "hint": "How many tiles across. The rows follow."
         },
         "tiles.change": {
           "label": "Changed",
@@ -1122,16 +1122,23 @@ export const enTools: ToolTexts = {
           "label": "Ink",
           "hint": "Further right there is more ink, further left more paper."
         },
-        "tiles.cell": {
-          "label": "Grain size",
-          "hint": "The size of the grain and the dots."
+        "tiles.cut": {
+          "label": "Cut",
+          "hint": "Even cells, uneven ones, or the whole photo again in every cell.",
+          "options": {
+            "even": "Even",
+            "uneven": "Uneven",
+            "repeat": "Repeated"
+          }
         }
       },
       "presets": {
         "runner": "Runner · five across",
         "swimmer": "Swimmer · blue",
         "dancer": "Dancer · two across",
-        "wave": "Wave · fine grid"
+        "wave": "Wave · fine grid",
+        "crowd": "Repeated · runner",
+        "uneven": "Uneven · staircase"
       }
     },
     "construction": {

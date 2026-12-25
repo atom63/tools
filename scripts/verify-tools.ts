@@ -133,6 +133,14 @@ for (const tool of tools) {
     const most = (from: number, to: number) => Math.max(...Array.from({ length: Math.max(width, height) }, (_, i) => i).filter((i) => i >= from && i < to).map((i) => Math.abs(data[i * 4 + (kind === 'steps' ? 1 : 0)] - 128)))
     if (most(0, 40) > 12 || most(360, 400) < 60) throw new Error(`ribbed-glass ${kind}: fades in from the wrong side`)
   }
+  // Photo Tiles: columns of any width fill the photo with their gaps, and none is too narrow to read.
+  const { tracks } = await import('../src/tools/photo-tiles/tiles')
+  for (let seed = 1; seed <= 200; seed++) {
+    const [count, gap] = [2 + (seed % 9), seed % 41]
+    const all = tracks(count, 1600, gap, true, toolRng(seed, undefined))
+    const last = all[all.length - 1]
+    if (Math.abs(last.at + last.long - 1600) > 1e-6 || all.some(({ at, long }, i) => long < 20 || (i > 0 && Math.abs(at - all[i - 1].at - all[i - 1].long - gap) > 1e-6))) throw new Error(`photo-tiles ${seed}: uneven columns do not fill the photo`)
+  }
   // Photo Tiles: a changed tile is on the grid and on no other, and more change only adds tiles.
   const { changedTiles } = await import('../src/tools/photo-tiles/tiles')
   for (let seed = 1; seed <= 300; seed++) {

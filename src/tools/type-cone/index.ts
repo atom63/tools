@@ -37,8 +37,8 @@ const FILLS = 0.72
 const GAP = 0.1
 const DRAWN_OUT = 3.6
 const PRESSED = 0.6
-const STROKE = { wide: 0.45, out: 1.8 }
-const SPACE = { outline: [], wide: 0.4 }
+const STROKE_OUT = 1.8
+const SPACE = { outline: [], wide: 0.4, stroke: true }
 /** The mark on the top, as a share of the height. */
 const MARK = 0.085
 /** Where the light falls on the lines, in radians from the front. */
@@ -158,10 +158,10 @@ function render(request: ToolRunRequest): ToolOutput {
       let type = ''
       for (let copy = -2 * times; copy <= 2 * times; copy += 1) {
         let from = start + copy * every - room / 2
-        set.forEach(({ outline: glyph, wide: own }, i) => {
+        set.forEach(({ outline: glyph, wide: own, stroke }, i) => {
           const across = shares[i] * unit
           // An I drawn out as far as an E would be a block.
-          const shown = own < STROKE.wide ? Math.min(across, (own * high * STROKE.out) / r1) : across
+          const shown = stroke ? Math.min(across, (own * high * STROKE_OUT) / r1) : across
           const left = from + (across - shown) / 2
           from += across + gap
           if (!glyph.length || left > EDGE || left + shown < -EDGE) return

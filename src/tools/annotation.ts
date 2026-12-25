@@ -1,6 +1,6 @@
 import { getToolImage } from './image/store'
 import type { PaletteAxis } from '../engine/types'
-import type { ToolCanvas, ToolInputDefinition, ToolInputValues } from './types'
+import type { ToolCanvas, ToolDefinition, ToolInputDefinition, ToolInputValues } from './types'
 
 /**
  * Annotation layer shared by the image tools: a one-line tag in the bottom margin (subject,
@@ -53,6 +53,10 @@ export function editionNumber(seed: number) {
 export function captionLine(tag: { title: string; meta: string; seed: number }) {
   return [tag.title, tag.meta, editionNumber(tag.seed)].filter((part) => part.trim()).join(' · ')
 }
+
+/** The inputs of a picture on a page: the page carries the captions, so the tool draws none and keeps no room for one. */
+export const uncaptioned = (tool: Pick<ToolDefinition, 'inputs'>, inputs: ToolInputValues = {}): ToolInputValues =>
+  tool.inputs.some(({ id }) => id === CAPTION_INPUT.id) ? { ...inputs, [CAPTION_INPUT.id]: '-' } : inputs
 
 /** Whether a run shows the caption: the caption input is not "-". */
 export function captionShown(inputs: ToolInputValues) {

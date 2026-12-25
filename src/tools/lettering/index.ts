@@ -35,8 +35,8 @@ const HIGH = 0.52
 const UNDER = 3
 /** The same under a word whose characters stand one slit apart. */
 const UNDER_TIGHT = 2
-/** The small tag that ends the line: its text, the room round it and the room before it, as shares of the capitals' height. */
-const TAG = { text: 0.62, side: 0.26, before: 0.32 }
+/** The small tag that ends the line: its text, the room round it and the room before it, as shares of the capitals' height; and how high it is by itself, as a share of the highest line. */
+const TAG = { text: 0.62, side: 0.26, before: 0.32, alone: 0.5 }
 
 interface Box { x0: number; y0: number; x1: number; y1: number }
 
@@ -86,10 +86,10 @@ function tagOf(text: string, cap: number): { outlines: Outline[]; wide: number }
   return { outlines: [polygon([[0, -cap], [0, 0], [wide, 0], [wide, -cap]]), ...letters], wide }
 }
 
-/** The Latin line grown to a width, or as high as it may be where that is narrower; a tag stands flush at its end. */
+/** The Latin line grown to a width, or as high as it may be where that is narrower, and a tag at its end; or the tag alone. */
 function fitLine(text: string, tag: string, width: number, low: number, high: number): Outline[] {
-  if (!text) return []
   const one = tagOf(tag, 1)
+  if (!text) return one ? tagOf(tag, Math.min(high * TAG.alone, width / one.wide))!.outlines : []
   const ends = one ? one.wide + TAG.before : 0
   const lines = facesFor(text).flatMap((name) => setLine(text, name) ?? [])
   const highOf = ({ wide, cap }: (typeof lines)[number]) => width / (wide / cap + ends)
@@ -98,7 +98,7 @@ function fitLine(text: string, tag: string, width: number, low: number, high: nu
   const cap = Math.min(highOf(line), high)
   const scale = cap / line.cap
   const last = tagOf(tag, cap)
-  return [...mapped(line.outlines, ([x, y]) => [x * scale, y * scale]), ...(last ? mapped(last.outlines, ([x, y]) => [x + width - last.wide, y]) : [])]
+  return [...mapped(line.outlines, ([x, y]) => [x * scale, y * scale]), ...(last ? mapped(last.outlines, ([x, y]) => [x + line.wide * scale + TAG.before * cap, y]) : [])]
 }
 
 /** Where the Latin line goes: under the word, or in the room the last row of a stepped word leaves at the lower left. */
@@ -195,7 +195,7 @@ function render(request: ToolRunRequest): ToolOutput {
   const upright = own > UPRIGHT && step <= 0.04
   const stood = upright ? boxOf(corners.map(([x, y]): Point => [x - own * y, y])) : word
   const under = HANDS[style].gap < 2 ? UNDER_TIGHT : UNDER
-  const line = inputs.latin?.trim() ? placeLine(inputs.latin.trim(), (inputs.tag ?? '').trim(), letters, stood, step, under) : []
+  const line = inputs.latin?.trim() || inputs.tag?.trim() ? placeLine((inputs.latin ?? '').trim(), (inputs.tag ?? '').trim(), letters, stood, step, under) : []
   const latin = upright ? mapped(line, ([x, y]): Point => [x + own * y, y]) : line
   const [wide, tall] = [word.x1 - word.x0, word.y1 - word.y0]
   const middle = word.y0 + tall * CUT.at

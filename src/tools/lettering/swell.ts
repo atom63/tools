@@ -23,6 +23,8 @@ export interface Block {
 const SHOWN = 0.6
 /** The widest dot, in weights of the heaviest stroke. */
 const DOT = 1.15
+/** The least a dot is cut down to where it stands too close, against what it came as. */
+const SMALLEST = 0.6
 /** The most a dot of a character is wider than its smallest one. */
 const ALIKE = 1.2
 
@@ -79,10 +81,21 @@ export function swell(blocks: Block[], slit: number, step: number, most: Point, 
   }
   const runs = blocks.filter(({ across }) => across !== undefined)
   const dots = blocks.filter(({ dot }) => dot)
+  // A dot that came out too close to a stroke gives way, or the slit round it would bite into that stroke.
+  for (const block of dots) {
+    const tight = () => blocks.some((other) => other !== block && [0, 1].every((k) => Math.max(other.low[k] - block.high[k], block.low[k] - other.high[k]) < slit - 1e-6))
+    const least = wide(block, 0) * SMALLEST
+    while (wide(block, 0) - step >= least && tight()) {
+      for (const k of [0, 1]) {
+        block.low[k] += step / 2
+        block.high[k] -= step / 2
+      }
+    }
+  }
   for (let round = 0, won = true; won && round < 90; round += 1) {
     won = false
     for (const pieces of slants) {
-      if (wide(pieces[0], 0) + step > pieces[0].most! || !pieces.every((block) => may(block, 0, 'low') && may(block, 0, 'high'))) continue
+      if (wide(pieces[0], 0) + step > Math.min(...pieces.map((block) => block.most!)) || !pieces.every((block) => may(block, 0, 'low') && may(block, 0, 'high'))) continue
       for (const block of pieces) {
         block.low[0] -= step / 2
         block.high[0] += step / 2

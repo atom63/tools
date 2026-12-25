@@ -28,6 +28,29 @@ export const line = (to: Point): Curve => ({ to: 'L', points: [to] })
 /** A quarter of an ellipse whose two ends run along the sides of `corner`. */
 export const quarter = (from: Point, corner: Point, to: Point): Curve => ({ to: 'C', points: [plus(from, minus(corner, from), 0.5523), plus(to, minus(corner, to), 0.5523), to] })
 
+/** The part of a curve from where it reaches `x` on, for one that runs one way across. */
+export function from(start: Point, curve: Curve, x: number): { start: Point; side: Curve } {
+  if (curve.to === 'L') {
+    const [end] = curve.points
+    return { start: plus(start, minus(end, start), (x - start[0]) / (end[0] - start[0] || 1)), side: curve }
+  }
+  const [a, b, end] = curve.points
+  const split = (t: number) => {
+    const mix = (p: Point, q: Point) => plus(p, minus(q, p), t)
+    const [c, d, e] = [mix(start, a), mix(a, b), mix(b, end)]
+    const [f, g] = [mix(c, d), mix(d, e)]
+    return { start: mix(f, g), side: { to: 'C', points: [g, e, end] } as Curve }
+  }
+  const way = Math.sign(end[0] - start[0])
+  let [low, high] = [0, 1]
+  for (let i = 0; i < 30; i += 1) {
+    const middle = (low + high) / 2
+    if (way * (split(middle).start[0] - x) < 0) low = middle
+    else high = middle
+  }
+  return split(high)
+}
+
 const last = ({ points }: Curve): Point => points[points.length - 1]
 
 export function polygon([start, ...rest]: Point[]): Outline {

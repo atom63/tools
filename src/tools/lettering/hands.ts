@@ -1,4 +1,4 @@
-import { facing, line, long, meet, minus, plus, polygon, quarter, ring, rounded, unit, type Outline, type Point } from './pen'
+import { facing, from as startingAt, line, long, meet, minus, plus, polygon, quarter, ring, rounded, unit, type Outline, type Point } from './pen'
 
 /*
  * The hands: how a level stroke, an upright, a corner, a leg and a dot look. A hand never moves a stroke; the axes have
@@ -97,8 +97,11 @@ export function ribbon(points: Point[], weights: number[], { cut, blade }: Hand,
   return [facing(rounded(corners, !!cut))]
 }
 
-/** A leg: down its trunk to where it bends, then out to a foot cut level. */
-export function leg({ straight, boot }: Hand, [x, top]: Point, bend: number, [end, foot]: Point, weight: number, level: number, deep: number, stemmed = false): Outline {
+/**
+ * A leg: down its trunk to where it bends, then out to a foot cut level. One that is `stemmed` starts from a stem that
+ * goes on to `stem`: nothing of it may show on the far side of that stem.
+ */
+export function leg({ straight, boot }: Hand, [x, top]: Point, bend: number, [end, foot]: Point, weight: number, level: number, deep: number, stemmed = false, stem = -Infinity): Outline {
   const half = weight / 2
   const way = end < x ? -1 : 1
   const low = foot + level / 2
@@ -119,6 +122,10 @@ export function leg({ straight, boot }: Hand, [x, top]: Point, bend: number, [en
     const wide = Math.max(1, Math.min(weight * 1.08 * (flat ? Math.min(2, Math.hypot(1, across / Math.max(0.1, down))) : 1), across - half * 0.4 - (flat ? 0.4 : 1)))
     const [inner, outer] = [end - way * (wide - half * 0.6), end + way * half * 0.6]
     const [left, right] = way < 0 ? [outer, inner] : [inner, outer]
+    const [near, far] = way < 0 ? [left, right] : [right, left]
+    const under = startingAt([x - way * half, bend], line([far, low]), x).start
+    // It leaves its stem at a slant from the start: a bit of trunk beside the stem would be a stray line.
+    if (way * (far - x) > 0 && under[1] < stem) return facing(polygon([[x, top], [x + way * half, top], [near, low], [far, low], under]))
     return facing(polygon([[x - half, top], [x + half, top], [x + half, bend], [right, low], [left, low], [x - half, bend]]))
   }
   const high = low - deep
@@ -126,10 +133,13 @@ export function leg({ straight, boot }: Hand, [x, top]: Point, bend: number, [en
   const [outside, inside] = [x - way * half, x + way * half]
   const [from, to]: Point[] = [[outside, turn], [end, low]]
   const [back, root]: Point[] = [[inside + way * Math.max(across - half, 0.1), high], [inside, high - Math.max(high - turn, 0.1)]]
-  return facing({
-    start: [outside, top],
-    sides: [line(from), quarter(from, [outside, low], to), line([end, high]), line(back), quarter(back, [inside, high], root), line([inside, top]), line([outside, top])],
-  })
+  // A foot that hardly leaves the trunk has no end of its own: the edge runs straight down to it.
+  const slim = across < half + 0.6
+  const sole = quarter(from, [outside, low], slim ? [inside, low] : to)
+  const inner = slim ? [line([inside, top])] : [line([end, high]), line(back), quarter(back, [inside, high], root), line([inside, top])]
+  const under = startingAt(from, sole, x)
+  if (under.start[1] < stem) return facing({ start: [x, top], sides: [line(under.start), under.side, ...inner, line([x, top])] })
+  return facing({ start: [outside, top], sides: [line(from), sole, ...inner, line([outside, top])] })
 }
 
 /** A dot in a box twice `half` wide. `turned` is the right one of a pair, leaning to the left one. */

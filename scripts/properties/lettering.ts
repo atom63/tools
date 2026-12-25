@@ -1,6 +1,6 @@
 import { letteringTool } from '../../src/tools/lettering'
 import { opened, type Component } from '../../src/tools/lettering/bones'
-import { HANDS, type HandName } from '../../src/tools/lettering/hands'
+import { HANDS, leg as legOf, type HandName } from '../../src/tools/lettering/hands'
 import { traced } from '../../src/tools/lettering/pen'
 import { swell, type Block } from '../../src/tools/lettering/swell'
 import { drawWord, outlinesIn, type Letter } from '../../src/tools/lettering/word'
@@ -160,6 +160,18 @@ export const properties: Property[] = [
           const under = Math.min(...boxes.filter(({ x, y }) => y[0] > dot.y[1] - 0.01 && x[0] < dot.x[1] && x[1] > dot.x[0]).map(({ y }) => y[0]))
           assert(under - dot.y[1] < 6 * letter.slit, `${(under - dot.y[1]) / letter.slit} slits under the dot of ${word}`)
         }
+      })
+    },
+  },
+  {
+    name: 'lettering: a leg that starts from a stem shows on its own side of it only',
+    fix: 'the far half of a leg of 不 and 来 came out as a splinter on the other side of the stem',
+    check: () => {
+      const leg = fc.record({ hand: fc.constantFrom<HandName>('full', 'octa'), way: fc.constantFrom(-1, 1), across: fc.integer({ min: 3, max: 9 }), down: fc.integer({ min: 6, max: 14 }), weight: fc.integer({ min: 2, max: 6 }), bend: fc.integer({ min: 0, max: 3 }) })
+      holds(leg, 300, ({ hand, way, across, down, weight, bend }) => {
+        const foot = 4 + bend + down
+        const [near] = reach(traced([legOf(HANDS[hand], [10, 4], 4 + bend, [10 + way * across, foot], weight, 3, 2, true, foot + 6)]).flat().map(([x]) => way * (x - 10)))
+        assert(near >= -1e-6, `${-near} past the middle of the stem`)
       })
     },
   },

@@ -187,6 +187,23 @@ function drawn({ strokes }: Draft, axes: [Axis, Axis], { upright, level }: Weigh
   const all = strokes.map(({ kind, at }) => ({ kind, at, points: at.map(([x, y]): Point => [across.at[x], down.at[y]]) }))
   const dots = all.filter(({ kind }) => kind === 'dot')
   const grown = fill ? filled(all, axes, { upright, level }, drop, hand, slit) : undefined
+  /** Where the strokes that stand on a place end, once they have grown: the far edge of each, that way along one axis. */
+  const edgesAt = (stroke: (typeof all)[number], place: Place, k: 0 | 1, way: number) => all.flatMap((other, s) => {
+    if (other === stroke || other.kind === 'dot') return []
+    const runs = straightRuns(other)
+    const slanting = runs.length - 1
+    return runs.flatMap(({ from, to }, i) => {
+      const flat = from[k] === to[k]
+      if (flat ? from[k] !== place[k] || !between(place[1 - k], from[1 - k], to[1 - k]) : k === 1 || i !== slanting || from[1] === to[1] || from[0] !== place[0] || from[1] !== place[1]) return []
+      const own = grown?.get(`${s}:${i}`)
+      // A hair short of a stroke that goes on past it, or the two edges show as one that is not quite straight.
+      const past = flat && Math.min(from[1 - k], to[1 - k]) < place[1 - k] && Math.max(from[1 - k], to[1 - k]) > place[1 - k] ? 0.01 : 0
+      if (own && !own.slant) return [own.middle[k] + way * (own.weight / 2 - past)]
+      // The trunk of a leg, or the leg's own root.
+      const foot = grown?.get(`${s}:${slanting}`)
+      return foot?.slant && i >= slanting - 1 ? [other.points[i][k] + (way * foot.weight) / SLANT / 2] : []
+    })
+  })
   all.forEach((stroke) => {
     const { kind, at } = stroke
     const points = [...stroke.points]
@@ -201,7 +218,7 @@ function drawn({ strokes }: Draft, axes: [Axis, Axis], { upright, level }: Weigh
     }
     if (points.length < 2) return
     const count = points.length
-    const [last, before] = [points[count - 1], points[count - 2]]
+    const last = points[count - 1]
     const closed = count > 3 && points[0][0] === last[0] && points[0][1] === last[1]
     const weights = points.slice(1).map((to, i) => {
       const from = points[i]
@@ -225,6 +242,8 @@ function drawn({ strokes }: Draft, axes: [Axis, Axis], { upright, level }: Weigh
         }
       })
     }
+    // Where the leg leaves, once the bar it leaves has grown.
+    const before = points[count - 2]
     // An end reaches the far edge of whatever stroke stands on its line: edges meet in the ink, not in the middle lines.
     if (!closed) {
       for (const [end, next] of legged ? [[0, 1]] : [[0, 1], [count - 1, count - 2]]) {
@@ -233,7 +252,9 @@ function drawn({ strokes }: Draft, axes: [Axis, Axis], { upright, level }: Weigh
           const { half, hasBar } = axes[k]
           const reach = Math.max(0.03, half[at[end][k]] - (hasBar[at[end][k]] ? 0.04 : 0))
           const to = [...points[end]] as [number, number]
-          to[k] += Math.sign(to[k] - points[next][k]) * reach
+          const way = Math.sign(to[k] - points[next][k])
+          const edges = grown ? edgesAt(stroke, at[end], k, way) : []
+          to[k] = edges.length ? way * Math.max(...edges.map((edge) => way * edge)) : to[k] + way * reach
           points[end] = to
         }
       }
@@ -257,14 +278,24 @@ function drawn({ strokes }: Draft, axes: [Axis, Axis], { upright, level }: Weigh
     const trunk = count >= 3 && points[count - 3][0] === before[0] && points[count - 3][1] < before[1]
     const head = points.slice(0, trunk ? -2 : -1)
     ink.push(...runs.slice(0, -1), ...legInk(before, last, upright, !!hand.straight))
-    const onBar = !trunk && head.length === 1 && all.some((other) => other !== stroke && other.kind !== 'dot' && straightRuns(other).some(({ from, to }) => from[1] === to[1] && from[1] === at[0][1] && between(at[0][0], from[0], to[0])))
-    const top = (trunk ? points[count - 3][1] : before[1]) - (head.length > 1 || onBar ? level / 2 : 0)
+    const bars = trunk || head.length > 1 ? [] : all.flatMap((other, s) => (other === stroke || other.kind === 'dot' ? [] : straightRuns(other).flatMap(({ from, to }, i) => (from[1] === to[1] && from[1] === at[0][1] && between(at[0][0], from[0], to[0]) ? [grown?.get(`${s}:${i}`) ?? { middle: before, weight: level }] : []))))
+    const onBar = bars.length > 0
+    // Where a stem stands in for the trunk, the leg starts at its bend, or the trunk shows beside the stem.
+    const stood = trunk && !!grown && all.some((other) => other !== stroke && other.kind !== 'dot' && straightRuns(other).some(({ from, to }) => from[0] === to[0] && from[0] === at[count - 2][0] && Math.min(from[1], to[1]) <= at[count - 3][1] && Math.max(from[1], to[1]) > at[count - 2][1]))
+    const own = grown ? weights[count - 2] / SLANT : upright
+    // A bend out of a bar starts at the top of what that has become; a leg under one starts inside it, so the slit round the
+    // leg takes nothing from what stands above.
+    const bar = head.length > 1 && head[head.length - 1][1] === head[head.length - 2][1] ? weights[head.length - 2] : level
+    const top = onBar ? Math.max(...bars.map(({ middle }) => middle[1])) : (trunk && !stood ? points[count - 3][1] : before[1]) - (head.length > 1 ? bar / 2 : 0)
     const falls = last[1] - before[1]
+    const stem = Math.max(-Infinity, ...all.flatMap((other) => (other === stroke || other.kind === 'dot' ? [] : straightRuns(other).flatMap(({ from, to }, i) => (from[0] === to[0] && from[0] === at[count - 2][0] && Math.min(from[1], to[1]) <= at[count - 2][1] && Math.max(from[1], to[1]) > at[count - 2][1] ? [Math.max(other.points[i][1], other.points[i + 1][1])] : [])))))
+    // It turns once it is clear of the bar: a bend inside the bar would show as a nick where the two meet.
+    const bent = grown && (head.length > 1 || onBar) && !trunk && stem === -Infinity ? Math.min(onBar ? Math.min(...bars.map(({ middle, weight }) => middle[1] + weight / 2)) : before[1] + bar / 2, before[1] + falls * 0.45) : before[1]
     const deep = Math.min(Math.max(hand.foot * (level / hand.level), 0.3), falls * 0.6)
     const reach = Math.abs(last[0] - before[0]) > 0.52 * (across.high - across.low)
-    const stemmed = !trunk && all.some((other) => other !== stroke && other.kind !== 'dot' && (straightRuns(other).some(({ from, to }) => from[0] === to[0] && from[0] === at[at.length - 2][0] && Math.max(from[1], to[1]) > at[at.length - 2][1])
+    const stemmed = stood || !trunk && all.some((other) => other !== stroke && other.kind !== 'dot' && (straightRuns(other).some(({ from, to }) => from[0] === to[0] && from[0] === at[at.length - 2][0] && Math.max(from[1], to[1]) > at[at.length - 2][1])
       || (last[0] > before[0] && other.points.length < 4 && other.points[other.points.length - 1][0] < before[0] && Math.abs(other.points[other.points.length - 2][0] - before[0]) < 0.3)))
-    const outline = leg(reach && hand.boot ? { ...hand, boot: undefined, straight: true } : hand, [before[0], top], before[1], last, grown ? weights[count - 2] / SLANT : upright, level, deep, stemmed)
+    const outline = leg(reach && hand.boot ? { ...hand, boot: undefined, straight: true } : hand, [before[0], top], bent, last, own, level, deep, stemmed, stem)
     // A leg to the right lies under its stem; one to the left lies over the rest, unless it is short and stands on something.
     const [x0, y0] = stroke.points[0]
     const paired = all.some((other) => other !== stroke && other.points.length === 2 && other.points[0][0] === x0 && other.points[0][1] === y0)
@@ -281,7 +312,7 @@ function drawn({ strokes }: Draft, axes: [Axis, Axis], { upright, level }: Weigh
     else shapes.push(shape([outline], 1, 1))
     if (head.length > 1) {
       const [end, from] = [head[head.length - 1], head[head.length - 2]]
-      if (end[1] === from[1]) head[head.length - 1] = [end[0] + (Math.sign(end[0] - from[0]) * upright) / 2, end[1]]
+      if (end[1] === from[1]) head[head.length - 1] = [end[0] + (Math.sign(end[0] - from[0]) * own) / 2, end[1]]
       shapes.push(shape(ribbon(head, weights.slice(0, head.length - 1), hand, hand.corner, false)))
     }
     const bend: Point = [before[0], Math.max(before[1], last[1] - Math.abs(last[0] - before[0]) * 2)]
@@ -296,7 +327,7 @@ const STEEP = 1.15
 /** The same for one that crosses another. */
 const CROSSED = 0.55
 /** How much larger a dot starts out there. */
-const DROP_FULL = 1.25
+const DROP_FULL = 1.18
 
 /** Whether two slanting runs cross somewhere between their ends. */
 function crosses([a, b]: [Point, Point], [c, d]: [Point, Point]): boolean {
@@ -319,10 +350,29 @@ function filled(all: { kind: Stroke['kind']; at: Place[]; points: Point[] }[], [
     const legged = at.length > 1 && sweeps(at, across.at, down.at)
     points.slice(1).forEach((to, i) => {
       const from = points[i]
-      const [x0, x1, y0, y1] = [Math.min(from[0], to[0]), Math.max(from[0], to[0]), Math.min(from[1], to[1]), Math.max(from[1], to[1])]
+      let [x0, x1, y0, y1] = [Math.min(from[0], to[0]), Math.max(from[0], to[0]), Math.min(from[1], to[1]), Math.max(from[1], to[1])]
       if (from[0] === to[0] || from[1] === to[1]) {
         const k = from[1] === to[1] ? 1 : 0
+        // An open end is drawn out to the far edge of what stands on its line.
+        const along = k ? 0 : 1
+        const own = [across, down][along]
+        const past = (end: number) => Math.max(0.03, own.half[at[end][along]] - (own.hasBar[at[end][along]] ? 0.04 : 0))
+        const closed = at.length > 3 && at[0][0] === at[at.length - 1][0] && at[0][1] === at[at.length - 1][1]
+        const ends = closed ? [] : [...(i ? [] : [0]), ...(i === points.length - 2 ? [points.length - 1] : [])]
+        for (const end of ends) {
+          const low = points[end][along] < points[end ? end - 1 : 1][along]
+          if (along && low) y0 -= past(end)
+          else if (along) y1 += past(end)
+          else if (low) x0 -= past(end)
+          else x1 += past(end)
+        }
         const inLeg = legged && i >= points.length - 3
+        // The trunk of a leg gets heavier with the leg.
+        if (inLeg && !k && i === points.length - 3) {
+          blocks.push({ slant: s * 100 + i + 1, most: Infinity, low: [x0 - upright / 2, y0], high: [x1 + upright / 2, y1] })
+          names.push('')
+          return
+        }
         blocks.push(k ? { low: [x0, y0 - level / 2], high: [x1, y1 + level / 2], across: 1 } : { low: [x0 - upright / 2, y0], high: [x1 + upright / 2, y1], ...(inLeg ? {} : { across: 0 as const }) })
         names.push(`${s}:${i}`)
         return

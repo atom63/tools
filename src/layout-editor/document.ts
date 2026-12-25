@@ -102,7 +102,7 @@ function rewordLayout(page: AxisPage, id: string, text: string): AxisPage['layou
   const { layout } = page
   const part = layout?.made?.[id]
   const element = page.elements.find((item) => item.id === id)
-  if (!layout || !part || !element || !isText(element)) return layout
+  if (!layout || !part || part === 'shape' || part === 'rows' || !element || !isText(element)) return layout
   const old = element.text.trim().split(/\s+/).map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
   const words = new RegExp(old.join('\\s+'), 'i')
   // Some of the small text comes from another field.

@@ -88,7 +88,11 @@ grid snaps back to the same cells, and any run of edits leaves a page that opens
 "Generate" (`layout-generate.ts`) likewise: over generated words, pictures, margins and locks, every arrangement opens
 without a complaint, sets its type whole and inside the margins, keeps clear of what stays, leaves locked elements as
 they were and comes out the same when asked again. While it was written it found a Chinese subtitle refused because the
-engine sets a subtitle in a Latin face; such a subtitle now goes with the small text. A second property there holds a
+engine sets a subtitle in a Latin face; such a subtitle now goes with the small text. A second property holds the dense
+posters, asked for by name or made because the page has rows: every word and picture is there, and no type stands on other type
+or on the rows. While it was written it found a third note left out without a word, a title down the side broken in two, and two
+lines of a title on each other where one has letters that reach higher. Another says what rows may be drawn as: bars only for
+amounts of one unit, after three days, one week and one month were drawn as 3, 1 and 1. A third holds a
 series: the pages share one arrangement, its faces and one title size, and each keeps its own words and palette.
 
 Old files with type (`typed-config.ts`): over every tool, size, palette and generated words, a file that lays type over
@@ -129,6 +133,10 @@ Type Rings (`type-rings.ts`): a whole push is the same picture, nothing jumps wh
 whole rings from any push. Type Cone (`type-cone.ts`): a whole turn is the same picture, and every word is back in its place before
 the loop closes. Type Flake (`type-flake.ts`): three turns on it is the same picture, a turn ends as the next begins, and every
 arm has another face after a change. In every face of the two a mark is a mere stroke and a letter with arms is not.
+
+Data Chart (`data-chart.ts`): no type runs out of the frame whatever the rows, bars and time bars are
+to scale, and spans of time side by side never overlap; a parted table keeps its middle clear, and one in one half the
+other half.
 
 Overlay Sheet (`overlay-sheet.ts`): at every height the rows can be read, no text lies over another, a long
 line is not made smaller by the layout for low sheets, and another preset brings its own words.

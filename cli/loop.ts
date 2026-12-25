@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { access, readFile, stat, writeFile } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
-import { GENERATE_FACES, generateLayout, mixed, readLayoutFrom, type Refusal } from '../src/layout-editor/generate'
+import { generateFaces, generateLayout, mixed, readLayoutFrom, type Refusal } from '../src/layout-editor/generate'
 import { generateSeries } from '../src/layout-editor/series'
 import { isGraphic } from '../src/layout-editor/document'
 import { changeText, diffPages, fields, type PageChange } from '../src/page/diff'
@@ -77,6 +77,7 @@ const REFUSED: Record<Refusal, string> = {
   title: 'it has no title: write one as a text element or in "layout": { "title": … }',
   lockedTitle: 'its title is locked; unlock it to arrange the page again',
   missing: 'the faces have no',
+  dense: 'no dense poster holds; shorten the words, unlock what stays, take away text of your own and a second chart, or write "style": "plain"',
   room: 'nothing fits; shorten the words, or unlock or move what stays',
 }
 
@@ -94,7 +95,7 @@ async function toArrange(path: string, session: () => Promise<RenderSession>) {
   const layout = resolved.layout ?? readLayoutFrom(front, layers)
   const graphic = page.elements.find((element) => element.id === layout.picture && isGraphic(element)) && layout.picture !== undefined ? drawn.pictures[layout.picture] : undefined
   const pixels = graphic && { ...(await (await session()).pixels(graphic.svg, graphic.width, graphic.height)), background: graphic.background }
-  await loadFaces(GENERATE_FACES, readToolAsset, Object.values(layout).filter((value) => typeof value === 'string').join(''))
+  await loadFaces(generateFaces({ ...page, layout }), readToolAsset, Object.values(layout).filter((value) => typeof value === 'string').join(''))
   await loadPhrases()
   return { source: { ...page, layout }, page: { ...resolved, layout }, layers, pixels }
 }

@@ -3,13 +3,13 @@ import { ChevronLeft, ChevronRight, LayoutTemplate } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { SelectField, TextareaField, TextField } from '../components/fields'
 import { useI18n } from '../i18n/context'
-import type { LayoutText, PageLayout } from '../page/types'
+import { LAYOUT_STYLES, type LayoutStyle, type LayoutText, type PageLayout } from '../page/types'
 import { tools } from '../tools'
 import { fetchToolAsset } from '../tools/assets'
 import { loadFaces } from '../tools/layout/face'
 import { loadPhrases } from '../tools/layout/phrases'
 import { isGraphic } from './document'
-import { GENERATE_FACES, generateLayout, readLayoutFrom, type Pixels } from './generate'
+import { generateFaces, generateLayout, readLayoutFrom, type Pixels } from './generate'
 import type { LayoutEditor } from './useLayoutEditor'
 import { picturePixels } from './usePagePictures'
 
@@ -38,8 +38,18 @@ export function GeneratePanel({ editor }: { editor: LayoutEditor }) {
   const field = (part: LayoutText) => ({ id: `layout-generate-${part}`, label: t(`page.generate.${part}`), value: layout[part] ?? '', onChange: (value: string) => set({ [part]: value }, `layout:${part}`) })
   const graphics = page.elements.flatMap((element) => {
     const tool = isGraphic(element) ? tools.find((item) => item.id === element.tool) : undefined
-    return tool && resolved.elements.some(({ id, frame }) => id === element.id && (frame || page.overrides?.[id]?.frame)) ? [{ value: element.id, label: localize(tool).name }] : []
+    return tool && tool.id !== 'data-chart' && resolved.elements.some(({ id, frame }) => id === element.id && (frame || page.overrides?.[id]?.frame)) ? [{ value: element.id, label: localize(tool).name }] : []
   })
+  // Rows are written once: in the page's Data Chart where it has one, else with the words until there is one.
+  const chart = page.elements.find((element) => isGraphic(element) && element.tool === 'data-chart')
+  const style = layout.style ?? (chart ? 'dense' : 'plain')
+  const shownChart = resolved.elements.find((element) => element.id === chart?.id)
+  const rows = shownChart?.kind === 'graphic' ? (shownChart.config.texts.rows ?? '') : (layout.rows ?? '')
+  const setRows = (value: string) => {
+    if (!chart) return set({ rows: value }, 'layout:rows')
+    setProblem(undefined)
+    edit((now) => ({ ...now, elements: now.elements.map((element) => (element.id === chart.id && isGraphic(element) ? { ...element, inputs: { ...element.inputs, rows: value } } : element)) }), 'layout:rows')
+  }
   const picture = graphics.some(({ value }) => value === layout.picture) ? layout.picture : undefined
   const waiting = !!picture && !pictures[picture] && !(picture in errors)
 
@@ -48,7 +58,7 @@ export function GeneratePanel({ editor }: { editor: LayoutEditor }) {
     setBusy(true)
     setProblem(undefined)
     try {
-      await loadFaces(GENERATE_FACES, fetchToolAsset, Object.values(layout).filter((value) => typeof value === 'string').join(''))
+      await loadFaces(generateFaces({ ...latest.current.page, layout }), fetchToolAsset, `${Object.values(layout).filter((value) => typeof value === 'string').join('')}${rows}`)
       // Chinese titles break between words.
       await loadPhrases()
       const shown = picture ? latest.current.pictures[picture] : undefined
@@ -82,10 +92,18 @@ export function GeneratePanel({ editor }: { editor: LayoutEditor }) {
         <h2>{t('page.generate')}</h2>
       </div>
       <div className="parameter-list">
+        <SelectField
+          id="layout-generate-style"
+          label={t('page.generate.style')}
+          value={style}
+          options={LAYOUT_STYLES.map((value) => ({ value, label: t(`page.generate.style.${value}`) }))}
+          onChange={(value) => set({ style: value as LayoutStyle, pick: undefined })}
+        />
         <TextareaField {...field('title')} maxRows={3} />
         <TextField {...field('subtitle')} />
         <TextField {...field('meta')} />
         <TextareaField {...field('body')} />
+        {style === 'dense' ? <TextareaField id="layout-generate-rows" label={t('page.generate.rows')} value={rows} onChange={setRows} /> : null}
         {graphics.length ? (
           <SelectField
             id="layout-generate-picture"

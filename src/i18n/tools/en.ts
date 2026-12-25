@@ -288,6 +288,7 @@ export const enTools: ToolTexts = {
       "max stretch": "Max stretch",
       "colours": "Colours",
       "regions": "Regions",
+      "rows": "Rows",
       "glyph tiles": "Glyph tiles",
       "cells": "Cells",
       "layout": "Layout",
@@ -902,6 +903,74 @@ export const enTools: ToolTexts = {
         "hill": "Up, tier by tier",
         "tin": "Tin",
         "cone": "Cornet"
+      }
+    },
+    "data-chart": {
+      "name": "Data Chart",
+      "description": "A few typed rows as a table, a timeline, bars, lanes or a grid. Lengths are drawn to scale.",
+      "inputs": {
+        "rows": "Rows (two spaces: next column, * marks, # heads)"
+      },
+      "params": {
+        "palette.preset": {
+          "hint": "The colour of the type, the bars and the ground."
+        },
+        "chart.kind": {
+          "label": "Structure",
+          "hint": "The same rows, set another way. A timeline reads the times in the first column, bars the first number after the name.",
+          "options": {
+            "table": "Table",
+            "timeline": "Timeline",
+            "bars": "Bars",
+            "lanes": "Lanes",
+            "grid": "Grid"
+          }
+        },
+        "chart.run": {
+          "label": "Direction",
+          "hint": "A table always has a row to a line.",
+          "options": {
+            "across": "Across",
+            "down": "Down"
+          }
+        },
+        "chart.fill": {
+          "label": "Fill",
+          "options": {
+            "open": "Lines",
+            "solid": "Solid"
+          }
+        },
+        "chart.line": {
+          "label": "Line",
+          "hint": "The lines between two rows or two cells."
+        },
+        "chart.face": {
+          "label": "Typeface",
+          "options": {
+            "sans": "Sans",
+            "narrow": "Narrow",
+            "wide": "Wide",
+            "mono": "Mono",
+            "serif": "Serif"
+          }
+        },
+        "chart.size": {
+          "label": "Type size",
+          "hint": "1 is the largest that fits the frame."
+        },
+        "chart.grow": {
+          "label": "Drawn",
+          "hint": "From 0 to 1 it is drawn row by row; key it on the timeline."
+        }
+      },
+      "presets": {
+        "table": "Table · Last ferry",
+        "timeline": "Timeline · One evening",
+        "bars": "Bars · Coffee",
+        "lanes": "Lanes · Night swim",
+        "grid": "Grid · Bread",
+        "day": "Timeline down · One evening"
       }
     },
     "type-flake": {

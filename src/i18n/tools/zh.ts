@@ -288,6 +288,7 @@ export const zhTools: ToolTexts = {
       "max stretch": "最大拉伸",
       "colours": "颜色",
       "regions": "分区",
+      "rows": "行数",
       "glyph tiles": "字纹",
       "cells": "格数",
       "layout": "版式",
@@ -902,6 +903,74 @@ export const zhTools: ToolTexts = {
         "hill": "一层一层往上爬",
         "tin": "罐子",
         "cone": "甜筒"
+      }
+    },
+    "data-chart": {
+      "name": "数据图",
+      "description": "几行字排成表格、时间轴、柱状图、赛道或网格，长短按真实数据算。",
+      "inputs": {
+        "rows": "内容（两个空格分列，行首 * 突出，# 是表头）"
+      },
+      "params": {
+        "palette.preset": {
+          "hint": "字、柱子和底色。"
+        },
+        "chart.kind": {
+          "label": "结构",
+          "hint": "同样几行字，换一种排法。时间轴读第一列的时间，柱状图读名字后面的第一个数字。",
+          "options": {
+            "table": "表格",
+            "timeline": "时间轴",
+            "bars": "柱状图",
+            "lanes": "赛道",
+            "grid": "网格"
+          }
+        },
+        "chart.run": {
+          "label": "方向",
+          "hint": "表格总是一行一条。",
+          "options": {
+            "across": "横",
+            "down": "竖"
+          }
+        },
+        "chart.fill": {
+          "label": "填充",
+          "options": {
+            "open": "线",
+            "solid": "实心"
+          }
+        },
+        "chart.line": {
+          "label": "线粗",
+          "hint": "分开两行、两格的线。"
+        },
+        "chart.face": {
+          "label": "字体",
+          "options": {
+            "sans": "黑体",
+            "narrow": "窄体",
+            "wide": "宽体",
+            "mono": "等宽",
+            "serif": "宋体"
+          }
+        },
+        "chart.size": {
+          "label": "字号",
+          "hint": "1 是框里放得下的最大字号。"
+        },
+        "chart.grow": {
+          "label": "画出",
+          "hint": "从 0 到 1 一行一行画出来，可以放到时间轴上。"
+        }
+      },
+      "presets": {
+        "table": "表格 · 末班船",
+        "timeline": "时间轴 · 一晚上",
+        "bars": "柱状图 · 咖啡",
+        "lanes": "赛道 · 夜游",
+        "grid": "网格 · 做面包",
+        "day": "竖时间轴 · 一晚上"
       }
     },
     "type-flake": {

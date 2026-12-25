@@ -122,7 +122,8 @@ nearest weight, a sum typed in a number field is worked out as written, and a va
 Type Rings (`type-rings.ts`): a whole push is the same picture, nothing jumps where the loop closes, and one press moves it by
 whole rings from any push. Type Cone (`type-cone.ts`): a whole turn is the same picture, and every word is back in its place before
 the loop closes. Type Flake (`type-flake.ts`): three turns on it is the same picture, a turn ends as the next begins, and every
-arm has another face after a change.
+arm has another face after a change. Data Chart (`data-chart.ts`): no type runs out of the frame whatever the rows, bars and time bars are
+to scale, and spans of time side by side never overlap.
 
 The page effects (`page-effects.ts`): whatever a file asks for, the shader gets numbers in range, the page reads back what
 it holds, and the ripple closes its loop. The paper in the same module: numbers in range, a light sheet on every palette,

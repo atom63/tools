@@ -1,5 +1,6 @@
 import { contourTool } from './contour'
 import { micrographicsTool } from './micrographics'
+import { dataChartTool } from './data-chart'
 import { glyphFillTool } from './glyph-fill'
 import { imageStretchTool } from './image-stretch'
 import { photoGlyphTool } from './photo-glyph'
@@ -24,9 +25,9 @@ import type { ToolDefinition } from './types'
  * The map sits inside the layout, so it maps the art and never the layout's text.
  * Photo Print came after a page could set its own type, so it has no Type Layout.
  * Tape, stickers, sheets and objects lie on a page as they are, so they carry neither layer; Type Rings,
- * Type Cone and Type Flake are type in the palette's own colours, so they need none.
+ * Type Cone and Type Flake are type in the palette's own colours, so they need none; so does a Data Chart.
  */
-export const tools: ToolDefinition[] = [glyphFillTool, subjectMaskTool, imageStretchTool, photoGlyphTool, photoSliceTool, contourTool, signWallTool, regionPatternTool, micrographicsTool].map((tool) => withTypeLayout(withGradientMap(tool))).concat(withGradientMap(photoPrintTool), tapeTool, stickerTool, sheetTool, objectTool, typeRingsTool, typeConeTool, typeFlakeTool)
+export const tools: ToolDefinition[] = [glyphFillTool, subjectMaskTool, imageStretchTool, photoGlyphTool, photoSliceTool, contourTool, signWallTool, regionPatternTool, micrographicsTool].map((tool) => withTypeLayout(withGradientMap(tool))).concat(withGradientMap(photoPrintTool), tapeTool, stickerTool, sheetTool, objectTool, typeRingsTool, typeConeTool, typeFlakeTool, dataChartTool)
 
 export function findTool(toolId: string) {
   return tools.find((tool) => tool.id === toolId)

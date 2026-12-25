@@ -1027,6 +1027,22 @@ try {
   assert.equal((await kept()).elements.length, laid)
   ok('tape and a sheet are put on the page, and the sheet shows what is under it')
 
+  // A chart is typed as rows, keeps their line ends, and is set again as large as its frame.
+  await section('Data Chart').getByRole('button', { name: 'Table · Last ferry' }).click()
+  await page.locator('[data-element="data-chart"]').waitFor({ state: 'attached' })
+  const chartRows = page.locator('#tool-input-rows')
+  if (!(await chartRows.isVisible())) await settingsToggle.click()
+  await chartRows.fill('Ann  12\n* Bo  31')
+  await page.waitForTimeout(500)
+  const chart = (await kept()).elements.at(-1)! as { inputs?: Record<string, unknown> }
+  assert.equal(chart.inputs?.rows, 'Ann  12\n* Bo  31')
+  if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, 'chart.png') })
+  await page.keyboard.press('Escape')
+  await page.locator('[data-element="data-chart"]').click()
+  await page.keyboard.press('Delete')
+  assert.equal((await kept()).elements.length, laid)
+  ok('a chart is typed as rows')
+
   // The folded sample: closed on the canvas, open under a hand, and its loop opens and closes it.
   const unfolded = await kept()
   await pageMenu('Open the folded sample')
@@ -1444,7 +1460,7 @@ try {
   await toolTiles.first().waitFor({ timeout: 15_000 })
   if (await page.locator('.home__pages').count()) throw new Error('home shows a list of pages when none is kept')
   const shown = await toolTiles.count()
-  if (shown !== 17) throw new Error(`home should list 17 tools, got ${shown}`)
+  if (shown !== 18) throw new Error(`home should list 18 tools, got ${shown}`)
   if (await page.getByRole('button', { name: /^Actions for/ }).count()) throw new Error('a tool on home should have no menu: it has no page of its own')
   await toolTiles.filter({ hasText: 'Image Stretch' }).hover()
   await toolTiles.filter({ hasText: 'Image Stretch' }).locator('.tool-preview[data-playing]').waitFor({ timeout: 60_000 })

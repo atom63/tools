@@ -502,6 +502,6 @@ function keepMoves(source: AxisPage, next: AxisPage): AxisPage {
   return dropLostTracks(page)
 }
 
-/** What words keep clear of. A shape is their ground, so they may stand on it; a piece lies over the finished page. */
-const isFramedOrText = (page: ResolvedPage, id: string) => page.elements.some((element) => element.id === id && (element.kind === 'text' || (element.kind === 'graphic' && !element.config.tool.piece && isFramed(page, id))))
+/** What words keep clear of. A shape is their ground, so they may stand on it; a piece lies over the finished page, unless it is printed on it. */
+const isFramedOrText = (page: ResolvedPage, id: string) => page.elements.some((element) => element.id === id && (element.kind === 'text' || (element.kind === 'graphic' && (!element.config.tool.piece || element.config.tool.piece.printed) && isFramed(page, id))))
 const scaled = (box: Box, by: number): Box => ({ l: box.l * by, r: box.r * by, t: box.t * by, b: box.b * by })

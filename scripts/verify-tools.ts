@@ -117,6 +117,11 @@ for (const tool of tools) {
     const { ink } = tapeTool.run({ ...buildToolRequest(tapeTool, { seed: 1 }), place: { turn: 30, w, h } })
     if (Math.abs(ink!.w / ink!.h - w / h) > 0.01) throw new Error(`tape: a frame of ${w} by ${h} gets a piece of ${ink!.w} by ${ink!.h}`)
   }
+  const { dataChartTool } = await import('../src/tools/data-chart')
+  for (const [w, h] of [[1300, 500], [400, 1500]]) {
+    const { ink, stats } = dataChartTool.run({ ...buildToolRequest(dataChartTool, { seed: 1 }), place: { turn: 0, w, h } })
+    if (Math.abs(ink!.w / ink!.h - w / h) > 0.01 || stats.over > 1) throw new Error(`data-chart: a frame of ${w} by ${h} gets ${ink!.w} by ${ink!.h}, ${stats.over} px over`)
+  }
   const words = sheetWords([{ text: '落地', size: 760 }, { text: '之前', size: 760 }, { text: 'Before\nLanding', size: 60 }, { text: '周五\n周六\n周日', size: 40 }, { text: '南站旧候车厅', size: 30 }])
   const wanted = { title: '落地之前', latin: 'Before Landing', list: '周五\n周六\n周日', note: '南站旧候车厅', mark: '' }
   if (JSON.stringify(words) !== JSON.stringify(wanted)) throw new Error(`overlay-sheet: read ${JSON.stringify(words)} from the page`)

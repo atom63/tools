@@ -91,13 +91,12 @@ function render(request: ToolRunRequest): ToolOutput {
 }
 
 const SHAPE_LABELS: Record<CardShape, string> = {
+  free: '随机裁 Free cut',
   stairs: '台阶 Stairs',
   step: '缺角 Step',
   flag: '旗 Flag',
   comb: '开缝 Comb',
   bite: '楔口 Bite',
-  saw: '锯齿 Saw',
-  free: '随机裁 Free cut',
 }
 
 const preset = (id: CardShape, stock: Stock, color: Color, palette: string) => ({ id, label: SHAPE_LABELS[id], inputs: {}, parameters: { [SHAPE]: id, [STOCK]: stock, [COLOR]: color, [PALETTE_PARAMETER]: palette } })
@@ -111,7 +110,7 @@ export const cardTool: ToolDefinition = {
   inkOnly: true,
   inputs: [],
   parameters: [
-    { id: SHAPE, kind: 'select', label: '形状 Shape', hint: '随机裁：换一个 seed 就换一个形状。', options: [...CARD_SHAPES], optionLabels: SHAPE_LABELS, defaultValue: 'stairs' },
+    { id: SHAPE, kind: 'select', label: '形状 Shape', hint: '随机裁：换一个 seed 就换一个形状。', options: [...CARD_SHAPES], optionLabels: SHAPE_LABELS, defaultValue: 'free' },
     { id: TALL, kind: 'range', label: '高宽比 Proportion', hint: '高是宽的几倍。放到画面上以后由框决定。', min: 0.4, max: 2, step: 0.05, defaultValue: 1.4 },
     { id: CROOKED, kind: 'range', label: '手裁感 Crooked', hint: '0 是用尺子裁的。', min: 0, max: 1, step: 0.05, defaultValue: 0.6 },
     { id: STOCK, kind: 'select', label: '材质 Stock', options: Object.keys(STOCKS), optionLabels: { corrugated: '瓦楞 Corrugated', board: '再生纸板 Recycled board', smooth: '光面卡纸 Smooth card' }, defaultValue: 'corrugated' },
@@ -121,13 +120,12 @@ export const cardTool: ToolDefinition = {
   ],
   palettes: photoPalettes,
   presets: [
-    preset('stairs', 'corrugated', 'blue', 'studio-white'),
+    preset('free', 'corrugated', 'blue', 'studio-white'),
+    preset('stairs', 'corrugated', 'brown', 'ref-cream-blue'),
     preset('step', 'board', 'grey', 'ref-white-red'),
     preset('flag', 'smooth', 'red', 'studio-white'),
     preset('comb', 'smooth', 'black', 'ref-lemon-black'),
     preset('bite', 'smooth', 'yellow', 'ref-grey-black'),
-    preset('saw', 'corrugated', 'brown', 'ref-cream-blue'),
-    preset('free', 'corrugated', 'white', 'ref-royal-white'),
   ],
   piece: { size: (parameters, page) => { const w = Math.round((page.width * WIDE) / 1600); return { w, h: Math.min(Math.round(w * Number(parameters[TALL] ?? 1.4)), Math.round(page.height * 0.8)), turn: 0 } }, cut: TALL },
   run: render,

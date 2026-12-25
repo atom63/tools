@@ -1048,13 +1048,12 @@ export const enTools: ToolTexts = {
           "label": "Shape",
           "hint": "With Free cut, every seed is another shape.",
           "options": {
+            "free": "Free cut",
             "stairs": "Stairs",
             "step": "Step",
             "flag": "Flag",
             "comb": "Comb",
-            "bite": "Bite",
-            "saw": "Saw",
-            "free": "Free cut"
+            "bite": "Bite"
           }
         },
         "card.tall": {
@@ -1092,13 +1091,12 @@ export const enTools: ToolTexts = {
         }
       },
       "presets": {
+        "free": "Free cut",
         "stairs": "Stairs",
         "step": "Step",
         "flag": "Flag",
         "comb": "Comb",
-        "bite": "Bite",
-        "saw": "Saw",
-        "free": "Free cut"
+        "bite": "Bite"
       }
     },
     "overlay-sheet": {

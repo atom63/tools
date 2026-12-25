@@ -582,7 +582,7 @@ export const enTools: ToolTexts = {
       "description": "Build a wall of shop signs from what is in the picture: names stretch to fill each sign, behind the object or tiled into its silhouette.",
       "inputs": {
         "subject": "Subject",
-        "words": "Shop words (empty = from the picture; the first is the subject, the rest are categories)"
+        "words": "Shop words, subject first"
       },
       "params": {
         "palette.preset": {

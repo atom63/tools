@@ -112,6 +112,7 @@ ${body}
 const METHOD_LABELS: Record<PrintMethod, string> = {
   duotone: '双色调 Duotone',
   stipple: '散点 Stipple',
+  spiral: '一根线 One line',
   riso: '孔版 Riso',
   xuan: '水墨 Ink wash',
   map: '平涂分色 Flat colours',
@@ -198,6 +199,7 @@ export const photoPrintTool: ToolDefinition = {
     { id: 'umbrella', label: '压凹 · 雪里的伞', inputs: { subject: 'sample:snow-umbrella' }, parameters: { [METHOD]: 'cotton', [AREA]: 'whole', [PALETTE_PARAMETER]: 'studio-white' } },
     { id: 'moving', label: '双色调 · 拖影', inputs: { subject: 'sample:swimmer' }, parameters: { [METHOD]: 'duotone', [MOVE]: 'rising', [PALETTE_PARAMETER]: 'ref-cream-blue' } },
     { id: 'grains', label: '散点 · 舞者', inputs: { subject: 'sample:dancer' }, parameters: { [METHOD]: 'stipple', [AREA]: 'subject', [CELL]: 1.6, [PALETTE_PARAMETER]: 'ref-pink-black' } },
+    { id: 'one-line', label: '一根线 · 红布', inputs: { subject: 'sample:cloth' }, parameters: { [METHOD]: 'spiral', [CELL]: 1.6, [PALETTE_PARAMETER]: 'ref-white-red' } },
   ],
   run: render,
   summarize: (stats) => [

@@ -7,8 +7,8 @@ import type { RasterImage } from '../image/raster'
  */
 export const FINE = 2
 
-/** Ways to print that belong to no paper: the photo in the page's own colours, and grain alone. */
-export const OWN_METHODS = ['duotone', 'stipple'] as const
+/** Ways to print that belong to no paper: the photo in the page's own colours, grain alone, and one line wound over it all. */
+export const OWN_METHODS = ['duotone', 'stipple', 'spiral'] as const
 export type PrintMethod = PaperKind | (typeof OWN_METHODS)[number]
 
 /** Where the photo stands: the photo pixel at unit (x, y) is `(x - this.x) / s`. */
@@ -400,6 +400,23 @@ export function printPhoto(photo: RasterImage, width: number, height: number, st
       return [plate(ink, soft(toned(1.25), 0.6), (value, x, y, index) => {
         const share = floor(least, index) + (1 - least) * value
         return share > 0.04 && speck(Math.floor(x / size), Math.floor(y / size), seed) < share ? 1 : 0
+      })]
+    }
+    case 'spiral': {
+      // One line, wound from the middle of the ink to the corners: thin where the photo is light, but never broken off.
+      const pitch = 13 * cell * FINE
+      const tones = soft(toned(1.1), 1.6)
+      let [sum, left, top] = [0, 0, 0]
+      for (let i = 0; i < tones.length; i += 1) {
+        const weight = tones[i] * there[i]
+        sum += weight
+        left += weight * (i % width)
+        top += weight * Math.floor(i / width)
+      }
+      const [cx, cy] = sum ? [(left / sum) * FINE, (top / sum) * FINE] : [wide / 2, tall / 2]
+      return [plate(ink, tones, (value, x, y) => {
+        const turns = Math.hypot(x - cx, y - cy) / pitch - Math.atan2(y - cy, x - cx) / (2 * Math.PI)
+        return ((0.1 + 0.84 * value) / 2 - Math.abs(turns - Math.floor(turns) - 0.5)) * pitch + 0.5
       })]
     }
     case 'pearl':

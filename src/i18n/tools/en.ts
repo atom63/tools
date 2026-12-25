@@ -1273,6 +1273,7 @@ export const enTools: ToolTexts = {
             "paper": "By the paper",
             "duotone": "Duotone",
             "stipple": "Stipple",
+            "spiral": "One line",
             "riso": "Riso",
             "xuan": "Ink wash",
             "map": "Flat colours",
@@ -1336,7 +1337,8 @@ export const enTools: ToolTexts = {
         "night-boat": "Paste-up · Night boat",
         "umbrella": "Letterpress · Umbrella in snow",
         "moving": "Duotone · Movement",
-        "grains": "Stipple · Dancer"
+        "grains": "Stipple · Dancer",
+        "one-line": "One line · Red cloth"
       }
     },
   }

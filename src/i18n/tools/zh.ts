@@ -1273,6 +1273,7 @@ export const zhTools: ToolTexts = {
             "paper": "跟随纸张",
             "duotone": "双色调",
             "stipple": "散点",
+            "spiral": "一根线",
             "riso": "孔版",
             "xuan": "水墨",
             "map": "平涂分色",
@@ -1336,7 +1337,8 @@ export const zhTools: ToolTexts = {
         "night-boat": "墙贴 · 夜里的船",
         "umbrella": "压凹 · 雪里的伞",
         "moving": "双色调 · 拖影",
-        "grains": "散点 · 舞者"
+        "grains": "散点 · 舞者",
+        "one-line": "一根线 · 红布"
       }
     },
   }

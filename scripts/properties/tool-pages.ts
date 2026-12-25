@@ -1,10 +1,13 @@
 import { toolPage } from '../../src/layout-editor/document'
+import { CONFIG_FORMAT } from '../../src/config/types'
+import { configPage, ownName } from '../../src/layout-editor/storage'
 import { elementRequest } from '../../src/page/render'
 import { resolvePage } from '../../src/page/resolve'
 import { tools } from '../../src/tools'
 import { uncaptioned } from '../../src/tools/annotation'
 import { withMissing } from '../../src/tools/missing'
 import { buildToolRequest, defaultToolParameters, PALETTE_PARAMETER } from '../../src/tools/request'
+import { RATIO_SIZES, toolRatios } from '../../src/tools/ratios'
 import { readToolAsset } from '../toolAssets'
 import { assert, fc, holds, type Property } from './harness'
 import { prepareTools } from './harness-tools'
@@ -31,8 +34,8 @@ export const properties: Property[] = [
     fix: 'tiles carried a line of caption that the page left out, so Micrographics opened in another arrangement',
     check: () => {
       for (const tool of tools) {
-        const [element] = resolvePage(toolPage(tool), tools).elements
-        assert(element.kind === 'graphic', `${tool.id} opens without its picture`)
+        const element = resolvePage(toolPage(tool), tools).elements.find(({ id }) => id === tool.id)
+        assert(element?.kind === 'graphic', `${tool.id} opens without its picture`)
         const page = elementRequest(resolvePage(toolPage(tool), tools), element, element.config.texts).inputs
         const tile = uncaptioned(tool, tool.presets[0]?.inputs)
         assert(tile.caption === page.caption, `${tool.id}: ${tile.caption} on the tile, ${page.caption} on the page`)
@@ -47,6 +50,23 @@ export const properties: Property[] = [
         if (!tool.piece?.sheet || !tool.piece.words) continue
         const [element] = toolPage(tool).elements
         assert('inputs' in element && Object.values(element.inputs ?? {}).some(Boolean), `${tool.id} opens with nothing on it`)
+      }
+    },
+  },
+  {
+    name: 'a page opened from a tool that shows only what is under it has something under it, in every ratio and as a configuration too',
+    fix: 'Construction Lines opened as a blank page and Ribbed Glass as ribs over nothing',
+    check: () => {
+      for (const id of ['construction', 'ribbed-glass']) {
+        const tool = tools.find((item) => item.id === id)!
+        const opened = [toolPage(tool), ...toolRatios(tool).map((ratio) => configPage({ format: CONFIG_FORMAT, tool: id, canvas: RATIO_SIZES[ratio] }))]
+        for (const page of opened) {
+          assert(page, `${id} does not open`)
+          const read = resolvePage(page, tools)
+          assert(!read.issues.length, `${id}: ${JSON.stringify(read.issues)}`)
+          assert(ownName(page, (named) => named.id) === id, `the page of ${id} is called ${ownName(page, (named) => named.id)}`)
+          assert(read.elements.length > 1 && read.elements.at(-1)!.id === id, `${id} opens over nothing`)
+        }
       }
     },
   },

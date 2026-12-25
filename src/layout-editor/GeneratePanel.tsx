@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, LayoutTemplate } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { SelectField, TextareaField, TextField } from '../components/fields'
 import { useI18n } from '../i18n/context'
-import { LAYOUT_STYLES, type LayoutStyle, type LayoutText, type PageLayout } from '../page/types'
+import { LAYOUT_LOOKS, LAYOUT_STYLES, type LayoutLook, type LayoutStyle, type LayoutText, type PageLayout } from '../page/types'
 import { tools } from '../tools'
 import { fetchToolAsset } from '../tools/assets'
 import { loadFaces } from '../tools/layout/face'
@@ -14,6 +14,7 @@ import type { LayoutEditor } from './useLayoutEditor'
 import { picturePixels } from './usePagePictures'
 
 const NO_PICTURE = '__none'
+const NO_LOOK = 'none'
 /** How many arrangements each generated layout is one of: known for this visit only, and right after an undo. */
 const counts = new WeakMap<PageLayout, number>()
 
@@ -38,7 +39,7 @@ export function GeneratePanel({ editor }: { editor: LayoutEditor }) {
   const field = (part: LayoutText) => ({ id: `layout-generate-${part}`, label: t(`page.generate.${part}`), value: layout[part] ?? '', onChange: (value: string) => set({ [part]: value }, `layout:${part}`) })
   const graphics = page.elements.flatMap((element) => {
     const tool = isGraphic(element) ? tools.find((item) => item.id === element.tool) : undefined
-    return tool && tool.id !== 'data-chart' && resolved.elements.some(({ id, frame }) => id === element.id && (frame || page.overrides?.[id]?.frame)) ? [{ value: element.id, label: localize(tool).name }] : []
+    return tool && tool.id !== 'data-chart' && layout.made?.[element.id] !== 'look' && resolved.elements.some(({ id, frame }) => id === element.id && (frame || page.overrides?.[id]?.frame)) ? [{ value: element.id, label: localize(tool).name }] : []
   })
   // Rows are written once: in the page's Data Chart where it has one, else with the words until there is one.
   const chart = page.elements.find((element) => isGraphic(element) && element.tool === 'data-chart')
@@ -98,6 +99,13 @@ export function GeneratePanel({ editor }: { editor: LayoutEditor }) {
           value={style}
           options={LAYOUT_STYLES.map((value) => ({ value, label: t(`page.generate.style.${value}`) }))}
           onChange={(value) => set({ style: value as LayoutStyle, pick: undefined })}
+        />
+        <SelectField
+          id="layout-generate-look"
+          label={t('page.generate.look')}
+          value={layout.look ?? NO_LOOK}
+          options={([NO_LOOK, ...LAYOUT_LOOKS] as const).map((value) => ({ value, label: t(`page.generate.look.${value}`) }))}
+          onChange={(value) => set({ look: value === NO_LOOK ? undefined : (value as LayoutLook), pick: undefined })}
         />
         <TextareaField {...field('title')} maxRows={3} />
         <TextField {...field('subtitle')} />

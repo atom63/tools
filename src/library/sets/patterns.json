@@ -64,7 +64,8 @@
       "id": "lot",
       "zh": "空地借九十天",
       "width": 1080,
-      "height": 1350
+      "height": 1350,
+      "page": true
     }
   ]
 }

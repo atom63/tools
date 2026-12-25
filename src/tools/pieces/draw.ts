@@ -23,6 +23,12 @@ export function cast(id: string, turn: number, { by, soft, dark }: { by: number;
   return `<filter id="${id}" ${region}><feGaussianBlur in="SourceAlpha" stdDeviation="${fmt(soft)}" /><feOffset dx="${fmt(by * Math.cos(angle))}" dy="${fmt(by * Math.sin(angle))}" /><feComponentTransfer><feFuncA type="linear" slope="${dark}" /></feComponentTransfer></filter>`
 }
 
+/**
+ * Room for the shadows in a masked group: Safari's engine cuts such a group to its shapes, without what their filters
+ * add around them.
+ */
+export const shadowRoom = (all: string) => `<rect ${all} fill="none" />`
+
 /** A piece on its ground, as every tool's picture is written. */
 export const pictureSvg = ({ canvas: { width, height }, palette }: Pick<ToolRunRequest, 'canvas' | 'palette'>, name: string, defs: string, body: string) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${name}">

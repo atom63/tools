@@ -131,7 +131,7 @@ try {
     await page.waitForURL(/#\/tools-index/)
     await page.waitForSelector('.home__tools .home-tile__link', { timeout: 15_000 })
     const rows = await page.locator('.home__tools .home-tile__link').count()
-    if (rows !== 25) throw new Error(`tool index should list 25 tools, got ${rows}`)
+    if (rows !== 26) throw new Error(`tool index should list 26 tools, got ${rows}`)
     const hrefs = await page.locator('.home__tools .home-tile__link').evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''))
     if (!hrefs.every((href) => href.startsWith('#/tools/'))) throw new Error(`in a workspace a tool opens its own page, got ${hrefs}`)
     await page.goto(url, { waitUntil: 'domcontentloaded' })

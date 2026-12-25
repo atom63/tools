@@ -4,7 +4,7 @@ import { photoPalettes } from '../image/palettes'
 import { rgbaHref } from '../photo-print/png'
 import { PALETTE_PARAMETER } from '../request'
 import type { ToolDefinition, ToolInputValues, ToolOutput, ToolParameterValues, ToolRunRequest } from '../types'
-import { cast, contrast, fmt, pictureSvg, type Box } from './draw'
+import { cast, contrast, fmt, pictureSvg, shadowRoom, type Box } from './draw'
 import { loadedPlate, loadPlates } from './plates'
 import { pulp, vellum } from './skin'
 import { drawWords, fitSize, loadWords, setWords, type SetWords } from './words'
@@ -148,10 +148,10 @@ let kept: { key: string; body: string; light: string; off: string } | undefined
 /** The tile of pulp, the same for every sheet. */
 let tile: string | undefined
 
-function paperOf(high: number, cover: number, stock: string, light: number) {
-  const key = `${high} ${cover} ${stock} ${light} ${loadedPlate('vellum')}`
+function paperOf(high: number, cover: number, stock: string, light: number, fine: number) {
+  const key = `${fine} ${high} ${cover} ${stock} ${light} ${loadedPlate('vellum')}`
   if (kept?.key === key) return kept
-  const paper = vellum(1600, high, cover, [1, 3, 5].map((at) => parseInt(stock.slice(at, at + 2), 16)) as [number, number, number], light)
+  const paper = vellum(1600 * fine, high * fine, cover, [1, 3, 5].map((at) => parseInt(stock.slice(at, at + 2), 16)) as [number, number, number], light)
   return (kept = { key, body: rgbaHref(paper.body), light: rgbaHref(paper.light), off: rgbaHref(paper.off) })
 }
 
@@ -184,7 +184,7 @@ function render(request: ToolRunRequest): ToolOutput {
   const defs = `${cast('far', turn, { by: (18 + 34 * thick) * s, soft: (18 + 26 * thick) * s, dark: 0.34 })}${cast('mid', turn, { by: (7 + 14 * thick) * s, soft: (5 + 9 * thick) * s, dark: 0.3 })}${cast('near', turn, { by: (1.5 + 3 * thick) * s, soft: (1.4 + 1.6 * thick) * s, dark: 0.45 })}<mask id="beside" maskUnits="userSpaceOnUse" ${all}><rect width="100%" height="100%" fill="#fff" /><path d="${d}" fill="#000" /></mask><clipPath id="cut"><path d="${d}" /></clipPath><pattern id="pulp" patternUnits="userSpaceOnUse" width="${fmt(PULP * TOOTH * s)}" height="${fmt(PULP * TOOTH * s)}"><image width="${fmt(PULP * TOOTH * s)}" height="${fmt(PULP * TOOTH * s)}" href="${(tile ??= rgbaHref(pulp(PULP)))}" /></pattern><filter id="ink" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="${fmt(1.1 * s)}" /></filter>${type.defs}`
   const lifted = `M${fmt(box.x + 60 * s)} ${fmt(box.y + 40 * s)}L${fmt(box.x + box.w - 10 * s)} ${fmt(box.y + 6 * s)}q${fmt(14 * s)} ${fmt(box.h * 0.12)} ${fmt(-14 * s)} ${fmt(box.h * 0.4)}q${fmt(20 * s)} ${fmt(box.h * 0.4)} ${fmt(24 * s)} ${fmt(box.h * 0.6)}q${fmt(-box.w * 0.5)} ${fmt(24 * s)} ${fmt(-box.w * 0.94)} ${fmt(-4 * s)}Z`
   const light = LIGHT - (turn * Math.PI) / 180
-  const paper = paperOf(box.h / s, cover, stock, light)
+  const paper = paperOf(box.h / s, cover, stock, light, request.draft ? 0.5 : 1)
   const laid = (href: string) => `<image ${rect} preserveAspectRatio="none" href="${href}" />`
   // Its thickness: a cut side below the edge away from the light, and milk that gathers along the rim, where the sheet
   // is seen into; the rim towards the light is bright.
@@ -195,7 +195,7 @@ function render(request: ToolRunRequest): ToolOutput {
     const deep = 1 - i / Math.ceil(side / 2)
     return `<path d="${d}" fill="${stock}" transform="${off(side * deep)}" /><path d="${d}" fill="#1b1712" fill-opacity="${fmt(0.16 + 0.26 * deep)}" transform="${off(side * deep)}" />`
   }).join('')
-  const body = `<g mask="url(#beside)"><path d="${lifted}" filter="url(#far)" /><path d="${d}" filter="url(#mid)" /><path d="${d}" filter="url(#near)" />${walls}</g>
+  const body = `<g mask="url(#beside)">${shadowRoom(all)}<path d="${lifted}" filter="url(#far)" /><path d="${d}" filter="url(#mid)" /><path d="${d}" filter="url(#near)" />${walls}</g>
 <g clip-path="url(#cut)">${laid(paper.body)}<g transform="translate(${x} ${y}) scale(${Number(s.toFixed(5))})" opacity=".9" filter="url(#ink)">${type.body}</g><rect ${rect} fill="url(#pulp)" />${laid(paper.light)}
 ${rim(10 + 26 * thick, 0.1)}${rim(6 + 14 * thick, 0.14)}${rim(3, 0.3, '#000', -0.6)}${rim(3 + 3 * thick, 0.75, '#fff', 1.2)}</g>`
   const svg = pictureSvg(request, 'Overlay sheet', defs, body)
@@ -214,6 +214,7 @@ export const sheetTool: ToolDefinition = {
   canvas: { width: 1600, height: 2000, marginRatio: MARGIN },
   ratios: ['4:5', '3:4', '1:1', '16:9', '9:16'],
   inkOnly: true,
+  drafts: true,
   prepareFor(_parameters, loadAsset, inputs = {}) {
     const waiting = [loadPlates(['vellum'], loadAsset), loadWords(FIELDS.flatMap((field) => [inputs[field] ?? '', SAMPLE[field]]), loadAsset)]
     return waiting.some(Boolean) ? Promise.all(waiting).then(() => undefined) : undefined

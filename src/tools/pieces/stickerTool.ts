@@ -5,10 +5,10 @@ import { resolveSubject } from '../mask'
 import { rgbaHref } from '../photo-print/png'
 import { PALETTE_PARAMETER } from '../request'
 import type { ToolDefinition, ToolOutput, ToolRunRequest } from '../types'
-import { contrast, fmt, pictureSvg, readable, roundedRect, shadow, type Box } from './draw'
+import { cast, contrast, fmt, pictureSvg, readable, roundedRect, shadow, type Box } from './draw'
 import { loadPlates } from './plates'
 import { foil, vinylLight } from './skin'
-import { drawWords, fitSize, loadWords, setWords } from './words'
+import { drawWords, fitLines, loadWords, setWords } from './words'
 
 const SHAPE = 'sticker.shape'
 const COLOR = 'sticker.color'
@@ -48,13 +48,18 @@ const CUTS: Record<Exclude<Shape, 'cutout'>, Cut> = {
   label: { d: roundedRect({ x: 0, y: 0, w: 420, h: 270 }, 16), margin: 16, box: { x: -16, y: -16, w: 452, h: 302 }, words: { w: 330, h: 180 } },
 }
 
+/** The least size of the small line, in a sticker's own px, as long as the words over it stay larger. */
+const READ = 17
+
 /** Two lines of words in the middle of a box: the first as large as fits, the second small under it. */
 function block(words: string, note: string, room: { w: number; h: number }, middle: { x: number; y: number }) {
   const share = note.trim() ? 0.7 : 1
-  const big = { text: words, heavy: true, leading: 1.08, align: 'center', anchor: 'center' } as const
-  const size = fitSize(big, room.w, room.h * share)
-  const small = { text: note, leading: 1.2, align: 'center', anchor: 'start' } as const
-  const lesser = fitSize(small, room.w * 0.9, room.h * (size ? 1 - share : 1), size ? size * 0.4 : Infinity)
+  const middling = { heavy: true, leading: 1.08, align: 'center', anchor: 'center' } as const
+  const { size, ...set } = fitLines({ ...middling, text: words }, room.w, room.h * share)
+  const big = { ...middling, ...set }
+  const under = { leading: 1.2, align: 'center', anchor: 'start' } as const
+  const { size: lesser, ...line } = fitLines({ ...under, text: note }, room.w * 0.9, room.h * (size ? 1 - share : 1), size ? Math.min(size * 0.8, Math.max(size * 0.4, READ)) : Infinity)
+  const small = { ...under, ...line }
   const wide = { x: middle.x - 5000, w: 10000 }
   const first = setWords({ ...big, size }, { ...wide, y: middle.y - 5000, h: 10000 })
   if (!first) return [setWords({ ...small, anchor: 'center', size: lesser }, { ...wide, y: middle.y - 5000, h: 10000 })]
@@ -139,13 +144,15 @@ function render(request: ToolRunRequest): ToolOutput {
   const rims = `<mask id="lit-rim" maskUnits="userSpaceOnUse" ${all}>${outline('#fff')}<g transform="${by(-1.3)}">${outline('#000')}</g></mask><mask id="dim-rim" maskUnits="userSpaceOnUse" ${all}>${outline('#fff')}<g transform="${by(1.3)}">${outline('#000')}</g></mask>`
   const rim = `<rect ${all} fill="#fff" fill-opacity=".55" mask="url(#lit-rim)" /><rect ${all} fill="#000" fill-opacity=".28" mask="url(#dim-rim)" />`
   const defs = [
-    shadow('lift', turn, { by: 1.8 * unit, soft: 1.7 * unit, dark: 0.45 }),
+    cast('lift', turn, { by: 1.8 * unit, soft: 1.7 * unit, dark: 0.45 }),
     `<clipPath id="print"><path d="${d}" clip-rule="evenodd" /></clipPath><mask id="face" maskUnits="userSpaceOnUse" ${all}>${outline('#fff')}</mask>${rims}`,
     peel ? `${peel.defs}${shadow('curl', corner + 110, { by: 5.8 * unit, soft: 9 * unit, dark: 0.5 })}` : '',
     type.defs,
   ].join('')
   const face = `${outline(margin ? WHITE : holo ? '#d9d9de' : flat)}<g clip-path="url(#print)">${print}</g><g mask="url(#face)"><image ${frame} href="${skin}" />${peel ? `<rect ${all} fill="url(#bend)" />` : ''}</g>${rim}`
-  const body = `<g transform="translate(${fmt(ink.x - box.x * s)} ${fmt(ink.y - box.y * s)}) scale(${Number(s.toFixed(5))})"><g filter="url(#lift)"><g${peel ? ' clip-path="url(#kept)"' : ''}>${face}</g></g>${peel?.flap ?? ''}</g>`
+  const kept = (part: string) => `<g${peel ? ' clip-path="url(#kept)"' : ''}>${part}</g>`
+  // The shadow is thrown by the plain shape: in a filter, Safari's engine mixes the light into the colour another way.
+  const body = `<g transform="translate(${fmt(ink.x - box.x * s)} ${fmt(ink.y - box.y * s)}) scale(${Number(s.toFixed(5))})"><g filter="url(#lift)">${kept(outline('#000'))}</g>${kept(face)}${peel?.flap ?? ''}</g>`
   const svg = pictureSvg(request, 'Sticker', defs, body)
   return { svg, width, height, ink, stats: { missingImage: 0, svgBytes: svg.length } }
 }

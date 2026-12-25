@@ -106,6 +106,8 @@ export const LAYOUT_TEXTS = ['title', 'subtitle', 'meta', 'body'] as const
 export type LayoutText = (typeof LAYOUT_TEXTS)[number]
 export const LAYOUT_STYLES = ['plain', 'dense'] as const
 export type LayoutStyle = (typeof LAYOUT_STYLES)[number]
+export const LAYOUT_LOOKS = ['glass', 'tiles', 'lines'] as const
+export type LayoutLook = (typeof LAYOUT_LOOKS)[number]
 
 /** The words and the picture the layout engine sets, which arrangement it is at, and the elements it made. */
 export interface PageLayout extends Partial<Record<LayoutText, string>> {
@@ -113,6 +115,8 @@ export interface PageLayout extends Partial<Record<LayoutText, string>> {
   picture?: string
   /** `dense` sets the words in many groups round one structure; absent = dense where the page has a Data Chart. */
   style?: LayoutStyle
+  /** What is laid over the arrangement: a pane of ribbed glass, the picture as tiles, or construction lines. */
+  look?: LayoutLook
   /** For a dense page without a Data Chart: the rows of the one it gets, as they are typed there. */
   rows?: string
   /** Counted from 1, over the arrangements that fit. */
@@ -121,8 +125,8 @@ export interface PageLayout extends Partial<Record<LayoutText, string>> {
   made?: Record<string, MadePart>
 }
 
-/** What a generated element carries; `rows` is a Data Chart that a dense page gave its colours, and that stays. */
-export type MadePart = LayoutText | 'shape' | 'rows'
+/** What a generated element carries; `rows` is a Data Chart that a dense page gave its colours, and that stays; `look` is what `look` laid over the page. */
+export type MadePart = LayoutText | 'shape' | 'rows' | 'look'
 
 /** Lengths in canvas px. The margin is one number for all four sides. */
 export interface PageGridSettings {

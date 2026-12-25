@@ -1600,6 +1600,32 @@ try {
     ok('a page with rows, or one asked for by name, is arranged as a dense poster, with every word')
   }
 
+  // A look is laid over the arrangement, and goes again when it is taken off.
+  {
+    const looked = { format: 'axis/2', elements: [{ id: 'art', tool: 'photo-print', inputs: { subject: { sample: 'runner' } }, frame: { columns: [2, 10], rows: [3, 12] } }], layout: { title: 'Late Again', subtitle: 'For people who miss the bus', meta: '12 April', picture: 'art' } }
+    const other = await (await browser.newContext({ locale: 'en-US', viewport: { width: 1440, height: 980 } })).newPage()
+    await other.goto(url)
+    await other.locator('input[type=file][accept*=json]').setInputFiles({ name: 'look.axis.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(looked)) })
+    await other.locator('[data-element="art"] image').first().waitFor({ state: 'attached', timeout: 90_000 })
+    await other.locator('.studio-rail').getByRole('button', { name: 'Arrange', exact: true }).click()
+    const arrange = other.getByRole('region', { name: 'Arrange' })
+    const pageNow = () => other.evaluate(() => (JSON.parse(localStorage.getItem(`axis-studio:page:${new URLSearchParams(location.hash.split('?')[1]).get('page')}`)!) as { page: AxisPage }).page)
+    for (const [look, tool] of [['Tiles', 'photo-tiles'], ['Glass', 'ribbed-glass'], ['None', '']] as const) {
+      await arrange.getByText(look, { exact: true }).click()
+      await arrange.getByRole('button', { name: 'Generate' }).click()
+      await arrange.getByRole('status').filter({ hasText: /^1 \/ \d+$/ }).waitFor({ timeout: 90_000 })
+      const laid = (await pageNow()).elements.flatMap((element) => ('tool' in element && element.id !== 'art' ? [element.tool] : []))
+      assert.deepEqual(laid, tool ? [tool] : [], `${look} laid ${laid}`)
+      if (process.env.SHOTS) {
+        if (tool) await other.locator('.layout-canvas__svg [data-element="look"]').first().waitFor({ state: 'attached', timeout: 90_000 })
+        await other.waitForTimeout(3000)
+        await other.screenshot({ path: join(process.env.SHOTS, `look-${tool || 'none'}.png`) })
+      }
+    }
+    await other.context().close()
+    ok('a look is laid over the arrangement and taken off again')
+  }
+
   // Home shows the kept pages first; without any it starts with what a page can be made from.
   await page.goto(`${url}#/`)
   await page.locator('.home__pages .home-tile__link').first().waitFor()
@@ -1611,7 +1637,7 @@ try {
   await toolTiles.first().waitFor({ timeout: 15_000 })
   if (await page.locator('.home__pages').count()) throw new Error('home shows a list of pages when none is kept')
   const shown = await toolTiles.count()
-  if (shown !== 25) throw new Error(`home should list 25 tools, got ${shown}`)
+  if (shown !== 26) throw new Error(`home should list 26 tools, got ${shown}`)
   if (await page.getByRole('button', { name: /^Actions for/ }).count()) throw new Error('a tool on home should have no menu: it has no page of its own')
   await toolTiles.filter({ hasText: 'Image Stretch' }).hover()
   await toolTiles.filter({ hasText: 'Image Stretch' }).locator('.tool-preview[data-playing]').waitFor({ timeout: 60_000 })

@@ -1451,6 +1451,31 @@ try {
     ok('an exported page carries its photo to another browser')
   }
 
+  // Construction lines lie over the whole page: a press goes to what they are drawn on, and they follow it as it is dragged.
+  {
+    const lined = { format: 'axis/2', elements: [
+      { id: 'block', shape: [{ d: 'M0 0H100V100H0Z' }], frame: { x: 400, y: 600, w: 500, h: 500 } },
+      { id: 'lines', tool: 'construction', parameters: { 'lines.style': 'measure', 'lines.numbers': false }, frame: { x: 0, y: 0, w: 1600, h: 2000 } },
+    ] }
+    const other = await (await browser.newContext({ locale: 'en-US', viewport: { width: 1440, height: 980 } })).newPage()
+    await other.goto(url)
+    await other.locator('input[type=file][accept*=json]').setInputFiles({ name: 'lined.axis.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(lined)) })
+    const drawn = other.locator('.layout-canvas__svg [data-element="lines"]')
+    // A level line has no height, which counts as hidden.
+    await drawn.locator('path').first().waitFor({ state: 'attached', timeout: 90_000 })
+    const before = await drawn.innerHTML()
+    const box = (await other.locator('[data-element="block"]').first().boundingBox())!
+    await other.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await other.mouse.down()
+    await other.mouse.move(box.x + box.width / 2 + 40, box.y + box.height / 2 + 60)
+    await other.waitForFunction((was) => document.querySelector('.layout-canvas__svg [data-element="lines"]')?.innerHTML !== was, before, { timeout: 5000 })
+    await other.mouse.up()
+    const after = (await other.locator('[data-element="block"]').first().boundingBox())!
+    assert.ok(after.y - box.y > 30, 'the lines take the press meant for the block under them')
+    await other.context().close()
+    ok('construction lines let a press through and follow what they are drawn on')
+  }
+
   // A page with rows is arranged as a dense poster: every word is set, and the next one is another arrangement.
   {
     const dense = {
@@ -1503,7 +1528,7 @@ try {
   await toolTiles.first().waitFor({ timeout: 15_000 })
   if (await page.locator('.home__pages').count()) throw new Error('home shows a list of pages when none is kept')
   const shown = await toolTiles.count()
-  if (shown !== 21) throw new Error(`home should list 21 tools, got ${shown}`)
+  if (shown !== 24) throw new Error(`home should list 24 tools, got ${shown}`)
   if (await page.getByRole('button', { name: /^Actions for/ }).count()) throw new Error('a tool on home should have no menu: it has no page of its own')
   await toolTiles.filter({ hasText: 'Image Stretch' }).hover()
   await toolTiles.filter({ hasText: 'Image Stretch' }).locator('.tool-preview[data-playing]').waitFor({ timeout: 60_000 })

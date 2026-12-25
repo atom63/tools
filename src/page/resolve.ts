@@ -19,7 +19,7 @@ const SHEET_KEYS = new Set<string>(SHEET_FIELDS)
 const PLANNED_KEYS = new Set(['text'])
 /** Fields of an `axis/1` file that a picture element takes, and its own. */
 const CONFIG_KEYS = new Set(['tool', 'preset', 'seed', 'inputs', 'parameters', 'canvas'])
-const FRAME_KEYS = new Set(['id', 'frame', 'align', 'anchor', 'split', 'side', 'finish'])
+const FRAME_KEYS = new Set(['id', 'frame', 'align', 'anchor', 'split', 'overprint', 'side', 'finish'])
 const LAYOUT_MODE = 'layout.mode'
 /** Letters, digits and dashes: the id also prefixes the element's SVG ids, which end the prefix with `__`. */
 const ID = /^[a-z][a-z0-9-]*$/
@@ -92,9 +92,10 @@ function readInFrame(raw: Record<string, unknown>, grid: PageGrid, fallback: Ali
   }
   const frame = raw.frame === undefined ? undefined : readFrame(raw.frame, grid, `${at}.frame`, issues)
   if (raw.split !== undefined && typeof raw.split !== 'boolean') issues.push({ level: 'warning', path: `${at}.split`, message: 'must be true or false; ignored' })
+  if (raw.overprint !== undefined && typeof raw.overprint !== 'boolean') issues.push({ level: 'warning', path: `${at}.overprint`, message: 'must be true or false; ignored' })
   if (raw.side !== undefined && raw.side !== 'front' && raw.side !== 'back') issues.push({ level: 'warning', path: `${at}.side`, message: 'must be front or back; it is on the front' })
   const finish = readFinish(raw.finish, `${at}.finish`, issues)
-  return { ...(raw.side === 'back' ? { side: 'back' as const } : {}), id: raw.id as string, ...(frame ? { frame } : {}), ...(finish ? { finish } : {}), align: pick('align'), anchor: pick('anchor'), ...(raw.split === true ? { split: true as const } : {}) }
+  return { ...(raw.side === 'back' ? { side: 'back' as const } : {}), id: raw.id as string, ...(frame ? { frame } : {}), ...(finish ? { finish } : {}), align: pick('align'), anchor: pick('anchor'), ...(raw.split === true ? { split: true as const } : {}), ...(raw.overprint === true ? { overprint: true as const } : {}) }
 }
 
 function readGraphic(raw: Record<string, unknown>, page: RatioId, grid: PageGrid, at: string, tools: ToolDefinition[], issues: ConfigIssue[]): ResolvedElement | undefined {

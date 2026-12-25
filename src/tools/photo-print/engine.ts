@@ -7,8 +7,8 @@ import type { RasterImage } from '../image/raster'
  */
 export const FINE = 2
 
-/** Ways to print that belong to no paper: the photo in the page's own colours, grain alone, and one line wound over it all. */
-export const OWN_METHODS = ['duotone', 'stipple', 'spiral'] as const
+/** Ways to print that belong to no paper: the photo in the page's own colours, grain alone, a worn hard plate, and one line wound over it all. */
+export const OWN_METHODS = ['duotone', 'stipple', 'grit', 'spiral'] as const
 export type PrintMethod = PaperKind | (typeof OWN_METHODS)[number]
 
 /** Where the photo stands: the photo pixel at unit (x, y) is `(x - this.x) / s`. */
@@ -36,6 +36,8 @@ export interface PrintSettings {
   ground: number[]
   /** The second drum's colour, where there is one. */
   second?: number[]
+  /** The photo's darkest and lightest places (`photoEnds`), where only a part of it is printed; else they are the part's own. */
+  ends?: [number, number]
 }
 
 export interface Plate {
@@ -175,6 +177,13 @@ function shareBelow(values: Float32Array, counted: Float32Array, share: number):
   return 1
 }
 
+/** The light of a photo's darkest and lightest places, less a hundredth at each end. */
+export function photoEnds({ width, height, data }: RasterImage): [number, number] {
+  const lightness = Float32Array.from({ length: width * height }, (_, i) => (LUMA[0] * data[i * 4] + LUMA[1] * data[i * 4 + 1] + LUMA[2] * data[i * 4 + 2]) / 255)
+  const there = Float32Array.from({ length: width * height }, (_, i) => data[i * 4 + 3] / 255)
+  return [shareBelow(lightness, there, 0.01), shareBelow(lightness, there, 0.99)]
+}
+
 /** Grain from the seed: whole-number hashes, the same everywhere. */
 function speck(x: number, y: number, seed: number) {
   let h = Math.imul(x, 0x27d4eb2d) ^ Math.imul(y, 0x165667b1) ^ Math.imul(seed, 0x9e3779b1)
@@ -202,8 +211,8 @@ export function printPhoto(photo: RasterImage, width: number, height: number, st
   // The photo's own darkest and lightest places are the ends, so a flat photo prints as strongly as a hard one.
   // On the pressed sheet the subject may be a small figure on much snow, so there even a small share counts.
   const end = method === 'cotton' ? 0.0005 : 0.01
-  const low = shareBelow(lightness, there, end)
-  const high = Math.max(low + 0.3, shareBelow(lightness, there, 1 - end))
+  const low = settings.ends?.[0] ?? shareBelow(lightness, there, end)
+  const high = Math.max(low + 0.3, settings.ends?.[1] ?? shareBelow(lightness, there, 1 - end))
   const { move } = settings
   const moved = !!move && Math.hypot(...move) >= 2
   if (moved) {
@@ -401,6 +410,21 @@ export function printPhoto(photo: RasterImage, width: number, height: number, st
         const share = floor(least, index) + (1 - least) * value
         return share > 0.04 && speck(Math.floor(x / size), Math.floor(y / size), seed) < share ? 1 : 0
       })]
+    }
+    case 'grit': {
+      // A photo pushed to flat ink and bare paper, as on a cheap two-colour poster. What lies between breaks up into clumps of
+      // grain, the line follows the light around it so that folds and faces stay, and the flat ink has pinholes from a dirty plate.
+      const size = 1.3 * cell * FINE
+      const around = soft(even, 26)
+      return [
+        plate(ink, soft(even, 0.7), (value, x, y, index) => {
+          const own = value - around[index]
+          const from = 0.55 * (value - 0.5) + 1.15 * own + 0.2 * tone
+          const broken = (0.075 * grain(x, y, size, seed) + 0.05 * grain(x, y, size * 3.1, seed + 7)) * (1 - 0.75 * Math.abs(2 * value - 1))
+          const hole = value > 0.5 && speck(Math.floor(x / size / 1.4), Math.floor(y / size / 1.4), seed + 13) < 0.006 ? 1 : 0
+          return (from + broken) * 7 + 0.5 - hole * 6
+        }),
+      ]
     }
     case 'spiral': {
       // One line, wound from the middle of the picture's weight to the corners: thin where little ink is asked for, but never broken off.

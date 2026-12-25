@@ -318,6 +318,14 @@
   gap: 1px;
 }
 
+.layout-canvas__overprint[data-mix='multiply'] {
+  mix-blend-mode: multiply;
+}
+
+.layout-canvas__overprint[data-mix='screen'] {
+  mix-blend-mode: screen;
+}
+
 .layout-canvas__svg {
   position: relative;
   display: block;

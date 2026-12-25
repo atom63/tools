@@ -263,6 +263,14 @@ await check('construction lines stand on the elements of the page and follow the
   }
   const [width, height] = await drawn({})
   assert.deepEqual([width[0], width[2], height[1], height[3]], [400, 900, 600, 1100], 'the lines are not as long as the block')
+  // Cut at a fold, the block stands in two places, each with its own height.
+  const split = await draw(page({ elements: [{ ...block, split: true }, lines], fold: { lines: [{ at: 850, depth: 200 }] } } as never))
+  const downs = [...(split.svg.split('data-element="lines"')[1]).matchAll(/<path d="M(\S+) (\S+)L(\S+) (\S+)" \/>/g)].map((match) => match.slice(1).map(Number)).filter(([x, , to]) => x === to).map(([, y, , to]) => `${y} ${to}`)
+  assert.ok(downs.includes('600 850') && downs.includes('1250 1500') && !downs.includes('600 1100'), `the block's halves are measured as ${downs}`)
+  const faded = await draw(page({ elements: [block, { ...lines, finish: { kind: 'foil' } }], overrides: { lines: { opacity: 0 } } } as never))
+  assert.match(faded.finishes[0].svg, /opacity="0"/, 'lines out of sight keep their foil')
+  const onBoard = await draw(page({ elements: [lines, { id: 'glass', tool: 'ribbed-glass' }, block], finish: { kind: 'board' } } as never))
+  assert.ok(!onBoard.finishes.some(({ finish }) => finish.kind === 'white'), 'clear glass or lines hide the metal of the board')
   const [turned] = await drawn({ rotate: 90 })
   assert.ok(Math.abs(turned[0] - turned[2]) < 0.1 && Math.abs(Math.abs(turned[1] - turned[3]) - 500) < 0.1, 'the lines do not turn with the block')
 })
@@ -642,6 +650,20 @@ try {
       for (let i = 0; i < a.data.length; i += 1) if (Math.abs(a.data[i] - b.data[i]) > 8) off += 1
       assert.ok(off / a.data.length < 0.001, `${tool.id}: ${((off / a.data.length) * 100).toFixed(2)}% of the values differ`)
       console.log(`   ${tool.id}`)
+    }
+  })
+
+  await check('glass that reaches the edge of the page shows no strip of bare ground there', async () => {
+    for (const preset of ['blocks', 'fine', 'waves', 'steps', 'reeds']) {
+      const { svg } = await draw(page({ elements: [
+        { id: 'dark', shape: [{ d: 'M0 0H1600V2000H0Z' }], frame: { x: 0, y: 0, w: 1600, h: 2000 } },
+        { id: 'glass', tool: 'ribbed-glass', preset, parameters: { 'glass.bend': 1, 'glass.rib': 100 }, frame: { x: 0, y: 0, w: 1600, h: 2000 } },
+      ] } as never))
+      // Without its shine: what is left is the page alone, seen through the pane.
+      const { data } = await pixels(svg.replace(/<g data-element="glass">.*$/s, '</svg>'), '4:5')
+      let bare = 0
+      for (let i = 0; i < data.length; i += 4) if (data[i] > 120) bare += 1
+      assert.equal(bare, 0, `${preset}: ${bare} px of bare ground`)
     }
   })
 

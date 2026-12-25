@@ -230,7 +230,7 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
     const inked = free.findLast((target) => target.frame && !target.lines && onTarget(target, target.touch, point))
     if (inked) return inked
     if (chosen && !chosen.locked && onTarget(chosen, chosen.rect, point)) return chosen
-    return free.findLast((target) => (!target.frame || target.lines) && onTarget(target, target.rect, point))
+    return free.findLast((target) => !target.frame && !target.lines && onTarget(target, target.rect, point)) ?? free.findLast((target) => target.lines && onTarget(target, target.rect, point))
   }
 
   function onPointerDown(event: ReactPointerEvent<SVGSVGElement>) {
@@ -469,7 +469,7 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
                   </g>,
                 )
               const lines = constructSvg(layer, layers, resolved.canvas, frames[id])
-              if (lines) return over(<Fragment key={id}>{cut(<g data-element={id} opacity={opacity} dangerouslySetInnerHTML={{ __html: lines }} />)}</Fragment>)
+              if (lines) return over(<g key={id} data-element={id} opacity={opacity} dangerouslySetInnerHTML={{ __html: lines }} />)
               const body =
                 layer.kind === 'graphic' ? (
                   <g {...shared}>

@@ -126,6 +126,13 @@ for (const tool of tools) {
   const { w: across, h: down } = cardTool.piece!.size({}, { width: 1080, height: 1920, margin: 70 })
   if (across !== 940 || down !== 1780) throw new Error('cut-card: comes onto a page without one margin on all four sides')
   const { toolRng } = await import('../src/tools/seed')
+  // Glass fades in from its left edge, or from the top where its ribs lie across.
+  const { glassPlates } = await import('../src/tools/pieces/glass')
+  for (const kind of ['reeds', 'steps'] as const) {
+    const { width, height, data } = glassPlates({ kind, w: 400, h: 400, rib: 40, bend: 1, fade: 1 }, toolRng(1, undefined)).throws
+    const most = (from: number, to: number) => Math.max(...Array.from({ length: Math.max(width, height) }, (_, i) => i).filter((i) => i >= from && i < to).map((i) => Math.abs(data[i * 4 + (kind === 'steps' ? 1 : 0)] - 128)))
+    if (most(0, 40) > 12 || most(360, 400) < 60) throw new Error(`ribbed-glass ${kind}: fades in from the wrong side`)
+  }
   // Photo Tiles: a changed tile is on the grid and on no other, and more change only adds tiles.
   const { changedTiles } = await import('../src/tools/photo-tiles/tiles')
   for (let seed = 1; seed <= 300; seed++) {

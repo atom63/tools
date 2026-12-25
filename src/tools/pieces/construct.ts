@@ -30,6 +30,25 @@ export interface Standing {
 
 type Point = [number, number]
 
+/** An element cut at a fold, as the two boxes its halves stand in, the lower one `gap` further down. */
+export function cutStanding(box: Standing, { at, gap }: { at: number; gap: number }): Standing[] {
+  const corners = cornersOf(box)
+  const halves = [-1, 1].map((side) => corners.flatMap((from, i): Point[] => {
+    const to = corners[(i + 1) % 4]
+    const [a, b] = [(from[1] - at) * side, (to[1] - at) * side]
+    const cross: Point[] = a * b < 0 ? [[from[0] + ((to[0] - from[0]) * a) / (a - b), at]] : []
+    return [...(a >= 0 ? [from] : []), ...cross]
+  }))
+  // Whole on one side of the line, it keeps its turn.
+  if (corners.every(([, y]) => y <= at)) return [box]
+  if (corners.every(([, y]) => y >= at)) return [{ ...box, y: box.y + gap }]
+  return halves.map((points, i) => {
+    const [xs, ys] = [points.map(([x]) => x), points.map(([, y]) => y + i * gap)]
+    const [left, right, top, foot] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
+    return { x: (left + right) / 2, y: (top + foot) / 2, w: right - left, h: foot - top, turn: 0 }
+  })
+}
+
 /** Digits as strokes on a field 4 wide and 6 high, so that a number needs no typeface: a plotter's hand. */
 const STROKES: Record<string, string> = {
   0: 'M1 0H3L4 1V5L3 6H1L0 5V1Z',
@@ -87,11 +106,24 @@ export function drawConstruct(standing: Standing[], page: { width: number; heigh
     return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) }
   }
   /** What no number may lie on: the page's own type and pictures, and the numbers that stand already. One that would is left out. */
-  const said = standing.filter(({ w, h, turn }) => w > 1 && h > 1 && w * h < page.width * page.height * 0.9 && Math.abs(Math.sin(2 * turn)) < 0.05).map(round)
+  const solid = standing.filter(({ w, h }) => w > 1 && h > 1 && w * h < page.width * page.height * 0.9)
+  const upright = ({ turn }: Standing) => Math.abs(Math.sin(2 * turn)) < 0.05
+  const said = solid.filter(upright).map(round)
+  const turned = solid.filter((box) => !upright(box))
+  /** Whether a number's box meets a turned element: it is the smaller of the two, so a few of its points tell. */
+  const onTurned = ({ x, y, w, h }: { x: number; y: number; w: number; h: number }) =>
+    turned.some((box) => {
+      const [c, s] = [Math.cos(box.turn), Math.sin(box.turn)]
+      return [0, 0.25, 0.5, 0.75, 1].some((i) => [0, 0.5, 1].some((j) => {
+        const [dx, dy] = [x + i * w - box.x, y + j * h - box.y]
+        return Math.abs(dx * c + dy * s) < box.w / 2 + 4 && Math.abs(dy * c - dx * s) < box.h / 2 + 4
+      }))
+    })
   const say = (text: string, x: number, y: number) => {
     if (!numbers) return
     const own = { x: Math.min(page.width - 12 - widthOf(text, size), Math.max(12, x)), y: Math.min(page.height - 12 - size, Math.max(12, y)), w: widthOf(text, size), h: size }
     if (said.some((other) => own.x < other.x + other.w + 6 && other.x < own.x + own.w + 6 && own.y < other.y + other.h + 4 && other.y < own.y + own.h + 4)) return
+    if (onTurned(own)) return
     said.push(own)
     out.push(written(text, [own.x, own.y], size, Math.max(1.4, weight)))
   }

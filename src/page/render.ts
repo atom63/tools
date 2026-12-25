@@ -4,7 +4,7 @@ import { loadPhrases } from '../tools/layout/phrases'
 import { foldsOn, lyingBox, splitOf } from '../fold/fold'
 import { isBlind, type Finish, type FinishPlate } from '../finish/finish'
 import { missingIn, TypeDrawer, type TypeRun } from '../tools/layout/type/setter'
-import { drawConstruct } from '../tools/pieces/construct'
+import { cutStanding, drawConstruct, type Standing } from '../tools/pieces/construct'
 import { bendFilter } from '../tools/pieces/glass'
 import { RATIO_SIZES, toolCanvas } from '../tools/ratios'
 import { PHOTO_PRINT, printedOn } from '../tools/photo-print'
@@ -282,8 +282,8 @@ export function composePage(page: ResolvedPage, pictures: Record<string, Picture
     const framed = moved ?? element.frame
     const whole: Rect = element.kind === 'graphic' ? { x: 0, y: 0, w: size.width, h: size.height } : element.kind === 'shape' ? shapeFrame(element.shape.box) : page.grid.area
     const frame = framed ? frameRect(page.grid, framed) : whole
-    // What lies on a board is not printed on it, so no metal shines through; an overlay sheet lets it.
-    const lies = element.kind === 'sheet' || (element.kind === 'graphic' && !!element.config.tool.piece && !element.config.tool.piece.sheet)
+    // What lies on a board is not printed on it, so no metal shines through; an overlay sheet and clear glass let it, and lines are printed.
+    const lies = element.kind === 'sheet' || (element.kind === 'graphic' && !!element.config.tool.piece && !element.config.tool.piece.sheet && !pictures[id]?.backdrop?.bend && !pictures[id]?.construct)
     const finish = element.finish ?? (lies && page.finish && page.finish.kind !== 'holo-film' ? ({ kind: 'white' } as const) : undefined)
     const extras = (box: Rect) => {
       const split = element.split && splitOf(foldsOn(page.fold, element.side, size.height), box)
@@ -349,6 +349,34 @@ function undone({ frame, rotate, shift, zoom, x, y, scale }: Extract<Layer, { ki
   return `scale(${Number((1 / scale).toFixed(7))}) translate(${fmt(cx - x)} ${fmt(cy - y)}) scale(${Number((1 / zoom).toFixed(7))}) rotate(${fmt(-rotate)}) translate(${fmt(-cx - shift.x)} ${fmt(-cy - shift.y)})`
 }
 
+/**
+ * The page with itself mirrored past each edge that a pane reaches, so glass at an edge throws in more of the picture and
+ * not the bare ground beside the page. `reach` is how far past the pane it looks, page px.
+ */
+function mirrored(layer: Extract<Layer, { kind: 'graphic' }>, page: string, { width, height }: { width: number; height: number }, reach: number, id: string): string {
+  const { x, y, w, h, turn } = standingOf(layer)
+  const [c, s] = [Math.abs(Math.cos(turn)), Math.abs(Math.sin(turn))]
+  const [across, down] = [(w * c + h * s) / 2 + reach, (w * s + h * c) / 2 + reach]
+  const columns = [0, ...(x - across < 0 ? [-1] : []), ...(x + across > width ? [1] : [])]
+  const rows = [0, ...(y - down < 0 ? [-1] : []), ...(y + down > height ? [1] : [])]
+  const place = (i: number, size: number) => (i ? { from: i < 0 ? 0 : 2 * size, by: -1 } : { from: 0, by: 1 })
+  const copies = rows.flatMap((j) => columns.map((i) => {
+    const [a, b] = [place(i, width), place(j, height)]
+    return `<g${i || j ? ` transform="translate(${a.from} ${b.from}) scale(${a.by} ${b.by})"` : ''} clip-path="url(#${id})">${page}</g>`
+  }))
+  return `<clipPath id="${id}"><rect width="${width}" height="${height}" /></clipPath>${copies.join('')}`
+}
+
+/** Where an element's box stands on the page: its middle, its size and its turn, as it is moved. What is cut at its frame ends there. */
+function standingOf({ frame, box, clipped, rotate, shift, zoom }: Layer): Standing {
+  const [left, top] = clipped ? [Math.max(box.x, frame.x), Math.max(box.y, frame.y)] : [box.x, box.y]
+  const [right, foot] = clipped ? [Math.min(box.x + box.w, frame.x + frame.w), Math.min(box.y + box.h, frame.y + frame.h)] : [box.x + box.w, box.y + box.h]
+  const [cx, cy] = [frame.x + frame.w / 2, frame.y + frame.h / 2]
+  const turn = (rotate * Math.PI) / 180
+  const [dx, dy] = [((left + right) / 2 - cx) * zoom, ((top + foot) / 2 - cy) * zoom]
+  return { x: cx + shift.x + dx * Math.cos(turn) - dy * Math.sin(turn), y: cy + shift.y + dx * Math.sin(turn) + dy * Math.cos(turn), w: (right - left) * zoom, h: (foot - top) * zoom, turn }
+}
+
 /** How much deeper the blur is where a translucent sheet stands off the page. */
 const STANDS_OFF = 3
 
@@ -387,7 +415,7 @@ export function backdropSvg(layer: Layer, { palette, canvas }: Pick<ResolvedPage
     if (!(layer.zoom > 0 && layer.scale > 0)) return ''
     // The glass is turned with its ribs, so the page is thrown in the pane's own px: laid there turned back, and turned again with it.
     const back = undone(layer)
-    return `<defs>${cut}${bendFilter(soft, bend, blur)}</defs><g clip-path="url(#${clip})"${shown}><g transform="${lies}"><g filter="url(#${soft})"><g transform="${back}"><rect x="${-width}" y="${-height}" width="${3 * width}" height="${3 * height}" fill="${palette.roles.background}" /><use href="#${under}" /></g></g></g></g>`
+    return `<defs>${cut}${bendFilter(soft, bend, blur)}</defs><g clip-path="url(#${clip})"${shown}><g transform="${lies}"><g filter="url(#${soft})"><g transform="${back}">${mirrored(layer, `<rect width="${width}" height="${height}" fill="${palette.roles.background}" /><use href="#${under}" />`, { width, height }, (bend.by + 3 * blur) * layer.scale * layer.zoom, `${under}__page`)}</g></g></g></g>`
   }
   // Where the sheet stands off, the page is blurred once more, much deeper, and laid over through the sheet's own mask.
   const far = off && deep > 0.05 ? { mask: `${under}__off`, soft: `${under}__far` } : undefined
@@ -403,19 +431,12 @@ export function constructSvg(layer: Layer, layers: Layer[], canvas: ResolvedPage
   const settings = layer.kind === 'graphic' && (frame ?? layer.picture).construct
   if (!settings) return ''
   const others = layers.filter((other) => other !== layer && other.opacity > 0 && !(other.kind === 'graphic' && other.picture.construct))
-  const boxes = others.map(({ frame, box, clipped, rotate, shift, zoom }) => {
-    // What is cut at its frame ends there, whatever of it runs past.
-    const [left, top] = clipped ? [Math.max(box.x, frame.x), Math.max(box.y, frame.y)] : [box.x, box.y]
-    const [right, foot] = clipped ? [Math.min(box.x + box.w, frame.x + frame.w), Math.min(box.y + box.h, frame.y + frame.h)] : [box.x + box.w, box.y + box.h]
-    const [cx, cy] = [frame.x + frame.w / 2, frame.y + frame.h / 2]
-    const turn = (rotate * Math.PI) / 180
-    const [dx, dy] = [((left + right) / 2 - cx) * zoom, ((top + foot) / 2 - cy) * zoom]
-    return { x: cx + shift.x + dx * Math.cos(turn) - dy * Math.sin(turn), y: cy + shift.y + dx * Math.sin(turn) + dy * Math.cos(turn), w: (right - left) * zoom, h: (foot - top) * zoom, turn }
-  })
+  // One cut at a fold stands in two places. The lines are drawn from there, and are not cut themselves.
+  const boxes = others.flatMap((other) => (other.split ? cutStanding(standingOf(other), other.split) : [standingOf(other)]))
   const { x, y, w, h } = layer.frame
   const clip = `${layer.id}__lines`
   const transform = layerTransform(layer)
-  return `<clipPath id="${clip}"><rect x="${fmt(x)}" y="${fmt(y)}" width="${fmt(w)}" height="${fmt(h)}"${transform ? ` transform="${transform}"` : ''} /></clipPath><g clip-path="url(#${clip})">${drawConstruct(boxes, RATIO_SIZES[canvas], settings)}</g>`
+  return `<clipPath id="${clip}"><rect x="${fmt(x)}" y="${fmt(y)}" width="${fmt(w)}" height="${fmt(h + (layer.split?.gap ?? 0))}"${transform ? ` transform="${transform}"` : ''} /></clipPath><g clip-path="url(#${clip})">${drawConstruct(boxes, RATIO_SIZES[canvas], settings)}</g>`
 }
 
 type ShapeLayer = Extract<Layer, { kind: 'shape' }>
@@ -613,7 +634,7 @@ export function pageDrawer(page: ResolvedPage, pictures: Record<string, Picture>
     const writeAll = ({ over }: TextTurns) => moved.map((layer, index) => {
       const { id, opacity, split } = layer
       const lines = constructSvg(layer, moved, page.canvas, frames[id])
-      if (lines) return cutAt(split, size, `<g data-element="${id}"${opacity < 1 ? ` opacity="${fmt(opacity)}"` : ''}>${lines}</g>`)
+      if (lines) return `<g data-element="${id}"${opacity < 1 ? ` opacity="${fmt(opacity)}"` : ''}>${lines}</g>`
       const transform = layerTransform(layer)
       const turned = over[id]
       const placed = (body: string) => cutAt(split, size, transform ? `<g transform="${transform}">${body}</g>` : body)
@@ -648,7 +669,7 @@ ${body(writeAll(turns), without)}${options.guides ? `\n${guides(page)}` : ''}
           if (layer.picture.plain) return stand(layer, `<rect x="${fmt(layer.box.x)}" y="${fmt(layer.box.y)}" width="${fmt(layer.box.w)}" height="${fmt(layer.box.h)}" fill="${color}" />`)
           const frame = frames[layer.id] ?? layer.picture
           const lines = constructSvg(layer, moved, page.canvas, frame)
-          if (lines) return `<g filter="url(#flat-${color.slice(1)})">${cutAt(layer.split, size, lines)}</g>`
+          if (lines) return `<g filter="url(#flat-${color.slice(1)})"><g${layer.opacity < 1 ? ` opacity="${fmt(layer.opacity)}"` : ''}>${lines}</g></g>`
           const { backdrop } = frame
           // A translucent sheet draws what is under it anew, so nothing under it keeps its finish.
           const sheet = backdrop ? stand(layer, `<path d="${backdrop.d}" transform="translate(${fmt(layer.x)} ${fmt(layer.y)}) scale(${Number(layer.scale.toFixed(5))})" fill="${color}" />`) : ''

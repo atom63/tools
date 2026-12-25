@@ -1443,7 +1443,8 @@ try {
     await other.goto(url)
     await other.locator('input[type=file][accept*=json]').setInputFiles({ name: 'lined.axis.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(lined)) })
     const drawn = other.locator('.layout-canvas__svg [data-element="lines"]')
-    await drawn.locator('path').first().waitFor({ timeout: 90_000 })
+    // A level line has no height, which counts as hidden.
+    await drawn.locator('path').first().waitFor({ state: 'attached', timeout: 90_000 })
     const before = await drawn.innerHTML()
     const box = (await other.locator('[data-element="block"]').first().boundingBox())!
     await other.mouse.move(box.x + box.width / 2, box.y + box.height / 2)

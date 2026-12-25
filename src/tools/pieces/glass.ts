@@ -15,7 +15,7 @@ export interface GlassSettings {
   rib: number
   /** How strongly a rib bends, 0 to 1. */
   bend: number
-  /** The share of the pane, from its left edge, over which the ribs rise out of flat glass. */
+  /** The share of the pane, from its left edge (from the top for steps), over which the ribs rise out of flat glass. */
   fade: number
 }
 
@@ -40,7 +40,7 @@ export function glassPlates(settings: GlassSettings, rng: Rng) {
   const across = kind !== 'steps'
   const [long, deep] = across ? [w, h] : [h, w]
   // Only waves and blocks change along their ribs; the others are one line drawn out.
-  const along = kind === 'waves' ? Math.ceil(h / 2) : kind === 'blocks' ? Math.ceil(h) : fade > 0 && !across ? 96 : 1
+  const along = kind === 'waves' ? Math.ceil(h / 2) : kind === 'blocks' ? Math.ceil(h) : 1
   const wide = Math.ceil(long)
   const width = across ? wide : along
   const height = across ? along : wide
@@ -70,7 +70,7 @@ export function glassPlates(settings: GlassSettings, rng: Rng) {
       const index = Math.floor(place)
       const u = (place - index) * 2 - 1
       const rib = own[(index + own.length * 4) % own.length]
-      const rises = fade > 0 ? ease(clamp((across ? at : share) / fade)) : 1
+      const rises = fade > 0 ? ease(clamp(at / fade)) : 1
       let x = lens(u) * rib.more
       let y = kind === 'blocks' ? 0 : rib.lift * 0.16
       let glow = lit(u)

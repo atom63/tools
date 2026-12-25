@@ -808,7 +808,15 @@ export function artInk(occupancy: Occupancy, canvas: { width: number; height: nu
     b = Math.max(b, y1)
   }
   if (!Number.isFinite(l)) return undefined
-  return { l, r, t, b, top, bottom, n: (n * cell * cell) / (c * c), mx: ((mx / n) * cell) / c, my: ((my / n) * cell) / c }
+  const inks = ({ l: x0, r: x1, t: y0, b: y1 }: { l: number; r: number; t: number; b: number }) => {
+    if (x1 <= l || x0 >= r || y1 <= t || y0 >= b) return false
+    if (fine) return fine(x0 * c, y0 * c, x1 * c, y1 * c) > 0
+    for (let row = Math.max(0, Math.floor((y0 * c) / cell)); row < Math.min(rows, Math.ceil((y1 * c) / cell)); row += 1) {
+      for (let col = Math.max(0, Math.floor((x0 * c) / cell)); col < Math.min(cols, Math.ceil((x1 * c) / cell)); col += 1) if (data[row * cols + col] > 0) return true
+    }
+    return false
+  }
+  return { l, r, t, b, top, bottom, n: (n * cell * cell) / (c * c), mx: ((mx / n) * cell) / c, my: ((my / n) * cell) / c, inks }
 }
 
 /**

@@ -16,6 +16,7 @@ const USAGE = `axis — ATOM63 Tools procedures from the command line
   axis render <file ...> [--svg] [--png] [--mp4] [--grid] [--out dir]
   axis diff <page> [older page] [--json]       what was changed by hand in the studio since you wrote it
   axis generate <page> [--count n] [--pick n] [--force]   other arrangements of its words and picture, as files beside it
+  axis generate <page> <page>… --series [--force]   the pages as one series: one arrangement and title size for all, a set per arrangement
   axis inspect <page ...>                      measures the rendered page and names what to put right
   axis verdicts [folder | file ...]            the yes or no each version got in the studio, and why not
   axis pack <page> [-o file] [--force]         a page with its photos in the file, to open anywhere

@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { access, readFile, stat, writeFile } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import { GENERATE_FACES, generateLayout, mixed, readLayoutFrom, type Refusal } from '../src/layout-editor/generate'
+import { generateSeries } from '../src/layout-editor/series'
 import { isGraphic } from '../src/layout-editor/document'
 import { changeText, diffPages, fields, type PageChange } from '../src/page/diff'
 import { hasBack } from '../src/page/effects'
@@ -53,16 +54,16 @@ export interface HandChanges {
 /** What the studio's saves changed in the file at `path` since an agent wrote it; or what differs from the file `than`. */
 export async function pageChanges(path: string, than?: string): Promise<HandChanges> {
   if (than) return { by: 'file', changes: await compare(than, path) }
-  const beside = join(dirname(path), ORIGINALS)
+  const originals = join(dirname(path), ORIGINALS)
   const name = basename(path)
-  const saved = await readFile(join(beside, name.replace(/\.axis\.json$/, '.saved')), 'utf8').catch(() => undefined)
+  const saved = await readFile(join(originals, name.replace(/\.axis\.json$/, '.saved')), 'utf8').catch(() => undefined)
   const text = await readFile(path, 'utf8')
   // Written by someone else since the studio's last save: this version has not been in a hand.
   if (saved !== createHash('sha256').update(text).digest('hex')) {
     await compare(path, path)
     return { by: 'none', changes: [] }
   }
-  return { by: 'studio', changes: await compare(join(beside, name), path) }
+  return { by: 'studio', changes: await compare(join(originals, name), path) }
 }
 
 export function changesText(file: string, { by, changes }: HandChanges, than?: string): string {
@@ -84,11 +85,8 @@ export interface Arranged {
   pick: number
 }
 
-/**
- * Writes arrangements of the page at `path` by the layout engine, each as `<name>-<pick>.axis.json` beside it.
- * Locked elements, and those the layout does not name, stay where they are. `of` is how many there are.
- */
-export async function generatePages(path: string, options: { pick?: number; count?: number; force?: boolean }, session: () => Promise<RenderSession>): Promise<{ written: Arranged[]; of: number }> {
+/** The page at `path` as the engine takes it, its pictures drawn and the faces it may use loaded. */
+async function toArrange(path: string, session: () => Promise<RenderSession>) {
   const { page, resolved } = await read(path)
   const drawn = await drawnPictures(sideOf(resolved, 'front'), path, session, resolved.photos)
   const front = sideOf(resolved, 'front')
@@ -98,9 +96,25 @@ export async function generatePages(path: string, options: { pick?: number; coun
   const pixels = graphic && { ...(await (await session()).pixels(graphic.svg, graphic.width, graphic.height)), background: graphic.background }
   await loadFaces(GENERATE_FACES, readToolAsset, Object.values(layout).filter((value) => typeof value === 'string').join(''))
   await loadPhrases()
-  const source = { ...page, layout }
+  return { source: { ...page, layout }, page: { ...resolved, layout }, layers, pixels }
+}
+
+/** Writes pages beside their sources. All or nothing: half a round is no round. */
+async function writeAll(pages: { path: string; page: AxisPage }[], force?: boolean) {
+  for (const { path } of pages) if (!force && (await access(path).then(() => true, () => false))) throw new Error(`${basename(path)} exists; add --force to replace it`)
+  for (const { path, page } of pages) await writeFile(path, `${JSON.stringify(page, null, 2)}\n`)
+}
+
+const beside = (path: string, name: string | number) => path.replace(/(\.axis)?\.json$/, `-${name}.axis.json`)
+
+/**
+ * Writes arrangements of the page at `path` by the layout engine, each as `<name>-<pick>.axis.json` beside it.
+ * Locked elements, and those the layout does not name, stay where they are. `of` is how many there are.
+ */
+export async function generatePages(path: string, options: { pick?: number; count?: number; force?: boolean }, session: () => Promise<RenderSession>): Promise<{ written: Arranged[]; of: number }> {
+  const { source, page, layers, pixels } = await toArrange(path, session)
   const arrange = (pick: number) => {
-    const made = generateLayout(source, { ...resolved, layout }, layers, pick, pixels)
+    const made = generateLayout(source, page, layers, pick, pixels)
     if ('refused' in made) throw new Error(`${basename(path)}: ${REFUSED[made.refused]}${made.missing ? ` ${made.missing}` : ''}`)
     return made
   }
@@ -108,11 +122,20 @@ export async function generatePages(path: string, options: { pick?: number; coun
   if (options.pick !== undefined && options.pick > first.count) throw new Error(`${basename(path)}: there are ${first.count} arrangements, no ${options.pick}`)
   const from = options.pick ?? 1
   const all = Array.from({ length: Math.min(options.count ?? 1, first.count - from + 1) }, (_, i) => (i ? arrange(from + i) : first))
-  const targets = all.map(({ pick }) => path.replace(/(\.axis)?\.json$/, `-${pick}.axis.json`))
-  // All or nothing: half a round is no round.
-  for (const target of targets) if (!options.force && (await access(target).then(() => true, () => false))) throw new Error(`${basename(target)} exists; add --force to replace it`)
-  for (const [i, made] of all.entries()) await writeFile(targets[i], `${JSON.stringify(made.page, null, 2)}\n`)
-  return { written: all.map(({ pick }, i) => ({ path: targets[i], pick })), of: first.count }
+  const written = all.map(({ pick, page: made }) => ({ path: beside(path, pick), pick, page: made }))
+  await writeAll(written, options.force)
+  return { written: written.map(({ path: target, pick }) => ({ path: target, pick })), of: first.count }
+}
+
+/** Writes the pages at `paths` as one series for every arrangement they all have, each as `<name>-<arrangement>.axis.json`. */
+export async function generateSeriesPages(paths: string[], options: { force?: boolean }, session: () => Promise<RenderSession>): Promise<{ kind: string; paths: string[] }[]> {
+  const pages: Awaited<ReturnType<typeof toArrange>>[] = []
+  for (const path of paths) pages.push(await toArrange(path, session))
+  if (pages.some(({ page }) => page.canvas !== pages[0].page.canvas || page.grid.margin !== pages[0].page.grid.margin)) throw new Error('the pages of a series share one canvas and one margin')
+  const all = generateSeries(pages)
+  if (!all.length) throw new Error('no arrangement fits every one of these pages; give each a title, a subtitle in Latin and small text, and a picture to all or to none')
+  await writeAll(all.flatMap(({ kind, pages: made }) => made.map((page, i) => ({ path: beside(paths[i], kind), page }))), options.force)
+  return all.map(({ kind }) => ({ kind, paths: paths.map((path) => beside(path, kind)) }))
 }
 
 export interface Inspection {

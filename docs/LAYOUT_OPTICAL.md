@@ -377,6 +377,24 @@ The date set at the lockup's second level on the bottom margin failed the sample
 large at the foot had. It is not in the engine. 压脚 is the balance of small
 text across a diagonal (see "Rotation"), never large type at the foot.
 
+## How large a picture looks, and the empty room in it
+
+Every arrangement below with a picture between or among type sizes and places it by its silhouette, never by its box
+alone (`fitArt` in `src/tools/layout/type/picture.ts`).
+
+1. Optical size: a subject looks as large as the root of its box's size times the root of its ink's area
+   (`opticalSize`), so a dancer with the arms out, who fills a quarter of the box, is set larger than a cup that fills
+   half of one. Each arrangement has one optical size (`OPTICAL`), a share of the type area's, and pictures of any shape
+   come out with like weight.
+2. Negative space: the section step (48) between picture and type is measured from the picture's ink. Type may stand in
+   the empty room beside a neck or under an arm, and a picture grows into it. Where there is no room for the
+   optical size, the picture is the largest under it that keeps the step from every run.
+3. A picture in the middle of an axis stands there by its optical centre, half way between the middle of its box and
+   its centre of mass. It moves off by up to a tenth of the type area where that lets it be larger.
+
+The cut-out needs a subject that is large in its photograph. A wide scene whose subject is a few dozen pixels high
+is a full-bleed picture: cut out and enlarged, it has a coarse edge and loses the room that made it.
+
 ## Four corners
 
 `layout.corners` (picture + lockup, `cornersPoster` in `src/tools/layout/type/picture.ts`). 四角: the title
@@ -386,8 +404,8 @@ runs along the paper's edges and the middle is the picture's.
    right. Each one's two outer ink edges stand on the two margin lines of its corner.
 2. Their ink is a third of the type area wide, or smaller where the picture would be left under 40% of the page's
    height (`CORNERS_PICTURE`).
-3. The picture stands in the band between the two rows, a section step (48) from each row's ink, as large as the
-   band and the type area's width allow, on the page's axis by its optical centre.
+3. The picture stands in the middle of the type area by its optical centre, at its optical size (`OPTICAL.corners`) or
+   the largest under it that keeps a section step (48) from the ink of the characters and the small lines.
 4. The subtitle is one 16 px line between the top two characters with its ink top on the top margin; the small text
    and the date are one 16 px line between the bottom two with its ink bottom on the bottom margin. Both stand on
    the axis at the face's own fit and keep a section step from the characters; where they cannot, the page has no
@@ -414,8 +432,9 @@ The blocks of short lines give the page its detail.
    the first block at the top right, flush right, on the top and right margins; the second at the bottom left, flush
    left, on the bottom and left margins. Lines are a tight step (8) apart, ink to ink, and a block keeps a section
    step from the title or the foot. A first block with no room beside the title goes to the bottom left.
-6. The picture keeps a section step (48) from every run, stands on the axis of the room between the two side lines
-   by its optical centre, and keeps `PICTURE_MIN` of the page's height. Both side lines start at the picture's top.
+6. The picture stands between the title and the foot, in the middle by its optical centre, at its optical size
+   (`OPTICAL.on`) or the largest under it that keeps a section step (48) from every run, and keeps `PICTURE_MIN` of
+   the page's height. Both side lines start at the picture's top.
 
 A text with no Latin name or with one part of small text has no four sides: the pair is set as usual.
 `npm run verify:surround-posters` measures all of it on pixels (8 posters); the property "type surround" holds it
@@ -426,9 +445,8 @@ over generated titles, texts, pages and pictures.
 `layout.surround` = `half` (`halfSurroundPoster` in `src/tools/layout/type/picture.ts`). 半包围: the picture in one corner and type in an L along the two other sides, with more air than the
 surround. Text frames stand against the one fixed page margin.
 
-1. Top right: the picture, its ink on the top and right margins. It stays right of the first three columns of
-   twelve (`HALF_COLUMN`) and a section step (48) right of the top left block, a section step above everything in
-   the bottom band, and keeps `PICTURE_MIN` of the page's height.
+1. Top right: the picture, its ink on the top and right margins, at its optical size (`OPTICAL.half`) or the largest
+   under it that keeps a section step (48) from all type, and at least `PICTURE_MIN` of the page's height.
 2. Bottom left: the title in one row at one size, its ink on the bottom and left margins, at most 8/12 of the type
    area wide and 12% of the page high (`HALF_TITLE`). The Latin name is one line above it, flush left, an item
    step (16) from its baseline to the title's ink, grown to the title's width while its ink is no higher than the
@@ -449,9 +467,9 @@ it over generated titles, texts, pages and pictures.
 to one corner cell leaves the page without one. The type area is read as three columns by three rows; the type keeps to the top row and
 the left column.
 
-1. Bottom right: the picture, its ink on the bottom and right margins, as large as two columns by two rows allow
-   (`EDGE_PICTURE`), a section step (48) below the top row's type and right of the notes, and at least 30% of the
-   page's height (`EDGE_PICTURE_MIN`).
+1. Bottom right: the picture, its ink on the bottom and right margins, at its optical size (`OPTICAL.edge`) or the
+   largest under it that keeps a section step (48) from all type, and at least 30% of the page's height
+   (`EDGE_PICTURE_MIN`).
 2. Top left: the title in one row at one size, its ink on the top and left margins, at most half the type area
    wide and 8% of the page high (`EDGE_TITLE`). The Latin name is one line under it, flush left, an item step (16)
    below its ink, grown to the title's width while its ink is no higher than the title's ink height over 2.5.
@@ -473,8 +491,8 @@ holds it over generated titles, texts, pages and pictures.
 something small. The picture is the main visual (every page must have one); the title is the second weight.
 The grid is 12 columns by 15 rows.
 
-1. Top left: the picture, its ink on the top and left margins, within columns 1 to 7 and rows 1 to 9
-   (`DIAGONAL_PICTURE`), a section step (48) from all type, at least `PICTURE_MIN` of the page's height.
+1. Top left: the picture, its ink on the top and left margins, at its optical size (`OPTICAL.diagonal`) or the
+   largest under it that keeps a section step (48) from all type, at least `PICTURE_MIN` of the page's height.
 2. Bottom right: the title in one row at one size, its ink on the bottom and right margins, at most half the type
    area wide and 14% of the page high (`DIAGONAL_TITLE`). The Latin name is one line above it, flush right, an
    item step (16) from its baseline to the title's ink, grown to the title's width while its ink is no higher than
@@ -497,9 +515,9 @@ picture is the main visual.
    wide and 12% of the page high (`CURVE_TITLE`). The Latin name is one line under it, flush left, an item step
    (16) below its ink, grown to the title's width while its ink is no higher than the title's ink height over 2.5.
    Nothing is tracked.
-2. Right: the picture, its ink on the right margin, at most 8/12 of the type area wide (`CURVE_PICTURE`), in the
-   band a section step (48) under the title block and a section step over the notes, in the middle of that band's
-   height, at least `PICTURE_MIN` of the page's height.
+2. Right: the picture, its ink on the right margin and its optical centre in the middle of the page's height, at its
+   optical size (`OPTICAL.curve`) or the largest under it that keeps a section step (48) from all type, at least
+   `PICTURE_MIN` of the page's height.
 3. Left: the other parts of the small text and the body's short lines (four at most, `CURVE_LINES`), 16 px, flush
    left, a tight step (8) apart, a section step over the foot line.
 4. Right, bottom: the foot line, the first part of the small text and the date, 16 px, on the bottom and right
@@ -510,9 +528,11 @@ A text with no Latin name, or with nothing for the third block, has no curve: th
 generated titles, texts, pages and pictures.
 
 "Generate" in the layout editor offers all six arrangements with the type round the picture (`AROUND`). It leaves out
-an edge, a diagonal or a curve whose picture is not the page's main visual: its ink takes neither 45% of the page's
-height nor 60% of its width (`MAIN_VISUAL`), as with a wide picture on a 9:16 page or the narrow band of a curve on a square.
+an edge, a diagonal or a curve whose picture is not the page's main visual: its optical size is under 42% of the
+type area's and its ink under 45% of the page's height (`MAIN_VISUAL`), as with a wide picture on a 9:16 page or the narrow band of a curve on a square.
 `npm run verify:surround-posters` measures them at 4:5, 3:4, 1:1 and 9:16.
+It sets the running text in the blocks of short lines where no line is wider than 5/12 of the type area; a sentence gets a
+frame of its own.
 
 ## Type over type
 
@@ -541,3 +561,15 @@ A list of small text as the ground was tried and left out: under a title nobody 
 `npm run verify:layered-posters` renders every kind for twelve texts at 4:5, 3:4, 1:1 and 9:16 and checks on pixels that the ink keeps
 the margins, that the two texts meet and only where the kind says, that the small text lies on nothing but in the press, and
 that at least a third of every line behind is in view. The property is `type-layered.ts`.
+
+## A series
+
+系列 (`generateSeries` in `src/layout-editor/series.ts`, `axis generate … --series`): several pages with one arrangement, so
+that they are read as one set. What is shared is what the eye compares from poster to poster: the arrangement, the
+faces, the margin and the title's size. Every page is arranged once by itself, the smallest title becomes the most any title may
+have (`TypeText.most`), and the pages are arranged again until the sizes are one. Round a picture the subtitle
+follows the same rule; in type over type it is as large as its words let it be. Words, picture and palette differ.
+
+An arrangement that one of the pages has no room for is left out for all of them. The arrangements are those with a
+fixed place for each part: the six round a picture where every page has one, and the four with type over type where
+none has.

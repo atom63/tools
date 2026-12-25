@@ -10,6 +10,8 @@ export interface TypeText {
   /** A date or a time found in the meta field ("2026", "12.04 — 12.25"). */
   date: string
   body: string
+  /** The largest sizes of the title and the subtitle, engine px: the posters of a series share one of each. */
+  most?: { title: number; latin: number }
 }
 
 const DATE = /\d{4}|\d{1,2}[./:]\d{1,2}/

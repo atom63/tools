@@ -988,6 +988,20 @@ try {
     assert.match((await axis('generate', 'brief.axis.json')).stderr, /brief-1\.axis\.json exists/)
     assert.match((await axis('generate', 'brief.axis.json', '--pick', '999')).stderr, /no 999/)
     assert.match((await axis('generate', 'brief.axis.json', '--count', 'two')).stderr, /whole number/)
+    // A series: one arrangement for several pages, with one title size.
+    for (const [name, title, subtitle] of [['boat', '末班船', 'Last Boat Out'], ['hills', '五座山一个人', 'Five Hills, One Walker']]) {
+      await writeFile(join(dir, `${name}.axis.json`), JSON.stringify(page({ elements: [], layout: { title, subtitle, meta: '展览 · 10.01 · 半山邮局' } })))
+    }
+    const series = await axis('generate', 'boat.axis.json', 'hills.axis.json', '--series')
+    assert.equal(series.code, 0, series.stderr)
+    assert.match(series.stderr, /arrangements for 2 pages: .*cover/)
+    const titles = await Promise.all(['boat', 'hills'].map(async (name) => {
+      const { elements, layout } = JSON.parse(await readFile(join(dir, `${name}-cover.axis.json`), 'utf8')) as AxisPage
+      return elements.flatMap((element) => ('text' in element && layout?.made?.[element.id] === 'title' ? [element.size] : []))
+    }))
+    assert.equal(new Set(titles.flat()).size, 1, `titles at ${titles.flat().join(', ')}`)
+    assert.match((await axis('generate', 'boat.axis.json', 'hills.axis.json', '--series')).stderr, /exists/)
+    assert.match((await axis('generate', 'boat.axis.json', '--series')).stderr, /two page files or more/)
     const looked = await axis('inspect', 'brief-1.axis.json', 'brief-2.axis.json', 'brief-3.axis.json')
     assert.equal(looked.code, 0, looked.stdout)
     assert.equal(looked.stdout.match(/nothing to put right/g)?.length, 3)

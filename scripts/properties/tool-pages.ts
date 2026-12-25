@@ -1,6 +1,8 @@
 import { toolPage } from '../../src/layout-editor/document'
+import { elementRequest } from '../../src/page/render'
 import { resolvePage } from '../../src/page/resolve'
 import { tools } from '../../src/tools'
+import { uncaptioned } from '../../src/tools/annotation'
 import { withMissing } from '../../src/tools/missing'
 import { buildToolRequest, defaultToolParameters, PALETTE_PARAMETER } from '../../src/tools/request'
 import { readToolAsset } from '../toolAssets'
@@ -21,6 +23,19 @@ export const properties: Property[] = [
           const page = resolvePage(toolPage(tool, { preset: preset?.id }), tools)
           assert(page.palette.id === shown, `${tool.id}/${preset?.id}: drawn in ${String(shown)}, opened in ${page.palette.id}`)
         }
+      }
+    },
+  },
+  {
+    name: 'a picture of a tool on its tile says what the page opened from it says: neither has a caption',
+    fix: 'tiles carried a line of caption that the page left out, so Micrographics opened in another arrangement',
+    check: () => {
+      for (const tool of tools) {
+        const [element] = resolvePage(toolPage(tool), tools).elements
+        assert(element.kind === 'graphic', `${tool.id} opens without its picture`)
+        const page = elementRequest(resolvePage(toolPage(tool), tools), element, element.config.texts).inputs
+        const tile = uncaptioned(tool, tool.presets[0]?.inputs)
+        assert(tile.caption === page.caption, `${tool.id}: ${tile.caption} on the tile, ${page.caption} on the page`)
       }
     },
   },

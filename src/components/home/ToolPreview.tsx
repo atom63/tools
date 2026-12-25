@@ -4,6 +4,7 @@ import { renderOutput } from '../../render/outputs'
 import { renderPool } from '../../render/pool'
 import { previewCanvas } from '../../render/previewCanvas'
 import { rasterise } from '../../render/rasterise'
+import { uncaptioned } from '../../tools/annotation'
 import type { ToolCatalogEntry } from '../../tools/catalog'
 import { buildToolRequest, defaultToolParameters } from '../../tools/request'
 import { evaluateTimeline, type Timeline } from '../../tools/timeline'
@@ -50,7 +51,7 @@ async function renderFrames(tool: ToolDefinition, entry: ToolCatalogEntry, count
   const start = cache.get(tool.id)?.frames.length ?? 0
   const frame = (index: number) => {
     const at = evaluateTimeline(tool, timeline, { seed: 1, parameters }, index / frameCount(entry))
-    return renderOutput(tool.id, buildToolRequest(tool, { seed: at.seed, inputs: preset?.inputs, parameters: at.parameters, canvas }), { lane: 2, signal })
+    return renderOutput(tool.id, buildToolRequest(tool, { seed: at.seed, inputs: uncaptioned(tool, preset?.inputs), parameters: at.parameters, canvas }), { lane: 2, signal })
   }
   const ahead = renderPool().parallelism * 2
   const queued = new Map<number, ReturnType<typeof frame>>()

@@ -1,4 +1,4 @@
-import { CAPTION_INPUT } from '../tools/annotation'
+import { uncaptioned } from '../tools/annotation'
 import { loadFaces, type FaceName } from '../tools/layout/face'
 import { loadPhrases } from '../tools/layout/phrases'
 import { foldsOn, lyingBox, splitOf } from '../fold/fold'
@@ -97,8 +97,7 @@ export function elementRequest(page: ResolvedPage, element: Graphic, inputs: Too
   const parameters = { ...element.config.parameters, ...now?.parameters }
   // The palette also picks the glyph face of some tools, so a palette the tool offers is set by its id too.
   if (!ownPalette && tool.palettes.some((item) => item.id === page.palette.id)) parameters[PALETTE_PARAMETER] = page.palette.id
-  // The page carries the captions; a tool asked for none also keeps no room for one.
-  const uncaptioned = tool.inputs.some((input) => input.id === CAPTION_INPUT.id) ? { ...inputs, [CAPTION_INPUT.id]: '-' } : inputs
+  const said = uncaptioned(tool, inputs)
   let set: typeof parameters = parameters
   if (tool.id === PHOTO_PRINT) {
     const framed = page.overrides[element.id]?.frame ?? element.frame
@@ -107,7 +106,7 @@ export function elementRequest(page: ResolvedPage, element: Graphic, inputs: Too
     set = printedOn(parameters, page.paper?.kind, Math[element.fit === 'cover' ? 'max' : 'min'](w / own.width, h / own.height))
   }
   const { piece } = tool
-  const words = piece?.words ? piece.words(uncaptioned, set, pageTexts(page)) : uncaptioned
+  const words = piece?.words ? piece.words(said, set, pageTexts(page)) : said
   const request = buildToolRequest(tool, { seed: now?.seed ?? element.config.seed, seedBlend: now?.seedBlend, inputs: words, parameters: set, ratio, premap: !!separation })
   if (piece) {
     const { frame = element.frame, rotate = 0 } = page.overrides[element.id] ?? {}

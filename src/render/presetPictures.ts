@@ -1,3 +1,4 @@
+import { uncaptioned } from '../tools/annotation'
 import { buildToolRequest, defaultToolParameters } from '../tools/request'
 import type { ToolDefinition, ToolPreset } from '../tools/types'
 import { renderOutput } from './outputs'
@@ -22,7 +23,7 @@ export async function presetPicture(tool: ToolDefinition, preset: ToolPreset, si
   // A piece is small and whole, so it is drawn at the card's own shape and never cut by it.
   const canvas = previewCanvas(tool, tool.piece ? CARD : undefined)
   const parameters = { ...defaultToolParameters(tool), ...preset.parameters }
-  const { svg } = await renderOutput(tool.id, buildToolRequest(tool, { seed: 1, inputs: preset.inputs, parameters, canvas }), { lane: 2, signal })
+  const { svg } = await renderOutput(tool.id, buildToolRequest(tool, { seed: 1, inputs: uncaptioned(tool, preset.inputs), parameters, canvas }), { lane: 2, signal })
   const drawn = await rasterise(svg, SHOWN, Math.round((SHOWN * canvas.height) / canvas.width))
   const href = drawn.toDataURL('image/webp', 0.85)
   pictures.set(key, href)

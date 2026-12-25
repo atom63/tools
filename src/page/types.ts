@@ -104,16 +104,25 @@ export interface PageTrack {
 
 export const LAYOUT_TEXTS = ['title', 'subtitle', 'meta', 'body'] as const
 export type LayoutText = (typeof LAYOUT_TEXTS)[number]
+export const LAYOUT_STYLES = ['plain', 'dense'] as const
+export type LayoutStyle = (typeof LAYOUT_STYLES)[number]
 
 /** The words and the picture the layout engine sets, which arrangement it is at, and the elements it made. */
 export interface PageLayout extends Partial<Record<LayoutText, string>> {
   /** The picture element that is placed with the words; absent = the words alone. */
   picture?: string
+  /** `dense` sets the words in many groups round one structure; absent = dense where the page has a Data Chart. */
+  style?: LayoutStyle
+  /** For a dense page without a Data Chart: the rows of the one it gets, as they are typed there. */
+  rows?: string
   /** Counted from 1, over the arrangements that fit. */
   pick?: number
-  /** Which of the words each generated text element carries, by element id. The next run replaces these. */
-  made?: Record<string, LayoutText>
+  /** Which of the words each generated text element carries, by element id, or that it is a generated shape. The next run replaces these. */
+  made?: Record<string, MadePart>
 }
+
+/** What a generated element carries; `rows` is a Data Chart that a dense page gave its colours, and that stays. */
+export type MadePart = LayoutText | 'shape' | 'rows'
 
 /** Lengths in canvas px. The margin is one number for all four sides. */
 export interface PageGridSettings {
@@ -142,6 +151,8 @@ interface InFrame {
   finish?: Pick<Finish, 'kind'> & Partial<Finish>
   /** Cut along the fold that crosses it, its lower part printed below the pleat: its halves meet when the page closes. */
   split?: boolean
+  /** Printed over what is there with ink that lets it through, so two colours make a third. On a dark ground the two add as light. */
+  overprint?: boolean
   /** Printed on the back of the sheet, which shows through the paper. */
   side?: 'back'
 }
@@ -261,7 +272,7 @@ export interface ResolvedShape {
   textOver?: TextColor
 }
 
-export type ResolvedElement = { id: string; frame?: Frame; align: Align; anchor: Align; split?: true; side?: 'back'; finish?: Finish } & (
+export type ResolvedElement = { id: string; frame?: Frame; align: Align; anchor: Align; split?: true; overprint?: true; side?: 'back'; finish?: Finish } & (
   | { kind: 'graphic'; config: ResolvedConfig; ownPalette: boolean; fit: Fit }
   | { kind: 'shape'; shape: ResolvedShape; fit: ShapeFit; acrylic?: Acrylic }
   | { kind: 'text'; text: ResolvedText }

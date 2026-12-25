@@ -37,8 +37,8 @@ export function printedOn(parameters: ToolParameterValues, paper: PaperKind | un
   return { ...parameters, [METHOD]: method === 'paper' ? (paper ?? PLAIN) : method, [CELL]: Number(parameters[CELL] ?? 1) / step }
 }
 
-const channels = (hex: string) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255)
-const toHex = (color: number[]) => `#${color.map((value) => Math.round(value * 255).toString(16).padStart(2, '0')).join('')}`
+export const channels = (hex: string) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255)
+export const toHex = (color: number[]) => `#${color.map((value) => Math.round(value * 255).toString(16).padStart(2, '0')).join('')}`
 const apart = (a: number[], b: number[]) => Math.hypot(...a.map((value, i) => value - b[i]))
 /** The share of the canvas a plate covers, from every seventh pixel. */
 function share(cover: Uint8Array) {
@@ -49,7 +49,7 @@ function share(cover: Uint8Array) {
 const fmt = (value: number) => Number(value.toFixed(5)).toString()
 
 /** The palette's colour for a second drum: one with a hue, that is neither the ink nor the ground. For middle tones its light lies between theirs. */
-function secondInk({ ink, background, accent, secondary }: ToolRunRequest['palette'], middle: boolean): number[] | undefined {
+export function secondInk({ ink, background, accent, secondary }: ToolRunRequest['palette'], middle: boolean): number[] | undefined {
   const ends = [ink, background].map((hex) => light(channels(hex)))
   const between = (color: number[]) => light(color) > Math.min(...ends) && light(color) < Math.max(...ends)
   return [accent, secondary].flatMap((hex) => (hex ? [channels(hex)] : [])).find((color) => (!middle || between(color)) && Math.max(...color) - Math.min(...color) > 0.25 && apart(color, channels(ink)) > 0.35 && apart(color, channels(background)) > 0.35)
@@ -109,9 +109,10 @@ ${body}
   return { svg: out, ...size, stats: { plates: plates.length, inkShare: Number(covered.toFixed(3)), onDark: light(ink) > light(channels(palette.background)) ? 1 : 0, missingImage: 0, svgBytes: out.length } }
 }
 
-const METHOD_LABELS: Record<PrintMethod, string> = {
+export const METHOD_LABELS: Record<PrintMethod, string> = {
   duotone: '双色调 Duotone',
   stipple: '散点 Stipple',
+  grit: '胶印颗粒 Offset grit',
   riso: '孔版 Riso',
   xuan: '水墨 Ink wash',
   map: '平涂分色 Flat colours',
@@ -198,6 +199,7 @@ export const photoPrintTool: ToolDefinition = {
     { id: 'umbrella', label: '压凹 · 雪里的伞', inputs: { subject: 'sample:snow-umbrella' }, parameters: { [METHOD]: 'cotton', [AREA]: 'whole', [PALETTE_PARAMETER]: 'studio-white' } },
     { id: 'moving', label: '双色调 · 拖影', inputs: { subject: 'sample:swimmer' }, parameters: { [METHOD]: 'duotone', [MOVE]: 'rising', [PALETTE_PARAMETER]: 'ref-cream-blue' } },
     { id: 'grains', label: '散点 · 舞者', inputs: { subject: 'sample:dancer' }, parameters: { [METHOD]: 'stipple', [AREA]: 'subject', [CELL]: 1.6, [PALETTE_PARAMETER]: 'ref-pink-black' } },
+    { id: 'grit', label: '胶印颗粒 · 奔跑', inputs: { subject: 'sample:runner' }, parameters: { [METHOD]: 'grit', [PALETTE_PARAMETER]: 'ref-orange-black' } },
   ],
   run: render,
   summarize: (stats) => [

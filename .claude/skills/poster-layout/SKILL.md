@@ -12,6 +12,7 @@ so a composition can be written, rendered and moved without guessing pixels.
 - [compositions.md](./compositions.md): 24 compositions in seven families, with grid frames to start from.
 - [copy.json](./copy.json): 12 sets of invented poster copy for tests, each with dates, hours, place, facts and a programme.
 - [font-pairs.md](./font-pairs.md): the font pairs a review kept and dropped, by face name. Pick from it before you pair faces yourself.
+- [looks.md](./looks.md): three looks taken apart (experimental grid, two-ink offset print, ribbed glass) and the tools that make them.
 - [examples/](./examples): one page file per family. Copy one and change it.
 - [shapes/](./shapes): twelve type-led posters: a flat shape, the type on it and a paper, in one page file each. The nearest
   thing here to a finished level, so look at two of them before you start.

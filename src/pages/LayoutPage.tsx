@@ -270,7 +270,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
     else if (item.kind === 'shape') frame = middleOf(columns, rows)
     else {
       const taken = elements.flatMap((element) => {
-        const own = overrides[element.id]?.hidden || element.kind === 'shape' || (element.kind === 'graphic' && element.config.tool.piece) ? undefined : (overrides[element.id]?.frame ?? element.frame)
+        const own = overrides[element.id]?.hidden || element.kind === 'shape' || (element.kind === 'graphic' && element.config.tool.piece && !element.config.tool.piece.printed) ? undefined : (overrides[element.id]?.frame ?? element.frame)
         return own ? [frameRect(grid, own)] : []
       })
       frame = roomFor(grid, taken)

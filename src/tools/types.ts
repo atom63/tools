@@ -2,6 +2,7 @@ import type { ParameterDefinition, ParameterValue } from '../engine/parameterSch
 import type { PaletteAxis, PostAxis } from '../engine/types'
 import type { Occupancy } from './occupancy'
 import type { RatioId } from './ratios'
+import type { ConstructSettings } from './pieces/construct'
 import type { SeedBlend } from './seed'
 import type { Ease } from './timeline'
 
@@ -109,8 +110,10 @@ export interface ToolOutput {
   height: number
   /** The box the picture stands by, own px, where its pixels would not tell: a shadow is outside it, clear film is in it. */
   ink?: { x: number; y: number; w: number; h: number }
-  /** What lies under the picture on a page shows softened inside this path (own px): a translucent sheet. `blur` is in own px; `off` is a picture that is white where the sheet stands off the page and blurs it more. With `through`, a card in the colour `ground` shows whatever is not the page's ground as one colour, `ink`. */
-  backdrop?: { d: string; blur: number; off?: { href: string; x: number; y: number; w: number; h: number }; through?: { ground: string; ink: string } }
+  /** What lies under the picture on a page shows softened inside this path (own px): a translucent sheet. `blur` is in own px; `off` is a picture that is white where the sheet stands off the page and blurs it more. With `bend`, ribbed glass: `href` is a picture of how far each point of the box is thrown, red across and green down, a whole channel being `by` px. With `through`, a card in the colour `ground` shows whatever is not the page's ground as one colour, `ink`. */
+  backdrop?: { d: string; blur: number; off?: { href: string; x: number; y: number; w: number; h: number }; bend?: { href: string; x: number; y: number; w: number; h: number; by: number }; through?: { ground: string; ink: string } }
+  /** Lines drawn on a page from where its other elements stand (`src/tools/pieces/construct.ts`), in place of this picture. */
+  construct?: ConstructSettings
   /** Numeric diagnostics for harness checks and quality reports (e.g. glyphCount). */
   stats: Record<string, number>
   /**
@@ -205,8 +208,9 @@ export interface ToolDefinition {
    * A thing that lies on the finished page (tape, a sticker, a sheet), and how it comes onto one: its size in page px,
    * and its turn; `margin` is the page's own. `cut` = the parameter its frame stands in for: how long it is cut. `sheet` = it is a
    * paper of its own, so the marks of the page's paper stop at its edge. `fills` = it covers its frame, as a tape does and a clip does not. `words` = its empty texts take the page's own.
+   * `printed` = it is no thing of its own: it is printed on the page like its type, and set to the size of its frame.
    */
-  piece?: { size: (parameters: ToolParameterValues, page: { width: number; height: number; margin: number }) => { w: number; h: number; turn: number }; cut?: string; sheet?: true; fills?: (parameters: ToolParameterValues) => boolean; words?: (inputs: ToolInputValues, parameters: ToolParameterValues, page: { text: string; size: number }[]) => ToolInputValues }
+  piece?: { size: (parameters: ToolParameterValues, page: { width: number; height: number; margin: number }) => { w: number; h: number; turn: number }; cut?: string; printed?: true; sheet?: true; fills?: (parameters: ToolParameterValues) => boolean; words?: (inputs: ToolInputValues, parameters: ToolParameterValues, page: { text: string; size: number }[]) => ToolInputValues }
   /** Every seed draws the same picture, so nobody is offered another one. */
   seedless?: true
   /** Up to four stat tiles for the UI. */

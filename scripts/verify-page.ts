@@ -16,7 +16,7 @@ import { LETTER_MOVES } from '../src/motion/letters'
 import { PAPER_KINDS } from '../src/paper/paper'
 import { FILM_KINDS } from '../src/surface/surface'
 import { frameRect, pageGrid } from '../src/page/grid'
-import { drawFrames, drawPictures, elementRequest, elementSvg, framedPictures, inkBounds, lyingPicture, pageDrawer, preparePage, renderPage, sideOf, type PageOutput } from '../src/page/render'
+import { composePage, drawFrames, drawPictures, elementRequest, elementSvg, framedPictures, inkBounds, lyingPicture, pageDrawer, preparePage, renderPage, sideOf, type PageOutput } from '../src/page/render'
 import { pagePhotos } from '../src/page/photos'
 import { pagePalettes, resolvePage } from '../src/page/resolve'
 import type { AxisPage, ResolvedPage } from '../src/page/types'
@@ -242,6 +242,91 @@ await check('a card shows what is under it in one colour of its own, and the gro
   }
   assert.ok((await under('brown')) > 0.7 && (await under('black')) > 0.7, 'a dark card does not show it pale')
   assert.ok((await under('white')) < 0.2 && (await under('grey')) < 0.2, 'a light card shows it pale, so hardly at all')
+})
+await check('ribbed glass bends the page under it in its own px, turned back and forth with the pane', async () => {
+  const big = { id: 'big', text: '回声', size: 600, frame: { x: 100, y: 100, w: 1400, h: 800 } }
+  const glass = { id: 'glass', tool: 'ribbed-glass', frame: { x: 300, y: 300, w: 1000, h: 1400 } }
+  for (const rotate of [0, 30]) {
+    const { svg } = await draw(page({ elements: [big, glass], overrides: { glass: { rotate } } } as never))
+    assert.match(svg, /<filter id="glass__under__soft"[^>]*>.*?<feDisplacementMap/, 'the page is not bent')
+    const [, there, back] = /<g transform="([^"]+)"><g filter="url\(#glass__under__soft\)"><g transform="([^"]+)">/.exec(svg) ?? []
+    assert.ok(there && back, 'the page is not laid in the px of the pane')
+    // Laid there and back, a point of the page is where it was, or the page would shift under plain glass.
+    const run = (transform: string, [x, y]: number[]) => [...transform.matchAll(/(\w+)\(([^)]+)\)/g)].reverse().reduce(([x, y], [, name, values]) => {
+      const [a, b = 0, c = 0] = values.split(' ').map(Number)
+      if (name === 'translate') return [x + a, y + b]
+      if (name === 'scale') return [x * a, y * a]
+      // `rotate(degrees x y)` turns about a point.
+      const turn = (a * Math.PI) / 180
+      return [b + (x - b) * Math.cos(turn) - (y - c) * Math.sin(turn), c + (x - b) * Math.sin(turn) + (y - c) * Math.cos(turn)]
+    }, [x, y])
+    for (const point of [[0, 0], [1600, 0], [700, 1900]]) {
+      const [x, y] = run(there, run(back, point))
+      assert.ok(Math.hypot(x - point[0], y - point[1]) < 0.5, `turned ${rotate}: ${point} comes back at ${x}, ${y}`)
+    }
+  }
+})
+await check('construction lines stop at small type and run on behind it', async () => {
+  const block = { id: 'block', shape: [{ d: 'M0 0H100V100H0Z' }], frame: { x: 400, y: 800, w: 600, h: 600 } }
+  const lines = { id: 'lines', tool: 'construction', parameters: { 'lines.style': 'edges', 'lines.count': 1, 'lines.numbers': false }, frame: { x: 0, y: 0, w: 1600, h: 2000 } }
+  /** The uprights drawn at x = 400, as pairs of ends. */
+  const uprights = async (size: number, rotate = 0) => {
+    const { svg, page: read } = await draw(page({ elements: [block, lines, { id: 'note', text: '国国国国', size, frame: { x: 300, y: 300, w: 400, h: 120 } }], overrides: { note: { rotate } } } as never))
+    const own = svg.slice(svg.indexOf('lines__lines'))
+    return { box: composePage(read, {}).layers.find(({ id }) => id === 'note')!.box, ends: [...own.matchAll(/<path d="M400 ([\d.]+)L400 ([\d.]+)" \/>/g)].map(([, a, b]) => [Number(a), Number(b)].sort((p, q) => p - q)) }
+  }
+  const { box, ends } = await uprights(60)
+  assert.equal(ends.length, 2, 'the line is not in two pieces')
+  const [above, under] = ends.sort((a, b) => a[0] - b[0])
+  assert.ok(above[0] === 0 && under[1] === 2000, 'the line does not run on behind the type')
+  assert.ok(Math.abs(box.y - above[1] - 14) < 1 && Math.abs(under[0] - box.y - box.h - 14) < 1, `the gap ${above[1]} to ${under[0]} is not round ${JSON.stringify(box)}`)
+  assert.equal((await uprights(60, 40)).ends.length, 2, 'a turned note is crossed')
+  assert.equal((await uprights(180)).ends.length, 1, 'large type cuts the line')
+  // In every style, nothing that is drawn has a point on the note.
+  for (const style of ['edges', 'nodes', 'measure', 'rays']) {
+    const tall = { ...block, frame: { x: 500, y: 300, w: 600, h: 1000 } }
+    const other = { ...block, id: 'other', frame: { x: 520, y: 1500, w: 500, h: 300 } }
+    for (const at of [{ x: 300, y: 770 }, { x: 600, y: 520 }, { x: 600, y: 1360 }]) {
+      const { svg, page: read } = await draw(page({ elements: [tall, other, { ...lines, parameters: { ...lines.parameters, 'lines.style': style, 'lines.count': 2 } }, { id: 'note', text: '国国国国国国', size: 60, frame: { ...at, w: 400, h: 120 } }] } as never))
+      const { box } = composePage(read, {}).layers.find(({ id }) => id === 'note')!
+      const drawn = svg.slice(svg.indexOf('lines__lines"><rect'), svg.indexOf('data-element="note"'))
+      const inside = (x: number, y: number) => x > box.x && x < box.x + box.w && y > box.y && y < box.y + box.h
+      for (const [d] of drawn.matchAll(/(?<=<path d=")M[^"CZ]*(?=")/g)) {
+        for (const run of d.split('M').slice(1)) {
+          const points = run.split('L').map((pair) => pair.split(' ').map(Number))
+          points.slice(1).forEach(([x, y], i) => {
+            for (let t = 0; t <= 1; t += 0.02) assert.ok(!inside(points[i][0] + (x - points[i][0]) * t, points[i][1] + (y - points[i][1]) * t), `${style}: a line lies on the note at ${JSON.stringify(at)}`)
+          })
+        }
+      }
+      for (const [, x, y, r] of drawn.matchAll(/<circle cx="([\d.-]+)" cy="([\d.-]+)" r="([\d.]+)"/g)) {
+        for (let a = 0; a < 6.28; a += 0.02) assert.ok(!inside(Number(x) + Number(r) * Math.cos(a), Number(y) + Number(r) * Math.sin(a)), `${style}: a circle lies on the note at ${JSON.stringify(at)}`)
+      }
+    }
+  }
+})
+
+await check('construction lines stand on the elements of the page and follow them', async () => {
+  const lines = { id: 'lines', tool: 'construction', parameters: { 'lines.style': 'measure', 'lines.numbers': false, 'lines.reach': 0 }, frame: { x: 0, y: 0, w: 1600, h: 2000 } }
+  const block = { id: 'block', shape: [{ d: 'M0 0H100V100H0Z' }], frame: { x: 400, y: 600, w: 500, h: 500 } }
+  const drawn = async (override: object) => {
+    const { svg } = await draw(page({ elements: [block, lines], overrides: { block: override } } as never))
+    const [, body] = /data-element="lines"[^>]*>(.*?)<\/g><\/g>/s.exec(svg) ?? []
+    assert.ok(body, 'no lines are drawn')
+    return [...body.matchAll(/<path d="M(\S+) (\S+)L(\S+) (\S+)"/g)].slice(0, 2).map((match) => match.slice(1).map(Number))
+  }
+  const [width, height] = await drawn({})
+  assert.deepEqual([width[0], width[2], height[1], height[3]], [400, 900, 600, 1100], 'the lines are not as long as the block')
+  // Cut at a fold, the block stands in two places, each with its own height.
+  const split = await draw(page({ elements: [{ ...block, split: true }, lines], fold: { lines: [{ at: 850, depth: 200 }] } } as never))
+  const downs = [...(split.svg.split('data-element="lines"')[1]).matchAll(/<path d="M(\S+) (\S+)L(\S+) (\S+)" \/>/g)].map((match) => match.slice(1).map(Number)).filter(([x, , to]) => x === to).map(([, y, , to]) => `${y} ${to}`)
+  assert.ok(downs.includes('600 850') && downs.includes('1250 1500') && !downs.includes('600 1100'), `the block's halves are measured as ${downs}`)
+  const faded = await draw(page({ elements: [block, { ...lines, finish: { kind: 'foil' } }], overrides: { lines: { opacity: 0 } } } as never))
+  assert.match(faded.finishes[0].svg, /opacity="0"/, 'lines out of sight keep their foil')
+  const onBoard = await draw(page({ elements: [lines, { id: 'glass', tool: 'ribbed-glass' }, block], finish: { kind: 'board' } } as never))
+  assert.ok(!onBoard.finishes.some(({ finish }) => finish.kind === 'white'), 'clear glass or lines hide the metal of the board')
+  const [turned] = await drawn({ rotate: 90 })
+  assert.ok(Math.abs(turned[0] - turned[2]) < 0.1 && Math.abs(Math.abs(turned[1] - turned[3]) - 500) < 0.1, 'the lines do not turn with the block')
 })
 await check('the paper knows where a sheet lies, as it is turned, hidden and moved', () => {
   const sheet = { id: 'sheet', tool: 'overlay-sheet', align: 'center', anchor: 'center', frame: { x: 400, y: 500, w: 800, h: 1000 } }
@@ -609,6 +694,8 @@ try {
       assert.ok(element.kind === 'graphic')
       const own = tool.run(elementRequest(drawn.page, element, drawn.inputs.one))
       if (element.config.ratio !== '4:5') continue
+      // Glass shows a photo of its own only where no page is behind it, and construction lines are drawn from the page's other elements.
+      if (own.backdrop?.bend || own.construct) continue
       // The page draws a card's own colour under it, with what shows through; the tool leaves that to the page.
       const { d, through } = own.backdrop ?? {}
       const alone = through ? own.svg.replace(/(<rect width="100%" height="100%" fill="#[^"]+" \/>)(?!<path)(?=\n)/, `$1<path d="${d}" fill="${through.ground}" />`) : own.svg
@@ -618,6 +705,68 @@ try {
       assert.ok(off / a.data.length < 0.001, `${tool.id}: ${((off / a.data.length) * 100).toFixed(2)}% of the values differ`)
       console.log(`   ${tool.id}`)
     }
+  })
+
+  await check('glass that reaches the edge of the page shows no strip of bare ground there', async () => {
+    for (const preset of ['blocks', 'fine', 'waves', 'steps', 'reeds']) {
+      const { svg } = await draw(page({ elements: [
+        { id: 'dark', shape: [{ d: 'M0 0H1600V2000H0Z' }], frame: { x: 0, y: 0, w: 1600, h: 2000 } },
+        { id: 'glass', tool: 'ribbed-glass', preset, parameters: { 'glass.bend': 1, 'glass.rib': 100 }, frame: { x: 0, y: 0, w: 1600, h: 2000 } },
+      ] } as never))
+      // Without its shine: what is left is the page alone, seen through the pane.
+      const { data } = await pixels(svg.replace(/<g data-element="glass">.*$/s, '</svg>'), '4:5')
+      let bare = 0
+      for (let i = 0; i < data.length; i += 4) if (data[i] > 120) bare += 1
+      assert.equal(bare, 0, `${preset}: ${bare} px of bare ground`)
+    }
+  })
+
+  await check('an overprint makes a third colour where two inks meet, and leaves each alone elsewhere', async () => {
+    const block = (id: string, fill: string, x: number, more = {}) => ({ id, shape: [{ d: 'M0 0H100V100H0Z', fill }], frame: { x, y: 500, w: 800, h: 800 }, ...more })
+    const colors = async (palette: string, more: object) => {
+      const { svg } = await draw(page({ palette, elements: [block('under', 'accent', 200), block('over', 'secondary', 600, { overprint: true, ...more })] } as never))
+      const { data, width } = await pixels(svg, '4:5')
+      return [400, 800, 1200].map((x) => { const i = (Math.round(450) * width + x / 2) * 4; return [data[i], data[i + 1], data[i + 2]] })
+    }
+    const light = ([r, g, b]: number[]) => r + g + b
+    for (const [palette, darker] of [['ref-cream-blue', true], ['ref-black-yellow-orange', false]] as const) {
+      const plain = await colors(palette, { overprint: false })
+      for (const more of [{}, { split: true }, { fit: 'cover' }]) {
+        const [one, both, two] = await colors(palette, more)
+        assert.deepEqual(one, plain[0], `${palette}: the ink under it changes where nothing lies on it`)
+        assert.ok(darker ? light(both) < Math.min(light(one), light(two)) : light(both) > Math.max(light(one), light(two)), `${palette}: ${both} where ${one} and ${two} meet`)
+      }
+    }
+  })
+
+  await check('an overprint in ink paler than the ground still shows', async () => {
+    const block = { id: 'over', shape: [{ d: 'M0 0H100V100H0Z', fill: 'ink' }], frame: { x: 200, y: 500, w: 800, h: 800 }, overprint: true }
+    for (const palette of ['ref-rose-cream', 'ref-cream-blue', 'ref-black-yellow-orange']) {
+      const { svg } = await draw(page({ palette, elements: [block] } as never))
+      const { data, width } = await pixels(svg, '4:5')
+      const at = (x: number, y: number) => [0, 1, 2].map((ch) => data[(y * width + x) * 4 + ch])
+      const apart = at(300, 450).reduce((sum, v, ch) => sum + Math.abs(v - at(50, 50)[ch]), 0)
+      assert.ok(apart > 60, `${palette}: the block is ${apart} from its ground`)
+    }
+  })
+
+  await check('an overprint mixes with the ground behind an overlay sheet too, and leaves the foil under it', async () => {
+    const block = (id: string, fill: string, x: number, more = {}) => ({ id, shape: [{ d: 'M0 0H100V100H0Z', fill }], frame: { x, y: 500, w: 800, h: 800 }, ...more })
+    const sheet = { id: 'sheet', tool: 'overlay-sheet', parameters: { 'sheet.follow': false, 'sheet.thick': 'thin' }, frame: { x: 200, y: 500, w: 1100, h: 800 } }
+    const behind = async (overprint: boolean) => {
+      const { svg } = await draw(page({ palette: 'ref-orange-black', elements: [block('over', 'secondary', 400, { overprint }), sheet] } as never))
+      const { data, width } = await pixels(svg, '4:5')
+      return [0, 1, 2].map((ch) => data[(450 * width + 400) * 4 + ch])
+    }
+    const [mixed, solid] = [await behind(true), await behind(false)]
+    assert.ok(mixed.reduce((sum, v, ch) => sum + Math.abs(v - solid[ch]), 0) > 8, `behind the sheet the overprint is ${mixed}, solid ink ${solid}`)
+    const foil = async (overprint: boolean) => {
+      const { finishes } = await draw(page({ elements: [block('under', 'accent', 200, { finish: { kind: 'foil' } }), block('over', 'secondary', 600, { overprint })] } as never))
+      const { data, width } = await pixels(finishes[0].svg, '4:5')
+      return Math.max(...data.subarray((450 * width + 400) * 4, (450 * width + 400) * 4 + 3))
+    }
+    assert.ok((await foil(true)) > 200, 'an overprint cuts a hole in the foil under it')
+    assert.ok((await foil(false)) < 50, 'solid ink leaves the foil under it bare')
   })
 
   const inkOnPage = async (svg: string) => {
@@ -651,7 +800,8 @@ try {
 
   await check('a framed picture stands with its ink on its frame', async () => {
     const frame = { x: 300, y: 500, w: 900, h: 700 }
-    for (const tool of tools) {
+    // Construction lines have no picture to fit: the page draws them.
+    for (const tool of tools.filter(({ id }) => id !== 'construction')) {
       for (const fit of ['contain', 'cover'] as const) {
         const { svg, placed } = await draw(page({ palette: tool.palettes[0].id, elements: [{ id: 'p', tool: tool.id, preset: tool.presets[0].id, frame, fit }] }), session.pixels)
         const { box } = placed[0]

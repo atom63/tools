@@ -247,7 +247,14 @@ function drawn({ strokes }: Draft, axes: [Axis, Axis], { upright, level }: Weigh
     // A leg to the right lies under its stem; one to the left lies over the rest, unless it is short and stands on something.
     const [x0, y0] = stroke.points[0]
     const paired = all.some((other) => other !== stroke && other.points.length === 2 && other.points[0][0] === x0 && other.points[0][1] === y0)
-    if (last[0] > before[0]) shapes.push(shape([outline], 0))
+    // A stem that hangs from a leg is cut off a slit under it; the leg stays whole.
+    const holds = last[0] < before[0] && all.some((other) => {
+      if (other === stroke || other.points.length !== 2) return false
+      const [head, foot] = other.points
+      return head[0] === foot[0] && head[0] > last[0] && head[0] <= before[0] && head[1] > y0 && head[1] < last[1] && foot[1] > last[1]
+    })
+    if (holds) shapes.push(shape([outline], 2.5, 1))
+    else if (last[0] > before[0]) shapes.push(shape([outline], 0))
     else if (falls < 1.7 * level) shapes.push(shape([outline], 3))
     else if (falls < (hand.straight ? Infinity : 3.4) * upright && !paired) shapes.push(shape([outline], 0))
     else shapes.push(shape([outline], 1, 1))
@@ -312,6 +319,12 @@ export function solve(trees: Tree[], faces: number[], hand: Hand, slit: number):
     return { upright: Math.min(hand.upright, draft.face / (uprights + (uprights - 1) * 0.3)), level: Math.min(hand.level, HIGH / (levels + (levels - 1) * 0.3)) }
   })
   const lightest = (k: keyof Weights) => Math.min(...weights.map((own) => own[k]))
+  /** On the grid, strokes of a kind stay alike: at most one step heavier than the lightest, or by the share it may be lighter. */
+  const alike = () => {
+    const most = (k: keyof Weights, by: number) => Math.max(lightest(k) + by, Math.floor(lightest(k) / LIGHTEST / by + 0.02) * by)
+    const [upright, level] = [most('upright', 2 * step), most('level', step)]
+    for (const own of weights) Object.assign(own, { upright: Math.min(own.upright, upright), level: Math.min(own.level, level) })
+  }
   /** Half a dot, the same all through the word. */
   let drop = 1.1
 
@@ -444,6 +457,7 @@ export function solve(trees: Tree[], faces: number[], hand: Hand, slit: number):
     }
     return now.whites
   })
+  alike()
   // Each character takes the next step of weight for as long as it fits, and stays within a slit of the lightest.
   for (let round = 0, won = true; round < 12 && won; round += 1) {
     won = false
@@ -497,6 +511,7 @@ export function solve(trees: Tree[], faces: number[], hand: Hand, slit: number):
       own.upright = Math.max(own.upright, 2 * step)
       own.level = Math.max(own.level, 2 * step)
     })
+    alike()
     laid = lay()
   }
 

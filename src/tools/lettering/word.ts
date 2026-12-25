@@ -133,6 +133,21 @@ function characters(word: string, stretch: number[], hand: Hand, weight: number)
   return tries.reduce((best, own) => (own.score > best.score ? own : best))
 }
 
+/** Solving a word takes a while and most changes to a picture leave its characters alone. */
+const solvedBefore = new Map<string, ReturnType<typeof characters>>()
+const KEPT = 24
+
+function solvedOnce(word: string, stretch: number[], name: HandName, hand: Hand, weight: number): ReturnType<typeof characters> {
+  const key = JSON.stringify([word, stretch, name, weight])
+  let own = solvedBefore.get(key)
+  if (!own) {
+    own = characters(word, stretch, hand, weight)
+    solvedBefore.set(key, own)
+    if (solvedBefore.size > KEPT) solvedBefore.delete(solvedBefore.keys().next().value!)
+  }
+  return own
+}
+
 /** A character of a row: one with bones, or one from a typeface. `share` is its width, a whole face being 1. */
 interface Item { char: string; share: number; letter?: NonNullable<ReturnType<typeof letterIn>> }
 
@@ -160,7 +175,7 @@ function draw(words: string, name: HandName, weight: number): { rows: Letter[][]
   const totals = items.map((row) => row.reduce((sum, { share }) => sum + share, 0))
   const stretches = totals.map((total) => Math.min(STRETCH, Math.max(...totals) / total))
   const boned = items.flatMap((row, i) => row.filter(({ letter }) => !letter).map(({ char }) => ({ char, stretch: stretches[i] })))
-  const { drawn, slit } = characters(boned.map(({ char }) => char).join(''), boned.map(({ stretch }) => stretch), hand, weight)
+  const { drawn, slit } = solvedOnce(boned.map(({ char }) => char).join(''), boned.map(({ stretch }) => stretch), name, hand, weight)
 
   let used = 0
   const gaps: number[][] = []
@@ -181,20 +196,9 @@ function draw(words: string, name: HandName, weight: number): { rows: Letter[][]
   return { rows, typed, gaps }
 }
 
-/** Solving a word takes a while and most changes to a picture leave its letters alone. */
-const drawnBefore = new Map<string, ReturnType<typeof draw>>()
-const KEPT = 24
-
 /** Draws words, a space starting another row; `weight` is a share of the hand's own, `step` how far each character stands under the one before, a share of its height. */
 export function drawWord(words: string, name: HandName, weight: number, step: number): Word {
-  const key = JSON.stringify([words, name, weight, typedIn(words)])
-  let own = drawnBefore.get(key)
-  if (!own) {
-    own = draw(words, name, weight)
-    drawnBefore.set(key, own)
-    if (drawnBefore.size > KEPT) drawnBefore.delete(drawnBefore.keys().next().value!)
-  }
-  const { rows, typed, gaps } = own
+  const { rows, typed, gaps } = draw(words, name, weight)
   const bounds = rows.map(boundsOf)
   const widest = Math.max(0, ...bounds.map(({ left, right }) => right - left))
   const letters: Letter[] = []

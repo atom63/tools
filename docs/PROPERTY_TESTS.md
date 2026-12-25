@@ -151,8 +151,8 @@ Outline (`merged-outline.ts`): pushed by whole numbers it is the same picture, e
 one band more is one more to see. Type Void (`type-void.ts`): a whole orbit is the same picture, every letter is drawn inside the
 margin and none reaches into the empty shape.
 Lettering (`lettering.ts`): whatever the word, hand and surprise, the picture is on its canvas and fills it one way, and its box is
-that of its ink. The rows of a word come out one width; rows and the Latin line never overlap. Strokes weigh whole or half slits, and
-characters stand one and a half, two, two and a half or three slits apart. A part drawn the same on both sides stays so when it is
+that of its ink. The rows of a word come out one width; rows and the Latin line never overlap. Strokes weigh whole or half slits and
+alike all through a row, and characters stand one and a half, two, two and a half or three slits apart. A part drawn the same on both sides stays so when it is
 opened up, and a character no face has is named.
 
 Overlay Sheet (`overlay-sheet.ts`): at every height the rows can be read, no text lies over another, a long

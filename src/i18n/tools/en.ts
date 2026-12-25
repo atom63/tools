@@ -1712,7 +1712,7 @@ export const enTools: ToolTexts = {
     },
     "lettering": {
       "name": "Lettering",
-      "description": "Type a few characters and they are built stroke by stroke into a title. Every character stands in the same square, and the slits between strokes and the gaps between characters share one unit.",
+      "description": "Type a few characters and they are built stroke by stroke into a title. Every character of a row stands in the same square, and the slits between strokes and the gaps between characters share one unit.",
       "inputs": {
         "words": "Words, a space for a new row",
         "latin": "Latin line under them"
@@ -1734,7 +1734,7 @@ export const enTools: ToolTexts = {
         },
         "lettering.weight": {
           "label": "Weight",
-          "hint": "A word with many strokes turns lighter by itself when they do not fit."
+          "hint": "A word with many strokes turns lighter by itself when they do not fit. Characters set in a typeface keep their weight."
         },
         "lettering.lean": {
           "label": "Lean"

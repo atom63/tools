@@ -115,7 +115,7 @@ export async function loadPictures(resolved: ResolvedConfig, absolute: string, s
 export async function renderSvg(resolved: ResolvedConfig, inputs: ToolInputValues, t = resolved.t): Promise<string> {
   const { tool } = resolved
   const frame = evaluateTimeline(tool, resolved.timeline, { seed: resolved.seed, parameters: resolved.parameters }, t)
-  await tool.prepareFor?.(frame.parameters, readToolAsset)
+  await tool.prepareFor?.(frame.parameters, readToolAsset, inputs)
   const output = tool.run(buildToolRequest(tool, { seed: frame.seed, seedBlend: frame.seedBlend, inputs, parameters: frame.parameters, premap: resolved.output.separation !== null, ratio: resolved.ratio }))
   return applyCamera(output.svg, frame.camera)
 }

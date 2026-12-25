@@ -129,6 +129,19 @@ export const properties: Property[] = [
     },
   },
   {
+    name: 'lettering: level strokes of one row weigh alike, the lightest a fifth less than the heaviest or half a slit',
+    fix: 'a dense character came out at half the weight of its neighbours, as 雨 in 正在下雨',
+    check: async () => {
+      await ready()
+      holds(fc.record({ words: fc.oneof(fc.constantFrom('正在下雨', '冬天来了', '生日快乐', '南风过境'), text(2, 4)), style: fc.constantFrom(...styles) }), 30, ({ words, style }) => {
+        const { letters } = drawWord(words, style, 1, 0)
+        if (!letters.some(({ thin }) => thin)) return
+        const [least, most] = reach(letters.filter(({ thin }) => thin).map(({ thin, slit }) => thin / slit))
+        assert(most <= Math.max(least + 0.5, least / 0.8) + 1e-6, `from ${least} to ${most} slits`)
+      })
+    },
+  },
+  {
     name: 'lettering: a part drawn the same on both sides is still so once it is opened up',
     fix: 'a stem drawn in the middle of its part came out beside it, as in 而',
     check: () => {
@@ -149,10 +162,12 @@ export const properties: Property[] = [
     },
   },
   {
-    name: 'lettering: a character of the Latin line that no face has is named, and one that a face has is drawn',
-    fix: 'an emoji in the Latin line was left out without a word',
+    name: 'lettering: a character that no face has is named every time, and one that a face has is drawn',
+    fix: 'an emoji in the Latin line was left out without a word, and one in the word was named only the first time it was drawn',
     check: async () => {
       await ready()
+      const named = (words: string, lean: number) => withMissing([words], () => letteringTool.run(buildToolRequest(letteringTool, { seed: 1, inputs: { words, latin: '' }, parameters: { 'lettering.lean': lean } }))).missing.join('')
+      for (const lean of [0, 0.1, 0.2]) assert(named('大🎄', lean) === '🎄', `${named('大🎄', lean)} named for 🎄 in the word, lean ${lean}`)
       const missing = (latin: string) => withMissing([latin], () => letteringTool.run(buildToolRequest(letteringTool, { seed: 1, inputs: { words: '大排档', latin }, parameters: {} }))).missing.join('')
       holds(fc.constantFrom('🎄', '🙂', 'ب'), 5, (char) => assert(missing(`A${char}B`) === char && missing(char) === char, `${missing(`A${char}B`)} named for ${char}`))
       assert(!missing('OPEN UNTIL FOUR'), 'a character that is drawn is named')

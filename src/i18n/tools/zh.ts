@@ -1712,7 +1712,7 @@ export const zhTools: ToolTexts = {
     },
     "lettering": {
       "name": "标题字",
-      "description": "输入几个字，一笔一笔搭成一组标题字。每个字占一样大的方格，笔画之间的缝和字与字的距离用同一个单位。",
+      "description": "输入几个字，一笔一笔搭成一组标题字。同一行的字占一样大的方格，笔画之间的缝和字与字的距离用同一个单位。",
       "inputs": {
         "words": "字，空格换行",
         "latin": "下面的英文"
@@ -1734,7 +1734,7 @@ export const zhTools: ToolTexts = {
         },
         "lettering.weight": {
           "label": "粗细",
-          "hint": "笔画多、放不下的时候会自己变细。"
+          "hint": "笔画多、放不下的时候会自己变细。用现成字体补的字不会变。"
         },
         "lettering.lean": {
           "label": "倾斜"

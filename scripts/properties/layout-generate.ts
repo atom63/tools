@@ -55,6 +55,9 @@ const seriesInput = fc.record({
   picture: fc.boolean(),
 })
 
+/** One series of type and one with pictures in every run: a dozen random ones can miss either, and with it its arrangements. */
+const SERIES = [false, true].map((picture) => ({ texts: SERIES_TEXTS.slice(0, 2), canvas: '4:5' as const, margin: 96, ink: Array(4).fill([0.5, 0.5, 0, 1]) as [number, number, number, number][], picture }))
+
 function picture([x, y, w, h]: [number, number, number, number]): { picture: Picture; pixels: Pixels } {
   const [width, height] = [400, 500]
   const data = new Uint8ClampedArray(width * height * 4).fill(255)
@@ -194,7 +197,7 @@ export const properties: Property[] = [
           }
         }
         assert(JSON.stringify(run()) === JSON.stringify(all), 'the same pages gave another series')
-      })
+      }, { examples: SERIES })
       const kinds = (shape: [number, number, number, number], subtitle: string) => {
         const pages = ['落地之前', '山城有光'].map((title) => {
           const drawn = picture(shape)

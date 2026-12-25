@@ -1,9 +1,9 @@
 import type { Rng } from '../../engine/rng'
 import { parsePath, writePath, type PathPoint, type Segment } from '../../shape/path'
 import { photoPalettes } from '../image/palettes'
-import { FACES, FACE_LABELS, faceOf, letterOf, loadTypeFace, moved, type TypeFace } from '../pieces/bend'
+import { FACES, FACE_LABELS, faceOf, letterOf, loadTypeFace, moved, plainer, type TypeFace } from '../pieces/bend'
 import { fourColors } from '../pieces/colors'
-import { fmt, type Box } from '../pieces/draw'
+import { contrast, fmt, type Box } from '../pieces/draw'
 import { PALETTE_PARAMETER } from '../request'
 import { toolRng } from '../seed'
 import type { ToolDefinition, ToolOutput, ToolRunRequest } from '../types'
@@ -39,7 +39,7 @@ const SHAPE_KINDS = Object.keys(SHAPE_PATHS) as ShapeKind[]
 interface Letter { segments: Segment[]; box: Box }
 
 /** The words in rows, as large as the box takes them. `loose` turns, lifts and resizes each letter by its own chance. */
-function setLetters(text: string, face: TypeFace, box: Box, loose: number, between: number, rng: Rng): Letter[] {
+function setLetters(text: string, face: TypeFace, box: Box, loose: number, wanted: number, rng: Rng): Letter[] {
   const words = text.trim().split(/\s+/).filter(Boolean)
   const ways = [words]
   if (words.length === 1 && [...words[0]].length > 1 && [...words[0]].every((char) => HAN.test(char))) {
@@ -48,17 +48,19 @@ function setLetters(text: string, face: TypeFace, box: Box, loose: number, betwe
   }
   const set = ways.map((rows) => {
     const lines = rows.map((row) => [...row].flatMap((char) => letterOf(char, face) ?? [])).filter((line) => line.length)
+    // The room between letters never takes more than a quarter of the box, however long the word is.
+    const between = Math.min(wanted, box.w / 4 / Math.max(1, ...lines.map((line) => line.length - 1)), box.h / 4 / Math.max(1, lines.length - 1))
     const heights = lines.map((line) => (box.w - between * (line.length - 1)) / line.reduce((sum, { wide }) => sum + wide, 0))
     const room = box.h - between * (lines.length - 1)
     // One height for every row, unless the rows are so different that a short word would stay small beside a long one.
     const least = Math.min(...heights, room / Math.max(1, lines.length))
     const grown = heights.map((height) => Math.min(height, least * 1.6))
     const scale = Math.min(1, room / grown.reduce((sum, height) => sum + height, 0))
-    return { lines, heights: grown.map((height) => height * scale) }
+    return { lines, between, heights: grown.map((height) => height * scale) }
   }).filter(({ lines }) => lines.length)
   if (!set.length) return []
   const size = ({ lines, heights }: (typeof set)[number]) => lines.reduce((sum, line, i) => sum + line.reduce((wide, letter) => wide + letter.wide, 0) * heights[i] ** 2, 0)
-  const { lines, heights } = set.reduce((a, b) => (size(b) > size(a) ? b : a))
+  const { lines, between, heights } = set.reduce((a, b) => (size(b) > size(a) ? b : a))
   let y = box.y + (box.h - heights.reduce((sum, height) => sum + height, 0) - between * (lines.length - 1)) / 2
   return lines.flatMap((line, row) => {
     const height = heights[row]
@@ -68,17 +70,19 @@ function setLetters(text: string, face: TypeFace, box: Box, loose: number, betwe
     return line.map(({ outline, wide }) => {
       const [turn, lift, grow] = [rng.next() - 0.5, rng.next() - 0.5, rng.next()]
       const [w, h] = [wide * height, height]
-      const [cx, cy] = [x + w / 2, top + h / 2 + lift * loose * h * 0.16]
+      const [cx, cy, shift] = [x + w / 2, top + h / 2, lift * loose * h * 0.16]
       x += w + between
-      const scale = 1 - loose * 0.2 * grow
-      const angle = turn * loose * 0.6
-      const [cos, sin] = [Math.cos(angle) * scale, Math.sin(angle) * scale]
-      const segments = moved(outline, (point) => {
+      const [cos, sin] = [Math.cos(turn * loose * 0.6), Math.sin(turn * loose * 0.6)]
+      const turned = moved(outline, (point) => {
         const [px, py] = [(point.x - 0.5) * w, (point.y - 0.5) * h]
-        return { x: cx + px * cos - py * sin, y: cy + px * sin + py * cos }
+        return { x: px * cos - py * sin, y: px * sin + py * cos }
       })
-      const points = segments.flatMap(({ points }) => points as PathPoint[])
-      const [xs, ys] = [points.map((point) => point.x), points.map((point) => point.y)]
+      const points = turned.flatMap(({ points }) => points as PathPoint[])
+      const [far, high] = [Math.max(...points.map((point) => Math.abs(point.x))), Math.max(...points.map((point) => Math.abs(point.y)))]
+      // Turned and lifted, a letter still keeps to its own place, so that it never runs into the next one.
+      const scale = Math.min(1 - loose * 0.2 * grow, (w / 2 + between * 0.35) / far, (h / 2 + between * 0.35 - Math.abs(shift)) / high)
+      const segments = moved(turned, (point) => ({ x: cx + point.x * scale, y: cy + shift + point.y * scale }))
+      const [xs, ys] = [points.map((point) => cx + point.x * scale), points.map((point) => cy + shift + point.y * scale)]
       const [left, up] = [Math.min(...xs), Math.min(...ys)]
       return { segments, box: { x: left, y: up, w: Math.max(...xs) - left, h: Math.max(...ys) - up } }
     })
@@ -93,12 +97,12 @@ function setShapes(letters: Letter[], page: Box, reach: number, kind: string, rn
   const small = Math.sqrt(letters.reduce((sum, { box }) => sum + box.w * box.h, 0) / letters.length) * 0.13
   const placed: { x: number; y: number; r: number; turn: number; kind: ShapeKind }[] = []
   const wanted = Math.min(18, 6 + letters.length * 2)
-  for (let tries = 0; tries < 900 && placed.length < wanted; tries += 1) {
+  for (let tries = 0; tries < 4000 && placed.length < wanted; tries += 1) {
     const [x, y] = [page.x + rng.next() * page.w, page.y + rng.next() * page.h]
     const [size, turn, which] = [rng.next(), rng.next(), rng.next()]
     const r = small * (0.6 + 0.9 * size)
     const near = Math.min(...letters.map(({ box }) => awayFrom(box, x, y))) - r
-    if (near < reach * 0.25 || near > reach * 1.7) continue
+    if (near < reach * 0.2 || near > reach * 1.7) continue
     if (x - r < page.x || y - r < page.y || x + r > page.x + page.w || y + r > page.y + page.h) continue
     if (placed.some((other) => Math.hypot(other.x - x, other.y - y) < other.r + r + reach * 0.7)) continue
     placed.push({ x, y, r, turn: (turn - 0.5) * 70, kind: kind === 'mixed' ? SHAPE_KINDS[Math.floor(which * SHAPE_KINDS.length)] : (kind as ShapeKind) })
@@ -117,19 +121,26 @@ function render(request: ToolRunRequest): ToolOutput {
   const rng = toolRng(request.seed, request.seedBlend, (seed) => seed * 4253 + 71)
   const edge = Math.min(width, height) * 0.05
   // The bands stay on the page as far as they leave the letters room.
+  const kind = String(parameters[SHAPES] ?? 'mixed')
   const inset = edge + Math.min(reach, Math.min(width, height) * 0.2)
-  const letters = setLetters(inputs.word ?? '', faceOf(parameters[FACE]), { x: inset, y: inset, w: width - 2 * inset, h: height - 2 * inset }, loose, Math.max(thick * 0.6, Math.min(reach, 70) * 0.5), rng)
-  const shapes = setShapes(letters, { x: inset * 0.7, y: inset * 0.7, w: width - 1.4 * inset, h: height - 1.4 * inset }, Math.max(reach, 40), String(parameters[SHAPES] ?? 'mixed'), rng)
+  // With small shapes the letters leave them a border to stand in.
+  const border = kind === 'none' ? inset : Math.max(inset, Math.min(width, height) * 0.13)
+  const letters = setLetters(inputs.word ?? '', faceOf(parameters[FACE]), { x: border, y: border, w: width - 2 * border, h: height - 2 * border }, loose, Math.max(thick * 0.6, Math.min(reach, 70) * 0.5), rng)
+  const shapes = setShapes(letters, { x: edge * 0.7, y: edge * 0.7, w: width - 1.4 * edge, h: height - 1.4 * edge }, Math.min(reach, Math.min(width, height) * 0.12), kind, rng)
   const colors = fourColors(palette)
-  // The letters keep the ink; the bands go through the other colours, so the one that touches a letter never has its colour.
+  // The letters keep the ink. At rest the band that touches them is the one of the other two that tells them apart better.
   const [ground, ink] = colors
-  const cycle = [colors[2], ground, colors[3]]
+  const [next, first] = [colors[2], colors[3]].sort((a, b) => contrast(a, ink) - contrast(b, ink))
+  // One band alone has no gap to come after it, or the letters would stand bare on the way round.
+  const cycle = shown === 1 ? [first, next] : [next, ground, first]
   const d = letters.map(({ segments }) => writePath(segments)).join('')
-  // In the page's own units: a stroke many times wider than a scaled-down shape breaks up in some renderers.
   const small = shapes.map(({ x, y, r, turn, kind }) => {
     if (kind === 'dots') return (out: number, color: string) => `<circle cx="${fmt(x)}" cy="${fmt(y)}" r="${fmt(r + out)}" fill="${color}" />`
     const [cos, sin] = [Math.cos((turn * Math.PI) / 180) * r, Math.sin((turn * Math.PI) / 180) * r]
-    const outline = writePath(moved(parsePath(SHAPE_PATHS[kind]()) ?? [], (point) => ({ x: x + point.x * cos - point.y * sin, y: y + point.x * sin + point.y * cos })))
+    const at = (point: PathPoint) => ({ x: x + point.x * cos - point.y * sin, y: y + point.x * sin + point.y * cos })
+    // Straight pieces, because a browser breaks a wide stroke round a tight curve.
+    const loops = plainer(moved(parsePath(SHAPE_PATHS[kind]()) ?? [], at), 0.4)
+    const outline = loops.map((loop) => `M${loop.slice(0, -1).map((point) => `${fmt(point.x)} ${fmt(point.y)}`).join('L')}Z`).join('')
     return (out: number, color: string) => `<path d="${outline}" fill="${color}"${out > 0 ? ` stroke="${color}" stroke-width="${fmt(2 * out)}"` : ''} />`
   })
   const along = ((push % 1) + 1) % 1

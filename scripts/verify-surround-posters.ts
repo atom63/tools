@@ -5,19 +5,17 @@
 // (flush left), their lines a tight step apart; the picture is a section step or more from every run, on the
 // axis of the room between the side lines by its optical centre, and keeps PICTURE_MIN of the page's height; no
 // run carries tracking; no pixel of type and picture overlaps. `--out <dir>` writes poster + overlay pairs.
-// Half surround ("Half surround"): the picture's ink is on the top and right margins and right of the first three
-// columns; the title's on the bottom and left margins with the Latin name above it on the left margin; the notes
+// Half surround ("Half surround"): the picture's ink is on the top and right margins; the title's on the bottom and left margins with the Latin name above it on the left margin; the notes
 // are on the top and left margins; the foot is on the bottom and right margins with the credits a group step
 // above it, flush right; the picture is a section step or more from every run.
-// On the edge ("On the edge"): the picture's ink is on the bottom and right margins, within two columns by two
-// rows of the type area's three by three and at least EDGE_PICTURE_MIN of the page's height; the title's is on the top and left margins with the Latin name an item
+// On the edge ("On the edge"): the picture's ink is on the bottom and right margins and at least EDGE_PICTURE_MIN of the page's height; the title's is on the top and left margins with the Latin name an item
 // step under it; the foot line's on the top and right margins; the notes' on the bottom and left margins; no type
-// enters the middle cell. Diagonal ("Diagonal"): the picture's ink is on the top and left margins within columns 1
-// to 7 and rows 1 to 9; the title's on the bottom and right margins with the Latin name above it, flush right;
+// enters the middle cell. Diagonal ("Diagonal"): the picture's ink is on the top and left margins; the title's on the bottom and right margins with the Latin name above it, flush right;
 // the foot line's on the top and right margins; the notes' on the bottom and left margins. Curve ("Curve"): the
 // title's ink is on the top and left margins with the Latin name an item step under it; the picture's is on the
-// right margin, a section step under the title block and over the notes, in the middle of that band; the notes
+// right margin; the notes
 // are on the left margin a section step over the foot line, which is on the bottom and right margins.
+// In all of them the section step is measured from the picture's ink, and the picture looks no larger than `OPTICAL`.
 // `--cases <file>` reads other cases; with `--out`, `<id>-blocks.jpg` shows the page with
 // the picture as a grey block.
 import { chromium } from 'playwright'
@@ -28,7 +26,7 @@ import { loadAllSampleImages } from '../src/tools/image/store'
 import { layoutQa } from '../src/tools/layout/layer'
 import type { ArtInk, PictureType } from '../src/tools/layout/type'
 import { STEP, TOL } from '../src/tools/layout/type/common'
-import { CURVE_PICTURE, DIAGONAL_PICTURE, EDGE_CELL, EDGE_PICTURE, EDGE_PICTURE_MIN, HALF_COLUMN, PICTURE_MIN } from '../src/tools/layout/type/picture'
+import { EDGE_CELL, EDGE_PICTURE_MIN, OPTICAL, PICTURE_MIN } from '../src/tools/layout/type/picture'
 import { TypeDrawer } from '../src/tools/layout/type/setter'
 import { buildToolRequest } from '../src/tools/request'
 import type { RatioId } from '../src/tools/ratios'
@@ -104,8 +102,13 @@ const results = await tab.evaluate(async ({ cases, wantImages }) => {
     const art = await scan(c.art)
     const runs = []
     let overlap = 0
-    for (const run of c.runs) { const k = await scan(run.svg); for (let i = 0; i < k.on.length; i++) if (k.on[i] && art.on[i]) overlap += 1; runs.push({ l: k.l, r: k.r, t: k.t, b: k.b, role: run.role, group: run.group }) }
-    const A = { l: art.l, r: art.r, t: art.t, b: art.b, cx: art.cx }
+    for (const run of c.runs) { const k = await scan(run.svg); for (let i = 0; i < k.on.length; i++) if (k.on[i] && art.on[i]) overlap += 1; 
+      // From the picture's own ink, not its box: type may stand in the empty room of the silhouette.
+      let near = 1e9
+      for (let y = art.t; y < art.b; y++) { const dy = Math.max(k.t - y - 1, y - k.b, 0); if (dy >= near) continue; for (let x = art.l; x < art.r; x++) if (art.on[y * W + x]) near = Math.min(near, Math.max(dy, k.l - x - 1, x - k.r)) }
+      runs.push({ l: k.l, r: k.r, t: k.t, b: k.b, near, role: run.role, group: run.group })
+    }
+    const A = { l: art.l, r: art.r, t: art.t, b: art.b, cx: art.cx, n: art.n }
     let image = ''
     let blocks = ''
     if (wantImages) {
@@ -144,6 +147,9 @@ for (const r of results) {
   const c = cases.find((x) => x.id === r.id)!
   const [W, H, M] = [c.width, c.height, c.margin]
   const A = r.art
+  // How large the picture looks (`opticalSize`), as a share of the type area.
+  const looks = Math.sqrt(Math.sqrt((A.r - A.l) * (A.b - A.t) * A.n)) / Math.sqrt((W - 2 * M) * (H - 2 * M))
+  if (looks > OPTICAL[c.mode] + 0.015) fail(`${r.id}: the picture looks ${looks.toFixed(2)} of the type area large, over ${OPTICAL[c.mode]}`)
   const of = (group: string) => r.runs.filter((run) => run.group === group)
   const on = (what: string, got: number, want: number) => { if (Math.abs(got - want) > TOL) fail(`${r.id}: ${what} is ${got - want} px off its line`) }
   if (outDir && r.blocks) writeFileSync(join(outDir, `${r.id}-blocks.jpg`), Buffer.from(r.blocks.split(',')[1], 'base64'))
@@ -158,10 +164,8 @@ for (const r of results) {
     for (let i = 1; i < rows.length; i += 1) on('the gap between notes', rows[i].t - rows[i - 1].b, STEP.tight)
     on('the notes over the foot line', foot.t - rows[rows.length - 1].b, STEP.section)
     on('the picture\'s right', A.r, W - M)
-    const band = { t: Math.max(title.b, latin.b) + STEP.section, b: rows[0].t - STEP.section }
-    if (A.t < band.t - TOL || A.b > band.b + TOL) fail(`${r.id}: the picture leaves its band (${A.t - band.t} px at the top, ${band.b - A.b} px at the bottom)`)
-    if (Math.abs((A.t + A.b) / 2 - (band.t + band.b) / 2) > TOL + 1) fail(`${r.id}: the picture is ${((A.t + A.b) / 2 - (band.t + band.b) / 2).toFixed(1)} px off the middle of its band`)
-    if (A.r - A.l > CURVE_PICTURE * (W - 2 * M) + TOL) fail(`${r.id}: the picture is ${A.r - A.l} px wide`)
+    const near = Math.min(...r.runs.map((k) => k.near))
+    if (near < STEP.section - TOL) fail(`${r.id}: the picture is ${near} px from the type`)
     if (A.b - A.t < PICTURE_MIN * H - TOL) fail(`${r.id}: the picture is ${(((A.b - A.t) / H) * 100).toFixed(0)}% of the height`)
     if (r.overlap) fail(`${r.id}: ${r.overlap} px of type and picture overlap`)
     console.log(`${r.id}: title ${title.r - title.l} x ${title.b - title.t} px, picture ${A.r - A.l} x ${A.b - A.t} px (${(((A.b - A.t) / H) * 100).toFixed(0)}% of the height), ${A.t - Math.max(title.b, latin.b)} px under the title block, ${rows[0].t - A.b} px over the notes, ${notes.length} notes`)
@@ -181,9 +185,8 @@ for (const r of results) {
     for (let i = 1; i < rows.length; i += 1) on('the gap between notes', rows[i].t - rows[i - 1].b, STEP.tight)
     if (Math.min(title.l, latin.l) - Math.max(...notes.map((k) => k.r)) < STEP.section - TOL) fail(`${r.id}: the notes touch the title`)
     on('the picture\'s top', A.t, M); on('the picture\'s left', A.l, M)
-    if (A.r - A.l > DIAGONAL_PICTURE.wide * (W - 2 * M) + TOL || A.b - A.t > DIAGONAL_PICTURE.tall * (H - 2 * M) + TOL) fail(`${r.id}: the picture is ${A.r - A.l} x ${A.b - A.t} px, out of its columns and rows`)
     if (A.b - A.t < PICTURE_MIN * H - TOL) fail(`${r.id}: the picture is ${(((A.b - A.t) / H) * 100).toFixed(0)}% of the height`)
-    const near = Math.min(...r.runs.map((k) => Math.max(A.t - k.b, k.t - A.b, A.l - k.r, k.l - A.r)))
+    const near = Math.min(...r.runs.map((k) => k.near))
     if (near < STEP.section - TOL) fail(`${r.id}: the picture is ${near} px from the type`)
     if (r.overlap) fail(`${r.id}: ${r.overlap} px of type and picture overlap`)
     console.log(`${r.id}: title ${title.r - title.l} x ${title.b - title.t} px, picture ${A.r - A.l} x ${A.b - A.t} px (${(((A.b - A.t) / H) * 100).toFixed(0)}% of the height), nearest type ${near} px, ${notes.length} notes`)
@@ -203,11 +206,10 @@ for (const r of results) {
     for (let i = 1; i < rows.length; i += 1) on('the gap between notes', rows[i].t - rows[i - 1].b, STEP.tight)
     on('the picture\'s bottom', A.b, H - M); on('the picture\'s right', A.r, W - M)
     const cell = { w: EDGE_CELL * (W - 2 * M), h: EDGE_CELL * (H - 2 * M) }
-    if (A.r - A.l > EDGE_PICTURE * (W - 2 * M) + TOL || A.b - A.t > EDGE_PICTURE * (H - 2 * M) + TOL) fail(`${r.id}: the picture is ${A.r - A.l} x ${A.b - A.t} px, larger than two cells each way`)
     if (A.b - A.t < EDGE_PICTURE_MIN * H - TOL) fail(`${r.id}: the picture is ${(((A.b - A.t) / H) * 100).toFixed(0)}% of the height, not the main visual`)
     const mid = { l: M + cell.w, r: W - M - cell.w, t: M + cell.h, b: H - M - cell.h }
     for (const k of r.runs) if (k.l < mid.r - TOL && k.r > mid.l + TOL && k.t < mid.b - TOL && k.b > mid.t + TOL) fail(`${r.id}: type in the middle cell`)
-    const near = Math.min(...r.runs.map((k) => Math.max(A.t - k.b, k.t - A.b, A.l - k.r, k.l - A.r)))
+    const near = Math.min(...r.runs.map((k) => k.near))
     if (near < STEP.section - TOL) fail(`${r.id}: the picture is ${near} px from the type`)
     if (r.overlap) fail(`${r.id}: ${r.overlap} px of type and picture overlap`)
     console.log(`${r.id}: title ${title.r - title.l} x ${title.b - title.t} px, picture ${A.r - A.l} x ${A.b - A.t} px (${(((A.b - A.t) / H) * 100).toFixed(0)}% of the height), nearest type ${near} px, ${notes.length} notes`)
@@ -230,8 +232,7 @@ for (const r of results) {
     }
     if (credits.length) on('the credits above the foot', foot.t - Math.max(...credits.map((k) => k.b)), STEP.group)
     on('the picture\'s top', A.t, M); on('the picture\'s right', A.r, W - M)
-    if (A.l < M + HALF_COLUMN * (W - 2 * M) - TOL) fail(`${r.id}: the picture starts ${A.l - M} px into the type area`)
-    const near = Math.min(...r.runs.map((k) => Math.max(A.t - k.b, k.t - A.b, A.l - k.r, k.l - A.r)))
+    const near = Math.min(...r.runs.map((k) => k.near))
     if (near < STEP.section - TOL) fail(`${r.id}: the picture is ${near} px from the type`)
     if (A.b - A.t < PICTURE_MIN * H - TOL) fail(`${r.id}: the picture is ${(((A.b - A.t) / H) * 100).toFixed(0)}% of the height`)
     if (r.overlap) fail(`${r.id}: ${r.overlap} px of type and picture overlap`)
@@ -256,7 +257,7 @@ for (const r of results) {
     const box = { l: Math.min(...set.map((k) => k.l)), r: Math.max(...set.map((k) => k.r)) }
     if (head ? box.l - title.r < STEP.section - TOL : foot.l - box.r < STEP.section - TOL) fail(`${r.id}: the ${group} block is ${head ? box.l - title.r : foot.l - box.r} px from the ${head ? 'title' : 'foot'}`)
   }
-  const near = Math.min(...r.runs.map((k) => Math.max(A.t - k.b, k.t - A.b, A.l - k.r, k.l - A.r)))
+  const near = Math.min(...r.runs.map((k) => k.near))
   if (near < STEP.section - TOL) fail(`${r.id}: the picture is ${near} px from the type`)
   if (A.b - A.t < PICTURE_MIN * H - TOL) fail(`${r.id}: the picture is ${(((A.b - A.t) / H) * 100).toFixed(0)}% of the height`)
   const room = { l: side.r + STEP.section, r: turned.l - STEP.section }

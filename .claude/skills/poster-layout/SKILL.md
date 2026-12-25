@@ -156,6 +156,9 @@ large flat shape can do without a picture, never without paper.
   ridge. Text that sits where the picture tells it to needs no box of its own.
 - **Calm the picture under small text** (Ours): make the ink solid there, or clear it. Where a title crosses from dark to
   light, knock it out on the dark side and print it on the light side.
+- **Size a cut-out by how large it looks** (Reviewed), not by its box, and let type use the empty room of its silhouette
+  (docs/LAYOUT_OPTICAL.md, "How large a picture looks"). Cut out only a subject that is large in its photo; a wide scene
+  with a small subject runs full bleed.
 - **Test pictures**: `pictures/` holds twelve, each written for the set of the same id in `copy.json`
   (`manifest.json` lists sizes and prompts). `dancer`, `heron` and `pebbles` work as cutouts; `koi` needs `subject.tolerance` 4, or the white fish loses pieces; `clay-hands` works only as a whole photo.
 - **A picture to cut out needs a ground clearly apart from the subject in colour, and the whole subject inside the frame**

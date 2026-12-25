@@ -1,7 +1,8 @@
 // Four corners (docs/LAYOUT_OPTICAL.md, "Four corners"), measured on pixels: each of the four title characters has
-// its two outer ink edges on the margin lines of its corner; the four are one size; the picture stands in the band
-// between the two rows, a section step or more from each row's ink, inside the type area, on the page's axis by
-// its optical centre, and keeps PICTURE_MIN of the page's height; the small lines stand on the top and bottom
+// its two outer ink edges on the margin lines of its corner; the four are one size; the picture's own ink, not
+// its box, is a section step or more from every run; it stands inside the type area, looks no larger than
+// OPTICAL.corners, has its optical centre within a tenth of the type area of the page's axis, and keeps
+// PICTURE_MIN of the page's height; the small lines stand on the top and bottom
 // margins, on the axis, a section step from the characters; no pixel of type and picture overlaps.
 // `--out <dir>` writes poster + overlay pairs.
 import { chromium } from 'playwright'
@@ -12,7 +13,7 @@ import { loadAllSampleImages } from '../src/tools/image/store'
 import { layoutQa } from '../src/tools/layout/layer'
 import type { ArtInk, PictureType } from '../src/tools/layout/type'
 import { STEP, TOL } from '../src/tools/layout/type/common'
-import { PICTURE_MIN } from '../src/tools/layout/type/picture'
+import { OPTICAL, PICTURE_MIN } from '../src/tools/layout/type/picture'
 import { TypeDrawer } from '../src/tools/layout/type/setter'
 import { buildToolRequest } from '../src/tools/request'
 import type { RatioId } from '../src/tools/ratios'
@@ -85,8 +86,12 @@ const results = await tab.evaluate(async ({ cases, wantImages }) => {
     const art = await scan(c.art)
     const runs = []
     let overlap = 0
-    for (const run of c.runs) { const k = await scan(run.svg); for (let i = 0; i < k.on.length; i++) if (k.on[i] && art.on[i]) overlap += 1; runs.push({ l: k.l, r: k.r, t: k.t, b: k.b, role: run.role, group: run.group }) }
-    const A = { l: art.l, r: art.r, t: art.t, b: art.b, cx: art.cx }
+    for (const run of c.runs) { const k = await scan(run.svg); for (let i = 0; i < k.on.length; i++) if (k.on[i] && art.on[i]) overlap += 1; 
+      let near = 1e9
+      for (let y = art.t; y < art.b; y++) { const dy = Math.max(k.t - y - 1, y - k.b, 0); if (dy >= near) continue; for (let x = art.l; x < art.r; x++) if (art.on[y * W + x]) near = Math.min(near, Math.max(dy, k.l - x - 1, x - k.r)) }
+      runs.push({ l: k.l, r: k.r, t: k.t, b: k.b, near, role: run.role, group: run.group })
+    }
+    const A = { l: art.l, r: art.r, t: art.t, b: art.b, cx: art.cx, n: art.n }
     let image = ''
     if (wantImages) {
       const pair = document.createElement('canvas'); pair.width = 2 * W + 16; pair.height = H
@@ -101,11 +106,9 @@ const results = await tab.evaluate(async ({ cases, wantImages }) => {
       for (const r of runs) px.strokeRect(r.l + 0.5, r.t + 0.5, r.r - r.l - 1, r.b - r.t - 1)
       px.strokeRect(A.l + 0.5, A.t + 0.5, A.r - A.l - 1, A.b - A.t - 1)
       const title = runs.filter((r) => r.role === 'title')
-      const [top, bottom] = [Math.max(title[0].b, title[1].b), Math.min(title[2].t, title[3].t)]
-      px.fillStyle = 'rgba(10,132,255,0.14)'; px.fillRect(A.l, top, A.r - A.l, A.t - top); px.fillRect(A.l, A.b, A.r - A.l, bottom - A.b)
       px.fillStyle = '#e62878'; px.beginPath(); px.arc(((A.l + A.r) / 2 + A.cx) / 2, (A.t + A.b) / 2, 5, 0, 7); px.fill()
       px.font = '13px monospace'
-      const lines = [`characters ${title[0].r - title[0].l} x ${title[0].b - title[0].t} px; picture ${A.r - A.l} x ${A.b - A.t} px (${((A.b - A.t) / H * 100).toFixed(0)}% of the height)`, `picture to the top row ${A.t - top} px, to the bottom row ${bottom - A.b} px; optical centre ${(((A.l + A.r) / 2 + A.cx) / 2 - W / 2).toFixed(1)} px off the axis`]
+      const lines = [`characters ${title[0].r - title[0].l} x ${title[0].b - title[0].t} px; picture ${A.r - A.l} x ${A.b - A.t} px (${((A.b - A.t) / H * 100).toFixed(0)}% of the height)`, `picture's ink to the nearest type ${Math.min(...runs.map((k) => k.near))} px; optical centre ${(((A.l + A.r) / 2 + A.cx) / 2 - W / 2).toFixed(1)} px off the axis`]
       const mid = (title[0].b + title[2].t) / 2
       lines.forEach((text, i) => { px.fillStyle = 'rgba(136,136,136,0.8)'; px.fillRect(M + 4, mid - 30 + i * 18 + 16, 0, 0); px.fillStyle = '#e62878'; px.fillText(text, M + 8, H - M - 60 + i * 18 - (title[2].b - title[2].t)) })
       px.restore()
@@ -129,12 +132,14 @@ for (const r of results) {
     const [x, y] = [i % 2 === 0 ? k.l : k.r, i < 2 ? k.t : k.b]
     if (Math.abs(x - want[i][0]) > TOL || Math.abs(y - want[i][1]) > TOL) fail(`${r.id}: character ${i + 1} is ${x - want[i][0]}, ${y - want[i][1]} px off its corner`)
   }
-  const [top, bottom] = [Math.max(title[0].b, title[1].b), Math.min(title[2].t, title[3].t)]
-  if (A.t - top < STEP.section - TOL || bottom - A.b < STEP.section - TOL) fail(`${r.id}: the picture is ${A.t - top} and ${bottom - A.b} px from the rows`)
-  if (A.l < M - TOL || A.r > W - M + TOL) fail(`${r.id}: the picture leaves the type area`)
+  const near = Math.min(...r.runs.map((k) => k.near))
+  if (near < STEP.section - TOL) fail(`${r.id}: the picture is ${near} px from the type`)
+  const looks = Math.sqrt(Math.sqrt((A.r - A.l) * (A.b - A.t) * A.n)) / Math.sqrt((W - 2 * M) * (H - 2 * M))
+  if (looks > OPTICAL.corners + 0.015) fail(`${r.id}: the picture looks ${looks.toFixed(2)} of the type area large, over ${OPTICAL.corners}`)
+  if (A.l < M - TOL || A.r > W - M + TOL || A.t < M - TOL || A.b > H - M + TOL) fail(`${r.id}: the picture leaves the type area`)
   if (A.b - A.t < PICTURE_MIN * H - TOL) fail(`${r.id}: the picture is ${(((A.b - A.t) / H) * 100).toFixed(0)}% of the height`)
   const off = ((A.l + A.r) / 2 + A.cx) / 2 - W / 2
-  if (Math.abs(off) > TOL && A.l > M + TOL && A.r < W - M - TOL) fail(`${r.id}: the picture's optical centre is ${off.toFixed(1)} px off the axis`)
+  if (Math.abs(off) > 0.1 * (W - 2 * M) + TOL) fail(`${r.id}: the picture's optical centre is ${off.toFixed(1)} px off the axis`)
   if (r.overlap) fail(`${r.id}: ${r.overlap} px of type and picture overlap`)
   for (const k of r.runs.filter((run) => run.role !== 'title')) {
     const head = k.group === 'head'
@@ -143,7 +148,7 @@ for (const r of results) {
     const [left, right] = head ? [title[0], title[1]] : [title[2], title[3]]
     if (k.l - left.r < STEP.section - TOL || right.l - k.r < STEP.section - TOL) fail(`${r.id}: the ${k.group} line is ${k.l - left.r} and ${right.l - k.r} px from the characters`)
   }
-  console.log(`${r.id}: characters ${title[0].r - title[0].l} x ${title[0].b - title[0].t} px (${(((title[0].r - title[0].l) / (W - 2 * M)) * 100).toFixed(0)}% of the type area), picture ${A.r - A.l} x ${A.b - A.t} px (${(((A.b - A.t) / H) * 100).toFixed(0)}% of the height), to the rows ${A.t - top} / ${bottom - A.b}, axis ${off.toFixed(1)}, small lines ${r.runs.length - 4}`)
+  console.log(`${r.id}: characters ${title[0].r - title[0].l} x ${title[0].b - title[0].t} px (${(((title[0].r - title[0].l) / (W - 2 * M)) * 100).toFixed(0)}% of the type area), picture ${A.r - A.l} x ${A.b - A.t} px (${(((A.b - A.t) / H) * 100).toFixed(0)}% of the height), looks ${looks.toFixed(2)}, nearest type ${near} px, axis ${off.toFixed(1)}, small lines ${r.runs.length - 4}`)
   if (outDir && r.image) writeFileSync(join(outDir, `${r.id}.jpg`), Buffer.from(r.image.split(',')[1], 'base64'))
 }
 if (!ok || !results.length) { console.log('verify:corner-posters FAILED'); process.exit(1) }

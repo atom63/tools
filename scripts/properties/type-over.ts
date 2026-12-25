@@ -3,7 +3,7 @@ import { loadPhrases } from '../../src/tools/layout/phrases'
 import { createOccupancy, stampRect } from '../../src/tools/occupancy'
 import { overLockups, TYPE_FACES, typeLayouts } from '../../src/tools/layout/type'
 import { interlockSet } from '../../src/tools/layout/type/interlock'
-import { CORNERS_PICTURE, cornersPoster, CURVE_LINES, CURVE_PICTURE, CURVE_TITLE, curvePoster, DIAGONAL_PICTURE, DIAGONAL_TITLE, diagonalPoster, EDGE_CELL, EDGE_PICTURE, EDGE_PICTURE_MIN, EDGE_TITLE, edgePoster, HALF_COLUMN, HALF_TITLE, halfSurroundPoster, PICTURE_MIN, SURROUND_LATIN, SURROUND_LINES, SURROUND_TITLE, surroundPoster } from '../../src/tools/layout/type/picture'
+import { cornersPoster, CURVE_LINES, CURVE_TITLE, curvePoster, DIAGONAL_TITLE, diagonalPoster, EDGE_CELL, EDGE_PICTURE_MIN, EDGE_TITLE, edgePoster, HALF_TITLE, halfSurroundPoster, OPTICAL, opticalSize, PICTURE_MIN, type ArtInk, type PicturePoster, SURROUND_LATIN, SURROUND_LINES, SURROUND_TITLE, surroundPoster } from '../../src/tools/layout/type/picture'
 import { bleedLayouts, CUT_MOST, TITLE_FRAMES, type TitleFrame } from '../../src/tools/layout/type/bleed'
 import { typeText } from '../../src/tools/layout/type/text'
 import { turnedParts, turnLayouts, type TurnSide, type TurnText } from '../../src/tools/layout/type/turn'
@@ -37,6 +37,40 @@ const input = fc.record({
   dense: fc.array(fc.record({ x: fc.double({ min: 0, max: 1, noNaN: true }), y: fc.double({ min: 0, max: 1, noNaN: true }), v: fc.double({ min: 0.05, max: 0.9, noNaN: true }) }), { maxLength: 6 }),
   k: fc.constantFrom(1, 2),
 })
+
+/** A picture to set: a head over a stem a third as wide, so its box has empty room beside the stem. */
+function subject(wide: number, lean: number): ArtInk {
+  const [l, r, t, b, mid] = [100, 100 + 400 * wide, 100, 500, 300]
+  const stem = { l: l + (r - l) * lean - (r - l) / 6, r: l + (r - l) * lean + (r - l) / 6 }
+  const [head, foot] = [(r - l) * (mid - t), (stem.r - stem.l) * (b - mid)]
+  const parts = [{ l, r, t, b: mid }, { ...stem, t: mid, b }]
+  return {
+    l, r, t, b, top: new Float32Array(0), bottom: new Float32Array(0), n: head + foot,
+    mx: (head * ((l + r) / 2) + foot * ((stem.l + stem.r) / 2)) / (head + foot), my: (head * 200 + foot * 400) / (head + foot),
+    inks: (box) => parts.some((part) => box.l < part.r && part.l < box.r && box.t < part.b && part.t < box.b),
+  }
+}
+
+/** The picture's ink, not its box, keeps a section step from every run, and it looks no larger than its arrangement asks for. */
+function clear({ runs, art, margin }: PicturePoster, ink: ArtInk, page: { width: number; height: number }, most: number, title: string, at?: { x: 'start' | 'end'; y: 'start' | 'end' }) {
+  for (const k of runs.map(abs)) {
+    const by = STEP.section - 1
+    const own = { l: (k.l - by - art.x) / art.q + ink.l, r: (k.r + by - art.x) / art.q + ink.l, t: (k.t - by - art.y) / art.q + ink.t, b: (k.b + by - art.y) / art.q + ink.t }
+    assert(!ink.inks(own), `${title}: the picture's ink is under a section step from a run`)
+  }
+  const share = (opticalSize(ink) * art.q) / Math.sqrt((page.width - 2 * margin) * (page.height - 2 * margin))
+  assert(share <= most + 0.001, `${title}: the picture looks ${share.toFixed(2)} of the type area large`)
+  if (!at) return
+  // It is not smaller than it has to be either: one step larger, it is over its size, out of the type area or too near a run.
+  const q = art.q / 0.985
+  const [w, h] = [(ink.r - ink.l) * q, (ink.b - ink.t) * q]
+  const [x, y] = [at.x === 'start' ? margin : page.width - margin - w, at.y === 'start' ? margin : page.height - margin - h]
+  const held = runs.map(abs).some((k) => {
+    const by = STEP.section + 0.5
+    return ink.inks({ l: (k.l - by - x) / q + ink.l, r: (k.r + by - x) / q + ink.l, t: (k.t - by - y) / q + ink.t, b: (k.b + by - y) / q + ink.t })
+  })
+  assert(held || share / 0.985 > most - 0.001 || w > page.width - 2 * margin - 0.5 || h > page.height - 2 * margin - 0.5, `${title}: the picture looks ${share.toFixed(2)} of the type area large and has room to grow`)
+}
 
 export const properties: Property[] = [
   {
@@ -207,8 +241,8 @@ export const properties: Property[] = [
       })
       await holds(surroundCase, 32, ({ title, body, meta, ratio, margin, wide, lean }) => {
         const page = { width: 800, height: Math.round(800 / ratio) }
-        const ink = { l: 100, r: 100 + 400 * wide, t: 100, b: 500, mx: 100 + 400 * wide * lean, my: 300, n: 1000, outline: [] as number[] }
-        const poster = surroundPoster(typeText({ title, subtitle: 'Night Reading', body, meta }), ink as never, page, margin, interlockSet('auto', 'none'))
+        const ink = subject(wide, lean)
+        const poster = surroundPoster(typeText({ title, subtitle: 'Night Reading', body, meta }), ink, page, margin, interlockSet('auto', 'none'))
         if (meta.split('·').length < 3) { assert(!poster, `${meta}: one part of small text got four sides`); return true }
         if (!poster) return true
         const [W, H] = [page.width, page.height]
@@ -241,7 +275,7 @@ export const properties: Property[] = [
     },
   },
   {
-    name: 'type half surround: the picture on the top and right margins and right of the first three columns, the title on the bottom and left margins with the Latin name above it, the notes on the top and left margins, the foot on the bottom and right margins with the credits a group step above, the picture a section step from every run, nothing tracked',
+    name: 'type half surround: the picture on the top and right margins, the title on the bottom and left margins with the Latin name above it, the notes on the top and left margins, the foot on the bottom and right margins with the credits a group step above, the picture a section step from every run, nothing tracked',
     fix: 'new arrangement (layout.surround = half), no earlier bug: the oracle of docs/LAYOUT_OPTICAL.md "Half surround", on the glyph outlines',
     async check() {
       await Promise.all([loadFaces(TYPE_FACES.interlock, readToolAsset), loadPhrases(readToolAsset)])
@@ -255,8 +289,8 @@ export const properties: Property[] = [
       })
       await holds(halfCase, 32, ({ title, body, meta, ratio, margin, wide }) => {
         const page = { width: 800, height: Math.round(800 / ratio) }
-        const ink = { l: 100, r: 100 + 400 * wide, t: 100, b: 500, mx: 100 + 200 * wide, my: 300, n: 1000, outline: [] as number[] }
-        const poster = halfSurroundPoster(typeText({ title, subtitle: 'Night Reading', body, meta }), ink as never, page, margin, interlockSet('auto', 'none'))
+        const ink = subject(wide, 0.5)
+        const poster = halfSurroundPoster(typeText({ title, subtitle: 'Night Reading', body, meta }), ink, page, margin, interlockSet('auto', 'none'))
         if (meta.split('·').length < 3 && !body) { assert(!poster, `${meta}: nothing for the top left, yet a half surround`); return true }
         if (!poster) return true
         const [W, H] = [page.width, page.height]
@@ -282,15 +316,14 @@ export const properties: Property[] = [
         const [aw, ah] = [(ink.r - ink.l) * poster.art.q, (ink.b - ink.t) * poster.art.q]
         const A = { l: poster.art.x, r: poster.art.x + aw, t: poster.art.y, b: poster.art.y + ah }
         near(A.t, margin, 'the picture\'s top'); near(A.r, W - margin, 'the picture\'s right')
-        assert(A.l >= margin + HALF_COLUMN * (W - 2 * margin) - 1, `${title}: the picture starts in the first three columns`)
-        for (const k of poster.runs.map(abs)) assert(Math.max(A.t - k.b, k.t - A.b, A.l - k.r, k.l - A.r) >= STEP.section - 1, `${title}: the picture is under a section step from a run`)
+        clear(poster, ink, page, OPTICAL.half, title, { x: 'end', y: 'start' })
         assert(ah >= PICTURE_MIN * H - 1, `${title}: the picture is ${((ah / H) * 100).toFixed(0)}% high`)
         return true
       })
     },
   },
   {
-    name: 'type edge: the picture on the bottom and right margins as the main visual, within two cells each way, the title on the top and left margins with the Latin name an item step under it, the foot line on the top and right margins, the notes on the bottom and left margins, no type in the middle cell, nothing tracked',
+    name: 'type edge: the picture on the bottom and right margins as the main visual, the title on the top and left margins with the Latin name an item step under it, the foot line on the top and right margins, the notes on the bottom and left margins, no type in the middle cell, nothing tracked',
     fix: 'new arrangement (layout.surround = edge: the page must have a main visual), no earlier bug: the oracle of docs/LAYOUT_OPTICAL.md "On the edge", on the glyph outlines',
     async check() {
       await Promise.all([loadFaces(TYPE_FACES.interlock, readToolAsset), loadPhrases(readToolAsset)])
@@ -304,8 +337,8 @@ export const properties: Property[] = [
       })
       await holds(edgeCase, 32, ({ title, body, meta, ratio, margin, wide }) => {
         const page = { width: 800, height: Math.round(800 / ratio) }
-        const ink = { l: 100, r: 100 + 400 * wide, t: 100, b: 500, mx: 100 + 200 * wide, my: 300, n: 1000, outline: [] as number[] }
-        const poster = edgePoster(typeText({ title, subtitle: 'Night Reading', body, meta }), ink as never, page, margin, interlockSet('auto', 'none'))
+        const ink = subject(wide, 0.5)
+        const poster = edgePoster(typeText({ title, subtitle: 'Night Reading', body, meta }), ink, page, margin, interlockSet('auto', 'none'))
         if (meta.split('·').length < 3 && !body) { assert(!poster, `${meta}: nothing for the bottom left, yet a page on the edge`); return true }
         if (!poster) return true
         const [W, H] = [page.width, page.height]
@@ -327,17 +360,16 @@ export const properties: Property[] = [
         const A = { l: poster.art.x, r: poster.art.x + aw, t: poster.art.y, b: poster.art.y + ah }
         near(A.b, H - margin, 'the picture\'s bottom'); near(A.r, W - margin, 'the picture\'s right')
         const cell = { w: EDGE_CELL * (W - 2 * margin), h: EDGE_CELL * (H - 2 * margin) }
-        assert(aw <= EDGE_PICTURE * (W - 2 * margin) + 1 && ah <= EDGE_PICTURE * (H - 2 * margin) + 1, `${title}: the picture is larger than two cells each way`)
         assert(ah >= EDGE_PICTURE_MIN * H - 1, `${title}: the picture is ${((ah / H) * 100).toFixed(0)}% high, not the main visual`)
         const mid = { l: margin + cell.w, r: W - margin - cell.w, t: margin + cell.h, b: H - margin - cell.h }
         for (const k of poster.runs.map(abs)) assert(!(k.l < mid.r - 1 && k.r > mid.l + 1 && k.t < mid.b - 1 && k.b > mid.t + 1), `${title}: type in the middle cell`)
-        for (const k of poster.runs.map(abs)) assert(Math.max(A.t - k.b, k.t - A.b, A.l - k.r, k.l - A.r) >= STEP.section - 1, `${title}: the picture is under a section step from a run`)
+        clear(poster, ink, page, OPTICAL.edge, title, { x: 'end', y: 'end' })
         return true
       })
     },
   },
   {
-    name: 'type diagonal: the picture on the top and left margins within its columns and rows as the main visual, the title on the bottom and right margins with the Latin name above it, the foot line on the top and right margins, the notes on the bottom and left margins, the picture a section step from every run, nothing tracked',
+    name: 'type diagonal: the picture on the top and left margins as the main visual, the title on the bottom and right margins with the Latin name above it, the foot line on the top and right margins, the notes on the bottom and left margins, the picture a section step from every run, nothing tracked',
     fix: 'new arrangement (layout.surround = diagonal), no earlier bug: the oracle of docs/LAYOUT_OPTICAL.md "Diagonal", on the glyph outlines',
     async check() {
       await Promise.all([loadFaces(TYPE_FACES.interlock, readToolAsset), loadPhrases(readToolAsset)])
@@ -351,8 +383,8 @@ export const properties: Property[] = [
       })
       await holds(diagonalCase, 32, ({ title, body, meta, ratio, margin, wide }) => {
         const page = { width: 800, height: Math.round(800 / ratio) }
-        const ink = { l: 100, r: 100 + 400 * wide, t: 100, b: 500, mx: 100 + 200 * wide, my: 300, n: 1000, outline: [] as number[] }
-        const poster = diagonalPoster(typeText({ title, subtitle: 'Night Reading', body, meta }), ink as never, page, margin, interlockSet('auto', 'none'))
+        const ink = subject(wide, 0.5)
+        const poster = diagonalPoster(typeText({ title, subtitle: 'Night Reading', body, meta }), ink, page, margin, interlockSet('auto', 'none'))
         if (meta.split('·').length < 3 && !body) { assert(!poster, `${meta}: nothing for the bottom left, yet a diagonal`); return true }
         if (!poster) return true
         const [W, H] = [page.width, page.height]
@@ -374,15 +406,14 @@ export const properties: Property[] = [
         const [aw, ah] = [(ink.r - ink.l) * poster.art.q, (ink.b - ink.t) * poster.art.q]
         const A = { l: poster.art.x, r: poster.art.x + aw, t: poster.art.y, b: poster.art.y + ah }
         near(A.t, margin, 'the picture\'s top'); near(A.l, margin, 'the picture\'s left')
-        assert(aw <= DIAGONAL_PICTURE.wide * (W - 2 * margin) + 1 && ah <= DIAGONAL_PICTURE.tall * (H - 2 * margin) + 1, `${title}: the picture is out of its columns and rows`)
         assert(ah >= PICTURE_MIN * H - 1, `${title}: the picture is ${((ah / H) * 100).toFixed(0)}% high`)
-        for (const k of poster.runs.map(abs)) assert(Math.max(A.t - k.b, k.t - A.b, A.l - k.r, k.l - A.r) >= STEP.section - 1, `${title}: the picture is under a section step from a run`)
+        clear(poster, ink, page, OPTICAL.diagonal, title, { x: 'start', y: 'start' })
         return true
       })
     },
   },
   {
-    name: 'type curve: four blocks left and right in turn: the title on the top and left margins with the Latin name an item step under it, the picture on the right margin in the middle of the band between the title block and the notes, the notes on the left margin a section step over the foot line, the foot line on the bottom and right margins, nothing tracked',
+    name: 'type curve: four blocks left and right in turn: the title on the top and left margins with the Latin name an item step under it, the picture on the right margin, the notes on the left margin a section step over the foot line, the foot line on the bottom and right margins, nothing tracked',
     fix: 'new arrangement (layout.surround = curve), no earlier bug: the oracle of docs/LAYOUT_OPTICAL.md "Curve", on the glyph outlines',
     async check() {
       await Promise.all([loadFaces(TYPE_FACES.interlock, readToolAsset), loadPhrases(readToolAsset)])
@@ -396,8 +427,8 @@ export const properties: Property[] = [
       })
       await holds(curveCase, 32, ({ title, body, meta, ratio, margin, wide }) => {
         const page = { width: 800, height: Math.round(800 / ratio) }
-        const ink = { l: 100, r: 100 + 400 * wide, t: 100, b: 500, mx: 100 + 200 * wide, my: 300, n: 1000, outline: [] as number[] }
-        const poster = curvePoster(typeText({ title, subtitle: 'Night Reading', body, meta }), ink as never, page, margin, interlockSet('auto', 'none'))
+        const ink = subject(wide, 0.5)
+        const poster = curvePoster(typeText({ title, subtitle: 'Night Reading', body, meta }), ink, page, margin, interlockSet('auto', 'none'))
         if (meta.split('·').length < 3 && !body) { assert(!poster, `${meta}: nothing for the third block, yet a curve`); return true }
         if (!poster) return true
         const [W, H] = [page.width, page.height]
@@ -417,17 +448,14 @@ export const properties: Property[] = [
         const [aw, ah] = [(ink.r - ink.l) * poster.art.q, (ink.b - ink.t) * poster.art.q]
         const A = { l: poster.art.x, r: poster.art.x + aw, t: poster.art.y, b: poster.art.y + ah }
         near(A.r, W - margin, 'the picture\'s right')
-        const band = { t: Math.max(t.b, latin.b) + STEP.section, b: rows[0].t - STEP.section }
-        assert(A.t >= band.t - 1 && A.b <= band.b + 1, `${title}: the picture leaves its band`)
-        near((A.t + A.b) / 2, (band.t + band.b) / 2, 'the picture in the middle of its band')
-        assert(aw <= CURVE_PICTURE * (W - 2 * margin) + 1, `${title}: the picture is ${aw.toFixed(0)} px wide`)
+        clear(poster, ink, page, OPTICAL.curve, title)
         assert(ah >= PICTURE_MIN * H - 1, `${title}: the picture is ${((ah / H) * 100).toFixed(0)}% high`)
         return true
       })
     },
   },
   {
-    name: 'type corners: a title of four characters stands one to a corner with its outer ink edges on the margin lines, the picture between the rows a section step away on the axis, the small lines on the head and foot margins',
+    name: 'type corners: a title of four characters stands one to a corner with its outer ink edges on the margin lines, the picture in the middle a section step from their ink, the small lines on the head and foot margins',
     fix: 'new arrangement (layout.corners), no earlier bug: the oracle of docs/LAYOUT_OPTICAL.md "Four corners", on the glyph outlines',
     async check() {
       await Promise.all([loadFaces(TYPE_FACES.interlock, readToolAsset), loadPhrases(readToolAsset)])
@@ -440,8 +468,8 @@ export const properties: Property[] = [
       })
       await holds(cornerCase, 24, ({ title, ratio, margin, wide, lean }) => {
         const page = { width: 800, height: Math.round(800 / ratio) }
-        const ink = { l: 100, r: 100 + 400 * wide, t: 100, b: 500, mx: 100 + 400 * wide * lean, my: 300, n: 1000, outline: [] as number[] }
-        const poster = cornersPoster(typeText({ title, subtitle: 'Night Reading', body: '', meta: '个展 · 03.08—04.12' }), ink as never, page, margin, interlockSet('auto', 'none'))
+        const ink = subject(wide, lean)
+        const poster = cornersPoster(typeText({ title, subtitle: 'Night Reading', body: '', meta: '个展 · 03.08—04.12' }), ink, page, margin, interlockSet('auto', 'none'))
         if ([...title].length !== 4) { assert(!poster, `${title}: a title of ${[...title].length} characters got four corners`); return true }
         if (!poster) return true
         const [W, H] = [page.width, page.height]
@@ -451,12 +479,10 @@ export const properties: Property[] = [
         const want = [[margin, margin], [W - margin, margin], [margin, H - margin], [W - margin, H - margin]]
         for (const [i, k] of b.entries()) assert(Math.abs((i % 2 ? k.r : k.l) - want[i][0]) <= 1 && Math.abs((i < 2 ? k.t : k.b) - want[i][1]) <= 1, `${title}: character ${i + 1} is off its corner`)
         const [aw, ah] = [(ink.r - ink.l) * poster.art.q, (ink.b - ink.t) * poster.art.q]
-        const [top, bottom] = [Math.max(b[0].b, b[1].b), Math.min(b[2].t, b[3].t)]
-        assert(poster.art.y - top >= STEP.section - 1 && bottom - (poster.art.y + ah) >= STEP.section - 1, `${title}: the picture is ${(poster.art.y - top).toFixed(0)} and ${(bottom - poster.art.y - ah).toFixed(0)} px from the rows`)
+        clear(poster, ink, page, OPTICAL.corners, title)
         assert(poster.art.x >= margin - 1 && poster.art.x + aw <= W - margin + 1 && ah >= PICTURE_MIN * H - 1, `${title}: the picture leaves the type area or is ${(ah / H * 100).toFixed(0)}% high`)
-        assert(bottom - top - 2 * STEP.section >= Math.min(CORNERS_PICTURE * H, ah) - 1, `${title}: the band is smaller than the picture's share`)
         const off = (poster.art.x + aw / 2 + poster.art.x + (ink.mx - ink.l) * poster.art.q) / 2 - W / 2
-        assert(Math.abs(off) <= 1 || poster.art.x <= margin + 1 || poster.art.x + aw >= W - margin - 1, `${title}: the picture's optical centre is ${off.toFixed(1)} px off the axis`)
+        assert(Math.abs(off) <= 0.1 * (W - 2 * margin) + 1 || poster.art.x <= margin + 1 || poster.art.x + aw >= W - margin - 1, `${title}: the picture's optical centre is ${off.toFixed(1)} px off the axis`)
         for (const run of poster.runs.filter((r) => r.role !== 'title')) {
           const k = abs(run)
           const head = run.group === 'head'

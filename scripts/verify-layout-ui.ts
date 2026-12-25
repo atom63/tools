@@ -962,22 +962,24 @@ try {
   await finishes.getByRole('button', { name: 'Foil', exact: true }).click()
   const foiled = (await kept()).elements.filter(({ finish }) => finish)
   assert.deepEqual(foiled.map(({ finish }) => finish), [{ kind: 'foil', tint: 'gold', relief: -0.3 }])
-  await page.locator('.layout-canvas__art[data-covered]').waitFor({ state: 'attached' })
+  // Without a graphics card a page in foil takes 8 s and more to draw, and the page answers nothing meanwhile.
+  const slowly = { timeout: 90_000 }
+  await page.locator('.layout-canvas__art[data-covered]').waitFor({ state: 'attached', ...slowly })
   if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, 'finish-element.png') })
   // Opened again, the page is finished once its face is there.
   await page.reload()
   await settled()
-  await page.locator('.layout-canvas__art[data-covered]').waitFor({ state: 'attached' })
+  await page.locator('.layout-canvas__art[data-covered]').waitFor({ state: 'attached', ...slowly })
   const golden = () => page.locator('.layout-canvas__effects').evaluate((node) => {
     const copy = Object.assign(document.createElement('canvas'), { width: 160, height: 200 })
     const context = copy.getContext('2d')!
     context.drawImage(node as HTMLCanvasElement, 0, 0, 160, 200)
     const { data } = context.getImageData(0, 0, 160, 200)
     return Array.from({ length: 32_000 }, (_, i) => data[i * 4] - data[i * 4 + 2]).filter((by) => by > 60).length
-  })
+  }, undefined, slowly)
   const shining = async () => {
     let count = 0
-    for (const until = Date.now() + 20_000; !count && Date.now() < until; await page.waitForTimeout(200)) count = await golden()
+    for (const until = Date.now() + 60_000; !count && Date.now() < until; await page.waitForTimeout(200)) count = await golden()
     return count
   }
   assert.ok((await shining()) > 0, 'the foil is gone after the page is opened again')

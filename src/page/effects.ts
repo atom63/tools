@@ -2,6 +2,8 @@ import { isRecord } from '../config/resolve'
 import type { ConfigIssue } from '../config/types'
 import { effectDefaults, EFFECT_IDS, EFFECTS, effectsMove, effectsShow, effectUniforms, type EffectId, type EffectValues } from '../effects/effects'
 import { FRAGMENT, VERTEX, type EffectPass } from '../effects/shader'
+import { ACRYLIC, acrylicDefaults, ACRYLIC_KINDS, acrylicPlate, acrylicUniforms, TOUCHES, type Acrylic, type AcrylicPlate } from '../acrylic/acrylic'
+import { ACRYLIC_FRAGMENT } from '../acrylic/shader'
 import { FOLD_AMOUNT, FOLD_DEPTH, FOLD_GROUND, FOLD_LINES, FOLD_THICKNESS, foldProblem, foldUniforms, lyingBox, type FoldLine, type FoldValues } from '../fold/fold'
 import { FOLD_FRAGMENT } from '../fold/shader'
 import { FINISHES, finishDefaults, finishUniforms, LIGHT_AT, reliefRange, SHEET_FINISHES, sheetFinishDefaults, TINTS, PATTERNS, type Finish, type FinishKind, type FinishPlate, type FinishScene, type SheetFinish, type SheetFinishKind } from '../finish/finish'
@@ -68,7 +70,7 @@ function readKind<K extends string, T extends { kind: K }>(at: string, raw: unkn
   if (raw === undefined) return undefined
   const kind = isRecord(raw) ? kinds.find((item) => item === raw.kind) : undefined
   if (isRecord(raw) && kind) return readNumbers(at, raw, ranges, defaults(kind), issues)
-  issues.push({ level: 'warning', path: isRecord(raw) ? `${at}.kind` : at, message: `${isRecord(raw) ? `not one of ${kinds.join(', ')}` : 'not an object'}; the page has no ${at}` })
+  issues.push({ level: 'warning', path: isRecord(raw) ? `${at}.kind` : at, message: `${isRecord(raw) ? `not one of ${kinds.join(', ')}` : 'not an object'}; there is no ${at.slice(at.lastIndexOf('.') + 1)}` })
   return undefined
 }
 
@@ -103,6 +105,16 @@ function readFinishOf<K extends string, T extends { kind: K }>(at: string, raw: 
 
 /** Reads an element's `finish`. */
 export const readFinish = (raw: unknown, at: string, issues: ConfigIssue[]): Finish | undefined => readFinishOf<FinishKind, Finish>(at, raw, FINISHES, finishDefaults, reliefRange, issues)
+
+/** Reads a shape's `acrylic`: a kind is enough, and what it leaves out is what that kind starts at. */
+export function readAcrylic(raw: unknown, at: string, issues: ConfigIssue[]): Acrylic | undefined {
+  if (!isRecord(raw) || raw.touch === undefined) return readKind(at, raw, ACRYLIC_KINDS, ACRYLIC, acrylicDefaults, issues)
+  const { touch, ...rest } = raw
+  const acrylic = readKind(at, rest, ACRYLIC_KINDS, ACRYLIC, acrylicDefaults, issues)
+  const known = TOUCHES.find((item) => item === touch)
+  if (acrylic && !known) issues.push({ level: 'warning', path: `${at}.touch`, message: `must be one of ${TOUCHES.join(', ')}; the default stays` })
+  return acrylic && known ? { ...acrylic, touch: known } : acrylic
+}
 
 /** Reads the `finish` of the whole sheet. */
 export const readSheetFinish = (raw: unknown, issues: ConfigIssue[]): SheetFinish | undefined => readFinishOf<SheetFinishKind, SheetFinish>('finish', raw, SHEET_FINISHES, sheetFinishDefaults, () => ({ min: 0, max: 0 }), issues)
@@ -164,9 +176,12 @@ export function readFold(raw: unknown, height: number, issues: ConfigIssue[]): F
   return fold
 }
 
-/** Whether anything is drawn over the finished page: an effect, the paper under all of it, a finish, its wear, its folds, or a film. */
+/** Whether anything is drawn over the finished page: an effect, the paper under all of it, a finish, its wear, its folds, a film, or acrylic. */
 export const pageShaded = (page: Pick<ResolvedPage, 'effects' | 'timeline' | 'paper' | 'finish' | 'elements' | 'overrides' | 'wear' | 'fold' | 'film'>) =>
-  !!page.paper || !!page.wear || !!page.fold || !!page.film || effectsShow(page.effects) || effectTracks(page).length > 0 || shines({ finish: page.finish, elements: page.elements.filter(({ id }) => !page.overrides[id]?.hidden) })
+  !!page.paper || !!page.wear || !!page.fold || !!page.film || effectsShow(page.effects) || effectTracks(page).length > 0 || acrylicOn(page) || shines({ finish: page.finish, elements: page.elements.filter(({ id }) => !page.overrides[id]?.hidden) })
+
+/** Whether a piece of acrylic lies on the page. */
+const acrylicOn = ({ elements, overrides }: Pick<ResolvedPage, 'elements' | 'overrides'>) => elements.some((element) => element.kind === 'shape' && element.acrylic && !overrides[element.id]?.hidden)
 
 /** The papers whose tooth foil shows. */
 const ROUGH_PAPERS = ['cotton', 'xuan', 'board', 'black', 'laid', 'corrugated', 'gold']
@@ -251,10 +266,10 @@ export function sheetUniforms(page: ResolvedPage, t: number): Record<string, num
 }
 
 /**
- * What draws the page's effects, then its paper, its finishes, its wear, its folds and the film, at a loop position;
- * undefined when it has none of them. `finishes` are the plates `pageDrawer` gave with the picture of that moment.
+ * What draws the page's effects, then its paper, its finishes, its wear, its folds, the film and the acrylic, at a loop
+ * position; undefined when it has none of them. `finishes` and `acrylics` are the plates `pageDrawer` gave with the picture of that moment.
  */
-export function effectPass(page: ResolvedPage, t = page.t, finishes: FinishPlate[] = [], trim = 0): EffectPass | undefined {
+export function effectPass(page: ResolvedPage, t = page.t, finishes: FinishPlate[] = [], acrylics: AcrylicPlate[] = [], trim = 0): EffectPass | undefined {
   if (!pageShaded(page)) return undefined
   const size = { ...RATIO_SIZES[page.canvas], background: sheetColour(page), ink: page.palette.roles.ink }
   const steps: EffectPass['steps'] = []
@@ -270,6 +285,15 @@ export function effectPass(page: ResolvedPage, t = page.t, finishes: FinishPlate
     steps.push({ fragment: FOLD_FRAGMENT, uniforms: foldUniforms({ ...page.fold, amount: foldAmountAt(page, t) }, { ...size, sheet }, { back: hasBack(page), mono: page.mono }) })
   }
   if (page.film) steps.push({ fragment: FILM_FRAGMENT, uniforms: filmUniforms(page.film, size), plate: filmPlate(page.film) })
+  const run = (x: number, y: number, channel: number) => ({ fragment: PLATE_BLUR, uniforms: { uPage: [size.width, size.height], uRun: [x, y, channel] } })
+  for (const plate of acrylics)
+    steps.push({
+      fragment: ACRYLIC_FRAGMENT,
+      uniforms: acrylicUniforms(plate, size, lightAt(page, t)),
+      plate: acrylicPlate(plate.acrylic),
+      mask: { svg: plate.outline, blur: [run(1, 0, 0), run(0, 1, -1)] },
+      ...(plate.over ? { over: plate.over } : {}),
+    })
   // The faces or pictures of what is finished may still be loading: until then the page goes through as it is, on the same WebGL canvas.
   if (!steps.length) steps.push({ fragment: FRAGMENT, uniforms: effects })
   return { vertex: VERTEX, steps }
@@ -279,7 +303,7 @@ export function effectPass(page: ResolvedPage, t = page.t, finishes: FinishPlate
 export const hasBack = (page: Pick<ResolvedPage, 'elements'>) => page.elements.some(({ side }) => side === 'back')
 
 /** What the back of a page goes through before the page folds: the same paper and the same hands. */
-export const backPass = (page: ResolvedPage, finishes: FinishPlate[] = [], trim = 0) => effectPass({ ...page, finish: undefined, elements: page.elements.flatMap(({ side, ...element }) => (side ? [element] : [])), effects: {}, fold: undefined, film: undefined }, page.t, finishes, trim)
+export const backPass = (page: ResolvedPage, finishes: FinishPlate[] = [], trim = 0) => effectPass({ ...page, finish: undefined, elements: page.elements.flatMap(({ side, ...element }) => (side ? [element] : [])), effects: {}, fold: undefined, film: undefined }, page.t, finishes, [], trim)
 
 /** Px cut off a sheet that lies on a page, so that its paper's rim does not draw a second frame inside its own edge. */
 export const LYING_TRIM = 80
@@ -287,7 +311,7 @@ export const LYING_TRIM = 80
 /** What draws a sheet that lies on a page, on a clear ground. One without folds is a single thin sheet. */
 export function lyingPass(sheet: ResolvedPage, flip: boolean, finishes: FinishPlate[] = []): EffectPass {
   const fold = sheet.fold ?? { lines: [], amount: 0, thickness: FOLD_THICKNESS.value, ground: FOLD_GROUND }
-  const pass = effectPass({ ...sheet, fold }, sheet.t, finishes, LYING_TRIM)!
+  const pass = effectPass({ ...sheet, fold }, sheet.t, finishes, [], LYING_TRIM)!
   const last = pass.steps.at(-1)!
   return { ...pass, clear: true, steps: [...pass.steps.slice(0, -1), { ...last, uniforms: { ...last.uniforms, ...foldUniforms(fold, { ...RATIO_SIZES[sheet.canvas], sheet: '#ffffff' }, { flip, back: hasBack(sheet), clear: true, mono: sheet.mono }), uSheet: last.uniforms.uSheet } }] }
 }

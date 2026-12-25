@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs'
 import { stirredAt, type BulgeValues } from '../../src/effects/bulge'
+import { ACRYLIC, ACRYLIC_KINDS, TOUCHES } from '../../src/acrylic/acrylic'
 import { effectDefaults, EFFECT_IDS, EFFECTS, effectsMove, type EffectId } from '../../src/effects/effects'
 import { FOLD_LINES, fitFolds, foldPanels, foldProblem, foldRanges, nextFold, sheetPoint, splitOf, type FoldLine } from '../../src/fold/fold'
 import { FINISHES, PATTERNS, SHEET_FINISHES, TINTS } from '../../src/finish/finish'
@@ -104,6 +105,31 @@ export const properties: Property[] = [
         assert(pass.steps.every(({ plate }) => plate && existsSync(new URL(`../../public/materials/${plate}.jpg`, import.meta.url))), 'a layer reads a plate that is not there')
         const [x, y, w, h] = film ? pass.steps[1].uniforms.uTaken : [0, 0, 1, 1]
         assert(x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= 1 + 1e-9 && y + h <= 1 + 1e-9, 'the film reaches past its plate')
+      })
+    },
+  },
+  {
+    name: 'page acrylic: whatever is asked for, each piece is one step with numbers in range, its plate is there, and it reads back the same',
+    fix: 'no past bug: written with the acrylic',
+    check: () => {
+      const numbers = Object.fromEntries(Object.entries(ACRYLIC).map(([name, { min, max }]) => [name, fc.oneof(anything, fc.double({ min, max, noNaN: true }))]))
+      const piece = fc.record({ kind: fc.oneof(fc.constantFrom(...ACRYLIC_KINDS), anything), touch: fc.oneof(fc.constantFrom(...TOUCHES), anything), ...numbers }, { requiredKeys: ['kind'] })
+      return holds(fc.record({ pieces: fc.array(fc.option(piece, { nil: undefined }), { minLength: 1, maxLength: 6 }), rotate: fc.double({ min: -180, max: 180, noNaN: true }), canvas: fc.constantFrom('4:5', '1:1', '9:16') }), 200, ({ pieces, rotate, canvas }) => {
+        const elements = pieces.map((acrylic, i) => ({ id: `e${i}`, shape: [{ d: 'M0 0H400V300H0Z', fill: 'accent' }], frame: { x: 100 * i, y: 90, w: 500, h: 700 }, ...(acrylic ? { acrylic } : {}) }))
+        const page = read(undefined, { canvas, elements, overrides: { e0: { rotate } } })
+        const known = pieces.map((item) => !!item && (ACRYLIC_KINDS as unknown[]).includes(item.kind))
+        const held = page.elements.map((element) => (element.kind === 'shape' ? element.acrylic : undefined))
+        assert(held.every((item, i) => !!item === known[i]), 'a kind that is named is missing, or one is there that is not')
+        for (const item of held) for (const [name, { min, max }] of Object.entries(ACRYLIC)) if (item) assert(item[name as keyof typeof ACRYLIC] >= min && item[name as keyof typeof ACRYLIC] <= max, `${name} is out of range`)
+        const again = read(undefined, { canvas, elements: elements.map((element, i) => ({ ...element, acrylic: held[i] })) })
+        assert(!again.issues.length && JSON.stringify(again.elements) === JSON.stringify(page.elements), 'the page does not read back what it holds')
+        const { acrylics, print } = pageDrawer(page, {})(0)
+        const steps = effectPass(page, 0, [], acrylics)?.steps ?? []
+        assert(steps.length === known.filter(Boolean).length && acrylics.length === steps.length, 'a piece has no step of its own')
+        assert(steps.every(({ uniforms, plate }) => Object.values(uniforms).flat().every(Number.isFinite) && existsSync(new URL(`../../public/materials/${plate}.jpg`, import.meta.url))), 'the shader is given no number or no plate')
+        // Every plain shape is drawn once: on the page, or on the piece it lies on.
+        const drawn = [print, ...acrylics.map(({ over }) => over ?? '')].join('')
+        for (const [i, isPiece] of known.entries()) assert(drawn.split(`data-element="e${i}"`).length - 1 === (isPiece ? 0 : 1), `e${i} is not drawn where it lies`)
       })
     },
   },

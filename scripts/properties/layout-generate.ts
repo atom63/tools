@@ -64,7 +64,7 @@ const ROWS = {
 }
 const NOTES = ['The rules\nOne foot down, the other wherever you like. Wobbling is allowed.', '要带什么\n一条围裙，和一个可以明天再回的消息。', 'Bring\nDry socks, a flask, and somebody patient to hold the watch.']
 const denseInput = fc.record({
-  title: fc.constantFrom('Stand\nStill', '慢慢\n发开', 'Tired\nRobots', 'Slow Lane', '150 SUMMERS'),
+  title: fc.constantFrom('Stand\nStill', '慢慢\n发开', 'Tired\nRobots', 'Slow Lane', '150 SUMMERS', 'ChatGPT时代'),
   subtitle: fc.constantFrom('A repair night for toys', '一只可颂要花一整夜', 'Everything made from one fallen oak'),
   meta: fc.constantFrom('7 March · Sunday, from 06:30 · Mill weir', '1 月 17 日 · 周日 22:00 到天亮 · 旧锅炉房 · 每人 38 元'),
   notes: fc.shuffledSubarray(NOTES, { minLength: 1 }),
@@ -206,7 +206,8 @@ export const properties: Property[] = [
         assert(!notices.length, `the type does not fit its frames: ${JSON.stringify(notices)}`)
         for (const id of [...ids, 'rows']) assert(layers.some((layer) => layer.id === id), `${id} is gone`)
         const said = flat(page.elements.flatMap((element) => (element.kind === 'text' ? [element.text.text] : [])).join(''))
-        for (const words of [...title.split('\n'), subtitle, ...meta.split(' · '), ...notes.flatMap((note) => note.split('\n'))]) assert(said.includes(flat(words)), `${words} is lost`)
+        for (const words of [...(title.match(/[A-Za-z0-9]+|[^\sA-Za-z0-9]/g) ?? []), subtitle, ...meta.split(' · '), ...notes.flatMap((note) => note.split('\n'))]) assert(said.includes(flat(words)), `${words} is lost`)
+        for (const word of title.match(/[A-Za-z0-9]+/g) ?? []) assert(page.elements.some((element) => element.kind === 'text' && element.text.text.toLowerCase().includes(word.toLowerCase())), `${word} is broken in two`)
         // Without room for a dense poster the page is arranged as one without rows is.
         const chart = got.page.elements.find(({ id }) => id === 'rows')
         if (!chart || !('parameters' in chart) || !chart.parameters?.['chart.kind']) return

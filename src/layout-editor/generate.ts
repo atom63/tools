@@ -526,6 +526,8 @@ function denseLayout(source: AxisPage, page: ResolvedPage, layers: Layer[], word
   const charts = source.elements.flatMap((element) => (isGraphic(element) && element.tool === CHART && shown.some(({ id }) => id === element.id) ? [element] : []))
   if (charts.length !== 1 || shown.some((layer) => locked(layer.id) || layer.kind !== 'graphic')) return undefined
   const [chart] = charts
+  // The rows are not the picture.
+  if (picture === chart.id) [picture, art] = [undefined, undefined]
   const rows = page.elements.flatMap((element) => (element.id === chart.id && element.kind === 'graphic' ? [element.config.texts.rows ?? ''] : []))[0]
   if (!rows?.trim() || (picture && !art)) return undefined
   const small = graphics.filter(({ id }) => id !== chart.id && id !== picture)

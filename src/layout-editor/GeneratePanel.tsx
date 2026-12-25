@@ -38,7 +38,7 @@ export function GeneratePanel({ editor }: { editor: LayoutEditor }) {
   const field = (part: LayoutText) => ({ id: `layout-generate-${part}`, label: t(`page.generate.${part}`), value: layout[part] ?? '', onChange: (value: string) => set({ [part]: value }, `layout:${part}`) })
   const graphics = page.elements.flatMap((element) => {
     const tool = isGraphic(element) ? tools.find((item) => item.id === element.tool) : undefined
-    return tool && resolved.elements.some(({ id, frame }) => id === element.id && (frame || page.overrides?.[id]?.frame)) ? [{ value: element.id, label: localize(tool).name }] : []
+    return tool && tool.id !== 'data-chart' && resolved.elements.some(({ id, frame }) => id === element.id && (frame || page.overrides?.[id]?.frame)) ? [{ value: element.id, label: localize(tool).name }] : []
   })
   const picture = graphics.some(({ value }) => value === layout.picture) ? layout.picture : undefined
   const waiting = !!picture && !pictures[picture] && !(picture in errors)

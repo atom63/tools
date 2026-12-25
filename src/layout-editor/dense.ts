@@ -6,6 +6,7 @@ import { drawChart } from '../tools/data-chart/layouts'
 import { isAmount, numberIn, readRows, readTimes } from '../tools/data-chart/rows'
 import { VOICES, type Voice } from '../tools/data-chart/type'
 import type { FaceName } from '../tools/layout/face'
+import { phraseBreakAt } from '../tools/layout/phrases'
 import { opticalSize, type ArtInk } from '../tools/layout/type/picture'
 import { isCjk } from '../tools/layout/typeset'
 
@@ -83,18 +84,24 @@ const right = (box: Rect) => box.x + box.w
 const foot = (box: Rect) => box.y + box.h
 const meets = (a: Rect, b: Rect, by = 0) => a.x < right(b) + by && b.x < right(a) + by && a.y < foot(b) + by && b.y < foot(a) + by
 
-/** A title in `count` lines, broken where the longest is shortest: between words, or between characters where it has no words. */
+/** A title in `count` lines, broken where the longest is shortest: between words, or between characters where it has no words,
+ * never inside a Latin word or a number, and by choice not inside a Chinese one. */
 export function titleLines(title: string, count: number): string[] {
   const words = title.trim().split(/\s+/)
-  const parts = words.length >= count ? words : [...title.replace(/\s+/g, '')]
+  const parts = words.length >= count ? words : (title.replace(/\s+/g, '').match(/[A-Za-zÀ-ɏ0-9.,:'’%+-]+|./gu) ?? [])
   const glue = words.length >= count ? ' ' : ''
   if (parts.length < count || (glue === '' && !han(title))) return words
   const long = (line: string[]) => [...line.join(glue)].reduce((sum, char) => sum + (isCjk(char) ? 1.8 : 1), 0)
+  // How many of the breaks fall inside a phrase.
+  const inside = (lines: string[][]) => {
+    let at = 0
+    return lines.slice(0, -1).filter((line) => !phraseBreakAt(parts.join(''), (at += [...line.join('')].length))).length
+  }
   let best: { lines: string[][]; cost: number } | undefined
   const split = (from: number, left: number, lines: string[][]) => {
     if (left === 1) {
       const all = [...lines, parts.slice(from)]
-      const cost = Math.max(...all.map(long)) - Math.min(...all.map(long)) / 100
+      const cost = Math.max(...all.map(long)) - Math.min(...all.map(long)) / 100 + (glue ? 0 : inside(all) * 1.9)
       if (!best || cost < best.cost) best = { lines: all, cost }
       return
     }
@@ -263,6 +270,12 @@ class Page {
     return !!ink && !this.pictures.scene && ink.r - ink.l > 1.6 * (ink.b - ink.t)
   }
 
+  /** Whether it is wider than tall: run off the paper as far as a tall one, too little of it would be left. */
+  squat() {
+    const ink = this.pictures.main
+    return !!ink && ink.r - ink.l > 1.15 * (ink.b - ink.t)
+  }
+
   /** How large the picture looks, as a share of the page. */
   looks() {
     const { main: ink, scene } = this.pictures
@@ -358,7 +371,7 @@ export function denseWords(words: Record<LayoutText, string>, rows: string): Den
     const [head, ...rest] = paragraph.trim().split('\n')
     if (!head) return []
     const short = head.length <= (han(head) ? 12 : 30)
-    return [short && rest.length ? { head, body: rest.join(' ') } : { body: [head, ...rest].join(' ') }]
+    return [short && rest.length ? { head, body: rest.join('\n') } : { body: [head, ...rest].join('\n') }]
   })
   return { title: words.title, subtitle: words.subtitle, facts: words.meta.split(/\s*[·•|\n\u3000]\s*/).filter(Boolean), notes, rows }
 }
@@ -446,7 +459,7 @@ const SKELETONS: Record<DenseKind, Skeleton> = {
     const count = Math.min(3, Math.max(2, words.title.trim().split(/\s+/).length))
     const title = page.title(titleLines(words.title, count), { l: m, t: m }, wide * 0.86, H * 0.36, 'accent', 0.08)
     const [first = '', ...rest] = words.facts
-    page.place({ x: m + w + GAP, y: H * 0.2, w: W * 0.9, h: H * 0.78 }, Math.sqrt(W * H) * 0.72, { x: 0, y: 1 }, true)
+    page.place({ x: m + w + GAP, y: H * 0.2, w: W * (page.squat() ? 0.72 : 0.9), h: H * 0.78 }, Math.sqrt(W * H) * 0.72, { x: 0, y: 1 }, true)
     const sub = page.put('subtitle', words.subtitle, faceOf(BOLD, words.subtitle), LEAD * 1.15, { l: m, t: foot(title) + GAP }, w, { leading: 1.15 })
     const end = page.notes(m, foot(sub) + GAP * 0.8, w, words.notes, noteSize(tight))
     const info = page.stack([first, ...rest], { l: m, b: H - m })
@@ -502,6 +515,9 @@ const SKELETONS: Record<DenseKind, Skeleton> = {
 /** Every dense arrangement of the words that holds, and why the others do not. */
 export function densePosters(words: DenseWords, size: Size, margin: number, voices: Voice[], pictures: DensePictures = {}): { posters: DensePoster[]; faults: string[] } {
   const faults: string[] = []
+  // Notes that would fill a quarter of the paper leave no room for the rest, and trying takes long.
+  const said = [...words.notes.map((note) => note.body).join('')].reduce((sum, char) => sum + (isCjk(char) ? 1 : 0.5), 0)
+  if (said * (SMALL * 0.84) ** 2 * 1.5 > size.width * size.height * 0.25) return { posters: [], faults: ['the body is too long'] }
   // One kind after another, each in the next voice, so that the first few differ in both.
   const turns = Array.from({ length: DENSE_KINDS.length * voices.length }, (_, i) => ({ kind: DENSE_KINDS[i % DENSE_KINDS.length], voice: voices[(Math.floor(i / DENSE_KINDS.length) + i) % voices.length] }))
   const seen = new Set<string>()

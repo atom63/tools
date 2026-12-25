@@ -1,6 +1,8 @@
+import { svgImageUrl } from './svgImage'
+
 /** Draws an SVG over a canvas at `width × height`. */
 export async function drawSvg(ctx: CanvasRenderingContext2D, svg: string, width: number, height: number) {
-  const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }))
+  const url = svgImageUrl(svg)
   try {
     const img = new Image()
     img.decoding = 'async'

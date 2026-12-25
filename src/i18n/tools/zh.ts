@@ -587,7 +587,7 @@ export const zhTools: ToolTexts = {
       "description": "按图片里的东西编一面店招墙：店名拉伸撑满每块招牌，可以放在物体身后，或拼成物体的剪影。",
       "inputs": {
         "subject": "主体图片",
-        "words": "店名词（空 = 按图片；第一个词是主体，其余是品类）"
+        "words": "店名词，主体写在最前"
       },
       "params": {
         "palette.preset": {
@@ -1034,7 +1034,7 @@ export const zhTools: ToolTexts = {
       "name": "图案底",
       "description": "条纹、编带、色环、几何零件和地层五种满版图案，可以藏一个字：字里的条纹转向、颜色换掉，或者地层错位。",
       "inputs": {
-        "word": "藏在图案里的字（空格换行，可以不填）"
+        "word": "藏的字，可不填（空格换行）"
       },
       "params": {
         "palette.preset": {

@@ -587,7 +587,7 @@ export const enTools: ToolTexts = {
       "description": "Build a wall of shop signs from what is in the picture: names stretch to fill each sign, behind the object or tiled into its silhouette.",
       "inputs": {
         "subject": "Subject",
-        "words": "Shop words (empty = from the picture; the first is the subject, the rest are categories)"
+        "words": "Shop words, subject first"
       },
       "params": {
         "palette.preset": {
@@ -1034,7 +1034,7 @@ export const enTools: ToolTexts = {
       "name": "Pattern Ground",
       "description": "Five patterns that fill the page: stripes, braids, rings, geometric parts and strata. A word can hide in them: inside its letters the stripes turn, the colours change or the layers slip.",
       "inputs": {
-        "word": "Word in the pattern (a space starts a row; may be empty)"
+        "word": "Word, if any (a space starts a row)"
       },
       "params": {
         "palette.preset": {

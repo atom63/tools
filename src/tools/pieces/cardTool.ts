@@ -47,7 +47,7 @@ function render(request: ToolRunRequest): ToolOutput {
   const number = (id: string, fallback: number, most = 1) => Math.min(most, Math.max(0, Number(parameters[id] ?? fallback)))
   const shape = CARD_SHAPES.find((item) => item === parameters[SHAPE]) ?? CARD_SHAPES[0]
   const { fluted, bits, thick } = STOCKS[parameters[STOCK] as Stock] ?? STOCKS.corrugated
-  const face = COLORS[parameters[COLOR] as Color] ?? COLORS.brown
+  const face = COLORS[parameters[COLOR] as Color] ?? COLORS.blue
   const through = contrast(face, '#ffffff') > 1.9 ? THROUGHS.pale : THROUGHS.dark
   const clear = number(CLEAR, 0.6)
   const turn = place?.turn ?? 0
@@ -91,12 +91,12 @@ function render(request: ToolRunRequest): ToolOutput {
 }
 
 const SHAPE_LABELS: Record<CardShape, string> = {
-  garment: '衣片 Garment',
-  step: '缺角 Step',
   stairs: '台阶 Stairs',
+  step: '缺角 Step',
   flag: '旗 Flag',
   comb: '开缝 Comb',
   bite: '楔口 Bite',
+  saw: '锯齿 Saw',
   free: '随机裁 Free cut',
 }
 
@@ -111,22 +111,22 @@ export const cardTool: ToolDefinition = {
   inkOnly: true,
   inputs: [],
   parameters: [
-    { id: SHAPE, kind: 'select', label: '形状 Shape', hint: '随机裁：换一个 seed 就换一个形状。', options: [...CARD_SHAPES], optionLabels: SHAPE_LABELS, defaultValue: 'garment' },
+    { id: SHAPE, kind: 'select', label: '形状 Shape', hint: '随机裁：换一个 seed 就换一个形状。', options: [...CARD_SHAPES], optionLabels: SHAPE_LABELS, defaultValue: 'stairs' },
     { id: TALL, kind: 'range', label: '高宽比 Proportion', hint: '高是宽的几倍。放到画面上以后由框决定。', min: 0.4, max: 2, step: 0.05, defaultValue: 1.4 },
     { id: CROOKED, kind: 'range', label: '手裁感 Crooked', hint: '0 是用尺子裁的。', min: 0, max: 1, step: 0.05, defaultValue: 0.6 },
     { id: STOCK, kind: 'select', label: '材质 Stock', options: Object.keys(STOCKS), optionLabels: { corrugated: '瓦楞 Corrugated', board: '再生纸板 Recycled board', smooth: '光面卡纸 Smooth card' }, defaultValue: 'corrugated' },
-    { id: COLOR, kind: 'select', label: '颜色 Colour', options: Object.keys(COLORS), optionLabels: { brown: '棕 Brown', grey: '灰 Grey', white: '白 White', black: '黑 Black', red: '红 Red', yellow: '黄 Yellow', green: '绿 Green', blue: '蓝 Blue' }, defaultValue: 'brown' },
+    { id: COLOR, kind: 'select', label: '颜色 Colour', options: Object.keys(COLORS), optionLabels: { brown: '棕 Brown', grey: '灰 Grey', white: '白 White', black: '黑 Black', red: '红 Red', yellow: '黄 Yellow', green: '绿 Green', blue: '蓝 Blue' }, defaultValue: 'blue' },
     { id: CLEAR, kind: 'range', label: '透出 Show-through', hint: '卡纸下面的画面有多清楚。深色卡纸透成浅色，浅色卡纸透成深色。', min: 0, max: 1, step: 0.02, defaultValue: 0.6 },
     { id: PALETTE_PARAMETER, kind: 'select', label: '配色 Palette', hint: '只有底色跟着变，卡纸是它自己的颜色。', options: photoPalettes.map((item) => item.id), optionLabels: Object.fromEntries(photoPalettes.map((item) => [item.id, item.label])), defaultValue: 'studio-white' },
   ],
   palettes: photoPalettes,
   presets: [
-    preset('garment', 'corrugated', 'brown', 'studio-white'),
+    preset('stairs', 'corrugated', 'blue', 'studio-white'),
     preset('step', 'board', 'grey', 'ref-white-red'),
-    preset('stairs', 'smooth', 'blue', 'ref-cream-blue'),
     preset('flag', 'smooth', 'red', 'studio-white'),
     preset('comb', 'smooth', 'black', 'ref-lemon-black'),
     preset('bite', 'smooth', 'yellow', 'ref-grey-black'),
+    preset('saw', 'corrugated', 'brown', 'ref-cream-blue'),
     preset('free', 'corrugated', 'white', 'ref-royal-white'),
   ],
   piece: { size: (parameters, page) => { const w = Math.round((page.width * WIDE) / 1600); return { w, h: Math.min(Math.round(w * Number(parameters[TALL] ?? 1.4)), Math.round(page.height * 0.8)), turn: 0 } }, cut: TALL },

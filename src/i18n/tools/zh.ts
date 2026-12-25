@@ -1048,12 +1048,12 @@ export const zhTools: ToolTexts = {
           "label": "形状",
           "hint": "随机裁：换一个 seed 就换一个形状。",
           "options": {
-            "garment": "衣片",
-            "step": "缺角",
             "stairs": "台阶",
+            "step": "缺角",
             "flag": "旗",
             "comb": "开缝",
             "bite": "楔口",
+            "saw": "锯齿",
             "free": "随机裁"
           }
         },
@@ -1092,12 +1092,12 @@ export const zhTools: ToolTexts = {
         }
       },
       "presets": {
-        "garment": "衣片",
-        "step": "缺角",
         "stairs": "台阶",
+        "step": "缺角",
         "flag": "旗",
         "comb": "开缝",
         "bite": "楔口",
+        "saw": "锯齿",
         "free": "随机裁"
       }
     },

@@ -1048,12 +1048,12 @@ export const enTools: ToolTexts = {
           "label": "Shape",
           "hint": "With Free cut, every seed is another shape.",
           "options": {
-            "garment": "Garment",
-            "step": "Step",
             "stairs": "Stairs",
+            "step": "Step",
             "flag": "Flag",
             "comb": "Comb",
             "bite": "Bite",
+            "saw": "Saw",
             "free": "Free cut"
           }
         },
@@ -1092,12 +1092,12 @@ export const enTools: ToolTexts = {
         }
       },
       "presets": {
-        "garment": "Garment",
-        "step": "Step",
         "stairs": "Stairs",
+        "step": "Step",
         "flag": "Flag",
         "comb": "Comb",
         "bite": "Bite",
+        "saw": "Saw",
         "free": "Free cut"
       }
     },

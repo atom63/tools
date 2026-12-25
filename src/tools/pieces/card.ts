@@ -7,13 +7,12 @@ export type Point = [x: number, y: number]
 
 /** The shapes by name, clockwise from the upper left corner, in shares of the card's width and height. The end of a cut is wider than the knife strays (`CROOKED`), or its sides could cross. */
 const SHAPES = {
-  // A tall panel with an arm to the right, a wedge out of its left side and a slit between two legs.
-  garment: [[0, 0], [0.46, 0], [0.46, 0.23], [0.9, 0.2], [0.9, 0.4], [0.72, 0.4], [0.72, 0.46], [1, 0.48], [1, 1], [0.66, 1], [0.634, 0.7], [0.596, 0.7], [0.56, 1], [0, 1], [0, 0.55], [0.22, 0.524], [0.22, 0.486], [0, 0.46]],
-  step: [[0, 0], [0.56, 0], [0.56, 0.3], [1, 0.3], [1, 1], [0, 1]],
   stairs: [[0, 0], [0.34, 0], [0.34, 0.24], [0.6, 0.24], [0.6, 0.48], [0.82, 0.48], [0.82, 0.72], [1, 0.72], [1, 1], [0, 1]],
+  step: [[0, 0], [0.56, 0], [0.56, 0.3], [1, 0.3], [1, 1], [0, 1]],
   flag: [[0, 0], [1, 0], [1, 0.42], [0.42, 0.42], [0.42, 1], [0, 1]],
   comb: [[0, 0], [0.22, 0], [0.231, 0.38], [0.269, 0.38], [0.28, 0], [0.5, 0], [0.506, 0.56], [0.544, 0.56], [0.55, 0], [0.74, 0], [0.751, 0.28], [0.789, 0.28], [0.8, 0], [1, 0], [1, 1], [0, 1]],
   bite: [[0, 0], [1, 0], [1, 0.3], [0.6, 0.37], [1, 0.44], [1, 1], [0, 1], [0, 0.76], [0.36, 0.68], [0, 0.6]],
+  saw: [[0, 0], [0.76, 0], [1, 0.16], [0.76, 0.2], [1, 0.36], [0.76, 0.4], [1, 0.56], [0.76, 0.6], [1, 0.76], [0.76, 0.8], [1, 1], [0, 1]],
 } satisfies Record<string, Point[]>
 
 export const CARD_SHAPES = [...(Object.keys(SHAPES) as (keyof typeof SHAPES)[]), 'free'] as const

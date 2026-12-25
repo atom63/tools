@@ -44,21 +44,24 @@ function freeCut(rng: Rng, crooked: number): Point[] {
   const short = rank(insets.map(({ on }) => on), 0)
   const wishes = cuts.map(({ on }, index) => on / [1, 1, 1, 1, 1.7, 0.75][index])
   const second = rank(wishes, 1)
-  const grown = wishes.map((on) => Math.max(sure(on, second, 0.03), come(on, 0.36, 0.03)))
+  // A cut that has hardly begun would look like a slip of the knife: it is left out.
+  const grown = wishes.map((on) => Math.max(sure(on, second, 0.04), come(on, 0.36, 0.04))).map((on) => (on < 0.1 ? 0 : on))
 
   // How far each block stays off the left and off the right. Where they come closest the sheet still holds.
   const off = [0, 1].map((side) => [0, 1, 2].map((block) => {
     const { on, by } = insets[side * 3 + block]
     return by * Math.max(sure(on, short, 0.04), come(on, 0.28, 0.04))
   }))
-  const most = Math.max(...off[0]) + Math.max(...off[1])
+  const [offLeft, offRight] = off.map((blocks) => Math.max(...blocks))
+  // Off both sides it is off each by less, or the block between them is a waist.
+  const most = offLeft + offRight + 0.8 * Math.min(offLeft, offRight)
   const fits = Math.min(1, 0.5 / Math.max(most, 0.5))
   const [left, right] = off.map((blocks) => blocks.map((by) => by * fits))
   /** The cut at a side where two blocks meet: how deep it goes, so that the two there leave a neck between them. */
   const depths = [0, 1, 2, 3].map((index) => (0.13 + 0.19 * cuts[index].deep) * grown[index])
   const neck = (joint: number) => {
     const [l, r] = [Math.max(left[joint], left[joint + 1]), Math.min(1 - right[joint], 1 - right[joint + 1])]
-    return Math.min(1, (r - l - 0.34) / Math.max(1e-6, depths[joint] + depths[2 + joint]))
+    return Math.min(1, (r - l - 0.42) / Math.max(1e-6, depths[joint] + depths[2 + joint]))
   }
   const narrow = (half: number, end: number) => half * (0.16 + 0.6 * clamp((end - 0.5) / 0.1))
 

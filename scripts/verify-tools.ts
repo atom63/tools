@@ -109,7 +109,7 @@ for (const tool of tools) {
       if (tool === objectTool) {
         // The size the tool draws a picture at is the picture's own, or it is squeezed.
         const head = new DataView(await readToolAsset(`objects/${preset.id}.png`))
-        const { w, h } = tool.piece.size(preset.parameters, { width: 1600, height: 2000 })
+        const { w, h } = tool.piece.size(preset.parameters, { width: 1600, height: 2000, margin: 96 })
         if (Math.abs(ink.w / ink.h / (head.getUint32(16) / head.getUint32(20)) - 1) > 0.001 || Math.abs(w / h / (ink.w / ink.h) - 1) > 0.01) throw new Error(`object ${preset.id}: not drawn at its picture's proportion`)
       }
     }
@@ -122,6 +122,8 @@ for (const tool of tools) {
     const { ink } = cardTool.run({ ...buildToolRequest(cardTool, { seed: 1 }), place: { turn: 0, w, h } })
     if (Math.abs(ink!.w / ink!.h - w / h) > 0.01) throw new Error(`cut-card: a frame of ${w} by ${h} gets a card of ${ink!.w} by ${ink!.h}`)
   }
+  const { w: across, h: down } = cardTool.piece!.size({}, { width: 1080, height: 1920, margin: 70 })
+  if (across !== 940 || down !== 1780) throw new Error('cut-card: comes onto a page without one margin on all four sides')
   // However a card is cut, its outline reaches all four sides and never crosses itself, or a piece would fall out of it.
   const { CARD_SHAPES, cardOutline } = await import('../src/tools/pieces/card')
   const { toolRng } = await import('../src/tools/seed')

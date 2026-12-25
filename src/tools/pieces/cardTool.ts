@@ -16,7 +16,7 @@ const CLEAR = 'card.clear'
 /** How soft the page looks through a card, px: card lies close to what is under it. */
 const SOFT = 1
 
-/** How wide a card comes onto a page 1600 wide. */
+/** How wide a card on its own is, px of its grain. */
 const WIDE = 1080
 
 /** What a stock is made of: whether flutes lie behind its face, how much is in its pulp, and how thick it is, px. */
@@ -53,7 +53,7 @@ function render(request: ToolRunRequest): ToolOutput {
   const turn = place?.turn ?? 0
 
   // On a page it is cut to its frame, and the grain keeps its size however large the card is.
-  const cut = place?.w && place.h ? { w: place.w, h: place.h } : { w: WIDE, h: WIDE * Math.max(0.2, number(TALL, 1.4, 3)) }
+  const cut = place?.w && place.h ? { w: place.w, h: place.h } : { w: WIDE, h: WIDE * Math.max(0.2, number(TALL, 1.3, 3)) }
   const s = Math.min(content.w / cut.w, content.h / cut.h)
   const ink: Box = { x: content.x + (content.w - cut.w * s) / 2, y: content.y + (content.h - cut.h * s) / 2, w: cut.w * s, h: cut.h * s }
   const outline = cardOutline(shape, number(CROOKED, 0.6), toolRng(seed, seedBlend, (value) => value * 6151 + 29))
@@ -111,7 +111,7 @@ export const cardTool: ToolDefinition = {
   inputs: [],
   parameters: [
     { id: SHAPE, kind: 'select', label: '形状 Shape', hint: '随机裁：换一个 seed 就换一个形状。', options: [...CARD_SHAPES], optionLabels: SHAPE_LABELS, defaultValue: 'free' },
-    { id: TALL, kind: 'range', label: '高宽比 Proportion', hint: '高是宽的几倍。放到画面上以后由框决定。', min: 0.4, max: 2, step: 0.05, defaultValue: 1.4 },
+    { id: TALL, kind: 'range', label: '高宽比 Proportion', hint: '高是宽的几倍。放到画面上以后由框决定。', min: 0.4, max: 2, step: 0.05, defaultValue: 1.3 },
     { id: CROOKED, kind: 'range', label: '手裁感 Crooked', hint: '0 是用尺子裁的。', min: 0, max: 1, step: 0.05, defaultValue: 0.6 },
     { id: STOCK, kind: 'select', label: '材质 Stock', options: Object.keys(STOCKS), optionLabels: { corrugated: '瓦楞 Corrugated', board: '再生纸板 Recycled board', smooth: '光面卡纸 Smooth card' }, defaultValue: 'corrugated' },
     { id: COLOR, kind: 'select', label: '颜色 Colour', options: Object.keys(COLORS), optionLabels: { brown: '棕 Brown', grey: '灰 Grey', white: '白 White', black: '黑 Black', red: '红 Red', yellow: '黄 Yellow', green: '绿 Green', blue: '蓝 Blue' }, defaultValue: 'blue' },
@@ -127,7 +127,8 @@ export const cardTool: ToolDefinition = {
     preset('comb', 'smooth', 'black', 'ref-lemon-black'),
     preset('bite', 'smooth', 'yellow', 'ref-grey-black'),
   ],
-  piece: { size: (parameters, page) => { const w = Math.round((page.width * WIDE) / 1600); return { w, h: Math.min(Math.round(w * Number(parameters[TALL] ?? 1.4)), Math.round(page.height * 0.8)), turn: 0 } }, cut: TALL },
+  // It comes as large as the page allows, with the page's margin on all four sides.
+  piece: { size: (_parameters, { width, height, margin }) => ({ w: width - 2 * margin, h: height - 2 * margin, turn: 0 }), cut: TALL },
   run: render,
   summarize: (stats) => [{ label: 'svg', value: `${Math.round((stats.svgBytes ?? 0) / 1024)} KB` }],
 }

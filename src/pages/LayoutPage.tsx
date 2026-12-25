@@ -253,10 +253,10 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
     const tool = item.kind === 'graphic' ? tools.find((candidate) => candidate.id === item.tool) : undefined
     if (item.kind === 'graphic' && tool?.piece) {
       const { width, height } = RATIO_SIZES[resolved.canvas]
-      const size = tool.piece.size({ ...defaultToolParameters(tool), ...tool.presets.find((preset) => preset.id === item.preset)?.parameters }, { width, height })
+      const size = tool.piece.size({ ...defaultToolParameters(tool), ...tool.presets.find((preset) => preset.id === item.preset)?.parameters }, { width, height, margin: grid.margin })
       const [w, h] = [Math.round(size.w), Math.round(size.h)]
-      // A piece lies on the page and not in its grid: in the middle, or where it was dropped.
-      const middle = at ?? { x: width / 2, y: height / 2 }
+      // A piece lies on the page and not in its grid: in the middle, or where it was dropped, unless it fills the page.
+      const middle = at && (w < grid.area.w || h < grid.area.h) ? at : { x: width / 2, y: height / 2 }
       const lies = { x: Math.round(middle.x - w / 2), y: Math.round(middle.y - h / 2), w, h }
       edit((now) => patchOverride(addElement(now, { id, tool: tool.id, preset: item.preset, ...(item.inputs ? { inputs: item.inputs } : {}), frame: lies }), id, { rotate: size.turn }))
       setDrawing(undefined)

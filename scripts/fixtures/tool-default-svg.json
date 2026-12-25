@@ -458,5 +458,13 @@
   "type-rings/orbit/1": "8b80e705b4a258f230a56bf0ed8db40d95dcc53ec58448c1008abd4d6b2e54b2",
   "type-rings/orbit/2": "8b80e705b4a258f230a56bf0ed8db40d95dcc53ec58448c1008abd4d6b2e54b2",
   "type-rings/tunnel/1": "3e7dafc86a4a65c072cdcd84c2dd4823f8a117cb5de62b037f9b7ee724fc8228",
-  "type-rings/tunnel/2": "3e7dafc86a4a65c072cdcd84c2dd4823f8a117cb5de62b037f9b7ee724fc8228"
+  "type-rings/tunnel/2": "3e7dafc86a4a65c072cdcd84c2dd4823f8a117cb5de62b037f9b7ee724fc8228",
+  "type-void/door/1": "2baa9a657aef39d391226476bd443fca04b18d837aa5382b14890b5a922169d7",
+  "type-void/door/2": "2baa9a657aef39d391226476bd443fca04b18d837aa5382b14890b5a922169d7",
+  "type-void/moon/1": "71827cb7d090d395c813538923084e76edf7ff8b32e4f348591cad0cac2230cd",
+  "type-void/moon/2": "71827cb7d090d395c813538923084e76edf7ff8b32e4f348591cad0cac2230cd",
+  "type-void/open/1": "204ca6786f92884c4b8d2d63b0be17300bc298c90a3b565a18022e7c89bf16f0",
+  "type-void/open/2": "204ca6786f92884c4b8d2d63b0be17300bc298c90a3b565a18022e7c89bf16f0",
+  "type-void/table/1": "73c7f0dc5418b7c0f38b2f6fb0afc591ed2cbb6f682b4a6285a395f9a4d22fa1",
+  "type-void/table/2": "73c7f0dc5418b7c0f38b2f6fb0afc591ed2cbb6f682b4a6285a395f9a4d22fa1"
 }

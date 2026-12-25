@@ -34,6 +34,25 @@ export const properties: Property[] = [
     },
   },
   {
+    name: 'data chart: long sentences are broken into lines and stay readable, with every character and none over the frame',
+    fix: 'tool check: a long sentence stayed on one line, and all the type of the chart shrank with it',
+    check: async () => {
+      const LONG = ['The harbour office opens early and closes when the last boat has left the pier', 'Bring your own cup, the last ones were gone again before noon', '码头办公室一早就开门，等最后一班船离开以后才会关门', '请自己带杯子，这个星期的杯子又被大家用完了']
+      await Promise.all((Object.keys(VOICES) as Voice[]).map((one) => loadVoice(one, LONG.concat('0123456789:.·'), readToolAsset)))
+      const row = fc.record({ name: fc.constantFrom(...LONG), amount: fc.integer({ min: 1, max: 99 }) })
+      const size = fc.record({ w: fc.integer({ min: 700, max: 1400 }), h: fc.integer({ min: 700, max: 1400 }) })
+      holds(fc.record({ rows: fc.array(row, { minLength: 2, maxLength: 4 }), kind: fc.constantFrom('table', 'lanes', 'grid', 'bars'), look, frame: size }), 120, ({ rows, kind, look, frame }) => {
+        const short = Math.min(frame.w, frame.h)
+        const { over, body, words } = drawChart(kind, readRows(rows.map(({ name, amount }) => `${name}  ${amount}`).join('\n')), frame.w, frame.h, whole(look))
+        assert(over <= short * 0.012, `${kind}: ${over} px over`)
+        assert(words >= short * 0.014, `${kind}: type of ${words} px in ${short}`)
+        const typed = rows.map(({ name, amount }) => name + amount).join('').replace(/\s/g, '').length
+        const drawn = body.split('<use ').length - 1
+        assert(drawn >= typed, `${kind}: draws ${drawn} characters of ${typed}`)
+      })
+    },
+  },
+  {
     name: 'data chart: a parted table keeps its middle clear, and one in one half the other half',
     fix: 'no past bug: written with the picture that stands among the rows',
     check: async () => {

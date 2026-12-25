@@ -24,7 +24,7 @@ const share = fc.double({ min: 0, max: 1, noNaN: true })
 const input = fc.record({
   title: fc.constantFrom(...TITLES),
   subtitle: fc.constantFrom('', 'Lights of the City', '十二盏灯'),
-  meta: fc.constantFrom('', '上海 · 2026.12.24', '灯具展 · 2026.12.24 · 南岸旧仓库'),
+  meta: fc.constantFrom('', '上海 · 2026.12.24', '灯具展 · 2026.12.24 · 南岸旧仓库', '灯具展 · 南岸旧仓库 · 周一闭馆 · 免费 · 需预约 · 2026.12.24 · 三号厅 · 二层'),
   body: fc.constantFrom('', BODY, LINES.join('\n')),
   canvas: fc.constantFrom('4:5' as const, '3:4' as const, '1:1' as const, '9:16' as const),
   margin: fc.constantFrom(64, 96, 128),
@@ -91,6 +91,10 @@ export const properties: Property[] = [
         const { layers, notices } = composePage(page, pictures)
         assert(!notices.length, `the type does not fit its frames: ${JSON.stringify(notices)}`)
         const words = layers.filter(({ id }) => page.layout?.made?.[id])
+        // Every word is on the page, spaces of a Latin title and all.
+        const said = page.elements.flatMap((element) => (element.kind === 'text' ? [element.text.text] : []))
+        for (const line of [...meta.split(' · '), ...body.split('\n')].filter(Boolean)) assert(said.some((text) => text.includes(line)), `${line} is lost`)
+        if (/^[A-Z]/.test(title)) for (const word of title.split(/\s/)) assert(said.some((text) => text.toLowerCase().split(/\s/).includes(word.toLowerCase())), `${word} is not a word of its own`)
         const area = page.grid.area
         for (const { id, box } of words) {
           // A descender may hang under the last line.
@@ -113,6 +117,12 @@ export const properties: Property[] = [
             const at = [box.x - still.x, box.y - still.y, box.x + box.w - still.x, box.y + box.h - still.y].map((value) => value / still.scale) as [number, number, number, number]
             assert(!fine!(...at), `${id} stands on the locked picture`)
           }
+        }
+        // One line of a part locked, the others are still there.
+        const [line, ...others] = Object.entries(got.page.layout!.made!).filter(([, part]) => part === 'body').map(([id]) => id)
+        if (others.length) {
+          const next = run({ ...got.page, overrides: { ...got.page.overrides, [line]: { locked: true } } }, got.pick)
+          if ('page' in next) for (const id of others) assert(next.page.elements.some((element) => element.id === id), `${id} went when ${line} was locked`)
         }
         const again = run(got.page, got.pick)
         assert('page' in again && JSON.stringify(again.page) === JSON.stringify(got.page), 'asked again, the same arrangement differs')

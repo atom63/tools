@@ -7,7 +7,7 @@ import { LAYOUT_TEXTS, type Align, type AxisPage, type Frame, type LayoutText, t
 import type { FaceName } from '../tools/layout/face'
 import { artInk, artMask, contrastRatio } from '../tools/layout/layer'
 import { cutPoster, overLockups, picturePoster, TYPE_FACES, typeLayouts, type ArtInk } from '../tools/layout/type'
-import { AROUND, bodyLines, hasMainVisual, type AroundKind } from '../tools/layout/type/picture'
+import { AROUND, bodyLines, hasMainVisual, type AroundKind, type PicturePoster } from '../tools/layout/type/picture'
 import { LAYERED, LAYERED_FACES, layeredLayouts } from '../tools/layout/type/layered'
 import { interlockLockups } from '../tools/layout/type/interlock'
 import { abs, hash, PAGE, rank, relationError, STEP, TOL, union, type Box } from '../tools/layout/type/common'
@@ -156,11 +156,17 @@ function placed(runs: TypeRun[], size: { width: number; height: number }, margin
  */
 function around(kind: AroundKind, words: Record<LayoutText, string>, size: { width: number; height: number }, margin: number, ink: ArtInk): Arrangement[] {
   const set = (body: string) => AROUND[kind](typeText({ ...words, body }), ink, size, margin)
+  const { info, date } = typeText({ ...words, body: '' })
+  /** The blocks take so many lines: a poster that leaves one of the small text's out is none. */
+  const says = (poster: PicturePoster | undefined, lines: string[]) => {
+    const left = (poster?.runs ?? []).filter(({ role }) => role === 'info' || role === 'date').flatMap(({ text }) => text.split('\u3000'))
+    return lines.every((line) => left.includes(line) && left.splice(left.indexOf(line), 1))
+  }
+  const small = [...info.split('\u3000'), date].filter(Boolean)
   const full = words.body ? set(words.body) : undefined
-  const said = full && plain(full.runs.map(({ text }) => text).join(''))
-  const whole = !!said && bodyLines(words.body).every((line) => said.includes(plain(line)))
+  const whole = !!full && says(full, [...small, ...bodyLines(words.body)])
   const poster = whole ? full : set('')
-  return poster && hasMainVisual(kind, poster, ink, size) ? [{ runs: poster.runs, art: poster.art, whole }] : []
+  return poster && says(poster, small) && hasMainVisual(kind, poster, ink, size) ? [{ runs: poster.runs, art: poster.art, whole }] : []
 }
 
 /** Every arrangement that fits the page and keeps clear of what stays on it. */
@@ -242,7 +248,7 @@ const plain = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''
 /** Which of the words a run carries: the engine may set them in capitals, split them or put a mark before them. */
 function partOf(run: TypeRun, words: Record<LayoutText, string>): LayoutText {
   const text = plain(run.text)
-  if (run.role === 'info' && !plain(words.meta).includes(text) && bodyLines(words.body).some((line) => plain(line) === text)) return 'body'
+  if (run.role === 'info' && bodyLines(words.body).includes(run.text) && !typeText({ ...words, body: '' }).info.split('\u3000').includes(run.text)) return 'body'
   const by = { title: 'title', latin: 'subtitle', info: 'meta', date: 'meta', row: undefined } as const
   return by[run.role] ?? (['title', 'subtitle', 'meta'] as const).find((part) => text && plain(words[part]).includes(text)) ?? 'meta'
 }
@@ -285,7 +291,7 @@ function colourDistance(a: string, b: string) {
 }
 
 /** The colour `b` leaves on `a` at an opacity of `share`. */
-const mixed = (a: string, b: string, share: number) => `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - share) + parseInt(b.slice(i, i + 2), 16) * share).toString(16).padStart(2, '0')).join('')}`
+export const mixed = (a: string, b: string, share: number) => `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - share) + parseInt(b.slice(i, i + 2), 16) * share).toString(16).padStart(2, '0')).join('')}`
 
 /** The frame that sets a run where the engine set it: the text's ink on the run's ink, its frame no wider than one line needs. */
 function frameRun(run: TypeRun, align: Align, c: number, colours: RunColours): Omit<TextElement, 'id'> {
@@ -362,7 +368,8 @@ export function generateLayout(source: AxisPage, page: ResolvedPage, layers: Lay
     words.subtitle = ''
   }
 
-  const replaced = new Set(made.filter(([id]) => !locked(id)).map(([id]) => id))
+  // One line of a part that is locked keeps the part's other lines too, or they would be lost.
+  const replaced = new Set(made.filter(([, part]) => !kept.has(part)).map(([id]) => id))
   const picture = layout.picture !== undefined && pixels && isFramed(page, layout.picture) && !page.overrides[layout.picture]?.hidden ? layout.picture : undefined
   let art: Art | undefined
   if (picture && pixels) {
@@ -434,7 +441,7 @@ export function generateLayout(source: AxisPage, page: ResolvedPage, layers: Lay
     if (opacity !== undefined) overrides[picture] = { opacity }
   }
 
-  const names: Record<string, LayoutText> = Object.fromEntries(made.filter(([id]) => locked(id)))
+  const names: Record<string, LayoutText> = Object.fromEntries(made.filter(([, part]) => kept.has(part)))
   const texts: TextElement[] = []
   const add = (part: LayoutText, element: Omit<TextElement, 'id'>) => {
     const id = freeId({ ...source, elements: [...elements, ...texts] }, part)

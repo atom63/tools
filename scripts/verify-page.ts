@@ -1029,6 +1029,12 @@ try {
     const wrong = await axis('inspect', 'wrong.axis.json')
     assert.equal(wrong.code, 1)
     assert.deepEqual([...wrong.stdout.matchAll(/^ {2}! (\w+: [a-z]+)/gm)].map(([, what]) => what), ['one: lies', 'out: runs', 'pale: contrast'], wrong.stdout)
+    // Type over type is no fault where the two are told apart: by the colour of the crossing, or by 3:1.
+    const over = [{ id: 'one', text: 'ONE', size: 200, frame: { x: 100, y: 100, w: 600, h: 300 } }, { id: 'on', text: 'TWO', size: 200, frame: { x: 160, y: 130, w: 600, h: 300 } }]
+    await writeFile(join(dir, 'crossed.axis.json'), JSON.stringify(page({ elements: [{ ...over[0], textOver: 'accent' }, over[1]] })))
+    await writeFile(join(dir, 'quiet.axis.json'), JSON.stringify(page({ elements: over, overrides: { one: { opacity: 0.3 } } })))
+    const crossedOver = await axis('inspect', 'crossed.axis.json', 'quiet.axis.json')
+    assert.equal(crossedOver.code, 0, crossedOver.stdout)
     console.log('   arranged, compared and inspected from the command line')
     await writeFile(join(dir, 'bad.axis.json'), JSON.stringify(page({ palette: 'nope' })))
     assert.equal((await axis('check', 'bad.axis.json')).code, 1)

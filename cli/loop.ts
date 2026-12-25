@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { access, readFile, stat, writeFile } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
-import { GENERATE_FACES, generateLayout, readLayoutFrom, type Refusal } from '../src/layout-editor/generate'
+import { GENERATE_FACES, generateLayout, mixed, readLayoutFrom, type Refusal } from '../src/layout-editor/generate'
 import { isGraphic } from '../src/layout-editor/document'
 import { changeText, diffPages, fields, type PageChange } from '../src/page/diff'
 import { hasBack } from '../src/page/effects'
@@ -157,8 +157,15 @@ async function inspectSide(resolved: ResolvedPage, side: 'front' | 'back', path:
   const { roles } = page.palette
   const problems = [...warnings.split('\n').filter(Boolean).map((line) => line.replace(/^.*?: warning /, '')), ...notices.map((notice) => `${notice.id}: ${noticeText(notice)}`)]
   const facts: string[] = []
+  /** A text's colour as its opacity leaves it on the page. */
+  const shown = ({ color, opacity }: { color: string; opacity: number }) => mixed(roles.background, color, opacity)
   const placed = layers.map((layer) => ({ layer, ink: lying(layer) }))
   const sheet = { x: 0, y: 0, w: width, h: height }
+  /** Two texts may share a place where they are told apart: by a colour of the crossing, or by 3:1 between their own. */
+  const apart = (under: Layer, over: Layer) => under.kind === 'text' && over.kind === 'text' && (under.textOver !== undefined || (contrastRatio(shown(under), shown(over)) ?? 0) >= 3)
+  // A text that is the ground of another may be quiet: how quiet is for the eye.
+  const partOf = (id: string) => page.layout?.made?.[id] ?? id
+  const grounds = new Set(placed.flatMap(({ layer, ink }, i) => (placed.slice(i + 1).some((item) => apart(layer, item.layer) && gap(ink, item.ink) < 0) ? [partOf(layer.id)] : [])))
   for (const [i, { layer, ink }] of placed.entries()) {
     const { id } = layer
     const off = Math.round(Math.max(-ink.x, -ink.y, right(ink) - width, bottom(ink) - height))
@@ -166,11 +173,11 @@ async function inspectSide(resolved: ResolvedPage, side: 'front' | 'back', path:
     if (outside) problems.push(`${id}: is off the page`)
     else if (off > 0 && layer.kind === 'text') problems.push(`${id}: runs ${off} px off the page`)
     if (layer.kind !== 'text') continue
-    for (const { layer: other, ink: at } of placed.slice(i + 1)) if (other.kind === 'text' && gap(ink, at) < 0) problems.push(`${id}: lies on ${other.id} (${Math.round(-gap(ink, at))} px)`)
+    for (const { layer: other, ink: at } of placed.slice(i + 1)) if (other.kind === 'text' && gap(ink, at) < 0 && !apart(layer, other)) problems.push(`${id}: lies on ${other.id} (${Math.round(-gap(ink, at))} px)`)
     // Over a picture or a shape its ground is not the page's: that is for the eye.
     const over = placed.slice(0, i).some(({ layer: under, ink: at }) => under.kind !== 'text' && gap(ink, at) < 0)
     const contrast = contrastRatio(layer.color, roles.background)
-    if (!over && contrast !== undefined && contrast < 3) problems.push(`${id}: contrast ${contrast.toFixed(1)} on the page, under 3`)
+    if (!over && contrast !== undefined && contrast < 3) (grounds.has(partOf(id)) ? facts : problems).push(`${id}: contrast ${contrast.toFixed(1)} on the page, under 3`)
   }
   const seen = placed.filter(({ ink }) => gap(ink, sheet) < 0)
   const share = ({ ink }: (typeof placed)[number]) => ((Math.min(right(ink), width) - Math.max(ink.x, 0)) * (Math.min(bottom(ink), height) - Math.max(ink.y, 0))) / (width * height)

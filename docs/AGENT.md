@@ -65,8 +65,8 @@ of them, and do not narrow a round to one version unless you are asked to. A no 
 A verdict holds while the version is changed by hand and ends when you write over the file, so make the next round as new
 files and leave the judged ones.
 
-`axis inspect` draws the page and ends with 1 when something is wrong: text off the page, on other text, past
-its frame, with characters its face lacks, or under 3:1 on the page's colour. What it lists below that (the
+`axis inspect` draws the page and ends with 1 when something is wrong: text off the page, on other text
+that it is not told apart from (3:1 between the two, or a `textOver`), past its frame, with characters its face lacks, or under 3:1 on the page's colour. What it lists below that (the
 largest element, the text sizes, each element's distance to the edges and to what is nearest) is measured on
 the boxes of the ink and is for you to judge. It does not see whether a page is good: look at the PNG too. Both sides of a page with a back are checked.
 
@@ -255,7 +255,7 @@ A page file has `"format": "axis/2"`. It lists elements from back to front: pict
   is an example.
 - `layout` is the recipe the layout editor's "Generate" works from: `title`, `subtitle`, `meta`, `body`, the
   `picture` it places, the `pick` it is at and the text elements it `made`. It draws nothing: the elements hold the
-  result, so leave it out of a page written by hand. Editor only; the CLI does not generate.
+  result, so leave it out of a page written by hand. `axis generate` reads it too.
 
 For which frames to choose, see the `poster-layout` skill (`.claude/skills/poster-layout/SKILL.md`): 24 compositions
 as grid frames, the layout rules and example pages to copy.

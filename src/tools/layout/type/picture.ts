@@ -47,6 +47,9 @@ export type PicturePlace = (typeof PICTURE_PLACES)[number] | typeof CORNERS_PLAC
 export const LOCKUP_MAX = 0.46
 export const PICTURE_MIN = 0.28
 
+/** A title in one row: Han closes up over a break of the hand, Latin words keep their spaces. */
+const titleRow = (title: string) => title.trim().replace(/\s+/gu, ' ').replace(/(?<=[\u2E80-\u9FFF\uF900-\uFAFF]) | (?=[\u2E80-\u9FFF\uF900-\uFAFF])/gu, '')
+
 /** Running text as the blocks round a picture take it: a line at every break or ·. */
 export const bodyLines = (body: string) => body.split(/\n|\s*[·|｜]\s*/u).map((line) => line.trim()).filter(Boolean)
 
@@ -225,7 +228,7 @@ export const SURROUND_LATIN = 2.5
 export const SURROUND_LINES = 3
 
 export function surroundPoster(text: TypeText, ink: ArtInk, page: { width: number; height: number }, margin: number, faces: InterlockFaces = INTERLOCK_FACES): PicturePoster | undefined {
-  const name = text.title.replace(/\s/g, '')
+  const name = titleRow(text.title)
   const han = text.info.split('\u3000').filter(Boolean)
   const latin = faces.caps ? text.subtitle.toUpperCase() : text.subtitle
   if (!name || !latin || han.length < 2) return undefined
@@ -324,7 +327,7 @@ export const HALF_TITLE = { wide: 8 / 12, tall: 0.12 }
 export const HALF_COLUMN = 3 / 12
 
 export function halfSurroundPoster(text: TypeText, ink: ArtInk, page: { width: number; height: number }, margin: number, faces: InterlockFaces = INTERLOCK_FACES): PicturePoster | undefined {
-  const name = text.title.replace(/\s/g, '')
+  const name = titleRow(text.title)
   const han = text.info.split('\u3000').filter(Boolean)
   const latin = faces.caps ? text.subtitle.toUpperCase() : text.subtitle
   const lines = bodyLines(text.body).slice(0, 2 * SURROUND_LINES)
@@ -408,7 +411,7 @@ export const EDGE_PICTURE = 2 / 3
 export const EDGE_PICTURE_MIN = 0.3
 
 export function edgePoster(text: TypeText, ink: ArtInk, page: { width: number; height: number }, margin: number, faces: InterlockFaces = INTERLOCK_FACES): PicturePoster | undefined {
-  const name = text.title.replace(/\s/g, '')
+  const name = titleRow(text.title)
   const han = text.info.split('\u3000').filter(Boolean)
   const latin = faces.caps ? text.subtitle.toUpperCase() : text.subtitle
   const lines = bodyLines(text.body).slice(0, 2 * SURROUND_LINES)
@@ -486,7 +489,7 @@ export const DIAGONAL_PICTURE = { wide: 7 / 12, tall: 9 / 15 }
 export const DIAGONAL_TITLE = { wide: 6 / 12, tall: 0.14 }
 
 export function diagonalPoster(text: TypeText, ink: ArtInk, page: { width: number; height: number }, margin: number, faces: InterlockFaces = INTERLOCK_FACES): PicturePoster | undefined {
-  const name = text.title.replace(/\s/g, '')
+  const name = titleRow(text.title)
   const han = text.info.split('\u3000').filter(Boolean)
   const latin = faces.caps ? text.subtitle.toUpperCase() : text.subtitle
   const lines = bodyLines(text.body)
@@ -564,7 +567,7 @@ export const CURVE_PICTURE = 8 / 12
 export const CURVE_LINES = 4
 
 export function curvePoster(text: TypeText, ink: ArtInk, page: { width: number; height: number }, margin: number, faces: InterlockFaces = INTERLOCK_FACES): PicturePoster | undefined {
-  const name = text.title.replace(/\s/g, '')
+  const name = titleRow(text.title)
   const han = text.info.split('\u3000').filter(Boolean)
   const latin = faces.caps ? text.subtitle.toUpperCase() : text.subtitle
   const lines = bodyLines(text.body)

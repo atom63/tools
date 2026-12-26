@@ -14,7 +14,7 @@ import { useI18n } from '../i18n/context'
 import { downloadBlob, exportSvgBundle } from '../io/export'
 import { encodeLoop, videoExportSupported } from '../io/video'
 import { ContextBar } from '../layout-editor/ContextBar'
-import { duplicateElement, addElement, addShapes, freeId, isGraphic, isSheet, isText, patchElement, removeElement, setFrame, shiftElement, swapGraphic, patchOverride } from '../layout-editor/document'
+import { duplicateElement, addElement, addShapes, freeId, isSheet, isText, patchElement, removeElement, setFrame, shiftElement, swapGraphic, patchOverride } from '../layout-editor/document'
 import { frameAt, moveFrame, onGrid, ownFrame, roomFor, shiftBy, type Point } from '../layout-editor/frames'
 import { Inspector } from '../layout-editor/Inspector'
 import { LayoutCanvas } from '../layout-editor/LayoutCanvas'
@@ -25,7 +25,7 @@ import { isMoving, poseAt, setMove } from '../layout-editor/moves'
 import { Notices } from '../layout-editor/Notices'
 import { PhoneEditor } from '../layout-editor/PhoneEditor'
 import { PageTimeline } from '../layout-editor/PageTimeline'
-import { photoInput, photoRef } from '../layout-editor/photo'
+import { photoHolder, photoInput, photoRef } from '../layout-editor/photo'
 import type { Uploads } from '../layout-editor/PhotoPicker'
 import { carryPhotos } from '../layout-editor/photoFiles'
 import { createPlayhead } from '../layout-editor/playhead'
@@ -288,10 +288,10 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
     else setWording(false)
   }
 
-  /** A photo for the chosen picture, or on the page by itself. */
+  /** A photo for the chosen picture, or the one under the chosen glass, or on the page by itself. */
   function setPhoto(key: string) {
-    const input = chosen && isGraphic(chosen) ? photoInput(chosen.tool) : undefined
-    if (chosen && isGraphic(chosen) && input) edit((now) => patchElement(now, chosen.id, { inputs: { ...chosen.inputs, [input]: photoRef(key) } }))
+    const holder = photoHolder(page, selected)
+    if (holder) edit((now) => patchElement(now, holder.id, { inputs: { ...holder.inputs, [photoInput(holder.tool)!]: photoRef(key) } }))
     else place({ kind: 'graphic', ...PHOTO, inputs: { [photoInput(PHOTO.tool)!]: photoRef(key) } })
   }
 

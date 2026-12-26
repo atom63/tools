@@ -367,6 +367,9 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
   const middle = { x: size.w / 2, y: size.h / 2 }
   // Words may be set in a frame far larger than the page, which does not say where they will stand.
   const loose = ({ id, rect }: Target) => (rect.w > canvas.width || rect.h > canvas.height) && resolved.elements.some((element) => element.id === id && element.kind === 'text')
+  /** Whether a text's frame runs off the page while its words stand on it: then the frame is no mark of what is chosen. */
+  const offPage = ({ x, y, w, h }: Rect) => x < 0 || y < 0 || x + w > canvas.width || y + h > canvas.height
+  const astray = (target: Target) => offPage(target.rect) && !offPage(target.touch) && resolved.elements.some(({ id, kind }) => id === target.id && kind === 'text')
   const waiting = targets.filter((target) => !layers.some((layer) => layer.id === target.id) && !loose(target))
 
   return (
@@ -503,7 +506,7 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
             <rect key={id} className="layout-canvas__waiting" x={rect.x} y={rect.y} width={rect.w} height={rect.h} />
           ))}
           {drawn ? <FrameBox className="layout-canvas__drawn" rect={frameRect(grid, drawn)} /> : null}
-          {chosen && !drawing && !playing ? <Selection target={chosen} px={px} still={tapOnly} pulling={pulling} /> : null}
+          {chosen && !drawing && !playing ? <Selection target={chosen} px={px} still={tapOnly} pulling={pulling} astray={astray(chosen)} /> : null}
         </svg>
       ) : null}
       {empty ? <div className="layout-canvas__empty"><div className="layout-canvas__hint">{empty}</div></div> : null}
@@ -538,9 +541,9 @@ function FrameBox({ rect, className }: { rect: Rect; className: string }) {
   return <rect className={className} x={rect.x} y={rect.y} width={rect.w} height={rect.h} />
 }
 
-/** The chosen element's frame with its handles, as large on screen at every zoom; without them when it is not moved by hand. */
-function Selection({ target, px: screen, still, pulling }: { target: Target; px: number; still?: boolean; pulling?: boolean }) {
-  const { rect, frame, zoom, locked, pull } = target
+/** The chosen element's frame with its handles, as large on screen at every zoom; without them when it is not moved by hand. Words whose frame runs `astray` off the page are marked where they stand. */
+function Selection({ target, px: screen, still, pulling, astray }: { target: Target; px: number; still?: boolean; pulling?: boolean; astray?: boolean }) {
+  const { rect, touch: ink, frame, zoom, locked, pull } = target
   const centre = centreOf(rect)
   const px = screen / (zoom || 1)
   const side = HANDLE.size * px
@@ -564,8 +567,8 @@ function Selection({ target, px: screen, still, pulling }: { target: Target; px:
   }
   return (
     <g className="layout-selection" data-locked={locked || undefined} transform={layerTransform({ ...target, frame: rect }) || undefined}>
-      <FrameBox className="layout-selection__frame" rect={rect} />
-      {frame && !locked && !still ? (
+      <FrameBox className="layout-selection__frame" rect={astray ? ink : rect} />
+      {frame && !locked && !still && !astray ? (
         <>
           <line className="layout-selection__stem" x1={centre.x} y1={rect.y} x2={centre.x} y2={rect.y - HANDLE.turn * px} />
           <g data-handle="turn">

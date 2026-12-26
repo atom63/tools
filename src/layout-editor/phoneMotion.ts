@@ -1,4 +1,5 @@
 import type { ParameterValue } from '../engine/parameterSchema'
+import type { Ease } from '../motion/curves'
 import { MOTION } from '../motion/tokens'
 import { frameRect, type Rect } from '../page/grid'
 import { cornersAt, formatShift, lettersTarget, movesAt, MOVE_RANGES, MOVES, moveTarget, parseTarget, setTimeline } from '../page/motion'
@@ -6,8 +7,9 @@ import { describe, homeAt, MIN_SEGMENT, presetSegment, readSegments, roomForNew,
 import type { AxisPage, ResolvedElement, ResolvedPage } from '../page/types'
 import { isClosed } from '../shape/warp'
 import { RATIO_SIZES } from '../tools/ratios'
-import { findTrack, frameCount, segmentAt, setTimelineEase, type Timeline, type Track } from '../tools/timeline'
-import { ownFrame } from './frames'
+import { findTrack, frameCount, segmentAt, setKey, setTimelineEase, timelineEase, type Timeline, type Track } from '../tools/timeline'
+import { patchOverride } from './document'
+import { ownFrame, upright } from './frames'
 import { holdStill, type Pose } from './moves'
 
 /*
@@ -40,6 +42,12 @@ export function travelOf(timeline: Timeline, id: string): Turn | undefined {
 /** What an element's movement opens on: what it has. */
 export const partOf = (timeline: Timeline, id: string): MotionPart => (wayOf(timeline, id, 'in') ? 'in' : travelOf(timeline, id) ? 'own' : wayOf(timeline, id, 'out') ? 'out' : 'in')
 
+/** The frame an end of its travel is at. */
+export function endFrame(timeline: Timeline, id: string, end: End): number | undefined {
+  const segment = travelOf(timeline, id)?.segment
+  return segment && (end === 'from' ? segment.a : segment.b % frameCount(timeline))
+}
+
 /** The timeline without the tracks that move the element as a whole; what changes inside a picture stays. */
 const withoutMoves = (timeline: Timeline, id: string): Timeline => ({ ...timeline, tracks: timeline.tracks.filter(({ target }) => parseTarget(target)?.id !== id && target !== lettersTarget(id) && target !== `${id}.corners`) })
 
@@ -51,7 +59,9 @@ export const isGround = ({ overrides }: Pick<ResolvedPage, 'overrides'>, element
 
 /** The element with this way in or out, or without one; undefined when there is no room for it. A travel makes way: an element has the one or the other. */
 export function setWay(page: ResolvedPage, id: string, way: Way, preset: Preset | undefined, distance?: number): Timeline | undefined {
-  const start = travelOf(page.timeline, id) && preset ? withoutMoves(page.timeline, id) : page.timeline
+  const left = travelOf(page.timeline, id) && preset ? withoutMoves(page.timeline, id) : page.timeline
+  // What was told to keep still for a while moves again when it gets a movement.
+  const start = preset ? { ...left, tracks: left.tracks.map((track) => (track.muted && parseTarget(track.target)?.id === id ? { ...track, muted: undefined } : track)) } : left
   const segments = readSegments(start, id)
   const turn = wayOf(start, id, way)
   const others = segments.filter((_, index) => index !== turn?.index)
@@ -61,11 +71,13 @@ export function setWay(page: ResolvedPage, id: string, way: Way, preset: Preset 
   const home = homeAt(start, id, way === 'in' ? span[1] : span[0], page.overrides[id])
   const far = distance ?? (turn && describe(turn.segment).distance) ?? farOf(page)
   const next = setSegments(start, id, [...others, presetSegment(id, way, preset, span, home, far)])
-  return start.tracks.length ? next : snappy(next)
+  return onCurve(page.timeline, start, next)
 }
 
 /** The curve movement starts with on a phone. */
-const snappy = (timeline: Timeline) => setTimelineEase(timeline, 'quint-out')
+const SNAPPY: Ease = 'quint-out'
+/** `next` on the curve the page had, which goes when all that moved is taken away before something else is added. */
+const onCurve = (was: Timeline, left: Timeline, next: Timeline) => (left.tracks.length ? next : setTimelineEase(next, was.tracks.length ? timelineEase(was) : SNAPPY))
 
 /** The element travelling up to its place, in the stead of its ways in and out. */
 export function addTravel(page: ResolvedPage, id: string): Timeline {
@@ -75,12 +87,15 @@ export function addTravel(page: ResolvedPage, id: string): Timeline {
   const a = Math.min(Math.round(MOTION.enter.stagger * start.fps), count - long)
   const { height } = RATIO_SIZES[page.canvas]
   const next = setSegments(start, id, [{ a, b: a + long, parts: [{ target: moveTarget(id, 'position'), a, b: a + long, from: formatShift({ x: 0, y: Math.round(height / 5) }), to: formatShift({ x: 0, y: 0 }) }] }])
-  return start.tracks.length ? next : snappy(next)
+  return onCurve(page.timeline, start, next)
 }
 
 export function removeTravel(timeline: Timeline, id: string): Timeline {
   const turn = travelOf(timeline, id)
-  return turn ? setSegments(timeline, id, readSegments(timeline, id).filter((_, index) => index !== turn.index)) : timeline
+  if (!turn) return timeline
+  const left = readSegments(timeline, id).filter((_, index) => index !== turn.index)
+  // With its last move goes what it held all the while.
+  return left.length ? setSegments(timeline, id, left) : withoutMoves(timeline, id)
 }
 
 /** Where a hand puts one end of the travel. What had been the same at both ends gets a travel of its own. */
@@ -104,14 +119,19 @@ export function setEnd(page: AxisPage, resolved: ResolvedPage, id: string, end: 
   }
   // Both ends in one place is no travel, and would be gone from under the hand.
   if (next.every(({ from, to }) => from === to)) return page
-  return setTimeline(page, setSegments(timeline, id, readSegments(timeline, id).map((segment, index) => (index === turn.index ? { ...segment, parts: next } : segment))))
+  const travelling = next.filter(({ from, to }) => from !== to)
+  const moved = setSegments(timeline, id, readSegments(timeline, id).map((segment, index) => (index === turn.index ? { ...segment, parts: travelling } : segment)))
+  // What is the same at both ends does not travel, but is still not as it rests.
+  const holding = next.filter((part) => !travelling.includes(part) && !moved.tracks.some(({ target }) => target === part.target))
+  return setTimeline(page, holding.reduce((now, { target, from }) => setKey(now, target, 0, from), moved))
 }
 
-/** The angle an element rests at, with every key of its turning along: a finger that turns it turns all of its movement. */
+/** The element turned, where it rests and with every key of its turning: a finger that turns it turns all of its movement. */
 export function turnWhole(page: AxisPage, timeline: Timeline, id: string, by: number): AxisPage {
   const target = moveTarget(id, 'rotate')
   const turned = (value: ParameterValue) => clamp(Number(value) + by, MOVE_RANGES.rotate)
-  return setTimeline(page, { ...timeline, tracks: timeline.tracks.map((track) => (track.target === target ? { ...track, keys: track.keys.map((key) => ({ ...key, value: turned(key.value) })) } : track)) })
+  const turnedPage = patchOverride(page, id, { rotate: upright((page.overrides?.[id]?.rotate ?? 0) + by) || undefined })
+  return setTimeline(turnedPage, { ...timeline, tracks: timeline.tracks.map((track) => (track.target === target ? { ...track, keys: track.keys.map((key) => ({ ...key, value: turned(key.value) })) } : track)) })
 }
 
 /** Whether an element is out of sight at a frame, or on its way. */
@@ -199,6 +219,6 @@ export function enterAll(page: ResolvedPage): Timeline {
     const home = homeAt(now, element.id, a + long, overrides[element.id])
     return setSegments(now, element.id, [presetSegment(element.id, 'in', entranceOf(page, element, rects.get(element.id)), [a, a + long], home, farOf(page))])
   }, start)
-  return start.tracks.length ? next : snappy(next)
+  return onCurve(page.timeline, start, next)
 }
 

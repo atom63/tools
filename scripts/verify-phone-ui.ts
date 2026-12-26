@@ -368,6 +368,13 @@ try {
   await gesture([hold], [[hold[0] + 15, hold[1] + 25]])
   const pulled = await frame()
   if (!near(pulled.x - starts.x, 15, 8) || !near(pulled.y - starts.y, 25, 8)) throw new Error(`a finger should drag the start of the path: ${JSON.stringify([starts, pulled])}`)
+  // While it plays the end is not in sight: a finger only brings it back.
+  await play.tap()
+  await pause.waitFor()
+  await gesture([hold], [[hold[0] - 20, hold[1] - 30]])
+  await play.waitFor()
+  const kept = await frame()
+  if (!near(kept.x, pulled.x) || !near(kept.y, pulled.y)) throw new Error('a drag while it plays should not move the start of the path')
   await tile('终点').tap()
   await page.waitForFunction((y) => Math.abs(document.querySelector('.layout-selection__frame')!.getBoundingClientRect().y - y) > 5, pulled.y)
   const ends = await frame()

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { LoopRange } from '../hooks/usePlayhead'
 import type { ResolvedPage } from '../page/types'
 import { frameCount, type Timeline } from '../tools/timeline'
-import { restFrame, travelOf, type End } from './phoneMotion'
+import { endFrame, restFrame, type End } from './phoneMotion'
 import type { Playhead } from './playhead'
 
 /** The end of whose travel is in hand. */
@@ -17,6 +17,8 @@ export interface PhoneLoop {
   once?: LoopRange
   /** All of it, over and over. */
   play: () => void
+  /** The same to show what became of the page, but not to who wants less motion. */
+  show: () => void
   /** Frames a to b once, with a little before and after; then the page is whole again. Not for who wants less motion. */
   look: (a: number, b: number) => void
   /** The same, once a value has stopped changing. */
@@ -32,15 +34,24 @@ const LEAD = 0.1
 const REST = 0.4
 const SETTLED = 0.35
 
+const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
 /** The loop on a phone: it stands where the page is whole, unless it plays, or a hand holds it somewhere. */
 export function usePhoneLoop({ resolved, playhead, playing, onPlaying, posing, selected }: { resolved?: ResolvedPage; selected?: string; playhead: Playhead; playing: boolean; onPlaying: (playing: boolean) => void; posing?: Posing }): PhoneLoop {
   const [once, setOnce] = useState<LoopRange>()
   const [held, setHeld] = useState<{ timeline: Timeline; selected?: string }>()
   const waiting = useRef<number>(undefined)
-  useEffect(() => () => window.clearTimeout(waiting.current), [])
+  useEffect(() => {
+    // A look that waits for a value to settle is off once a hand does something else.
+    const drop = () => window.clearTimeout(waiting.current)
+    window.addEventListener('pointerdown', drop, true)
+    return () => {
+      drop()
+      window.removeEventListener('pointerdown', drop, true)
+    }
+  }, [])
   const timeline = resolved?.timeline
-  const travel = timeline && posing && travelOf(timeline, posing.id)
-  const end = travel && (posing.end === 'from' ? travel.segment.a : travel.segment.b % frameCount(timeline))
+  const end = timeline && posing && endFrame(timeline, posing.id, posing.end)
   const rest = !resolved ? 0 : (end ?? restFrame(resolved))
   const holding = !!held && held.timeline === timeline && held.selected === selected
   useEffect(() => {
@@ -60,7 +71,7 @@ export function usePhoneLoop({ resolved, playhead, playing, onPlaying, posing, s
     onPlaying(true)
   }
   function look(a: number, b: number) {
-    if (!timeline || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return pause()
+    if (!timeline || calm()) return pause()
     const last = frameCount(timeline) - 1
     const from = Math.min(last - 1, Math.max(0, Math.round(a - LEAD * timeline.fps)))
     start({ start: from, end: Math.min(last, Math.max(from + 1, Math.round(b + REST * timeline.fps))) })
@@ -69,6 +80,7 @@ export function usePhoneLoop({ resolved, playhead, playing, onPlaying, posing, s
     playing,
     once,
     play: () => start(),
+    show: () => (calm() ? pause() : start()),
     look,
     lookSoon(a, b) {
       pause()

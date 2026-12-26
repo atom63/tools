@@ -66,6 +66,37 @@ export const properties: Property[] = [
         assert(near(now.position?.x ?? 0, x) && near(now.position?.y ?? 0, y) && near(now.scale ?? 1, scale / 10) && near(now.rotate ?? 0, rotate), `the ${end} is not where it was put: ${JSON.stringify(now)}`)
         const then = at(after, of, other)
         assert(near(then.position?.x ?? 0, was.position?.x ?? 0) && near(then.position?.y ?? 0, was.position?.y ?? 0) && near(then.scale ?? 1, was.scale ?? 1), 'the other end moved along')
+        // The same at both ends holds all the way.
+        const both = read(setEnd(setTimeline(still, after.timeline), after, of, end === 'from' ? 'to' : 'from', { scale: scale / 10, rotate }))
+        if (!travelOf(both.timeline, of)) return
+        for (const frame of [a, b]) assert(near(at(both, of, frame).scale ?? 1, scale / 10) && near(at(both, of, frame).rotate ?? 0, rotate), `what both ends share is lost at frame ${frame}`)
+      }),
+  },
+  {
+    name: 'phone motion: the curve of the page stays when all that moves is set anew',
+    fix: 'the curve went back to the first one when everything came in again, or the only thing that moved was set by hand',
+    check: () =>
+      holds(fc.record({ ease: fc.constantFrom(...CURVES), id, preset }), 200, ({ ease, id: of, preset: choice }) => {
+        const page = read(still)
+        const all = withTimeline(page, setTimelineEase(enterAll(page), ease))
+        assert(timelineEase(enterAll(all)) === ease, 'coming in again changed the curve')
+        const one = withTimeline(page, setTimelineEase(setWay(page, of, 'in', choice)!, ease))
+        const travel = withTimeline(page, addTravel(one, of))
+        assert(timelineEase(travel.timeline) === ease, 'a path by hand changed the curve')
+        assert(timelineEase(setWay(travel, of, 'in', choice)!) === ease, 'a way in changed the curve')
+      }),
+  },
+  {
+    name: 'phone motion: an element that was turned keeps its angle when its movement goes',
+    fix: 'the angle two fingers had set was only in the keys, and went with them',
+    check: () =>
+      holds(fc.record({ id, by: fc.integer({ min: -90, max: 90 }), second: fc.constantFrom(undefined, 'rise' as const) }), 200, ({ id: of, by, second }) => {
+        const page = read(still)
+        const entered = setTimeline(still, setWay(page, of, 'in', 'turn')!)
+        const turned = turnWhole(entered, read(entered).timeline, of, by)
+        const after = read(setTimeline(turned, setWay(read(turned), of, 'in', second)!))
+        const angle = at(after, of, restFrame(after)).rotate ?? after.overrides[of]?.rotate ?? 0
+        assert(near(angle, by), `turned by ${by}, it rests at ${angle}`)
       }),
   },
   {

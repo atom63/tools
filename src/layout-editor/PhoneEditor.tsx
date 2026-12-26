@@ -233,7 +233,7 @@ export function PhoneEditor({ playhead, playing, onPlaying, posing, onPosing, ti
   function finish() {
     leave()
     if (!inMotion || open?.settings || open?.back) return
-    if (moves) loop.play()
+    if (moves) loop.show()
     else loop.pause()
   }
   function openMotion(id: string, part?: MotionPart) {
@@ -254,7 +254,7 @@ export function PhoneEditor({ playhead, playing, onPlaying, posing, onPosing, ti
     }
     const next = what === 'enter' ? enterAll(resolved) : sweeps ? removeTrack(timeline, LIGHT_TARGET) : sweepLight(timeline)
     editor.edit((now) => setTimeline(now, next))
-    if (next.tracks.length) loop.play()
+    if (next.tracks.length) loop.show()
     else loop.pause()
   }
   /** What the curve is looked at on: the movement it was opened from, or the whole loop. */

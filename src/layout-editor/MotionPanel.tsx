@@ -296,7 +296,7 @@ export function LengthPart({ editor: { resolved, edit }, loop }: PartProps) {
         onValueChange={([next]) => {
           if (!next) return
           edit((now) => setTimeline(now, setSeconds(timeline, Number(next))))
-          loop.play()
+          loop.show()
         }}
       >
         {TIMELINE_SECONDS.map((seconds) => (

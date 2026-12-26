@@ -22,7 +22,7 @@ import { Library, LibraryRail, type LibraryProps } from '../layout-editor/Librar
 import { carriedItem, carriesItem, type LibraryItem } from '../layout-editor/libraryItem'
 import { INNER_TABS, LIBRARY_TABS, type LibraryTab } from '../layout-editor/libraryTabs'
 import { isMoving, poseAt, setMove } from '../layout-editor/moves'
-import { setEnd } from '../layout-editor/phoneMotion'
+import { endFrame, setEnd } from '../layout-editor/phoneMotion'
 import type { Posing } from '../layout-editor/usePhoneLoop'
 import { Notices } from '../layout-editor/Notices'
 import { PhoneEditor } from '../layout-editor/PhoneEditor'
@@ -606,7 +606,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
       pulling={!!selected && pulled === selected}
       onDraw={onDraw}
       zoomSlot={zoomSlot}
-      touch={compact ? { onDuplicate: duplicate, onRemove: remove, end: posing && { id: posing.id, set: (now, before, pose) => setEnd(now, before, posing.id, posing.end, pose) } } : undefined}
+      touch={compact ? { onDuplicate: duplicate, onRemove: remove, end: posing && { id: posing.id, frame: (resolved && endFrame(resolved.timeline, posing.id, posing.end)) ?? 0, set: (now, before, pose) => setEnd(now, before, posing.id, posing.end, pose) } } : undefined}
       onOpen={(id) => {
         setSelected(id)
         const element = page.elements.find((item) => item.id === id)

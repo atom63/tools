@@ -56,6 +56,8 @@ interface LayoutCanvasProps {
 /** The end of an element's travel that is up for the hand: only that element moves then, and what the hand does goes to that end. */
 export interface TravelEnd {
   id: string
+  /** Where in the loop it is. */
+  frame: number
   /** The page with this end there: `resolved` is the same page as it was before. */
   set: (page: AxisPage, resolved: ResolvedPage, pose: Partial<Pose>) => AxisPage
 }
@@ -304,6 +306,8 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
     if (gesture.current && fingers.current.size !== 2) return
     if (fingers.current.size > 1) return onSecondFinger(gesture.current)
     if (event.button === 0) onPause()
+    // Somewhere on the way the end in hand is not to be seen: the first touch brings it back, the next one holds it.
+    if (end && (playing || frame !== end.frame)) return playhead.seek(end.frame)
     const from = canvasPoint(screen)
     const start = { pointers: [event.pointerId], from, screen, moved: false, base: page, all: all!, outside, timeline: resolved.timeline }
     if (event.button === 1) {

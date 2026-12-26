@@ -9,6 +9,8 @@ export interface AgentRequest {
   selected?: string
   /** The conversation this goes on with, as the last `done` named it. */
   session?: string
+  /** Locked elements the person lets it change this once; they are unlocked in what it writes. */
+  unlock?: string[]
 }
 
 /** What an edit is about: elements by id, and the page's own fields (`paper`, `palette`); neither when it adds something. */
@@ -29,7 +31,7 @@ export type AgentEvent =
       session?: string
       /** The page was written. */
       changed: boolean
-      /** Locked elements it had changed, which were put back. */
+      /** Locked elements the request is about: it left them alone, or had changed them and they were put back. */
       kept: string[]
       /** What the change left wrong by the measures of `axis inspect`; missing where the page could not be measured. */
       left?: string[]
@@ -41,10 +43,16 @@ export type AgentEvent =
       usd?: number
       turns?: number
     }
-  | { kind: 'error'; reason: AgentFailure; message: string }
+  | { kind: 'error'; reason: AgentFailure; message: string; /** When a limit ends, as Claude Code says it. */ resets?: string }
 
 /**
  * `missing`: there is no `claude` on this computer. `signedOut`: it has no sign-in. `moved`: the page changed while the
- * agent worked, so its version was not written. `invalid`: what it wrote is no page. `failed`: anything else.
+ * agent worked, so its version was not written. `invalid`: what it wrote is no page. `limit`: the person's Claude usage
+ * is used up. `failed`: anything else.
  */
-export type AgentFailure = 'missing' | 'signedOut' | 'moved' | 'invalid' | 'failed'
+export type AgentFailure = 'missing' | 'signedOut' | 'moved' | 'invalid' | 'limit' | 'failed'
+
+/** What `GET /__axis/agent` says: why Claude Code cannot be asked here, where it cannot. */
+export interface AgentReady {
+  not?: Extract<AgentFailure, 'missing' | 'signedOut'>
+}

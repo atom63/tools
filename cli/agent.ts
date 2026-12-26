@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process'
+import { execFile, spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdir, readdir, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import type { Plugin } from 'vite'
-import type { AgentEvent, AgentFailure, AgentRequest } from '../src/workspace/agentEvents'
+import type { AgentEvent, AgentFailure, AgentReady, AgentRequest } from '../src/workspace/agentEvents'
 import { EditStream, type StreamEvent } from './agentEdits'
 import { body, configPath, Refused, writeWhole } from './workspace'
 
@@ -72,6 +72,36 @@ export function newFindings(before: string[], now: string[]): string[] {
   return now.filter((line) => !known.has(bare(line)))
 }
 
+/** How the last line of an answer begins that names the locked elements a request needs. */
+const LOCKED = 'LOCKED:'
+/** An answer without that line, and the ids in it. */
+export function lockedIn(answer: string): { text: string; ids: string[] } {
+  const at = answer.lastIndexOf(LOCKED)
+  if (at < 0 || (at > 0 && answer[at - 1] !== '\n')) return { text: answer, ids: [] }
+  const ids = answer.slice(at + LOCKED.length).split(',').map((id) => id.trim().replace(/^["'`]|["'`.]$/g, '')).filter(Boolean)
+  return { text: answer.slice(0, at).trim(), ids }
+}
+
+/** The page with the locks of `ids` taken off. */
+function unlocked(text: string, ids: string[]): string {
+  const page = JSON.parse(text) as Json
+  const overrides = page.overrides as Record<string, Json | undefined> | undefined
+  if (!ids.some((id) => overrides?.[id]?.locked)) return text
+  for (const id of ids) {
+    if (!overrides?.[id]?.locked) continue
+    delete overrides[id].locked
+    if (!Object.keys(overrides[id]).length) delete overrides[id]
+  }
+  return `${JSON.stringify(page, null, 2)}\n`
+}
+
+/** When a used-up limit ends, from what Claude Code says about it ("… · resets 3pm (America/Los_Angeles)"); undefined where it is no such message. */
+export function limitIn(message: string): { resets?: string } | undefined {
+  if (!/\bhit your\b.*\blimit\b|\busage limit\b|\bout of usage credits\b/i.test(message)) return undefined
+  const resets = /\bresets\s+(?:at\s+)?([^·|\n(]+)/i.exec(message)?.[1].trim()
+  return resets ? { resets } : {}
+}
+
 let instructions: Promise<string> | undefined
 /** What the agent is told: how a page file is written, from the guide every agent reads, and what it accepts. */
 function told() {
@@ -82,7 +112,7 @@ function told() {
     if (!accepted.ok) throw new Error(accepted.out)
     return `You change one poster for the person who has it open in the ATOM63 Tools layout editor.
 
-The poster is ${COPY} in the working folder. For every request: read it (it may have changed since you last did), change it with as few edits as the request needs, and stop. Put several changes into one round of Edit calls. Leave everything you were not asked to change as it is. An element whose override says "locked": true was set by hand: never change it, and say so if the request is about it. You have no other files or tools and cannot see the poster; the studio draws and measures it when you stop, and may come back once with what is wrong.
+The poster is ${COPY} in the working folder. For every request: read it (it may have changed since you last did), change it with as few edits as the request needs, and stop. Put several changes into one round of Edit calls. Leave everything you were not asked to change as it is. An element whose override says "locked": true was set by hand: never change it. If the request needs a locked element changed, do the rest of it, say so, and end your answer with a line of its own: ${LOCKED} and the ids, separated by commas. You have no other files or tools and cannot see the poster; the studio draws and measures it when you stop, and may come back once with what is wrong.
 
 Write nothing before or between the edits, and do not think aloud: your answer at the end is all the person reads. Answer in the language the request is written in, also when you refuse (a Chinese request gets a Chinese answer), in one or two short, plain sentences that say what is different now on the poster, without file names, ids or numbers of canvas pixels. If the request cannot be done in the file, change nothing and say why. If it is a question, answer it and change nothing.
 
@@ -114,9 +144,11 @@ function environment() {
 
 class Failure extends Error {
   readonly reason: AgentFailure
-  constructor(reason: AgentFailure, message: string) {
+  readonly resets?: string
+  constructor(reason: AgentFailure, message: string, resets?: string) {
     super(message)
     this.reason = reason
+    this.resets = resets
   }
 }
 
@@ -124,6 +156,8 @@ interface Ran {
   session?: string
   usd?: number
   turns?: number
+  /** Locked elements it says the request needs. */
+  needs: string[]
 }
 
 /** One request to Claude Code in `folder`; `tell` hears of what it does. Aborting `signal` ends it. */
@@ -154,6 +188,8 @@ async function ask(folder: string, request: AgentRequest, tell: (event: AgentEve
   child.stdin.end(request.selected ? `${request.text}\n\n(Chosen in the editor: ${JSON.stringify(request.selected)})` : request.text)
   let result: Json | undefined
   let signedOut = false
+  let limited = false
+  let needs: string[] = []
   for await (const line of createInterface({ input: child.stdout })) {
     let message: Json
     try {
@@ -174,17 +210,25 @@ async function ask(folder: string, request: AgentRequest, tell: (event: AgentEve
     if (message.type === 'assistant') {
       signedOut ||= message.error === 'authentication_failed'
       const { content } = message.message as { content?: { type: string; text?: string }[] }
+      limited ||= message.error === 'rate_limit' || message.error === 'billing_error'
       if (message.error) continue
       for (const part of content ?? []) {
-        if (part.type === 'text' && part.text?.trim()) tell({ kind: 'say', text: part.text.trim() })
+        if (part.type !== 'text' || !part.text?.trim()) continue
+        const { text, ids } = lockedIn(part.text.trim())
+        if (ids.length) needs = ids
+        if (text) tell({ kind: 'say', text })
       }
     }
     if (message.type === 'result') result = message
   }
   const code = await ended
   if (signedOut) throw new Failure('signedOut', String(result?.result ?? complaint))
-  if (code !== 0 || !result || result.is_error) throw new Failure('failed', String(result?.result ?? (complaint.trim() || `claude ended with ${code}`)))
-  return { session: result.session_id as string, usd: result.total_cost_usd as number, turns: result.num_turns as number }
+  if (code !== 0 || !result || result.is_error) {
+    const said = String(result?.result ?? (complaint.trim() || `claude ended with ${code}`))
+    const limit = limitIn(said) ?? (limited ? {} : undefined)
+    throw new Failure(limit ? 'limit' : 'failed', said, limit?.resets)
+  }
+  return { session: result.session_id as string, usd: result.total_cost_usd as number, turns: result.num_turns as number, needs }
 }
 
 interface Worked {
@@ -252,7 +296,13 @@ async function work(absolute: string, text: string, request: AgentRequest, befor
   return { text: first.next, kept: first.kept, ran, left: first.used, repaired: false }
 }
 
-const failure = (error: unknown): AgentEvent => ({ kind: 'error', reason: error instanceof Failure ? error.reason : 'failed', message: error instanceof Error ? error.message : String(error) })
+/** What `done` says of a run on the page `text`: the elements that are locked there and stood in its way, by its word or by what was put back. */
+function ranOn({ needs, ...ran }: Ran, kept: string[], text: string) {
+  const { overrides } = JSON.parse(text) as { overrides?: Record<string, { locked?: boolean } | undefined> }
+  return { ...ran, kept: [...new Set([...kept, ...needs.filter((id) => overrides?.[id]?.locked)])] }
+}
+
+const failure = (error: unknown): AgentEvent => ({ kind: 'error', ...(error instanceof Failure ? { reason: error.reason, resets: error.resets } : { reason: 'failed' as const }), message: error instanceof Error ? error.message : String(error) })
 
 /** Asks for a change to the page at `absolute` and writes it there once it is whole; nothing is written on a failure or a stop. */
 export async function changePage(absolute: string, request: AgentRequest, tell: (event: AgentEvent) => void, signal: AbortSignal): Promise<void> {
@@ -261,14 +311,16 @@ export async function changePage(absolute: string, request: AgentRequest, tell: 
     const text = await readFile(absolute, 'utf8')
     const base = (await stat(absolute)).mtimeMs
     // Measured while the agent reads, so it costs no wait.
-    const { ran, kept, left, repaired, text: next } = await work(absolute, text, request, findings(absolute, signal), tell, signal)
+    const open = request.unlock?.length ? unlocked(text, request.unlock) : text
+    const { ran, kept, left, repaired, text: next } = await work(absolute, open, request, findings(absolute, signal), tell, signal)
     signal.throwIfAborted()
-    const changed = next !== text
+    // Unlocked and then not changed, it stays as it was, lock and all.
+    const changed = next !== open
     if (changed) {
       if ((await stat(absolute).catch(() => undefined))?.mtimeMs !== base) throw new Failure('moved', 'the page changed meanwhile')
       await writeWhole(absolute, next)
     }
-    tell({ kind: 'done', ...ran, changed, kept, left, repaired, ms: Date.now() - began })
+    tell({ kind: 'done', ...ranOn(ran, kept, open), changed, left, repaired, ms: Date.now() - began })
   } catch (error) {
     if (!signal.aborted) tell(failure(error))
   }
@@ -302,7 +354,7 @@ export async function makeVersions(absolute: string, request: AgentRequest, tell
         signal.throwIfAborted()
         const changed = next !== text
         if (changed) await writeFile(path, next, { flag: 'wx' })
-        hear({ kind: 'done', ...ran, changed, kept, left, repaired, ms: Date.now() - began })
+        hear({ kind: 'done', ...ranOn(ran, kept, text), changed, left, repaired, ms: Date.now() - began })
       } catch (error) {
         if (!signal.aborted) hear(failure(error))
       }
@@ -311,18 +363,35 @@ export async function makeVersions(absolute: string, request: AgentRequest, tell
   return paths
 }
 
-/** `POST /__axis/agent?path=` for the folder at `root`; other requests go to `next`. Closing the request stops the agent. */
+/** Whether Claude Code is on this computer and signed in, by its own word. What it does not say is no reason to stop anyone. */
+function ready(): Promise<AgentReady> {
+  return new Promise((done) => {
+    const child = execFile(program(), ['auth', 'status'], { cwd: tmpdir(), env: environment(), timeout: 5000 }, (error, stdout) => {
+      if (error?.code === 'ENOENT') return done({ not: 'missing' })
+      done(/"loggedIn":\s*false/.test(stdout) ? { not: 'signedOut' } : {})
+    })
+    child.stdin?.end()
+  })
+}
+
+/** `POST /__axis/agent?path=`, and `GET /__axis/agent`, whether it can be asked, for the folder at `root`; other requests go to `next`. Closing the request stops the agent. */
 export function agentHandler(root: string): (req: IncomingMessage, res: ServerResponse, next: () => void) => void {
   const folder = resolve(root)
   const busy = new Set<string>()
   const handle = async (req: IncomingMessage, res: ServerResponse, path: string | null) => {
-    if (req.method !== 'POST') throw new Refused(405, 'POST only')
+    if (req.method === 'GET') {
+      res.setHeader('content-type', 'application/json; charset=utf-8')
+      res.end(JSON.stringify(await ready()))
+      return
+    }
+    if (req.method !== 'POST') throw new Refused(405, 'GET and POST only')
     // It spends the person's own Claude usage: a page of another site must not be able to ask.
     const { origin, host } = req.headers
     if (!origin || new URL(origin).host !== host || req.headers['content-type'] !== 'application/json') throw new Refused(403, 'only the studio may ask')
     const { absolute } = configPath(folder, path)
     const request = JSON.parse((await body(req)).toString('utf8')) as AgentRequest
     if (typeof request.text !== 'string' || !request.text.trim()) throw new Refused(400, 'text is required')
+    if (request.unlock !== undefined && !(Array.isArray(request.unlock) && request.unlock.every((id) => typeof id === 'string'))) throw new Refused(400, 'unlock is a list of ids')
     if (busy.has(absolute)) throw new Refused(409, 'the agent is still at work on this page')
     busy.add(absolute)
     const stop = new AbortController()

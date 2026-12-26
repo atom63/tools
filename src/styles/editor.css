@@ -138,8 +138,94 @@
   font-size: --theme(--text-xs);
 }
 
-.agent-panel__step {
+.agent-answer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--a63-spacing-item);
+}
+
+.agent-answer__said,
+.agent-card__why {
+  margin: 0;
+}
+
+/* Where a request stands: its mark in the colour of the state, its words in the text colour. */
+.agent-status {
   display: inline-flex;
+  align-items: center;
+  gap: var(--a63-spacing-item);
+  font-size: --theme(--text-sm);
+  font-weight: 500;
+}
+
+.agent-status > svg {
+  flex: none;
+  color: var(--a63-text-secondary);
+}
+
+.agent-status[data-is='done'] > svg {
+  color: var(--a63-text-success);
+}
+
+.agent-status[data-is='trouble'] > svg {
+  color: var(--a63-text-danger);
+}
+
+.agent-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--a63-spacing-item);
+}
+
+/* What a change did: the two pictures, the list, the way back. */
+.agent-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--a63-spacing-group);
+  padding: var(--a63-spacing-inset);
+}
+
+.agent-card__pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--a63-spacing-item);
+}
+
+.agent-card__pair > figure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--a63-spacing-tight);
+  margin: 0;
+}
+
+.agent-card__pair figcaption {
+  color: var(--a63-text-secondary);
+  font-size: --theme(--text-xs);
+}
+
+.page-thumb {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  border-radius: --theme(--radius-sm);
+  background: var(--a63-surface-page);
+}
+
+.agent-card__changes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--a63-spacing-tight);
+  margin: 0;
+  padding: 0;
+  font-size: --theme(--text-sm);
+  list-style: none;
+}
+
+.agent-card__foot {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--a63-spacing-item);
 }

@@ -30,12 +30,27 @@ const standIn = join(root, 'claude.mjs')
 writeFileSync(
   standIn,
   `#!/usr/bin/env node
-import { readFileSync, writeFileSync } from 'node:fs'
-for await (const _ of process.stdin);
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+if (process.argv[2] === 'auth') {
+  console.log(JSON.stringify({ loggedIn: existsSync(process.env.AXIS_WORKSPACE + '/signed-in') }))
+  process.exit()
+}
+let asked = ''
+for await (const chunk of process.stdin) asked += chunk
 const say = (value) => console.log(JSON.stringify(value))
 const wait = (ms) => new Promise((done) => setTimeout(done, ms))
 const event = (value) => say({ type: 'stream_event', event: { index: 0, ...value } })
-const [before, after] = ['"size": 60', '"size": 110']
+if (asked.startsWith('limit')) {
+  say({ type: 'result', is_error: true, result: "You've hit your limit · resets 3pm (America/Los_Angeles)" })
+  process.exit(1)
+}
+const small = asked.startsWith('small')
+if (small && readFileSync('page.axis.json', 'utf8').includes('"locked": true')) {
+  say({ type: 'assistant', message: { content: [{ type: 'text', text: 'The small line is locked.\\nLOCKED: small' }] } })
+  say({ type: 'result', is_error: false, result: '', session_id: 'one', total_cost_usd: 0.01, num_turns: 1 })
+  process.exit()
+}
+const [before, after] = small ? ['"size": 40', '"size": 90'] : ['"size": 60', '"size": 110']
 event({ type: 'message_start' })
 event({ type: 'content_block_start', content_block: { type: 'tool_use', name: 'Edit' } })
 event({ type: 'content_block_delta', delta: { type: 'input_json_delta', partial_json: '{"old_string":' + JSON.stringify(before) + ',' } })
@@ -91,6 +106,14 @@ try {
   await page.getByText('leap', { exact: true }).first().click({ timeout: 30_000 })
   await page.locator('.layout-canvas__art [data-element="title"]').waitFor({ timeout: 30_000 })
 
+  await check('without a sign-in the conversation says so, and goes on once there is one', async () => {
+    await talk.getByText(/Claude Code 还没登录|Claude Code is not signed in/).waitFor()
+    await shot('0-signed-out')
+    writeFileSync(join(root, 'signed-in'), '')
+    await button(talk, '登录好了，再试', 'Signed in, try again').click()
+    await talk.getByText(/说一句要改什么|Say what to change, and/).waitFor()
+  })
+
   await check('the bar stands at each chosen element, whole within the canvas', async () => {
     for (const id of ['title', 'line']) {
       await press(id)
@@ -99,6 +122,7 @@ try {
       await shot(`1-bar-${id}`)
     }
     if (!(await talk.isVisible())) throw new Error('the conversation gave way')
+    if ((await boxOf(bar)).height > 48) throw new Error('the bar is not one row')
   })
 
   await check('all settings lie over the canvas, are dragged by their bar, and pin beside the conversation', async () => {
@@ -122,6 +146,8 @@ try {
     await panel.waitFor({ state: 'detached' })
     const column = page.getByRole('region', { name: /^(设置|Settings)$/ })
     if (!(await column.isVisible()) || !(await talk.isVisible())) throw new Error('the pinned settings and the conversation are not both there')
+    const [left, right] = [await boxOf(column), await boxOf(talk)]
+    if (left.x + left.width > right.x + 1 || Math.abs(left.y - right.y) > 1) throw new Error('the pinned settings do not stand beside the conversation')
     await shot('3-pinned')
     await button(column, '关闭', 'Close').click()
   })
@@ -151,6 +177,45 @@ try {
     await page.locator('.agent-marks[data-phase="done"]').waitFor({ timeout: 60_000 })
     if (onDisk().elements[1].size !== 110) throw new Error('the change is not in the file')
     await shot('7-done')
+  })
+
+  await check('the change is a card with both pictures, and is taken back and brought back there', async () => {
+    const card = talk.locator('.agent-card')
+    await card.getByText(/60.*110/).waitFor()
+    await card.locator('img.page-thumb').nth(1).waitFor({ timeout: 15_000 })
+    await shot('8-card')
+    await button(card, '撤回', 'Take back').click()
+    await button(talk, '恢复', 'Bring back').click()
+    await card.waitFor()
+    await page.waitForTimeout(800)
+    if (onDisk().elements[1].size !== 110) throw new Error('what was brought back is not in the file')
+  })
+
+  await check('what is locked waits for a yes, and then changes', async () => {
+    const field = talk.getByRole('textbox')
+    await field.fill('small text larger')
+    await field.press('Enter')
+    const yes = button(talk, '解开，接着改', 'Unlock and change')
+    await yes.waitFor({ timeout: 30_000 })
+    if (await talk.getByText(/LOCKED:/).count()) throw new Error('the line for the studio is read out')
+    await shot('9-locked')
+    await yes.click()
+    await talk.getByText(/40.*90/).waitFor({ timeout: 60_000 })
+    if (onDisk().elements[2].size !== 90) throw new Error('the unlocked change is not in the file')
+    await page.waitForTimeout(600)
+    const [end, below] = [await boxOf(button(talk, '撤回', 'Take back')), await boxOf(field)]
+    if (end.y + end.height > below.y) throw new Error('the new card is not scrolled into view')
+    if ((await talk.getByText('small text larger').count()) !== 1) throw new Error('the request is said twice')
+    if (await page.locator('[data-slot="toast"]').count()) throw new Error('the agent’s own change is announced as a surprise')
+    await shot('10-unlocked')
+  })
+
+  await check('a used-up limit says when it ends', async () => {
+    const field = talk.getByRole('textbox')
+    await field.fill('limit')
+    await field.press('Enter')
+    await talk.getByText(/3pm/).waitFor({ timeout: 30_000 })
+    await shot('11-limit')
   })
 
   if (errors.length) throw new Error(errors.join('\n'))

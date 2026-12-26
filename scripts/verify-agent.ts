@@ -4,7 +4,7 @@ import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { agentHandler, makeVersions, newFindings } from '../cli/agent'
+import { agentHandler, limitIn, lockedIn, makeVersions, newFindings } from '../cli/agent'
 import { changedOn, EditStream, placeOf } from '../cli/agentEdits'
 import type { AgentEvent } from '../src/workspace/agentEvents'
 
@@ -33,6 +33,10 @@ writeFileSync(
   standIn,
   `#!/usr/bin/env node
 import { readFileSync, writeFileSync } from 'node:fs'
+if (process.argv[2] === 'auth') {
+  console.log(JSON.stringify({ loggedIn: false }, null, 2))
+  process.exit(1)
+}
 let asked = ''
 for await (const chunk of process.stdin) asked += chunk
 const say = (value) => console.log(JSON.stringify(value))
@@ -55,7 +59,7 @@ const outside = ${JSON.stringify(file)}
 if (asked.startsWith('The studio drew')) asked = 'p.elements[0].frame.rows = [1, 4]'
 const broken = await eval('(async () => {' + asked.split('\\n\\n(')[0] + '})()')
 writeFileSync('page.axis.json', broken ?? JSON.stringify(p, null, 2) + '\\n')
-say({ type: 'assistant', message: { content: [{ type: 'text', text: 'key ' + process.env.ANTHROPIC_API_KEY }] } })
+say({ type: 'assistant', message: { content: [{ type: 'text', text: 'key ' + process.env.ANTHROPIC_API_KEY + (asked.includes('needs small') ? '\\nLOCKED: small, title' : '') }] } })
 say({ type: 'result', is_error: false, result: '', session_id: process.argv.includes('--resume') ? 'again' : 'first', total_cost_usd: 0.01, num_turns: 2 })
 `,
 )
@@ -67,11 +71,11 @@ const handler = agentHandler(root)
 const server = createServer((req, res) => handler(req, res, () => res.end('next')))
 await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
 const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
-const post = (text: string, options: { path?: string; origin?: string; type?: string; session?: string; signal?: AbortSignal } = {}) =>
+const post = (text: string, options: { path?: string; origin?: string; type?: string; session?: string; unlock?: string[]; signal?: AbortSignal } = {}) =>
   fetch(`${base}/__axis/agent?path=${encodeURIComponent(options.path ?? 'a.axis.json')}`, {
     method: 'POST',
     headers: { origin: options.origin ?? base, 'content-type': options.type ?? 'application/json' },
-    body: JSON.stringify({ text, session: options.session }),
+    body: JSON.stringify({ text, session: options.session, unlock: options.unlock }),
     signal: options.signal,
   })
 const ask = async (...args: Parameters<typeof post>) => {
@@ -110,6 +114,29 @@ try {
       assert.deepEqual(read().overrides, start.overrides)
       assert.equal(read().elements[0].size, 400, 'the rest of the change stays')
     }
+  })
+
+  await check('what a request needs unlocked is named, and opens on the person’s word alone', async () => {
+    assert.deepEqual(lockedIn('Done.\nLOCKED: `a`, b.'), { text: 'Done.', ids: ['a', 'b'] })
+    assert.deepEqual(lockedIn('It is LOCKED: no'), { text: 'It is LOCKED: no', ids: [] })
+    const events = await ask('/* needs small */ 0')
+    const done = events.at(-1)
+    assert.ok(done?.kind === 'done' && !done.changed && done.kept.join() === 'small', 'an element that is not locked is no obstacle')
+    assert.ok(events.some((event) => event.kind === 'say' && event.text === 'key undefined'), 'the line for the studio is not read out')
+    const opened = (await ask('p.elements[1].size = 90', { unlock: ['small'] })).at(-1)
+    assert.ok(opened?.kind === 'done' && opened.changed && opened.kept.length === 0)
+    assert.equal(read().elements[1].size, 90)
+    assert.deepEqual(read().overrides, {})
+    put()
+    await ask('0', { unlock: ['small'] })
+    assert.deepEqual(read(), start, 'unlocked for nothing, it stays locked')
+  })
+
+  await check('a used-up limit is told from other failures, with its end', () => {
+    assert.deepEqual(limitIn("You've hit your limit · resets 3pm (America/Los_Angeles)"), { resets: '3pm' })
+    assert.deepEqual(limitIn("You've hit your weekly limit"), {})
+    assert.equal(limitIn('claude ended with 1'), undefined)
+    return Promise.resolve()
   })
 
   await check('an unusable page is not written', async () => {
@@ -194,10 +221,13 @@ try {
     assert.equal((await post('x', { path: 'claude.mjs' })).status, 403)
   })
 
-  await check('a computer without Claude Code is told so', async () => {
+  await check('a computer without Claude Code, or without a sign-in, is told so', async () => {
+    const ready = async () => (await fetch(`${base}/__axis/agent`)).json()
+    assert.deepEqual(await ready(), { not: 'signedOut' })
     process.env.AXIS_AGENT = join(root, 'nowhere')
     const failed = (await ask('x')).at(-1)
     assert.ok(failed?.kind === 'error' && failed.reason === 'missing')
+    assert.deepEqual(await ready(), { not: 'missing' })
   })
 } finally {
   server.close()

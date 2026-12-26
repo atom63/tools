@@ -570,7 +570,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
 
   const agent = source ? (
     <div className="editor-column">
-      <AgentPanel talk={talk} canUndo={editor.canUndo} chosen={chosen?.id} />
+      <AgentPanel talk={talk} chosen={chosen?.id} />
     </div>
   ) : undefined
 

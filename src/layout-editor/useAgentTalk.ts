@@ -2,8 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useI18n } from '../i18n/context'
 import type { MessageKey } from '../i18n/messages/zh'
 import type { AxisPage } from '../page/types'
-import { askAgent } from '../workspace/agent'
-import type { AgentEvent, AgentPlace } from '../workspace/agentEvents'
+import { agentReady, askAgent } from '../workspace/agent'
+import type { AgentEvent, AgentFailure, AgentPlace, AgentReady } from '../workspace/agentEvents'
 import type { PageElement } from './document'
 import { useElementName } from './useElementName'
 import type { LayoutEditor, PageSource } from './useLayoutEditor'
@@ -14,15 +14,22 @@ export interface Turn {
   /** The name of the element it was about. */
   about?: string
   state: 'running' | 'done' | 'stopped' | 'failed'
-  /** What it does now, in words. */
-  doing: string
+  /** The id of that element. */
+  selected?: string
+  /** What it did so far, in words; the last is what it does now. */
+  steps: string[]
   said?: string
-  error?: string
+  /** `off`: the studio itself does not answer. */
+  failure?: { reason: AgentFailure | 'off'; message: string; resets?: string }
   done?: Extract<AgentEvent, { kind: 'done' }>
   /** The page before the change. */
   before: AxisPage
-  /** The person took the change back. */
-  undone?: true
+  /** The page once the change had come in. */
+  after?: AxisPage
+  /** The request before this one goes on here, with what was locked open. */
+  goesOn?: true
+  /** What the person said to unlocking what is locked. */
+  answer?: 'allowed' | 'denied'
 }
 
 /** What the canvas shows of the agent: where it is, or, once it is `done`, what is different now, until that is `gone`. */
@@ -74,8 +81,14 @@ export function useAgentTalk(editor: LayoutEditor, source: PageSource | undefine
   const kept = useRef({ root, outside })
   const lit = useRef<ReturnType<typeof setTimeout>>(undefined)
   /** The page before a change that is written and has not come in yet. */
-  const awaited = useRef<AxisPage>(undefined)
+  const awaited = useRef<{ id: number; before: AxisPage }>(undefined)
   const busy = turns.at(-1)?.state === 'running'
+  const [ready, setReady] = useState<AgentReady | 'off'>()
+  const workspace = !!source
+  const look = useCallback(() => void agentReady().then(setReady), [])
+  useEffect(() => {
+    if (workspace) look()
+  }, [workspace, look])
 
   const nameOf = useCallback(
     (id: string) => {
@@ -108,26 +121,29 @@ export function useAgentTalk(editor: LayoutEditor, source: PageSource | undefine
     if (last.root === root) return
     if (last.outside === outside) running.current?.abort()
     else if (awaited.current) {
-      light(awaited.current, root)
+      const { id, before } = awaited.current
+      light(before, root)
       awaited.current = undefined
+      setTurns((now) => now.map((turn) => (turn.id === id ? { ...turn, after: root } : turn)))
     }
   }, [root, outside, light])
 
-  async function send(text: string, about?: string) {
+  /** `unlock`: locked elements it may change this once. */
+  async function send(text: string, about?: string, unlock?: string[]) {
     if (!source || running.current || !text.trim()) return
     const id = (turns.at(-1)?.id ?? 0) + 1
     const patch = (change: Partial<Turn>) => setTurns((now) => now.map((turn) => (turn.id === id ? { ...turn, ...change } : turn)))
     const before = root
     const began = outside
-    const locked = before.elements.filter((element) => before.overrides?.[element.id]?.locked)
+    const locked = before.elements.filter((element) => before.overrides?.[element.id]?.locked && !unlock?.includes(element.id))
     const at = (phase: 'read' | 'edit' | 'check', label: string, on = NOWHERE) => {
-      patch({ doing: label })
+      setTurns((now) => now.map((turn) => (turn.id === id && turn.steps.at(-1) !== label ? { ...turn, steps: [...turn.steps, label] } : turn)))
       setWork({ phase, label, on, locked })
     }
     const stop = new AbortController()
     running.current = stop
     clearTimeout(lit.current)
-    setTurns((now) => [...now, { id, asked: text.trim(), about: about && nameOf(about), state: 'running', doing: '', before }])
+    setTurns((now) => [...now, { id, asked: text.trim(), about: about && nameOf(about), selected: about, state: 'running', steps: [], before, ...(unlock && { goesOn: true }) }])
     at('read', t('agent.working'))
     /** The page with its edits so far, which has the names of what it added. */
     let latest = before
@@ -159,20 +175,22 @@ export function useAgentTalk(editor: LayoutEditor, source: PageSource | undefine
         )
       }
       if (event.kind === 'say') patch({ said: event.text })
-      if (event.kind === 'error') patch({ state: 'failed', error: event.reason === 'failed' ? t('agent.failed', { error: event.message }) : t(`agent.${event.reason}`) })
+      if (event.kind === 'error') patch({ state: 'failed', failure: event })
       if (event.kind === 'done') {
         session.current = event.session
         patch({ state: 'done', done: event })
         if (!event.changed) return
         // The file may have come in before this word of it.
-        if (kept.current.outside !== began) light(before, kept.current.root)
-        else awaited.current = before
+        if (kept.current.outside !== began) {
+          light(before, kept.current.root)
+          patch({ after: kept.current.root })
+        } else awaited.current = { id, before }
       }
     }
     try {
-      await askAgent(source.path, { text: text.trim(), selected: about, session: session.current }, hear, stop.signal)
+      await askAgent(source.path, { text: text.trim(), selected: about, session: session.current, unlock }, hear, stop.signal)
     } catch (error) {
-      patch(stop.signal.aborted ? { state: 'stopped' } : { state: 'failed', error: t('agent.failed', { error: error instanceof Error ? error.message : String(error) }) })
+      patch(stop.signal.aborted ? { state: 'stopped' } : { state: 'failed', failure: { reason: error instanceof TypeError ? 'off' : 'failed', message: error instanceof Error ? error.message : String(error) } })
     }
     running.current = undefined
     // Written: what is shown stays until the file itself is in.
@@ -188,10 +206,22 @@ export function useAgentTalk(editor: LayoutEditor, source: PageSource | undefine
     nameOf,
     send,
     stop: useCallback(() => running.current?.abort(), []),
-    /** Takes the last change back. */
-    takeBack(turn: Turn) {
-      editor.undo()
-      setTurns((now) => now.map((other) => (other.id === turn.id ? { ...other, undone: true } : other)))
+    /** Whether Claude Code can be asked; undefined until that is known. */
+    ready,
+    /** Asks that again. */
+    look,
+    /** Whether the page is as a turn left it, back as it was before, or something else by now. */
+    standing: ({ before, after }: Turn) => (root === after ? 'now' : root === before ? 'back' : 'later'),
+    /** Takes the change back that the page stands at. */
+    takeBack: editor.undo,
+    canRedo: editor.canRedo,
+    redo: editor.redo,
+    /** Says the same thing once more. */
+    again: (turn: Turn) => void send(turn.asked, turn.selected),
+    /** The person's word on what is locked: a yes sends the request again with those elements open. */
+    answer(turn: Turn, answer: 'allowed' | 'denied') {
+      setTurns((now) => now.map((other) => (other.id === turn.id ? { ...other, answer } : other)))
+      if (answer === 'allowed') void send(turn.asked, turn.selected, turn.done?.kept)
     },
     /** Shows the page as it was before a change, until it is called without one. */
     compare: (turn?: Turn) => setGuest(turn?.before),

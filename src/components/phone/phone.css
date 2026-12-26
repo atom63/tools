@@ -155,7 +155,7 @@
   block-size: --spacing(15);
   min-inline-size: --spacing(17);
   padding-inline: --spacing(2);
-  font-size: --theme(--text-xs);
+  @apply text-footnote-medium;
 }
 
 .phone-tool__body {
@@ -187,8 +187,7 @@
 .phone-sheet__foot > h2 {
   margin: 0;
   overflow: hidden;
-  font-size: --theme(--text-sm);
-  font-weight: 600;
+  @apply text-subhead-strong;
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -257,7 +256,7 @@
 
 .phone-layer__label {
   overflow: hidden;
-  font-size: --theme(--text-xs);
+  @apply text-footnote;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -317,7 +316,7 @@
 
 /* Groups are named by their weight; the rows under them are as large. */
 .phone-tool-sheet .library-section__header > h2 {
-  font-weight: 600;
+  @apply font-semibold;
 }
 
 .phone-tool-sheet .parameter-panel__header,
@@ -436,7 +435,7 @@
   min-inline-size: 4ch;
   color: var(--a63-text-secondary);
   font-family: --theme(--font-mono);
-  font-size: --theme(--text-xs);
+  @apply text-footnote;
   text-align: end;
 }
 
@@ -465,7 +464,7 @@
   min-block-size: 44px;
   margin: 0;
   color: var(--a63-text-secondary);
-  font-size: --theme(--text-sm);
+  @apply text-subhead;
 }
 
 .way-sample {
@@ -475,8 +474,7 @@
   block-size: 100%;
   overflow: hidden;
   color: var(--a63-text-primary);
-  font-size: --theme(--text-xl);
-  font-weight: 600;
+  @apply text-title-3-strong;
 }
 
 .way-sample > .curve-icon {
@@ -553,7 +551,7 @@
   padding: 0 --spacing(1.5);
   color: var(--a63-text-primary);
   background: var(--a63-surface-control-hover);
-  font-size: --theme(--text-xs);
+  @apply text-footnote;
   text-align: start;
   white-space: nowrap;
   touch-action: none;

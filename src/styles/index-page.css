@@ -28,13 +28,16 @@
 
 .home__heading :is(h2, h3) {
   margin: 0;
-  font-size: --theme(--text-lg);
-  font-weight: 600;
+  @apply text-headline;
+}
+
+.library__head h2 {
+  @apply text-title-3-strong;
 }
 
 .home__count {
   color: var(--a63-text-secondary);
-  font-size: --theme(--text-sm);
+  @apply text-subhead;
   font-variant-numeric: tabular-nums;
 }
 
@@ -141,8 +144,7 @@
 .home-tile__text {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  font-size: --theme(--text-sm);
-  line-height: 1.45;
+  @apply text-subhead;
 }
 
 .home-tile__text[data-menu] {
@@ -235,13 +237,13 @@
 }
 
 .home--phone .home__heading h2 {
-  font-size: --theme(--text-2xl);
+  @apply text-title-3-strong;
 }
 
 .home--phone .home__heading h3 {
-  font-size: --theme(--text-base);
+  @apply text-headline;
 }
 
 .home--phone .home-tile__note {
-  font-size: --theme(--text-xs);
+  @apply text-footnote;
 }

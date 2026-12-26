@@ -65,7 +65,7 @@ export function LibraryPage({ search, onSearch }: LibraryPageProps) {
           <h2>{t('library.title')}</h2>
           <span className="home__count">{t('library.count', { count: LIBRARY.length })}</span>
         </div>
-        <SearchField className="library__search" aria-label={t('library.search')} placeholder={t('library.search')} value={query} onValueChange={(next) => filter(setId, next)} />
+        <SearchField className="library__search" size={compact ? undefined : 'sm'} aria-label={t('library.search')} placeholder={t('library.search')} value={query} onValueChange={(next) => filter(setId, next)} />
         <ScrollableList className="library__sets" showChevrons={!compact}>
           <ToggleGroup aria-label={t('library.sets')} variant="pills" size="sm" value={[setId]} onValueChange={([next]) => next && filter(next, query)}>
             <ToggleGroupItem value={ALL}>{t('library.allSets')}</ToggleGroupItem>

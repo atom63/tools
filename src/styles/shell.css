@@ -1,7 +1,6 @@
 /* App shell and shared studio pieces: the theme frame, the control rail, fields, the stage. */
 
 .studio-theme {
-  --studio-text-faint: color-mix(in oklch, var(--a63-text-secondary) 72%, var(--a63-surface-page));
   /*
    * The canvas backdrop: a faint dot at every grid point, like a design editor's canvas. It should
    * read as a surface, not a pattern: the hairline colour, half-strength, on a wider step.
@@ -53,9 +52,7 @@
 .studio-rail__item[data-size] {
   min-block-size: --spacing(16);
   padding: --spacing(2) 0;
-  font-size: --theme(--text-caption-1);
-  font-weight: 400;
-  line-height: --theme(--text-caption-1--line-height);
+  @apply text-caption-1;
 }
 
 .studio-rail > * {
@@ -111,8 +108,7 @@
 .meta-label {
   margin: 0;
   color: var(--a63-text-secondary);
-  font-size: --theme(--text-xs);
-  font-weight: 500;
+  @apply text-footnote-medium;
 }
 
 /* DS Field wrappers: the studio only spaces them. */
@@ -184,7 +180,8 @@
   margin: 0;
   color: var(--a63-text-primary);
   font-size: var(--studio-heading-text);
-  font-weight: 600;
+  line-height: var(--studio-heading-line);
+  @apply font-medium;
 }
 
 .parameter-panel__header {
@@ -308,7 +305,7 @@
   padding: --spacing(1.5) --spacing(3);
   background: var(--a63-surface-panel);
   color: var(--a63-text-secondary);
-  font-size: --theme(--text-sm);
+  @apply text-subhead;
   white-space: nowrap;
   pointer-events: none;
   animation: studio-opening-in var(--motion-ui-fast) var(--motion-ui-ease) var(--motion-ui-panel) backwards;

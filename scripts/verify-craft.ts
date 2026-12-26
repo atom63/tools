@@ -5,12 +5,16 @@
  * name the token manifest lacks, text tokens as text and fill tokens as fills, and no internal
  * tokens. ESLint covers the TypeScript; this covers every `.css` file under `src/`.
  *
+ * On top of those rules, text takes its size, line height and weight from one of the design system's text roles
+ * (`TYPE_ROLES`): the shared rules only ask that each value comes from a token, not that they belong together.
+ *
  * Unlike the lint rules, the CSS has no baseline: it is clean and must stay clean.
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, relative } from 'node:path'
 import { scanCss } from '@atom63/eslint-plugin/core/craft'
+import { TYPE_ROLES } from './typeRoles'
 
 interface RuleData {
   knownTokens: string[]
@@ -31,10 +35,55 @@ function cssFiles(dir: string): string[] {
   })
 }
 
+const ROLES = Object.keys(TYPE_ROLES).join('|')
+const ROLE_UTILITY = new RegExp(`^text-(${ROLES})(-medium|-strong)?$`)
+const ROLE_SIZE = new RegExp(`^--theme\\(--text-(${ROLES})\\)$`)
+
+/**
+ * Text set outside the roles. `@apply text-subhead` is the way; a size that changes with the form factor is a pair of
+ * properties, `--studio-*-text` and `--studio-*-line`, set from one role and read together. A comment
+ * `type-role: <why>` on the line above lets a size stand that is not the interface's, such as a sample of a face.
+ */
+function offRole(css: string) {
+  const found: { rule: string; match: string; line: number }[] = []
+  // Same length, so the lines keep their numbers; a `type-role:` comment stays to be read.
+  const code = css.replace(/\/\*[\s\S]*?\*\//g, (comment) => (comment.includes('type-role:') ? comment : comment.replace(/[^\n]/g, ' ')))
+  for (const block of code.matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
+    const [, selector, body] = block
+    if (selector.includes('@font-face') || body.includes('type-role:')) continue
+    const start = block.index + selector.length + 1
+    const values = new Map<string, string>()
+    const declarations = [...body.matchAll(/(?:^|;)\s*(?:(--?[\w-]+|[a-z][\w-]*)\s*:\s*([^;]+)|@apply\s+([^;]+))/g)]
+    for (const [, name, value] of declarations) if (name) values.set(name, value.trim())
+    for (const declaration of declarations) {
+      const [text, name, raw, applied] = declaration
+      const value = raw?.trim() ?? ''
+      const report = (rule: string) => found.push({ rule, match: text.replace(/^;?\s*/, ''), line: code.slice(0, start + declaration.index + text.search(/[^;\s]/)).split('\n').length })
+      if (applied) {
+        if (applied.trim().split(/\s+/).some((utility) => /^text-(\d?xs|sm|md|base|lg|\d?xl|title|headline|body|callout|subhead|footnote|caption|display|large)/.test(utility) && !ROLE_UTILITY.test(utility))) report('type-role')
+        if (/(^|\s)(leading|tracking)-/.test(applied)) report('type-role')
+      } else if (name === 'font-size') {
+        const pair = value.match(/^var\(--studio-([\w-]+)-text\)$/)
+        if (!pair || values.get('line-height') !== `var(--studio-${pair[1]}-line)`) report('type-role')
+      } else if (name === 'line-height') {
+        if (value !== 'inherit' && !/^var\(--studio-[\w-]+-line\)$/.test(value)) report('type-role')
+      } else if (name === 'font-weight' || name === 'letter-spacing' || name === 'font') {
+        if (value !== 'inherit') report('type-role')
+      } else if (/^--studio-[\w-]+-text$/.test(name)) {
+        const role = value.match(ROLE_SIZE)?.[1]
+        if (!role || values.get(name.replace(/-text$/, '-line')) !== `--theme(--text-${role}--line-height)`) report('type-role')
+      }
+      if ((name === 'color' || /^--studio-.*text/.test(name ?? '')) && value.includes('color-mix(')) report('own-text-colour')
+    }
+  }
+  return found
+}
+
 const files = cssFiles('src')
 const failures: string[] = []
 for (const file of files) {
-  const violations = scanCss(readFileSync(file, 'utf8'), { knownTokens, tiers }) as { rule: string; match: string; line: number }[]
+  const css = readFileSync(file, 'utf8')
+  const violations = [...(scanCss(css, { knownTokens, tiers }) as { rule: string; match: string; line: number }[]), ...offRole(css)]
   for (const violation of violations) failures.push(`${relative('.', file)}:${violation.line}  ${violation.rule}  ${violation.match}`)
 }
 

@@ -31,8 +31,7 @@
   min-inline-size: 0;
   padding-inline: --spacing(1);
   color: var(--a63-text-primary);
-  font-size: --theme(--text-base);
-  font-weight: 700;
+  @apply text-subhead-medium;
 }
 
 .step-pane > .parameter-panel:first-child {
@@ -127,9 +126,7 @@
   margin: calc(-1 * var(--a63-spacing-inset)) calc(-1 * var(--a63-spacing-inset)) 0;
   border-block-end: 1px solid var(--a63-border-subtle);
   padding-inline: var(--a63-spacing-inset);
-  font-size: --theme(--text-subhead);
-  font-weight: 600;
-  line-height: --theme(--text-subhead--line-height);
+  @apply text-subhead-strong;
 }
 
 .agent-panel__talk {
@@ -139,8 +136,12 @@
 
 /* The conversation reads at the size of the panels, not of a page of text; only the title and a question are heavier. */
 .agent-panel__turn {
-  font-size: --theme(--text-subhead);
-  line-height: --theme(--text-subhead--line-height);
+  @apply text-subhead;
+}
+
+.agent-panel__foot {
+  display: block;
+  @apply text-footnote;
 }
 
 .agent-panel__note,
@@ -148,8 +149,7 @@
   display: block;
   margin: 0;
   color: var(--a63-text-secondary);
-  font-size: --theme(--text-footnote);
-  line-height: --theme(--text-footnote--line-height);
+  @apply text-footnote;
 }
 
 .agent-answer {
@@ -177,8 +177,7 @@
 }
 
 .agent-work__time {
-  font-size: --theme(--text-footnote);
-  line-height: --theme(--text-footnote--line-height);
+  @apply text-footnote;
   font-variant-numeric: tabular-nums;
 }
 
@@ -290,8 +289,7 @@
   flex: 1 1 auto;
   min-inline-size: 0;
   color: var(--a63-text-secondary);
-  font-size: --theme(--text-footnote);
-  line-height: --theme(--text-footnote--line-height);
+  @apply text-footnote;
 }
 
 .agent-row__picture + .agent-row__what {
@@ -325,7 +323,7 @@
   margin: 0;
   padding: var(--a63-spacing-item) 0 0;
   color: var(--a63-text-secondary);
-  font-size: --theme(--text-xs);
+  @apply text-footnote;
   list-style: none;
 }
 
@@ -348,7 +346,7 @@
 }
 
 .agent-trouble__words > strong {
-  font-weight: 500;
+  @apply font-medium;
 }
 
 .agent-trouble__words > p {
@@ -443,8 +441,7 @@
 
 .output-bar__title {
   margin: 0;
-  font-size: --theme(--text-sm);
-  font-weight: 600;
+  @apply text-subhead-strong;
 }
 
 .output-bar .ratio-field {
@@ -579,8 +576,7 @@
   padding: --spacing(2) --spacing(4);
   background: var(--a63-surface-panel);
   color: var(--a63-text-primary);
-  font-size: --theme(--text-sm);
-  font-weight: 500;
+  @apply text-subhead-medium;
   white-space: nowrap;
   opacity: 0;
   transform: translateX(-50%);
@@ -596,7 +592,7 @@
   min-inline-size: 100%;
   min-block-size: 3lh;
   color: var(--a63-text-secondary);
-  font-size: --theme(--text-sm);
+  @apply text-subhead;
 }
 
 .versions-board__version:is(:hover, :focus-within)[data-state='done'] > .versions-board__line {

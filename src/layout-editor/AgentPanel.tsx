@@ -120,7 +120,7 @@ export function AgentPanel({ talk, chosen }: AgentPanelProps) {
           </Toggle>
         }
         onStop={stop}
-        footnote={t('agent.footnote')}
+        footnote={<span className="agent-panel__foot">{t('agent.footnote')}</span>}
       />
     </section>
   )

@@ -16,6 +16,7 @@ import { describe, readSegments } from '../src/page/segments'
 import type { AxisPage, Frame, ShapeElement } from '../src/page/types'
 import { tools } from '../src/tools'
 import { RATIO_SIZES } from '../src/tools/ratios'
+import { typeOnRoles } from './typeRoles'
 
 const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' })
 await server.listen()
@@ -28,7 +29,11 @@ page.on('console', (message) => {
 })
 page.on('pageerror', (error) => errors.push(error.message))
 
-const ok = (what: string) => console.log(`ok ${what}`)
+/** A step is done, and the text on the screen it ends on is on the type scale. */
+const ok = async (what: string) => {
+  await typeOnRoles(page, what)
+  console.log(`ok ${what}`)
+}
 const button = (name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' })
 /** Opens a section of the library. */
 const rail = page.locator('.studio-rail')
@@ -109,7 +114,7 @@ try {
     assert.ok(contrast >= 4.5, `${colorScheme}: the hint on an empty page reads at ${contrast.toFixed(2)}:1`)
   }
   await page.emulateMedia({ colorScheme: null })
-  ok('the hint on an empty page is readable in light and dark')
+  await ok('the hint on an empty page is readable in light and dark')
 
   // Draw text, and add a picture from the library.
   await page.keyboard.press('t')
@@ -127,7 +132,7 @@ try {
   await drag(centre(10, 12), centre(4, 6))
   assert.deepEqual((await element('photo-glyph'))?.frame, { columns: [4, 10], rows: [6, 12] })
   await settled()
-  ok('text is drawn on the grid, and a picture from the library goes where there is room')
+  await ok('text is drawn on the grid, and a picture from the library goes where there is room')
 
   // Move, stretch, turn, leave the grid.
   await drag(centre(7, 9), centre(5, 10))
@@ -142,7 +147,7 @@ try {
   await page.keyboard.press('Control+Shift+z')
   assert.deepEqual((await element('photo-glyph'))?.frame, stretched)
   await page.keyboard.press('Control+z')
-  ok('a frame moves and stretches by whole columns and rows, and undo takes one drag back')
+  await ok('a frame moves and stretches by whole columns and rows, and undo takes one drag back')
 
   const zoom = (await onScreen(1, 0)).x - (await onScreen(0, 0)).x
   await drag([box.middle, box.top - 24 / zoom], [box.right + 200, box.centre])
@@ -159,7 +164,7 @@ try {
   await details.getByRole('button', { name: 'Close' }).click()
   await details.waitFor({ state: 'detached' })
   assert.deepEqual((await element('photo-glyph'))?.frame, { columns: [2, 8], rows: [7, 13] })
-  ok('the turning handle steps by 15°, and Alt takes a frame off the grid')
+  await ok('the turning handle steps by 15°, and Alt takes a frame off the grid')
 
   // Keyboard, after a press on the canvas; Escape gives a drag up.
   const [sx, sy] = centre(4, 3)
@@ -180,7 +185,7 @@ try {
   assert.deepEqual((await kept()).elements.map(({ id }) => id), ['text', 'text-2', 'photo-glyph'])
   await page.keyboard.press('Delete')
   assert.deepEqual((await kept()).elements.map(({ id }) => id), ['text', 'photo-glyph'])
-  ok('arrows move by a cell, Escape gives a drag up, copy and delete work')
+  await ok('arrows move by a cell, Escape gives a drag up, copy and delete work')
 
   // Zoomed in under the pointer, the hand still lands where it points.
   const spot = await onScreen(...centre(5, 10))
@@ -196,7 +201,7 @@ try {
   await page.keyboard.press('Control+z')
   await button(/^Zoom/).click()
   await page.getByRole('menuitem', { name: 'Fit to window' }).click()
-  ok('zooming keeps the point under the pointer, and a drag still follows the hand')
+  await ok('zooming keeps the point under the pointer, and a drag still follows the hand')
 
   // A frame too low for its text says so.
   await layerNamed('Echo on Site').click()
@@ -210,7 +215,7 @@ try {
   await page.getByLabel('Size', { exact: true }).fill('120')
   await page.keyboard.press('Tab')
   await page.locator('.layout-notices').waitFor({ state: 'detached' })
-  ok('text that does not fit its frame is reported')
+  await ok('text that does not fit its frame is reported')
 
   // The controls. A sum is worked out; pointing at a choice shows it and keeps nothing; one drag is one step back.
   {
@@ -266,7 +271,7 @@ try {
     await undoOnce()
     assert.deepEqual(await textNow(), start)
     await settingsToggle.click()
-    ok('number, typeface, span and alignment controls: sums, previews, drags and one step back each')
+    await ok('number, typeface, span and alignment controls: sums, previews, drags and one step back each')
   }
 
   // A reload brings the page back; its export is the CLI's picture of the exported file.
@@ -303,7 +308,7 @@ try {
   await page.locator('input[type=file][accept*=json]').setInputFiles(files.json)
   await page.locator('[data-element="photo-glyph"] image').waitFor({ timeout: 90_000 })
   assert.deepEqual((await kept()).elements, before.elements)
-  ok('the page survives a reload and exports as PNG, SVG and a file the CLI draws the same')
+  await ok('the page survives a reload and exports as PNG, SVG and a file the CLI draws the same')
 
   // A tool's file with type over its picture opens as a page of its own, named by its whole title, and the last one stays.
   const typed = { format: 'axis/1', tool: 'subject-mask', inputs: { subject: { sample: 'pendant' }, 'layout.title': '一盏吊灯' }, parameters: { 'layout.mode': 'overprint', 'palette.preset': 'signal-blue' } }
@@ -318,7 +323,7 @@ try {
   await page.goBack()
   await page.locator('[data-element="photo-glyph"] image').waitFor({ timeout: 90_000 })
   assert.deepEqual((await kept()).elements, before.elements)
-  ok('an old file with type opens as a picture and text')
+  await ok('an old file with type opens as a picture and text')
 
   // The engine arranges what is on the page.
   await library('Arrange')
@@ -349,7 +354,7 @@ try {
   assert.deepEqual((await at(2)).elements, two.elements)
   await page.getByRole('button', { name: 'Undo' }).click()
   assert.deepEqual((await at(1)).elements, one.elements)
-  ok('the page is arranged, and arranged another way, and undo brings the last one back')
+  await ok('the page is arranged, and arranged another way, and undo brings the last one back')
 
   const layer = (name: string) => page.locator('.layout-layer').filter({ hasText: name })
   await library('Layers')
@@ -367,7 +372,7 @@ try {
   await at(3)
   assert.deepEqual(await element(body), held)
   assert.deepEqual(await made('body'), [body])
-  ok('locked elements stay where they are')
+  await ok('locked elements stay where they are')
 
   const [title] = await made('title')
   await library('Layers')
@@ -382,7 +387,7 @@ try {
   await library('Arrange')
   await generate.getByRole('button', { name: 'Generate' }).click()
   await generate.getByRole('alert').filter({ hasText: 'locked' }).waitFor()
-  ok('a word changed on the page is the one generated next, and a locked title is said')
+  await ok('a word changed on the page is the one generated next, and a locked title is said')
 
   // The library: a preset replaces the chosen picture, or joins the page when asked to.
   await library('Layers')
@@ -411,7 +416,7 @@ try {
   assert.equal((await kept()).elements.length, length + 1)
   await button('Delete').click()
   assert.equal((await kept()).elements.length, length)
-  ok('a preset replaces the chosen picture in its frame with its photo, or is added')
+  await ok('a preset replaces the chosen picture in its frame with its photo, or is added')
 
   // Photos, text styles, palettes.
   await library('Photos')
@@ -531,12 +536,12 @@ try {
   await page.keyboard.press('Delete')
   await page.locator('.library-panel input[type="file"]').setInputFiles({ name: 'none.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg viewBox="0 0 9 9"><text>x</text></svg>') })
   await page.getByRole('alert').filter({ hasText: 'none.svg' }).waitFor()
-  ok('a shape goes behind the text, which turns colour on it, and a drawing comes in where it was drawn')
+  await ok('a shape goes behind the text, which turns colour on it, and a drawing comes in where it was drawn')
 
   await library('Colours')
   await page.getByRole('button', { name: /^Atom63 dark/i }).click()
   assert.notEqual((await kept()).palette, before.palette)
-  ok('photos, text styles and palettes come from the library, by click or by drag')
+  await ok('photos, text styles and palettes come from the library, by click or by drag')
 
   await page.keyboard.press('Control+k')
   await page.keyboard.type('Contour')
@@ -545,7 +550,7 @@ try {
   await page.getByRole('searchbox').or(page.getByLabel('Search graphics')).first().fill('sign')
   await shelf('Contour').waitFor({ state: 'detached' })
   await shelf('Sign Wall').waitFor()
-  ok('search finds a tool in the library')
+  await ok('search finds a tool in the library')
 
   // The timeline: everything enters in turn, then a hand on the page keys what moves.
   await page.locator('input[type=file][accept*=json]').setInputFiles({ name: 'arranged.axis.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(arranged)) })
@@ -567,7 +572,7 @@ try {
   assert.ok(seen.size > 3, `playing shows ${seen.size} places of the title`)
   assert.deepEqual({ ...(await kept()), timeline: undefined }, { ...rested, timeline: undefined })
   if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, 'timeline.png') })
-  ok('every element enters in turn, and playing moves them on the canvas')
+  await ok('every element enters in turn, and playing moves them on the canvas')
 
   await timeline.getByRole('button', { name: 'Pause' }).click()
   await generate.getByRole('button', { name: 'Next' }).click()
@@ -575,7 +580,7 @@ try {
   const again = await kept()
   assert.deepEqual(resolvePage(again, tools).issues, [])
   for (const { id } of again.elements) assert.ok(again.timeline?.tracks.some(({ target }) => target === `${id}.opacity`), `${id} no longer enters after another arrangement`)
-  ok('another arrangement enters the same way')
+  await ok('another arrangement enters the same way')
 
   await pageMenu('New page')
   await page.getByText('Choose a graphic or text').waitFor()
@@ -699,7 +704,7 @@ try {
   }
   assert.ok(!(await kept()).timeline?.tracks.length, 'a move taken away leaves its keys')
   assert.ok(await element('text'), 'Delete on a move took the element')
-  ok('a move is dragged, resized, tried, curved, opened to its keys and taken away as one')
+  await ok('a move is dragged, resized, tried, curved, opened to its keys and taken away as one')
 
   await settingsToggle.click()
   await page.getByRole('region', { name: 'Transform' }).getByRole('button', { name: 'Animate Shift' }).click()
@@ -730,7 +735,7 @@ try {
   assert.ok(Math.abs(Number(scale) - 1.5) < 0.03, `scaled to ${String(scale)}`)
   if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, 'moving.png') })
   await settingsToggle.click()
-  ok('a hand on a moving element keys its place and its scale at the playhead, and its frame stays')
+  await ok('a hand on a moving element keys its place and its scale at the playhead, and its frame stays')
 
   if (await page.evaluate(() => 'VideoEncoder' in window)) {
     await page.locator('.tool-export__trigger').click()
@@ -739,7 +744,7 @@ try {
     const path = await (await film).path()
     assert.ok(readFileSync(path).length > 10_000, 'the video is empty')
     await page.keyboard.press('Escape')
-    ok('the loop exports as a video')
+    await ok('the loop exports as a video')
   }
 
   // A picture's own numbers: one press sets it moving, a hand on a number keys it, and the loop is filmed.
@@ -797,7 +802,7 @@ try {
       assert.ok(changed > 1500, `the picture stands still in the film: ${changed} channel values differ`)
     }
     await page.keyboard.press('Control+z')
-    ok('a picture changes inside: one press, a key on a number, and in the exported video')
+    await ok('a picture changes inside: one press, a key on a number, and in the exported video')
   }
 
   // The page as a spot-colour print: its inks on the canvas, and a plate for each in the export.
@@ -840,7 +845,7 @@ try {
     // The panel ends with the window: its last row can be reached.
     const foot = await page.locator('.library > .editor-scroll').evaluate((node) => node.getBoundingClientRect().bottom - window.innerHeight)
     assert.ok(foot <= 1, `the library runs ${foot}px past the foot of the window`)
-    ok('a page prints in separate inks: on the canvas, and a plate for each in the export')
+    await ok('a page prints in separate inks: on the canvas, and a plate for each in the export')
   }
 
   // The effects: over the page on the canvas, in the PNG, not in the SVG, and moving without a track.
@@ -891,7 +896,7 @@ try {
   await page.waitForFunction(() => !document.querySelector('.layout-canvas__effects') && !document.querySelector('.layout-canvas__art[data-covered]'))
   assert.equal((await kept()).effects, undefined)
   assert.ok(!(await kept()).timeline?.tracks.length, 'the track of an effect stays when the effect is gone')
-  ok('effects are drawn over the page, the ripple runs without a track, and switched off they leave nothing')
+  await ok('effects are drawn over the page, the ripple runs without a track, and switched off they leave nothing')
 
   // The paper: this page small on each, the chosen one over the canvas, and gone again.
   await library('Paper')
@@ -913,7 +918,7 @@ try {
   await papers.getByRole('button', { name: 'None', exact: true }).click()
   await page.waitForFunction(() => !document.querySelector('.layout-canvas__effects'))
   assert.equal((await kept()).paper, undefined)
-  ok('the page shows small on every paper, the chosen one lies over the canvas, and none leaves nothing')
+  await ok('the page shows small on every paper, the chosen one lies over the canvas, and none leaves nothing')
 
   // Wear and film: from the same panel, over the canvas at the page's own size, and gone again.
   const worn = page.getByRole('region', { name: 'Wear', exact: true })
@@ -934,7 +939,7 @@ try {
   await worn.getByRole('switch', { name: 'Used' }).click()
   await page.waitForFunction(() => !document.querySelector('.layout-canvas__effects'))
   assert.deepEqual([(await kept()).wear, (await kept()).film], [undefined, undefined])
-  ok('the page wears and goes under a film from the panel, and both leave nothing')
+  await ok('the page wears and goes under a film from the panel, and both leave nothing')
 
   // Finishes: the whole sheet from the Paper tab, an element from its settings, and the light over both on the timeline.
   const sheets = page.getByRole('region', { name: 'Sheet finish', exact: true })
@@ -1009,7 +1014,7 @@ try {
   await page.waitForFunction(() => !document.querySelector('.layout-canvas__effects'), undefined, slowly)
   assert.ok((await kept()).elements.every(({ finish }) => !finish))
   await page.keyboard.press('Escape')
-  ok('the sheet and an element take a finish from their panels, the light sweeps on the timeline, and none leaves nothing')
+  await ok('the sheet and an element take a finish from their panels, the light sweeps on the timeline, and none leaves nothing')
 
   // Acrylic: a tile lays a sheet over the page and chooses it; its kind and its numbers are in the settings, and there it goes again.
   await library('Paper')
@@ -1032,7 +1037,7 @@ try {
   await acrylic.getByRole('button', { name: 'None', exact: true }).click(slowly)
   await page.waitForFunction(() => !document.querySelector('.layout-canvas__effects'))
   assert.equal((await kept()).elements.length, uncovered)
-  ok('a sheet of acrylic comes from the Paper tab, turns into another kind, and goes with its acrylic')
+  await ok('a sheet of acrylic comes from the Paper tab, turns into another kind, and goes with its acrylic')
 
   // Tape and a sheet: they come from the graphics, lie on the page turned, and a chosen one does not turn into the next.
   await library('Graphics')
@@ -1057,7 +1062,7 @@ try {
   await page.keyboard.press('Control+z')
   await page.keyboard.press('Control+z')
   assert.equal((await kept()).elements.length, laid)
-  ok('tape and a sheet are put on the page, and the sheet shows what is under it')
+  await ok('tape and a sheet are put on the page, and the sheet shows what is under it')
 
   // A chart is typed as rows, keeps their line ends, and is set again as large as its frame.
   await section('Data Chart').getByRole('button', { name: 'Table · Last ferry' }).click()
@@ -1073,7 +1078,7 @@ try {
   await page.locator('[data-element="data-chart"]').click()
   await page.keyboard.press('Delete')
   assert.equal((await kept()).elements.length, laid)
-  ok('a chart is typed as rows')
+  await ok('a chart is typed as rows')
 
   // The folded sample: closed on the canvas, open under a hand, and its loop opens and closes it.
   const unfolded = await kept()
@@ -1134,7 +1139,7 @@ try {
     }, bytes.toString('base64'))
     // The two pleats hide just under half of the sheet, and the ground shows there.
     assert.ok(ground[0] > ground[1] + 0.2, `the film does not open: dark shares ${ground.join(', ')}`)
-    ok('the fold opens and closes in the exported video')
+    await ok('the fold opens and closes in the exported video')
   }
   await folds.getByRole('switch', { name: 'Fold the page' }).click()
   await page.waitForFunction(() => !document.querySelector('.layout-canvas__effects'))
@@ -1144,7 +1149,7 @@ try {
   await page.goBack()
   await page.waitForFunction(() => document.title === 'Echo | ATOM63')
   assert.deepEqual(await kept(), unfolded, 'the page before the sample is not as it was')
-  ok('a folded page shows closed, opens under a hand, folds by its panel and its loop, and lies flat without it')
+  await ok('a folded page shows closed, opens under a hand, folds by its panel and its loop, and lies flat without it')
 
   // Two folded sheets on a page: turned over, edited on both sides from the inside, made separate, and exported.
   // Without a graphics card every step here waits for the sheets, and for each paper's small picture of them.
@@ -1243,7 +1248,7 @@ try {
   // Home lists only so many pages below: this one is not among them.
   await page.evaluate((id) => ['page', 'page-picture'].forEach((kind) => localStorage.removeItem(`axis-studio:${kind}:${id}`)), sheetsAt)
   page.setDefaultTimeout(30_000)
-  ok('sheets lie on a page, turn over, are edited on both sides from the inside, and are in the export')
+  await ok('sheets lie on a page, turn over, are edited on both sides from the inside, and are in the export')
 
   // A window too narrow for a third column shows the settings in the library's place.
   await page.setViewportSize({ width: 900, height: 900 })
@@ -1260,7 +1265,7 @@ try {
   }
   await details.first().getByRole('button', { name: 'Close' }).click()
   await page.setViewportSize({ width: 1440, height: 900 })
-  ok('a narrow window keeps the settings of what is selected')
+  await ok('a narrow window keeps the settings of what is selected')
 
   // The library closes from its head, its rail item and the keyboard, and stays closed on the next page.
   const panel = page.locator('.library')
@@ -1283,7 +1288,7 @@ try {
   // Every bar along the top is one height, on home as in the editor.
   const bars = () => page.evaluate(() => [...document.querySelectorAll('[data-slot="app-view-top-bar"], .inspector-bar, .context-bar')].map((node) => Math.round(node.getBoundingClientRect().height)))
   assert.deepEqual(new Set(await bars()), new Set([48]))
-  ok('the library closes and opens, and the bars are one height')
+  await ok('the library closes and opens, and the bars are one height')
 
   // A link from when each tool had a page of its own opens a new page with that picture, in place of the link.
   const oldLink = async (link: string, id: string) => {
@@ -1314,7 +1319,7 @@ try {
     if (said) await page.getByText(said).waitFor()
     assert.ok(!(await page.evaluate(() => location.hash)).includes('tools'), `${link} should lead home`)
   }
-  ok('links to the old tool pages open as pages')
+  await ok('links to the old tool pages open as pages')
 
   // A tool on the index opens a new page beside the others; looking at it keeps nothing.
   const count = () => page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('axis-studio:page:')).length)
@@ -1328,7 +1333,7 @@ try {
   await library('Colours')
   await page.locator('.library-palettes').getByRole('button').nth(3).click()
   await page.waitForFunction((was) => Object.keys(localStorage).filter((key) => key.startsWith('axis-studio:page:')).length === was + 1, had)
-  ok('a tool on the index opens a new page, kept from its first change')
+  await ok('a tool on the index opens a new page, kept from its first change')
 
   // The list walks from page to page, and names, copies and deletes them.
   // Whether the open page has a picture. Asked at once, before it has rested half a second and drawn its own.
@@ -1362,7 +1367,7 @@ try {
   await page.goto(`${url}${here}`)
   await page.locator('[data-element="contour"] image').waitFor({ timeout: 90_000 })
   assert.equal(((await element('contour')) as { seed?: number } | undefined)?.seed, 7, 'another page changed this one')
-  ok('pages are walked, named, copied and deleted, and a deleted one comes back')
+  await ok('pages are walked, named, copied and deleted, and a deleted one comes back')
 
   // Home lists the same pages, the one changed last first, and does the same things without leaving.
   await page.goto(url)
@@ -1397,7 +1402,7 @@ try {
   assert.equal(await count(), listed)
   assert.ok(!(await page.evaluate(() => location.hash)).includes('layout'), 'home was left')
   if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, 'mineList.png') })
-  ok('home names, copies and deletes pages, and brings one back')
+  await ok('home names, copies and deletes pages, and brings one back')
 
   // A poster of the library is shown large, by its address too, and Remix opens a copy of its page with its photos.
   await page.locator('.home__library .home-tile__link').first().click()
@@ -1438,7 +1443,7 @@ try {
   await page.goto(url)
   await homeMenu('Last boat', 'Delete page')
   await tile('Last boat').first().waitFor({ state: 'detached' })
-  ok('the library shows its posters large and opens them as pages')
+  await ok('the library shows its posters large and opens them as pages')
 
   // A sample opens as a new page that is not kept until it changes; a file is kept at once.
   await page.locator('.home__tools').getByRole('link', { name: /^Folded sample/ }).click()
@@ -1462,7 +1467,7 @@ try {
   assert.equal(await count(), listed + 2)
   await page.goto(`${url}${here}`)
   await page.locator('[data-element="contour"] image').waitFor({ timeout: 90_000 })
-  ok('home opens samples and files as pages of their own')
+  await ok('home opens samples and files as pages of their own')
 
   // An older page keeps its photo when newer photos push it out of the picker.
   const plain = (hue: number) =>
@@ -1500,7 +1505,7 @@ try {
   await library('Layers')
   await page.locator('.layout-layer__name').first().click()
   assert.equal(await page.getByText('This browser no longer has').count(), 0, 'the photo of an older page is lost')
-  ok('an older page keeps its photo')
+  await ok('an older page keeps its photo')
 
   // An exported page carries its photo: another browser opens it with the photo, and draws the same.
   {
@@ -1527,7 +1532,7 @@ try {
       assert.equal(there, picture, again ? 'the photo is gone after a reload' : 'another browser draws the page differently')
     }
     await elsewhere.context().close()
-    ok('an exported page carries its photo to another browser')
+    await ok('an exported page carries its photo to another browser')
   }
 
   // A picture that is asked for a character its faces lack says which.
@@ -1537,7 +1542,7 @@ try {
   await page.locator('.layout-notices').getByText('🎄').waitFor({ timeout: 30_000 })
   await page.locator('#tool-input-container').fill('木')
   await page.locator('.layout-notices').waitFor({ state: 'detached' })
-  ok('a character no face has is named')
+  await ok('a character no face has is named')
 
   // Construction lines lie over the whole page: a press goes to what they are drawn on, and they follow it as it is dragged.
   {
@@ -1561,7 +1566,7 @@ try {
     const after = (await other.locator('[data-element="block"]').first().boundingBox())!
     assert.ok(after.y - box.y > 30, 'the lines take the press meant for the block under them')
     await other.context().close()
-    ok('construction lines let a press through and follow what they are drawn on')
+    await ok('construction lines let a press through and follow what they are drawn on')
   }
 
   // A page with rows is arranged as a dense poster: every word is set, and the next one is another arrangement.
@@ -1602,7 +1607,7 @@ try {
     assert.ok(asked.elements.some((element) => 'tool' in element && element.tool === 'data-chart'), 'the typed rows did not become a chart')
     if (process.env.SHOTS) await elsewhere.screenshot({ path: join(process.env.SHOTS, 'dense-asked.png') })
     await elsewhere.context().close()
-    ok('a page with rows, or one asked for by name, is arranged as a dense poster, with every word')
+    await ok('a page with rows, or one asked for by name, is arranged as a dense poster, with every word')
   }
 
   // A look is laid over the arrangement, and goes again when it is taken off.
@@ -1628,7 +1633,7 @@ try {
       }
     }
     await other.context().close()
-    ok('a look is laid over the arrangement and taken off again')
+    await ok('a look is laid over the arrangement and taken off again')
   }
 
   // Home shows the kept pages first; without any it starts with what a page can be made from.
@@ -1666,7 +1671,7 @@ try {
     const response = await page.request.get(href)
     if (!response.ok()) throw new Error(`${href} should load, got ${response.status()}`)
   }
-  ok('home shows the tools, and its head links the icons')
+  await ok('home shows the tools, and its head links the icons')
 
   assert.deepEqual(errors, [])
 } catch (error) {

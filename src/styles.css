@@ -3,8 +3,8 @@
 /*
  * The studio's one stylesheet entry, in the shape of the Atom63 app starter (`@atom63/create`).
  * The Atom63 token stack comes first: --a63-* tokens are the source of truth, and the Tailwind
- * theme maps utilities and theme functions onto them, so `p-2`, `text-xs`, `rounded-md` and, in
- * CSS, `--spacing(2)`, `--theme(--text-xs)` and `--theme(--radius-md)` resolve to the design
+ * theme maps utilities and theme functions onto them, so `p-2`, `text-footnote`, `rounded-md` and, in
+ * CSS, `--spacing(2)`, `@apply text-footnote` and `--theme(--radius-md)` resolve to the design
  * system's space, type and radius scales (which follow density and the radius setting).
  */
 @import '@atom63/styles';

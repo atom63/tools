@@ -3,7 +3,7 @@
  * theme, the reset and the component recipes, and `Atom63Theme` sets the theme
  * and mode. Colours, text and focus come from public `--a63-*` tokens; space, radius, type and
  * the mono face come from the design system's Tailwind theme (`--spacing(n)`, `--theme(--radius-md)`,
- * `--theme(--text-xs)`, `--theme(--font-mono)`), so the studio has no scale of its own.
+ * `--theme(--font-mono)`) and its text roles (`@apply text-footnote`), so the studio has no scale of its own.
  *
  * Geist and Geist Mono are the families the DS font tokens name; the DS does not ship the
  * files, so the studio serves them (OFL, see public/fonts/Geist-OFL.txt).
@@ -50,8 +50,8 @@ body {
   min-height: 100svh;
 }
 
-/* Tailwind's preflight sets headings to the inherited weight; the studio's headings rely on the
-   browser's bold until their components set a weight of their own. */
+/* Tailwind's preflight sets headings to the inherited weight; the studio's headings rest at the
+   roles' strong weight until their components set a role of their own. */
 @layer base {
   h1,
   h2,
@@ -59,6 +59,7 @@ body {
   h4,
   h5,
   h6 {
-    font-weight: 700;
+    /* type-role: a plain weight, since `font-semibold` would also win over the weight of a role. */
+    font-weight: 600;
   }
 }

@@ -4,7 +4,7 @@ import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { agentHandler } from '../cli/agent'
+import { agentHandler, makeVersions, newFindings } from '../cli/agent'
 import type { AgentEvent } from '../src/workspace/agentEvents'
 
 /*
@@ -38,7 +38,8 @@ const say = (value) => console.log(JSON.stringify(value))
 say({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'Read' }] } })
 const p = JSON.parse(readFileSync('page.axis.json', 'utf8'))
 const outside = ${JSON.stringify(file)}
-const broken = await eval('(async () => {' + asked + '})()')
+if (asked.startsWith('The studio drew')) asked = 'p.elements[0].frame.rows = [1, 4]'
+const broken = await eval('(async () => {' + asked.split('\\n\\n(')[0] + '})()')
 writeFileSync('page.axis.json', broken ?? JSON.stringify(p, null, 2) + '\\n')
 say({ type: 'assistant', message: { content: [{ type: 'text', text: 'key ' + process.env.ANTHROPIC_API_KEY }] } })
 say({ type: 'result', is_error: false, result: '', session_id: process.argv.includes('--resume') ? 'again' : 'first', total_cost_usd: 0.01, num_turns: 2 })
@@ -102,6 +103,30 @@ try {
       const failed = (await ask(change)).at(-1)
       assert.ok(failed?.kind === 'error' && failed.reason === 'invalid', change)
       assert.deepEqual(read(), start)
+    }
+  })
+
+  await check('what a change puts wrong goes back to the agent once', async () => {
+    assert.deepEqual(newFindings(['a: lies on b (4 px)'], ['a: lies on b (9 px)', 'c: lies on b (9 px)']), ['c: lies on b (9 px)'])
+    // The second request is prose, which the stand-in answers by moving the title back up.
+    const over = await ask('p.elements[0].frame = { columns: [1, 12], rows: [12, 15] }')
+    const done = over.at(-1)
+    assert.ok(done?.kind === 'done' && done.repaired && done.left?.length === 0, JSON.stringify(over))
+    assert.deepEqual(read().elements[0].frame, start.elements[0].frame)
+    assert.ok(over.some((event) => event.kind === 'step' && event.step === 'check'))
+  })
+
+  await check('three versions at once are new files, and the page and what is locked stay', async () => {
+    const ended: AgentEvent[] = []
+    const paths = await makeVersions(file, { text: 'p.elements[0].size = 200; p.elements[1].size = 90' }, (_, event) => event.kind === 'done' && ended.push(event), new AbortController().signal)
+    assert.equal(new Set(paths).size, 3)
+    assert.equal(ended.length, 3)
+    assert.deepEqual(read(), start)
+    for (const path of paths) {
+      const version = JSON.parse(readFileSync(path, 'utf8')) as typeof start
+      assert.equal(version.elements[0].size, 200)
+      assert.deepEqual(version.elements[1], start.elements[1])
+      rmSync(path)
     }
   })
 

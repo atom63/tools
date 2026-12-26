@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdir, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
@@ -46,15 +46,29 @@ export function keepLocked(before: Json, after: Json): { page: Json; kept: strin
 }
 
 /** Runs this repository's `axis`; gives what it printed and whether it ended well. */
-function axis(args: string[]): Promise<{ ok: boolean; out: string }> {
+function axis(args: string[], signal?: AbortSignal): Promise<{ ok: boolean; out: string }> {
   return new Promise((done) => {
-    const child = spawn(process.execPath, [join(REPOSITORY, 'bin/axis.mjs'), ...args], { cwd: REPOSITORY })
+    const child = spawn(process.execPath, [join(REPOSITORY, 'bin/axis.mjs'), ...args], { cwd: REPOSITORY, signal })
     let out = ''
     child.stdout.on('data', (chunk: Buffer) => (out += chunk.toString()))
     child.stderr.on('data', (chunk: Buffer) => (out += chunk.toString()))
     child.on('error', (error) => done({ ok: false, out: error.message }))
     child.on('close', (code) => done({ ok: code === 0, out: out.trim() }))
   })
+}
+
+/** What `axis inspect` finds wrong on the drawn page; undefined where it cannot be drawn here (no Chromium). */
+async function findings(path: string, signal: AbortSignal): Promise<string[] | undefined> {
+  const { out } = await axis(['inspect', path], signal)
+  if (!/: (\d+ to put right|nothing to put right)$/m.test(out)) return undefined
+  return out.split('\n').flatMap((line) => (line.startsWith('  ! ') ? [line.slice(4)] : []))
+}
+
+/** Those of `now` that were not there `before`, whatever their measures: what was wrong already may be meant. */
+export function newFindings(before: string[], now: string[]): string[] {
+  const bare = (line: string) => line.replace(/\d+(\.\d+)?/g, '#')
+  const known = new Set(before.map(bare))
+  return now.filter((line) => !known.has(bare(line)))
 }
 
 let instructions: Promise<string> | undefined
@@ -67,7 +81,7 @@ function told() {
     if (!accepted.ok) throw new Error(accepted.out)
     return `You change one poster for the person who has it open in the ATOM63 Tools layout editor.
 
-The poster is ${COPY} in the working folder. For every request: read it (it may have changed since you last did), change it with as few edits as the request needs, and stop. Put several changes into one round of Edit calls. Leave everything you were not asked to change as it is. An element whose override says "locked": true was set by hand: never change it, and say so if the request is about it. You have no other files or tools and cannot see the poster; it is redrawn for the person when you stop.
+The poster is ${COPY} in the working folder. For every request: read it (it may have changed since you last did), change it with as few edits as the request needs, and stop. Put several changes into one round of Edit calls. Leave everything you were not asked to change as it is. An element whose override says "locked": true was set by hand: never change it, and say so if the request is about it. You have no other files or tools and cannot see the poster; the studio draws and measures it when you stop, and may come back once with what is wrong.
 
 Answer in the language the request is written in, also when you refuse (a Chinese request gets a Chinese answer), in one or two short, plain sentences that say what is different now on the poster, without file names, ids or numbers of canvas pixels. If the request cannot be done in the file, change nothing and say why. If it is a question, answer it and change nothing.
 
@@ -155,43 +169,128 @@ async function ask(folder: string, request: AgentRequest, tell: (event: AgentEve
   return { session: result.session_id as string, usd: result.total_cost_usd as number, turns: result.num_turns as number }
 }
 
+interface Worked {
+  /** The page as it is to be written. */
+  text: string
+  kept: string[]
+  ran: Ran
+  left?: string[]
+  repaired: boolean
+}
+
+/** `written` with what is locked in `text` put back, once `axis check` accepts it; `measure` gets the file it is in meanwhile. */
+async function whole<T>(absolute: string, text: string, written: string, measure: (path: string) => Promise<T>): Promise<{ next: string; kept: string[]; used: T }> {
+  let next = written
+  let kept: string[]
+  try {
+    const locked = keepLocked(JSON.parse(text) as Json, JSON.parse(written) as Json)
+    kept = locked.kept
+    if (kept.length) next = `${JSON.stringify(locked.page, null, 2)}\n`
+  } catch (error) {
+    throw new Failure('invalid', (error as Error).message)
+  }
+  // Beside the page, where the photos it names are; hidden, so the studio does not list it.
+  const trial = join(dirname(absolute), `.${basename(absolute, '.axis.json')}.agent.axis.json`)
+  try {
+    await writeFile(trial, next)
+    const checked = await axis(['check', trial])
+    if (!checked.ok) throw new Failure('invalid', checked.out)
+    return { next, kept, used: await measure(trial) }
+  } finally {
+    await rm(trial, { force: true })
+  }
+}
+
+/**
+ * Has `request` done to the page `text`, which stands or will stand at `absolute`. The drawn result is measured, and what
+ * the change put wrong goes back to the agent once; a repair that leaves as much wrong is dropped.
+ */
+async function work(absolute: string, text: string, request: AgentRequest, before: Promise<string[] | undefined>, tell: (event: AgentEvent) => void, signal: AbortSignal): Promise<Worked> {
+  const folder = await workFolder(absolute)
+  const copy = join(folder, COPY)
+  await writeFile(copy, text)
+  let ran = await ask(folder, request, tell, signal)
+  const written = await readFile(copy, 'utf8')
+  if (written === text) return { text, kept: [], ran, repaired: false }
+  const measure = async (path: string) => {
+    tell({ kind: 'step', step: 'check' })
+    const [was, now] = await Promise.all([before, findings(path, signal)])
+    return was && now && newFindings(was, now)
+  }
+  const first = await whole(absolute, text, written, measure)
+  signal.throwIfAborted()
+  if (!first.used?.length) return { text: first.next, kept: first.kept, ran, left: first.used, repaired: false }
+  // It goes on from what was measured, with the locked elements back in place.
+  await writeFile(copy, first.next)
+  const again = `The studio drew the poster and measured it. Your change left this wrong:\n${first.used.map((line) => `- ${line}`).join('\n')}\n\nPut it right with as few edits as you can and keep what was asked for. Then answer again about the whole change, in the language of this request: ${request.text}`
+  try {
+    ran = await ask(folder, { text: again, session: ran.session }, tell, signal)
+    const second = await whole(absolute, text, await readFile(copy, 'utf8'), measure)
+    if (second.used && second.used.length < first.used.length) return { text: second.next, kept: [...new Set([...first.kept, ...second.kept])], ran, left: second.used, repaired: true }
+  } catch (error) {
+    signal.throwIfAborted()
+    if (!(error instanceof Failure)) throw error
+  }
+  return { text: first.next, kept: first.kept, ran, left: first.used, repaired: false }
+}
+
+const failure = (error: unknown): AgentEvent => ({ kind: 'error', reason: error instanceof Failure ? error.reason : 'failed', message: error instanceof Error ? error.message : String(error) })
+
 /** Asks for a change to the page at `absolute` and writes it there once it is whole; nothing is written on a failure or a stop. */
 export async function changePage(absolute: string, request: AgentRequest, tell: (event: AgentEvent) => void, signal: AbortSignal): Promise<void> {
   const began = Date.now()
-  const folder = await workFolder(absolute)
-  const copy = join(folder, COPY)
   try {
     const text = await readFile(absolute, 'utf8')
     const base = (await stat(absolute)).mtimeMs
-    await writeFile(copy, text)
-    const ran = await ask(folder, request, tell, signal)
-    const written = await readFile(copy, 'utf8')
-    let changed = false
-    let kept: string[] = []
-    if (written !== text) {
-      let next = written
-      try {
-        const locked = keepLocked(JSON.parse(text) as Json, JSON.parse(written) as Json)
-        kept = locked.kept
-        if (kept.length) next = `${JSON.stringify(locked.page, null, 2)}\n`
-      } catch (error) {
-        throw new Failure('invalid', (error as Error).message)
-      }
-      // Beside the page, where the photos it names are; hidden, so the studio does not list it.
-      const trial = join(dirname(absolute), `.${basename(absolute, '.axis.json')}.agent.axis.json`)
-      await writeFile(trial, next)
-      const checked = await axis(['check', trial]).finally(() => rm(trial, { force: true }))
-      if (!checked.ok) throw new Failure('invalid', checked.out)
-      signal.throwIfAborted()
+    // Measured while the agent reads, so it costs no wait.
+    const { ran, kept, left, repaired, text: next } = await work(absolute, text, request, findings(absolute, signal), tell, signal)
+    signal.throwIfAborted()
+    const changed = next !== text
+    if (changed) {
       if ((await stat(absolute).catch(() => undefined))?.mtimeMs !== base) throw new Failure('moved', 'the page changed meanwhile')
-      changed = next !== text
-      if (changed) await writeWhole(absolute, next)
+      await writeWhole(absolute, next)
     }
-    tell({ kind: 'done', ...ran, changed, kept, ms: Date.now() - began })
+    tell({ kind: 'done', ...ran, changed, kept, left, repaired, ms: Date.now() - began })
   } catch (error) {
-    if (signal.aborted) return
-    tell({ kind: 'error', reason: error instanceof Failure ? error.reason : 'failed', message: error instanceof Error ? error.message : String(error) })
+    if (!signal.aborted) tell(failure(error))
   }
+}
+
+/** What sets versions asked for at once apart: each is made without sight of the others. */
+const DIRECTIONS = [
+  'Stay closest to the poster as it is: its arrangement and colours remain, and the request is met with size, weight and space.',
+  'Give the words and the picture another arrangement on the page: another reading order, scale contrast or alignment.',
+  'Keep the arrangement close to what it is and answer with colour, paper and material.',
+]
+
+/**
+ * One request answered by three versions at once, as new files beside the page (`<name>-v1.axis.json` on), which itself
+ * stays as it is. Every version is a conversation of its own. `tell` gets the version's file with each event.
+ */
+export async function makeVersions(absolute: string, request: AgentRequest, tell: (path: string, event: AgentEvent) => void, signal: AbortSignal): Promise<string[]> {
+  const text = await readFile(absolute, 'utf8')
+  const before = findings(absolute, signal)
+  const stem = absolute.slice(0, -'.axis.json'.length)
+  const taken = new Set(await readdir(dirname(absolute)))
+  const paths: string[] = []
+  for (let n = 1; paths.length < DIRECTIONS.length; n += 1) if (!taken.has(basename(`${stem}-v${n}.axis.json`))) paths.push(`${stem}-v${n}.axis.json`)
+  await Promise.all(
+    paths.map(async (path, index) => {
+      const began = Date.now()
+      const hear = (event: AgentEvent) => tell(path, event)
+      try {
+        const asked = { ...request, text: `${request.text}\n\n(This is one of ${paths.length} versions made at the same time. The direction of this one: ${DIRECTIONS[index]})` }
+        const { ran, kept, left, repaired, text: next } = await work(path, text, asked, before, hear, signal)
+        signal.throwIfAborted()
+        const changed = next !== text
+        if (changed) await writeFile(path, next, { flag: 'wx' })
+        hear({ kind: 'done', ...ran, changed, kept, left, repaired, ms: Date.now() - began })
+      } catch (error) {
+        if (!signal.aborted) hear(failure(error))
+      }
+    }),
+  )
+  return paths
 }
 
 /** `POST /__axis/agent?path=` for the folder at `root`; other requests go to `next`. Closing the request stops the agent. */

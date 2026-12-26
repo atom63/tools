@@ -229,6 +229,7 @@ export const en: Messages = {
   'agent.working': 'Thinking',
   'agent.reading': 'Reading the poster',
   'agent.editing': 'Changing it',
+  'agent.checking': 'Checking the layout',
   'agent.latest': 'Jump to latest',
   'agent.undo': 'Take back',
   'agent.undone': 'Taken back.',

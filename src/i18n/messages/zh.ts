@@ -231,6 +231,7 @@ export const zh = {
   'agent.working': '在想',
   'agent.reading': '在看海报',
   'agent.editing': '在改',
+  'agent.checking': '在检查排版',
   'agent.latest': '回到最新',
   'agent.undo': '退回',
   'agent.undone': '已退回。',

@@ -12,7 +12,7 @@ interface Turn {
   /** The name of the element it was about. */
   about?: string
   state: 'running' | 'done' | 'stopped' | 'failed'
-  step?: 'read' | 'edit'
+  step?: 'read' | 'edit' | 'check'
   said?: string
   error?: string
   done?: Extract<AgentEvent, { kind: 'done' }>
@@ -112,7 +112,7 @@ export function AgentPanel({ editor, path, selected }: AgentPanelProps) {
               {turn.state === 'running' ? (
                 <span className="agent-panel__step">
                   <ChatTypingIndicator label={t('agent.working')} />
-                  {t(turn.step === 'edit' ? 'agent.editing' : turn.step === 'read' ? 'agent.reading' : 'agent.working')}
+                  {t(turn.step === 'check' ? 'agent.checking' : turn.step === 'edit' ? 'agent.editing' : turn.step === 'read' ? 'agent.reading' : 'agent.working')}
                 </span>
               ) : (
                 turn.error ? undefined : turn.said

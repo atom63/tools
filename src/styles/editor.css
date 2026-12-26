@@ -216,6 +216,12 @@
     animation: agent-sweep var(--motion-agent-sweep) linear infinite;
   }
 
+  .agent-work__step[data-still] :is(.swap__now, .swap__was) {
+    background: none;
+    color: inherit;
+    animation: none;
+  }
+
   .swap .swap__was {
     visibility: visible;
     animation: swap-out var(--motion-ui-panel) var(--motion-ui-ease) forwards;
@@ -510,11 +516,18 @@
   position: relative;
 }
 
-/* Under the picture stay two lines of words, above it as much, so the pictures stand in the middle. */
+/* Under the picture stay three lines of words, above it as much, so the pictures stand in the middle. */
 .versions-board__picture > .page-thumb {
   inline-size: auto;
   max-inline-size: calc((100cqi - 4 * var(--board-gap)) / 3);
-  max-block-size: calc(100cqb - 2 * --spacing(16));
+  max-block-size: calc(100cqb - 2 * --spacing(19));
+}
+
+.versions-board__again {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  transform: translate(-50%, -50%);
 }
 
 .versions-board__pick {
@@ -556,12 +569,11 @@
   opacity: 1;
 }
 
-/* As wide as the picture, however long the words; two lines are kept, so the pictures stay level. */
+/* As wide as the picture, however long the words; three lines are kept, so the pictures stay level. */
 .versions-board__line {
   inline-size: 0;
   min-inline-size: 100%;
-  min-block-size: 2lh;
-  margin: 0;
+  min-block-size: 3lh;
   color: var(--a63-text-secondary);
   font-size: --theme(--text-sm);
 }
@@ -570,16 +582,76 @@
   color: var(--a63-text-primary);
 }
 
-/* A version at work shows what it has so far, which is not yet what it will be; a finished one brightens with its own drawing. */
+/* The way a version goes, there from the start; under it what is done to it now, then its caption. */
+.versions-board__way {
+  margin: 0;
+  color: var(--a63-text-primary);
+}
+
+/* How much of a version is there, and how much where the light is; the light's place counts in pictures. */
+@property --seen {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 100%;
+}
+
+@property --board-light {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: -1;
+}
+
+@keyframes board-light {
+  from {
+    --board-light: -0.6;
+  }
+
+  to {
+    --board-light: 3.6;
+  }
+}
+
+/* A version at work is the poster it is made from, faint, and what it has so far; a finished one brightens with its own drawing. */
+.versions-board__version {
+  --at: 0;
+  --lit: calc((var(--board-light) - var(--at)) * 100%);
+}
+
+.versions-board__version:nth-child(2) {
+  --at: 1;
+}
+
+.versions-board__version:nth-child(3) {
+  --at: 2;
+}
+
+.versions-board__version .page-thumb {
+  --rest: color-mix(in srgb, currentColor var(--seen), transparent);
+  --light: var(--rest);
+  mask-image: linear-gradient(100deg, var(--rest) calc(var(--lit) - 50%), var(--light) var(--lit), var(--rest) calc(var(--lit) + 50%));
+}
+
 .versions-board__version:not([data-state='done']) .page-thumb,
 .versions-board__version .page-thumb[data-late] {
-  opacity: 0.5;
+  --seen: 45%;
+}
+
+.versions-board__version[data-state='running'] .page-thumb {
+  --light: color-mix(in srgb, currentColor 72%, transparent);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .versions-board__use,
-  .versions-board__version .page-thumb {
+  .versions-board__use {
     transition: opacity var(--motion-ui-panel) var(--motion-ui-ease);
+  }
+
+  .versions-board__version .page-thumb {
+    transition: --seen var(--motion-ui-panel) var(--motion-ui-ease);
+  }
+
+  /* One light goes over all that are still in the making, in place of the one over the words beside them. */
+  .versions-board__list:has([data-state='running']) {
+    animation: board-light var(--motion-agent-board) linear infinite;
   }
 
   /* The three places stand at once, one after the other; each picture brightens when it is done. */

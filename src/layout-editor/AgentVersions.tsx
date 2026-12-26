@@ -2,6 +2,7 @@ import { Button } from '@atom63/ui-react'
 import { X } from 'lucide-react'
 import { Hint } from '../components/Hint'
 import { useI18n } from '../i18n/context'
+import type { MessageKey } from '../i18n/messages/zh'
 import { AtWork, TakeBack } from './AgentCards'
 import { Said, Swap } from './AgentWords'
 import { PageThumb } from './PageThumb'
@@ -11,6 +12,9 @@ import type { AgentTalk, Turn, Version } from './useAgentTalk'
 
 /** Long side of a version's drawing on the board, px. */
 const LARGE = 1400
+
+/** What sets each apart from the start, in the order the studio makes them (DIRECTIONS in cli/agent.ts). */
+const WAYS: MessageKey[] = ['agent.version.way.0', 'agent.version.way.1', 'agent.version.way.2']
 
 interface VersionsProps {
   turn: Turn
@@ -26,7 +30,7 @@ export function VersionsRow({ turn, talk }: VersionsProps) {
   const stands = picked !== undefined && talk.standing(turn) === 'now'
   return (
     <>
-      {turn.state === 'running' ? <AtWork>{t('agent.versions.working')}</AtWork> : <Said key={stands ? 'picked' : 'ready'} text={t(!good ? 'agent.versions.none' : stands ? 'agent.versions.picked' : 'agent.versions.ready')} />}
+      {turn.state === 'running' ? <AtWork still={open}>{t('agent.versions.working')}</AtWork> : <Said key={stands ? 'picked' : 'ready'} text={t(!good ? 'agent.versions.none' : stands ? 'agent.versions.picked' : 'agent.versions.ready')} />}
       {open ? null : (
         <div className="agent-row">
           <Hint label={t('agent.versions.open')}>
@@ -61,8 +65,11 @@ function VersionPicture({ version, number, turn, talk }: VersionsProps & { versi
     running: () => version.step,
     done: () => version.said ?? differs(),
     same: () => t('agent.version.same'),
+    stopped: () => t('agent.version.stopped'),
     failed: () => [t('agent.version.failed'), version.why].filter(Boolean).join(t('agent.list')),
   }[state]()
+  const again = state === 'running' || state === 'done' ? undefined : talk.remake(turn)
+  const way = WAYS[number - 1]
   return (
     <li className="versions-board__version" data-state={state}>
       <div className="versions-board__picture">
@@ -75,10 +82,16 @@ function VersionPicture({ version, number, turn, talk }: VersionsProps & { versi
             </span>
           </button>
         ) : null}
+        {again ? (
+          <Button className="versions-board__again" variant="secondary" size="sm" aria-label={t('agent.version.again', { number })} onClick={() => again(version.path, number - 1)}>
+            {t('agent.again')}
+          </Button>
+        ) : null}
       </div>
-      <p className="versions-board__line">
+      <div className="versions-board__line">
+        {way ? <p className="versions-board__way">{t(way)}</p> : null}
         <Swap text={line ?? ''} />
-      </p>
+      </div>
     </li>
   )
 }

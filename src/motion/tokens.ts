@@ -51,10 +51,11 @@ export const MOTION = {
   ui: { ease: EASE_OUT, fast: 0.12, panel: 0.24 },
   /**
    * The agent at work. `sweep` is the one thing that repeats, the light over the line that says what it does;
+   * `board` is that light over the pictures of versions in the making, in place of it;
    * `light` runs once about what it turns to,
    * `words` is how long an answer takes to come in, however long it is, and `stagger` what lies between things of one kind.
    */
-  agent: { sweep: 1.8, light: 0.8, words: 0.6, stagger: 0.06 },
+  agent: { sweep: 1.8, board: 3.2, light: 0.8, words: 0.6, stagger: 0.06 },
 } as const
 
 /** The UI motion tokens as CSS custom properties, set once on the document root. */
@@ -64,6 +65,7 @@ export function motionCssVariables(): Record<string, string> {
     '--motion-ui-fast': `${MOTION.ui.fast * 1000}ms`,
     '--motion-ui-panel': `${MOTION.ui.panel * 1000}ms`,
     '--motion-agent-sweep': `${MOTION.agent.sweep * 1000}ms`,
+    '--motion-agent-board': `${MOTION.agent.board * 1000}ms`,
     '--motion-agent-light': `${MOTION.agent.light * 1000}ms`,
     '--motion-agent-words': `${MOTION.agent.words * 1000}ms`,
     '--motion-agent-stagger': `${MOTION.agent.stagger * 1000}ms`,

@@ -13,6 +13,8 @@ export interface AgentRequest {
   unlock?: string[]
   /** Three versions at once, as new files beside the page, instead of a change to it. */
   versions?: true
+  /** One of such three once more, by its place among them, as the file it was to be. */
+  remake?: { path: string; place: number }
 }
 
 /** What an edit is about: elements by id, and the page's own fields (`paper`, `palette`); neither when it adds something. */

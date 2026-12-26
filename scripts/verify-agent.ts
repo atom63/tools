@@ -214,6 +214,22 @@ try {
     return Promise.resolve()
   })
 
+  await check('one of three versions is made again alone, and only as a version of this page', async () => {
+    const remake = (path: string, place = 1) =>
+      fetch(`${base}/__axis/agent?path=a.axis.json`, { method: 'POST', headers: { origin: base, 'content-type': 'application/json' }, body: JSON.stringify({ text: 'p.elements[0].size = 200', remake: { path, place } }) })
+    const lines = (await (await remake('a-v2.axis.json')).text()).trim().split('\n').map((line) => JSON.parse(line) as AgentEvent & { version?: string })
+    assert.ok(lines.every(({ version }) => version === 'a-v2.axis.json'))
+    assert.equal(lines.at(-1)?.kind, 'done')
+    assert.deepEqual(readdirSync(root).filter((name) => /-v\d/.test(name)), ['a-v2.axis.json'])
+    assert.deepEqual(read(), start)
+    // What is there already is not written over.
+    const again = (await (await remake('a-v2.axis.json')).text()).trim().split('\n').at(-1) ?? ''
+    assert.equal((JSON.parse(again) as AgentEvent).kind, 'error')
+    rmSync(join(root, 'a-v2.axis.json'))
+    for (const path of ['a.axis.json', 'b-v2.axis.json', 'a-v2-v1.axis.json']) assert.equal((await remake(path)).status, 400, path)
+    assert.equal((await remake('a-v2.axis.json', 7)).status, 400)
+  })
+
   await check('a page changed by hand meanwhile keeps the hand’s version', async () => {
     const failed = (await ask('const q = JSON.parse(readFileSync(outside, "utf8")); q.elements[0].text = "Hand"; writeFileSync(outside, JSON.stringify(q)); p.elements[0].size = 400')).at(-1)
     assert.ok(failed?.kind === 'error' && failed.reason === 'moved')

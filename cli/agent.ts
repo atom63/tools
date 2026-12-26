@@ -388,23 +388,23 @@ export async function makeVersions(absolute: string, request: AgentRequest, tell
   const paths: string[] = []
   for (let n = 1; paths.length < DIRECTIONS.length; n += 1) if (!taken.has(basename(`${stem}-v${n}.axis.json`))) paths.push(`${stem}-v${n}.axis.json`)
   named(paths)
-  await Promise.all(
-    paths.map(async (path, index) => {
-      const began = Date.now()
-      const hear = (event: AgentEvent) => tell(path, event)
-      try {
-        const asked = { ...request, text: versionOf(request.text, paths.length, DIRECTIONS[index]) }
-        const { ran, kept, left, repaired, text: next } = await work(path, text, asked, before, hear, signal, DIRECTIONS[index].short)
-        signal.throwIfAborted()
-        const changed = next !== text
-        if (changed) await writeFile(path, next, { flag: 'wx' })
-        hear({ kind: 'done', ...ranOn(ran, kept, text), changed, left, repaired, ms: Date.now() - began })
-      } catch (error) {
-        if (!signal.aborted) hear(failure(error))
-      }
-    }),
-  )
+  await Promise.all(paths.map((path, place) => makeVersion({ path, place }, text, before, request, (event) => tell(path, event), signal)))
   return paths
+}
+
+/** The version for the direction at `place`, made from the page `text` and written to `path`, which must not be there yet. */
+async function makeVersion({ path, place }: { path: string; place: number }, text: string, before: ReturnType<typeof findings>, request: AgentRequest, hear: (event: AgentEvent) => void, signal: AbortSignal) {
+  const began = Date.now()
+  const direction = DIRECTIONS[place]
+  try {
+    const { ran, kept, left, repaired, text: next } = await work(path, text, { ...request, text: versionOf(request.text, DIRECTIONS.length, direction) }, before, hear, signal, direction.short)
+    signal.throwIfAborted()
+    const changed = next !== text
+    if (changed) await writeFile(path, next, { flag: 'wx' })
+    hear({ kind: 'done', ...ranOn(ran, kept, text), changed, left, repaired, ms: Date.now() - began })
+  } catch (error) {
+    if (!signal.aborted) hear(failure(error))
+  }
 }
 
 /** Whether Claude Code is on this computer and signed in, by its own word. What it does not say is no reason to stop anyone. */
@@ -436,18 +436,23 @@ export function agentHandler(root: string): (req: IncomingMessage, res: ServerRe
     const request = JSON.parse((await body(req)).toString('utf8')) as AgentRequest
     if (typeof request.text !== 'string' || !request.text.trim()) throw new Refused(400, 'text is required')
     if (request.unlock !== undefined && !(Array.isArray(request.unlock) && request.unlock.every((id) => typeof id === 'string'))) throw new Refused(400, 'unlock is a list of ids')
-    if (busy.has(absolute)) throw new Refused(409, 'the agent is still at work on this page')
-    busy.add(absolute)
+    const { remake } = request
+    // Its versions are files of their own: one is made again while the others are still at it.
+    const written = remake ? configPath(folder, remake.path).absolute : absolute
+    if (remake && !(remake.place in DIRECTIONS && dirname(written) === dirname(absolute) && /^-v\d+$/.test(basename(written, '.axis.json').slice(basename(absolute, '.axis.json').length)) && basename(written).startsWith(basename(absolute, '.axis.json')))) throw new Refused(400, 'remake is a version of this page')
+    if (busy.has(written)) throw new Refused(409, 'the agent is still at work on this page')
+    busy.add(written)
     const stop = new AbortController()
     res.on('close', () => stop.abort())
     res.writeHead(200, { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-cache' })
     try {
       const line = (event: AgentLine) => res.write(`${JSON.stringify(event)}\n`)
       const inFolder = (file: string) => relative(folder, file).split(sep).join('/')
-      if (request.versions) await makeVersions(absolute, request, (file, event) => line({ ...event, version: inFolder(file) }), stop.signal, (files) => line({ kind: 'versions', paths: files.map(inFolder) }))
+      if (remake) await makeVersion({ path: written, place: remake.place }, await readFile(absolute, 'utf8'), findings(absolute, stop.signal), request, (event) => line({ ...event, version: inFolder(written) }), stop.signal)
+      else if (request.versions) await makeVersions(absolute, request, (file, event) => line({ ...event, version: inFolder(file) }), stop.signal, (files) => line({ kind: 'versions', paths: files.map(inFolder) }))
       else await changePage(absolute, request, line, stop.signal)
     } finally {
-      busy.delete(absolute)
+      busy.delete(written)
       res.end()
     }
   }

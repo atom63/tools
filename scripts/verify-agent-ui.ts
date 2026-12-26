@@ -44,6 +44,12 @@ if (asked.startsWith('limit')) {
   say({ type: 'result', is_error: true, result: "You've hit your limit · resets 3pm (America/Los_Angeles)" })
   process.exit(1)
 }
+if (asked.startsWith('trouble') && asked.includes('another arrangement') && !existsSync(process.env.AXIS_WORKSPACE + '/troubled')) {
+  await wait(800)
+  writeFileSync(process.env.AXIS_WORKSPACE + '/troubled', '')
+  say({ type: 'result', is_error: true, result: 'It broke off' })
+  process.exit(1)
+}
 const small = asked.startsWith('small')
 if (small && readFileSync('page.axis.json', 'utf8').includes('"locked": true')) {
   say({ type: 'assistant', message: { content: [{ type: 'text', text: 'The small line is locked.\\nLOCKED: small' }] } })
@@ -253,6 +259,12 @@ try {
     await shot('12-versions-at-work')
     const loops = () => page.evaluate(() => document.getAnimations().filter((one) => one.playState === 'running' && one.effect?.getTiming().iterations === Infinity).length)
     if ((await loops()) !== 1) throw new Error(`${await loops()} things move without end while the agent works, not one`)
+    if ((await page.evaluate(() => document.getAnimations().filter((one) => one.playState === 'running' && one.effect?.getTiming().iterations === Infinity).map((one) => (one as CSSAnimation).animationName)))[0] !== 'board-light') throw new Error('the light does not go over the pictures')
+    for (const way of [/放开演|Played out/, /换构图|Another layout/, /换配色|Other colours/]) await board.getByText(way).waitFor({ timeout: 100 })
+    await button(board, '回到海报', 'Back to the poster').click()
+    await page.waitForTimeout(100)
+    if ((await loops()) !== 1) throw new Error('with the pictures put away the words do not show that the agent works')
+    await button(talk, '并排看三版', 'Three versions side by side').click()
     await page.emulateMedia({ reducedMotion: 'reduce' })
     if (await loops()) throw new Error('something moves without end though less motion is asked for')
     await page.emulateMedia({ reducedMotion: null })
@@ -291,6 +303,26 @@ try {
     if (JSON.stringify(onDisk().elements) !== JSON.stringify(before.elements)) throw new Error('the poster did not come back')
     // It was for that one request.
     if ((await button(talk, '出三版', 'Three versions').getAttribute('aria-pressed')) !== 'false') throw new Error('the next request would make three versions again')
+  })
+
+  await check('a version that fails is made again in its own place, while the others go on', async () => {
+    await button(talk, '出三版', 'Three versions').click()
+    const field = talk.getByRole('textbox')
+    await field.fill('trouble')
+    await field.press('Enter')
+    const board = page.locator('.versions-board')
+    const again = button(board, '再试第 2 版', 'Try version 2 again')
+    await again.waitFor({ timeout: 15_000 })
+    if ((await board.locator('[data-state="running"]').count()) !== 2) throw new Error('one that failed stopped the others')
+    await shot('15-one-failed')
+    await again.click()
+    await page.waitForTimeout(300)
+    if ((await board.locator('[data-state="running"]').count()) !== 3) throw new Error('it is not at work again beside the others')
+    for (const number of [1, 2, 3]) await button(board, `用第 ${number} 版`, `Use version ${number}`).waitFor({ timeout: 60_000 })
+    await talk.getByText(/三版做好了|Three versions are ready/).last().waitFor()
+    await page.waitForTimeout(800)
+    if (await page.locator('.agent-work').count()) throw new Error('the request does not end')
+    await button(board, '回到海报', 'Back to the poster').click()
   })
 
   await check('a used-up limit says when it ends', async () => {

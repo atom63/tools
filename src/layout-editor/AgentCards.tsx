@@ -11,7 +11,7 @@ import type { AgentTalk, Turn } from './useAgentTalk'
 import { useChangeWords } from './useChangeWords'
 
 /** What it does now, and for how long; gone once there is something to see. */
-export function AtWork({ children }: { children: string }) {
+export function AtWork({ children, still }: { children: string; still?: boolean }) {
   const { t } = useI18n()
   const [seconds, setSeconds] = useState(0)
   useEffect(() => {
@@ -21,7 +21,7 @@ export function AtWork({ children }: { children: string }) {
   }, [])
   return (
     <p className="agent-work">
-      <span role="status" className="agent-work__step">
+      <span role="status" className="agent-work__step" data-still={still || undefined}>
         <Swap text={children} />
       </span>
       {seconds ? <span className="agent-work__time">{t('agent.seconds', { seconds })}</span> : null}

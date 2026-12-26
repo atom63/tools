@@ -16,6 +16,8 @@ export interface ToolImage {
   analysis: RasterImage
   /** Full-resolution pixels of `href`, for edge clean-up of cut-outs. */
   pixels: RasterImage
+  /** The subject cut out beforehand, light on dark, at the size of `pixels`. Bundled samples only; anything else is cut live. */
+  cutout?: RasterImage
   /** The file as it arrived, before the upload was fitted (and before any crop). */
   source: { width: number; height: number }
 }
@@ -32,19 +34,17 @@ export interface ToolImageSample {
    * until it is used.
    */
   core?: boolean
-  /**
-   * Mask tolerance used when the input is on auto. Pale subjects close to the warm-grey backdrop
-   * (cream mesh, brushed aluminium, rice) lose parts of themselves at the auto tolerance.
-   */
-  tolerance?: number
   /** A whole scene, printed or cut as it is: it has no plain backdrop to take a subject from. */
   scene?: true
 }
 
-/** Every bundled sample is a 1200 × 1500 baseline JPEG (see scripts/samples/PROMPTS.md). */
+/**
+ * Every bundled sample is a 1200 × 1500 baseline JPEG (see scripts/samples/PROMPTS.md). One that is not a scene has its cut-out
+ * beside it, `samples/cutouts/<name>.jpg` (scripts/samples/cut_samples.py).
+ */
 export const SAMPLE_SIZE = { width: 1200, height: 1500 }
 
-const sample = (name: string, label: string, options: { core?: boolean; tolerance?: number; scene?: true } = {}): ToolImageSample => ({ key: `sample:${name}`, label, path: `samples/${name}.jpg`, thumb: `samples/thumbs/${name}.jpg`, ...options })
+const sample = (name: string, label: string, options: { core?: boolean; scene?: true } = {}): ToolImageSample => ({ key: `sample:${name}`, label, path: `samples/${name}.jpg`, thumb: `samples/thumbs/${name}.jpg`, ...options })
 
 export const SAMPLE_IMAGES: ToolImageSample[] = [
   sample('table-lamp', '台灯 Table lamp', { core: true }),
@@ -53,12 +53,12 @@ export const SAMPLE_IMAGES: ToolImageSample[] = [
   sample('side-table', '边几 Side table', { core: true }),
   sample('lantern', '灯笼 Lantern', { core: true }),
   // Objects, decoded on demand.
-  sample('camera', '相机 Camera', { tolerance: 3 }),
+  sample('camera', '相机 Camera'),
   sample('headphones', '耳机 Headphones'),
-  sample('sneaker', '球鞋 Sneaker', { tolerance: 3 }),
+  sample('sneaker', '球鞋 Sneaker'),
   sample('tote-bag', '托特包 Tote bag'),
   sample('soda-can', '易拉罐 Soda can'),
-  sample('moka-pot', '摩卡壶 Moka pot', { tolerance: 3 }),
+  sample('moka-pot', '摩卡壶 Moka pot'),
   sample('monstera', '龟背竹 Monstera'),
   sample('helmet', '头盔 Helmet'),
   sample('tin-robot', '铁皮机器人 Tin robot'),
@@ -68,7 +68,7 @@ export const SAMPLE_IMAGES: ToolImageSample[] = [
   // Food and snacks, decoded on demand.
   sample('chips-bag', '薯片 Chips bag'),
   sample('donut', '甜甜圈 Donut'),
-  sample('onigiri', '饭团 Onigiri', { tolerance: 3 }),
+  sample('onigiri', '饭团 Onigiri'),
   sample('croissant', '可颂 Croissant'),
   sample('broccoli', '西兰花 Broccoli'),
   sample('red-pepper', '红椒 Red pepper'),
@@ -161,10 +161,11 @@ export function jpegSize(bytes: Uint8Array): { width: number; height: number } |
  * every core sample, but a render decodes only the photo it draws (about 0.15 s each), so the first
  * picture of a tool no longer waits for the samples it does not use.
  */
-function lazySample(item: ToolImageSample, file: ArrayBuffer): ToolImage {
+function lazySample(item: ToolImageSample, file: ArrayBuffer, cutoutFile?: ArrayBuffer): ToolImage {
   const bytes = new Uint8Array(file)
   let pixels: RasterImage | undefined
   let analysis: RasterImage | undefined
+  let cutout: RasterImage | undefined
   const decode = () => (pixels ??= decodeJpegBytes(file))
   const size = jpegSize(bytes) ?? decode()
   return {
@@ -180,15 +181,20 @@ function lazySample(item: ToolImageSample, file: ArrayBuffer): ToolImage {
     get analysis() {
       return (analysis ??= downscale(decode(), ANALYSIS_MAX_SIDE))
     },
+    get cutout() {
+      return cutoutFile && (cutout ??= decodeJpegBytes(cutoutFile))
+    },
   }
 }
+
+const cutoutPath = ({ path }: ToolImageSample) => path.replace('samples/', 'samples/cutouts/')
 
 function loadSample(item: ToolImageSample, loadAsset: ToolAssetLoader) {
   let pending = sampleLoads.get(item.key)
   if (!pending) {
-    pending = loadAsset(item.path).then(
-      (bytes) => {
-        images.set(item.key, lazySample(item, bytes))
+    pending = Promise.all([loadAsset(item.path), item.scene ? undefined : loadAsset(cutoutPath(item))]).then(
+      ([bytes, cutout]) => {
+        images.set(item.key, lazySample(item, bytes, cutout))
       },
       (error: unknown) => {
         sampleLoads.delete(item.key)

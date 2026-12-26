@@ -1,9 +1,11 @@
 import { downscale, type RasterImage } from '../../src/tools/image/raster'
-import { ANALYSIS_MAX_SIDE } from '../../src/tools/image/store'
+import { ANALYSIS_MAX_SIDE, getToolImage, SAMPLE_IMAGES, SAMPLE_SIZE } from '../../src/tools/image/store'
+import { resolveSubject } from '../../src/tools/mask'
 import { defringe } from '../../src/tools/mask/defringe'
 import { DEFAULT_MASK_OPTIONS, extractSubjectMask, type SubjectMask } from '../../src/tools/mask/extract'
-import { DEFAULT_MASK_CHOKE, DEFAULT_MASK_DEFRINGE } from '../../src/tools/request'
+import { DEFAULT_MASK_CHOKE, DEFAULT_MASK_DEFRINGE, maskToleranceKey } from '../../src/tools/request'
 import { assert, fc, holds, type Property } from './harness'
+import { prepareTools } from './harness-tools'
 
 /*
  * Subject Mask on synthetic photos: a flat subject colour on a light studio backdrop (with a soft
@@ -201,5 +203,42 @@ export const properties: Property[] = [
           assert(kept >= pale * 0.95, `${kept} of ${pale} pale pixels of the subject are kept (tolerance ${mask.tolerance})`)
         },
       ),
+  },
+  {
+    name: 'mask: a sample photo shows the cut-out made for it',
+    fix: 'the live cut left white specks, wavy edges and missing parts on the sample photos',
+    check: async () => {
+      await prepareTools()
+      // A closed set, so every one is checked.
+      for (const { key } of SAMPLE_IMAGES.filter((item) => !item.scene)) {
+        const image = getToolImage(key)!
+        const { mask, path } = resolveSubject({ subject: key }, 'subject')!
+        // Tools look the photo's colours up at the mask's own pixels.
+        assert(mask.width === image.analysis.width && mask.height === image.analysis.height, `${key}: the mask is ${mask.width} x ${mask.height}`)
+        const { data } = image.cutout!
+        const box = { left: Infinity, top: Infinity, right: 0, bottom: 0 }
+        let made = 0
+        for (let i = 0; i < data.length; i += 4) {
+          made += data[i] / 255
+          if (data[i] < 128) continue
+          const x = (i / 4) % SAMPLE_SIZE.width
+          const y = Math.floor(i / 4 / SAMPLE_SIZE.width)
+          box.left = Math.min(box.left, x)
+          box.right = Math.max(box.right, x + 1)
+          box.top = Math.min(box.top, y)
+          box.bottom = Math.max(box.bottom, y + 1)
+        }
+        const share = made / (data.length / 4)
+        assert(Math.abs(mask.area - share) <= share * 0.01, `${key}: ${mask.area} of the frame shown, ${share} in the cut-out`)
+        const numbers = path.match(/-?[\d.]+/g)!.map(Number)
+        const xs = numbers.filter((_, i) => i % 2 === 0)
+        const ys = numbers.filter((_, i) => i % 2 === 1)
+        const off = Math.max(...[Math.min(...xs) - box.left, Math.max(...xs) - box.right, Math.min(...ys) - box.top, Math.max(...ys) - box.bottom].map(Math.abs))
+        assert(off <= 4, `${key}: the silhouette ends ${off} px from the cut-out's edge`)
+      }
+      const auto = resolveSubject({ subject: 'sample:chair' }, 'subject')!
+      const live = resolveSubject({ subject: 'sample:chair', [maskToleranceKey('subject')]: '20' }, 'subject')!
+      assert(live.path !== auto.path, 'a tolerance set by hand cuts the photo live')
+    },
   },
 ]

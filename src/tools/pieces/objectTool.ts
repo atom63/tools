@@ -12,8 +12,8 @@ const SHADOW = 'object.shadow'
  * its long side is on a page 1600 wide, how it lies, and how far it stands off the paper.
  */
 const OBJECTS = {
-  'paper-clip': { label: '回形针 Paper clip', w: 253, h: 900, long: 230, turn: 6, lift: 1 },
-  'binder-clip': { label: '长尾夹 Binder clip', w: 695, h: 900, long: 250, turn: 0, lift: 2.4 },
+  'paper-clip': { label: '回形针 Paper clip', w: 250, h: 900, long: 230, turn: 6, lift: 1 },
+  'binder-clip': { label: '长尾夹 Binder clip', w: 700, h: 900, long: 250, turn: 0, lift: 2.4 },
   'push-pin': { label: '图钉 Push pin', w: 442, h: 900, long: 170, turn: 14, lift: 3 },
   'torn-paper': { label: '撕下的白纸 Torn paper', w: 742, h: 900, long: 640, turn: -3, lift: 1.3 },
   'torn-kraft': { label: '撕下的牛皮纸 Torn kraft', w: 882, h: 900, long: 640, turn: 3, lift: 1.3 },

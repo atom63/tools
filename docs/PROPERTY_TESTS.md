@@ -73,6 +73,7 @@ property fails with the fix reverted before committing.
 | cut-out halo | `mask.ts`: no shown pixel of a synthetic cut-out carries more than 75% backdrop, photos 120–1300 px | fails (pure backdrop) |
 | backdrop pockets | `mask.ts`: windows of backdrop under the old 0.4% floor inside a lattice are cut out, the bars kept | fails |
 | automatic tolerance eats a pale subject (white koi on white) | `mask.ts`: a disc with a saturated core, a cream body 8–16 Lab units from the backdrop and a soft rim keeps 95% of its cream pixels at the automatic tolerance | fails (the cream body is cut) |
+| wavy edges, white specks and missing parts on the sample photos | `mask.ts`: every sample but the scenes shows its prepared cut-out (area within 1%, silhouette within 4 px), its mask on the grid of the analysis image, unless a tolerance is set | fails |
 | Pages of seven tools opened in white and black, not in the colours of their tile | `tool-pages.ts`: a page opened from a tool is in the palette of the picture that opened it, for every preset | fails (`tape`, `sticker`, …) |
 | Overlay Sheet opened as an empty sheet | `tool-pages.ts`: a page opened from a tool that sets the page's words has words to show | fails |
 | Tiles carried a line of caption that the page left out, so Micrographics opened in another arrangement | `tool-pages.ts`: neither a tile nor the page opened from it has a caption | fails |

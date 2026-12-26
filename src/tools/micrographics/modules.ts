@@ -107,7 +107,7 @@ function value(ctx: ModuleContext, id: Key): string {
     case 'source':
       return `${facts.source.width}×${facts.source.height}`
     case 'mask':
-      return `${facts.mask.source.toUpperCase()} ${Math.round(facts.mask.tolerance)}`
+      return `${facts.mask.source.toUpperCase()} ${facts.mask.tolerance ? Math.round(facts.mask.tolerance) : `${Math.round(facts.area * 100)}%`}`
     case 'edition':
       return info.edition
   }
@@ -422,7 +422,7 @@ function stackedLines(ctx: ModuleContext, what: string, box: { x: number; y: num
   return lines.map((line) => ctx.text.draw(line.text, x, line.lead + dy, line.size, { bold: line.bold, light: line.light, progress: line.progress })).join('')
 }
 
-/** A rounded stamp: what the mask found, with a dial set to the tolerance it used. */
+/** A rounded stamp: what the mask found, with a dial set to the tolerance it used, or, where the cut-out came with the picture, to the share of the frame it covers. */
 function stamp(ctx: ModuleContext): Block {
   const zh = ctx.script === 'zh'
   const lines = [zh ? '已校验 VALIDATED' : 'VALIDATED', `${key(ctx, 'mask')}: ${value(ctx, 'mask')}`, `INDEX: #${ctx.info.edition.replace('No.', '')}`]
@@ -431,7 +431,7 @@ function stamp(ctx: ModuleContext): Block {
   const dial = 22 * ctx.u
   const w = tw + dial + 28 * ctx.u
   const h = 44 * ctx.u
-  const angle = -Math.PI * 0.75 + (Math.min(100, ctx.facts.mask.tolerance) / 100) * Math.PI * 1.5
+  const angle = -Math.PI * 0.75 + (Math.min(100, ctx.facts.mask.tolerance || ctx.facts.area * 100) / 100) * Math.PI * 1.5
   return {
     kind: 'stamp',
     w,

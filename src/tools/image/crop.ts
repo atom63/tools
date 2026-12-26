@@ -132,6 +132,7 @@ export function croppedToolImage(imageKey: string | undefined, crop: string | un
       width: box.w,
       height: box.h,
       pixels: cropRaster(image.pixels, box),
+      cutout: image.cutout && cropRaster(image.cutout, box),
       source: image.source,
     },
   )

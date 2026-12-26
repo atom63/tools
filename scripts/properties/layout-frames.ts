@@ -1,11 +1,11 @@
-import { addElement, commit, duplicateElement, emptyPage, redo, refitFrames, removeElement, setFrame, shiftElement, startHistory, undo } from '../../src/layout-editor/document'
-import { drawFrame, frameAt, freeFrame, HANDLES, moveFrame, onGrid, resizeFrame, roomFor, snapFrame, turnBack, turnBy } from '../../src/layout-editor/frames'
+import { addElement, backTo, commit, duplicateElement, emptyPage, moveElement, redo, refitFrames, removeElement, setFrame, shiftElement, startHistory, undo, type History } from '../../src/layout-editor/document'
+import { catchDrag, drawFrame, frameAt, freeFrame, growFrame, HANDLES, moveFrame, onGrid, pinch, resizeFrame, roomFor, snapFrame, turnBack, turnBy } from '../../src/layout-editor/frames'
 import { regrid } from '../../src/layout-editor/regrid'
 import { frameRect, GRID_RANGES, pageGrid, type PageGrid } from '../../src/page/grid'
 import { resolvePage } from '../../src/page/resolve'
 import type { AxisPage, Frame } from '../../src/page/types'
 import { tools } from '../../src/tools'
-import { RATIO_IDS } from '../../src/tools/ratios'
+import { RATIO_IDS, RATIO_SIZES } from '../../src/tools/ratios'
 import { assert, fc, holds, type Property } from './harness'
 
 const settings = fc.record({
@@ -13,6 +13,7 @@ const settings = fc.record({
   rows: fc.option(fc.integer({ min: GRID_RANGES.rows[0], max: 24 }), { nil: undefined }),
   margin: fc.integer({ min: 0, max: 200 }),
   gutter: fc.integer({ min: 0, max: 40 }),
+  bleed: fc.integer({ min: GRID_RANGES.bleed[0], max: GRID_RANGES.bleed[1] }),
 })
 const grids = fc
   .record({ ratio: fc.constantFrom(...RATIO_IDS), settings })
@@ -168,6 +169,80 @@ export const properties: Property[] = [
         const frame = (id: string) => next.overrides?.[id]?.frame ?? next.elements.find((element) => element.id === id)!.frame
         assert(same(frame('card'), to.grid.area), `the card lies at ${JSON.stringify(frame('card'))}, not ${JSON.stringify(to.grid.area)}`)
         assert(same(frame('moved'), off), 'a card that a hand placed is moved')
+      }),
+  },
+  {
+    name: 'layout frames: what two fingers hold stays under them, and a right angle nearby is taken',
+    fix: 'no past bug: written with the touch gestures',
+    check: () => {
+      const spots = fc.record({ x: fc.integer({ min: 0, max: 1600 }), y: fc.integer({ min: 0, max: 2000 }) })
+      return holds(fc.record({ from: fc.tuple(spots, spots), to: fc.tuple(spots, spots), centre: spots, rotate: fc.integer({ min: -180, max: 180 }) }), 1000, ({ from, to, centre, rotate }) => {
+        const [a, b] = from
+        const [c, d] = to
+        if (Math.hypot(b.x - a.x, b.y - a.y) < 40 || Math.hypot(d.x - c.x, d.y - c.y) < 40) return
+        const { scale, turn, by } = pinch(from, to, centre, rotate, [0.001, 1000])
+        // The place on the thing that the second finger took, after the pinch.
+        const arm = turnBack({ x: (b.x - centre.x) * scale, y: (b.y - centre.y) * scale }, -turn)
+        const off = Math.hypot(centre.x + by.x + arm.x - d.x, centre.y + by.y + arm.y - d.y)
+        // A turn is off by no more than the catch, seen from the other finger.
+        assert(off <= 2 * Math.sin((4.01 * Math.PI) / 360) * Math.hypot(d.x - c.x, d.y - c.y) + 1e-6, `the second finger is ${off} px off`)
+        assert(Number.isInteger(rotate + turn), `turned to ${rotate + turn}`)
+        const right = Math.abs((rotate + turn) % 90)
+        assert(right === 0 || (right > 3.4 && right < 86.6), `left ${right} off a right angle`)
+      })
+    },
+  },
+  {
+    name: 'layout frames: a frame grown by fingers keeps its middle, and room for the words that filled it',
+    fix: 'no past bug: written with the touch gestures',
+    check: () =>
+      holds(fc.record({ x: fc.integer({ min: -500, max: 1500 }), y: fc.integer({ min: -500, max: 1500 }), w: fc.integer({ min: 8, max: 1600 }), h: fc.integer({ min: 8, max: 1600 }), scale: fc.integer({ min: 5, max: 800 }), by: points }), 1000, ({ x, y, w, h, scale, by }) => {
+        const next = growFrame({ x, y, w, h }, scale / 100, by)
+        assert(next.w >= (w * scale) / 100 - 1e-9 && next.h >= (h * scale) / 100 - 1e-9, `${w} x ${h} at ${scale}% is ${next.w} x ${next.h}`)
+        assert(Math.abs(next.x + next.w / 2 - (x + w / 2 + by.x)) <= 0.5 && Math.abs(next.y + next.h / 2 - (y + h / 2 + by.y)) <= 0.5, 'its middle moved')
+      }),
+  },
+  {
+    name: 'layout frames: a drag that catches goes no further than its reach, and lies on the lines it names',
+    fix: 'no past bug: written with the touch gestures',
+    check: () =>
+      holds(fc.record({ made: grids, x: fc.integer({ min: -200, max: 1600 }), y: fc.integer({ min: -200, max: 1600 }), w: fc.integer({ min: 8, max: 1600 }), h: fc.integer({ min: 8, max: 1600 }), by: points, reach: fc.integer({ min: 0, max: 60 }) }), 1000, ({ made: { grid, ratio }, x, y, w, h, by, reach }) => {
+        const met = catchDrag(grid, RATIO_SIZES[ratio], { x, y, w, h }, by, reach)
+        assert(Math.abs(met.by.x - by.x) <= reach + 1e-9 && Math.abs(met.by.y - by.y) <= reach + 1e-9, 'it jumps further than its reach')
+        for (const { along, at } of met.caught) {
+          const [start, long] = along === 'x' ? [x + met.by.x, w] : [y + met.by.y, h]
+          assert([start, start + long / 2, start + long].some((edge) => Math.abs(edge - at) < 1e-6), `nothing of it is at ${along} ${at}`)
+        }
+        assert(met.caught.length > 0 || same(met.by, by), 'it moved without catching')
+      }),
+  },
+  {
+    name: 'layout document: an element moved in the list lands at its place there, and nothing else changes order',
+    fix: 'no past bug: written with the list that is dragged',
+    check: () =>
+      holds(fc.record({ sides: fc.array(fc.boolean(), { minLength: 1, maxLength: 9 }), pick: fc.nat(99), to: fc.integer({ min: -3, max: 12 }) }), 500, ({ sides, pick, to }) => {
+        const page = { ...emptyPage(), elements: sides.map((back, i) => ({ id: `t${i}`, text: `${i}`, ...(back ? { side: 'back' as const } : {}) })) }
+        const listed = page.elements.filter((_, i) => sides[i] === sides[pick % sides.length]).map(({ id }) => id)
+        const id = page.elements[pick % sides.length].id
+        const next = moveElement(page, id, to, listed)
+        const after = next.elements.map((element) => element.id)
+        const shown = after.filter((item) => listed.includes(item))
+        assert(shown.indexOf(id) === Math.min(listed.length - 1, Math.max(0, to)), `${id} is at ${shown.indexOf(id)}, not ${to}`)
+        assert(same(shown.filter((item) => item !== id), listed.filter((item) => item !== id)), 'the others changed order')
+        assert(page.elements.every((element, i) => listed.includes(element.id) || after[i] === element.id), 'an element of the other side moved')
+      }),
+  },
+  {
+    name: 'layout document: what is given up is gone with one press, the steps before it stay, and redo has it still',
+    fix: 'the cross of a tool on a phone was one more step, and undo after it brought back what was given up',
+    check: () =>
+      holds(fc.record({ before: fc.integer({ min: 0, max: 6 }), since: fc.integer({ min: 0, max: 6 }) }), 100, ({ before, since }) => {
+        const run = (history: History, count: number) => Array.from({ length: count }).reduce<History>((now) => commit(now, { ...now.page }), history)
+        const start = run(startHistory(emptyPage()), before)
+        const done = run(start, since)
+        const back = backTo(done, start.page)
+        assert(back.page === start.page && back.past.length === before, `${back.past.length} steps back are left of ${before}`)
+        assert(Array.from({ length: since }).reduce<History>(redo, back).page === done.page, 'redo does not bring it back')
       }),
   },
 ]

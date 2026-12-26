@@ -174,7 +174,7 @@ A page file has `"format": "axis/2"`. It lists elements from back to front: pict
 ```
 
 - `grid`: `columns` (12), `rows` (as many as make square cells: 15 on 4:5), `margin` (96, all four sides) and
-  `gutter` (32), in canvas px. `axis render <page> --grid` draws it over the picture with its numbers.
+  `gutter` (32), in canvas px; `bleed` (0) is a guide outside the page, which the studio's hand catches on. `axis render <page> --grid` draws it over the picture with its numbers.
 - `frame`: the first and last column and row, counted from 1. To leave the grid (a bleed), give
   `{ "x", "y", "w", "h" }` in canvas px instead. `align` places what does not fill the frame along the line
   and `anchor` across it: `start`, `center` or `end`.

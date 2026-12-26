@@ -1,17 +1,16 @@
 import type { ImageRef } from '../config/types'
 import type { ParameterValue } from '../engine/parameterSchema'
-import type { KeyState } from '../components/KeyButton'
 import { useToolPrepare } from '../hooks/useToolRender'
 import { useI18n } from '../i18n/context'
-import { innerAt, innerParameters, innerTarget, innerTracks } from '../page/motion'
+import { innerAt, innerParameters, innerTarget, parseInner } from '../page/motion'
 import type { AxisPage, ResolvedElement } from '../page/types'
 import { normalizeSeed } from '../tools/seed'
-import { findTrack, frameCount, keyAt, snapTime } from '../tools/timeline'
+import { findTrack, frameCount, keyAt, snapTime, type KeyState } from '../tools/timeline'
 import { GRAIN_PARAMETER, PALETTE_PARAMETER } from '../tools/request'
 import type { ToolPalettePreset } from '../tools/types'
 import { isGraphic, patchElement, type ElementPatch } from './document'
 import { photoKey, photoRef } from './photo'
-import { keyInner } from './moves'
+import { keyInner, unkey } from './moves'
 import { useFrameWhile, type Playhead } from './playhead'
 import type { LayoutEditor } from './useLayoutEditor'
 
@@ -41,7 +40,7 @@ export function useGraphic({ page, resolved, edit, preview }: LayoutEditor, elem
       return element && isGraphic(element) ? patchElement(now, id, { [part]: { ...element[part], [key]: value } }) : now
     }, `${id}:${key}`)
   const { timeline } = resolved!
-  const frame = useFrameWhile(playhead, innerTracks(timeline, id).length > 0)
+  const frame = useFrameWhile(playhead, timeline.tracks.some(({ target }) => parseInner(target)?.id === id))
   const now = frame === undefined ? undefined : innerAt(timeline, { id, tool: config.tool }, frame / frameCount(timeline))
   const trackOf = (parameter?: string) => findTrack(timeline, innerTarget({ id, parameter }))
   const moves = (parameter?: string) => {
@@ -73,7 +72,13 @@ export function useGraphic({ page, resolved, edit, preview }: LayoutEditor, elem
     keyframes: {
       has: (parameter: string) => innerParameters(config.tool).some((item) => item.id === parameter),
       state: (parameter?: string): KeyState => (!trackOf(parameter) ? 'none' : frame !== undefined && keyAt(timeline, innerTarget({ id, parameter }), frame / frameCount(timeline)) ? 'keyed' : 'animated'),
-      onKey: (parameter?: string) => key(parameter, parameter === undefined ? seed : Number(valueOf(parameter) ?? tool.parameters.find((item) => item.id === parameter)?.defaultValue)),
+      onKey: (parameter?: string) => {
+        const target = innerTarget({ id, parameter })
+        const t = snapTime(timeline, playhead.get() / frameCount(timeline))
+        const value = parameter === undefined ? seed : Number(valueOf(parameter) ?? tool.parameters.find((item) => item.id === parameter)?.defaultValue)
+        if (!keyAt(timeline, target, t)) return key(parameter, value)
+        edit((saved) => unkey(saved, timeline, target, t))
+      },
     },
     photo: (input: string) => photoKey(config.images[input]),
     setPhoto: (input: string, key: string) => setIn('inputs', input, photoRef(key)),

@@ -136,6 +136,8 @@ export interface PageGridSettings {
   margin?: number
   /** Between two columns, and between two rows. */
   gutter?: number
+  /** How far what runs off the page should pass its edges, for the cut; a guide, which places nothing. */
+  bleed?: number
 }
 
 /**

@@ -10,6 +10,7 @@ export function useElementName() {
   return (element: PageElement, sheets?: AxisPage['sheets']): string => {
     if (isText(element)) return element.text.replace(/\s+/g, ' ')
     if (isShape(element)) {
+      if (element.acrylic) return t('page.acrylic.named', { kind: t(`page.acrylic.${element.acrylic.kind}`) })
       const style = shapeStyleOf(element.id)
       return style ? t(`page.shape.${style}`) : t('page.shape')
     }

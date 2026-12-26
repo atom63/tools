@@ -211,6 +211,10 @@ export function keyAt(timeline: Timeline, target: string, t: number) {
   return findTrack(timeline, target)?.keys.find((key) => Math.abs(key.t - snapTime(timeline, t)) < 1e-6)
 }
 
+/** Whether a target moves, and has a key at t: what its keyframe button shows. */
+export type KeyState = 'none' | 'animated' | 'keyed'
+export const keyState = (timeline: Timeline, target: string, t: number): KeyState => (!findTrack(timeline, target) ? 'none' : keyAt(timeline, target, t) ? 'keyed' : 'animated')
+
 /** Removes a key; a track left with no keys is removed too. */
 export function removeKey(timeline: Timeline, target: string, keyT: number): Timeline {
   return {

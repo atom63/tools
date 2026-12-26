@@ -1,11 +1,11 @@
 import { CURVES } from '../../src/motion/curves'
 import { duplicateElement, removeElement } from '../../src/layout-editor/document'
-import { keyMove, poseAt, setMove } from '../../src/layout-editor/moves'
-import { enterInTurn, MOVE_RANGES, MOVES, moveTarget, movesAt, parseTarget, setTimeline, writeTimeline } from '../../src/page/motion'
+import { keyMove, poseAt, setMove, setMoves, unkey } from '../../src/layout-editor/moves'
+import { effectTarget, enterInTurn, FOLD_TARGET, LIGHT_TARGET, MOVE_RANGES, MOVES, moveTarget, movesAt, parseTarget, setTimeline, writeTimeline } from '../../src/page/motion'
 import { resolvePage } from '../../src/page/resolve'
 import type { AxisPage, PageTimeline, ResolvedPage } from '../../src/page/types'
 import { tools } from '../../src/tools'
-import { emptyTimeline, frameCount, frameTime, setSeconds, snapTime, TIMELINE_SECONDS } from '../../src/tools/timeline'
+import { emptyTimeline, frameCount, frameTime, keyAt, setKey, setSeconds, snapTime, TIMELINE_SECONDS } from '../../src/tools/timeline'
 import { assert, fc, holds, type Property } from './harness'
 
 export const IDS = ['a', 'b-2', 'c']
@@ -135,5 +135,53 @@ export const properties: Property[] = [
         assert(!JSON.stringify(gone.timeline ?? '').includes(`"${id}.`), 'a deleted element left its tracks')
         read(setTimeline(page, setSeconds(before.timeline, seconds)))
       }, { examples: [SPRING_OUT_OF_RANGE] }),
+  },
+  {
+    name: 'page motion: a keyframe button pressed twice leaves the page as it was, and a last key taken off moves nothing it need not',
+    fix: 'a key could be set with its button and not taken off again',
+    check: () =>
+      holds(fc.record({ timeline: timelines, id: fc.constantFrom(...IDS), move: fc.constantFrom(...MOVES), frame: fc.integer({ min: 0, max: 59 }) }), 500, ({ timeline, id, move, frame }) => {
+        const page: AxisPage = { ...still, timeline: writeTimeline(read({ ...still, timeline }).timeline) }
+        const { timeline: before } = read(page)
+        const t = frame / 60
+        const value = poseAt(read(page), id, t)[move]
+        const target = moveTarget(id, move)
+        const free = !keyAt(before, target, t)
+        const keyed = keyMove(page, before, id, move, value, t)
+        const back = unkey(keyed, read(keyed).timeline, target, t)
+        assert(!keyAt(read(back).timeline, target, t), 'the key is still there')
+        if (free) assert(same(read(back).timeline.tracks, before.tracks), 'other keys changed')
+        const rests = !read(back).timeline.tracks.some((track) => track.target === target)
+        if (rests && (move === 'rotate' || move === 'opacity')) assert(near(((poseAt(read(back), id, t)[move] as number) - (value as number)) % 360, 0), 'the element jumped as it came to rest')
+      }),
+  },
+  {
+    name: 'page motion: light, fold, effects and numbers inside a picture rest where their last key held them',
+    fix: 'a last key taken off gave back the value from before it was moved',
+    check: () =>
+      holds(fc.record({ light: number([-1, 1]), amount: number([0, 1]), levels: fc.integer({ min: 6, max: 48 }), seed: fc.integer({ min: 1, max: 9999 }), t: fc.integer({ min: 0, max: 59 }).map((at) => at / 60) }), 100, ({ light, amount, levels, seed, t }) => {
+        const wanted = { [LIGHT_TARGET]: light, [FOLD_TARGET]: amount, [effectTarget('grain')]: amount, 'p.parameters.contour.levels': levels, 'p.seed': seed }
+        let page: AxisPage = { format: 'axis/2', elements: [{ id: 'p', tool: 'contour', preset: tools.find(({ id }) => id === 'contour')!.presets[0].id }], finish: { kind: 'board' }, fold: { lines: [{ at: 700, depth: 200 }], amount: 0.5 }, effects: { grain: {} } } as unknown as AxisPage
+        for (const [target, value] of Object.entries(wanted)) page = setTimeline(page, setKey(read(page).timeline, target, t, value))
+        assert(read(page).timeline.tracks.length === 5, 'not everything was keyed')
+        for (const target of Object.keys(wanted)) page = unkey(page, read(page).timeline, target, t)
+        const now = read(page)
+        assert(!now.timeline.tracks.length, 'a track is left')
+        const picture = now.elements[0]
+        assert(picture.kind === 'graphic', 'the picture is gone')
+        assert(near(now.light, light) && near(now.fold!.amount, amount) && near(now.effects.grain!.amount, amount) && picture.config.parameters['contour.levels'] === levels && picture.config.seed === seed, `not all rest where they were: ${JSON.stringify(page)}`)
+      }),
+  },
+  {
+    name: 'page motion: several values set by one hand are all there at the playhead',
+    fix: 'two fingers on a moving element kept only the last of its turn, place and scale',
+    check: () =>
+      holds(fc.record({ timeline: timelines, id: fc.constantFrom(...IDS), rotate: fc.integer({ min: -170, max: 170 }), scale: number([0.1, 4]), x: fc.integer({ min: -300, max: 300 }), frame: fc.integer({ min: 0, max: 59 }) }), 500, ({ timeline, id, rotate, scale, x, frame }) => {
+        const page: AxisPage = { ...still, timeline }
+        const t = frame / 60
+        const moves = { rotate, position: { x, y: -x }, scale }
+        const pose = poseAt(read(setMoves(page, read(page).timeline, id, moves, t)), id, t)
+        assert(near(pose.rotate, rotate) && near(pose.scale, scale) && near(pose.position.x, x) && near(pose.position.y, -x), `${JSON.stringify(moves)} became ${JSON.stringify(pose)}`)
+      }),
   },
 ]

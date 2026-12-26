@@ -1,5 +1,6 @@
 import { createHashHistory, createRootRoute, createRoute, createRouter, Navigate, Outlet, redirect } from '@tanstack/react-router'
 import { Suspense } from 'react'
+import { Opening } from './components/Opening'
 import { latestPage, newPageId } from './lib/keptPages'
 import { readLastTool } from './lib/lastTool'
 import { validateLayoutSearch, validateLibrarySearch, validateToolSearch, validateWorkSearch } from './lib/routes'
@@ -13,9 +14,9 @@ import { IndexRoute, LayoutRoute, LibraryRoute, ToolRoute, ToolWithId, WorkRoute
  */
 
 const rootRoute = createRootRoute({
-  // The pages load on demand; the empty shell holds their place meanwhile.
+  // The pages load on demand; an empty shell that says so holds their place meanwhile.
   component: () => (
-    <Suspense fallback={<div className="app-shell" />}>
+    <Suspense fallback={<div className="app-shell app-shell--opening"><Opening /></div>}>
       <Outlet />
     </Suspense>
   ),

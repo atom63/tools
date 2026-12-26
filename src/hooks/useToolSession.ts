@@ -21,9 +21,12 @@ import {
   frameCount,
   frameTime,
   keyAt,
+  keyState,
+  removeKey,
   CAMERA_TRACK,
   SEED_TRACK,
   setKey,
+  snapTime,
   videoSize,
   type Timeline as TimelineModel,
 } from '../tools/timeline'
@@ -43,7 +46,6 @@ import { besideConfig, configName, relativeTo, writeFile, writeOut } from '../wo
 import { svgToPngBlob } from '../engine/rasterize'
 import { loadFrameFontCss } from '../lib/frameFonts'
 import type { UploadChoice } from '../components/ImageInput'
-import type { KeyState } from '../components/KeyButton'
 import type { LoopFrameStyle } from '../components/LoopExport'
 import { usePlayhead, type LoopRange } from './usePlayhead'
 import { useToolOutput, useToolPrepare } from './useToolRender'
@@ -578,8 +580,8 @@ export function useToolSession({ initialToolId, initialSeed, initialPreset, onTo
   }
 
   const parameterKeyframes = {
-    state: (id: string) => (findTrack(timeline, id) ? (keyAt(timeline, id, t) ? 'keyed' : 'animated') : 'none') as KeyState,
-    onKey: (id: string) => setTimeline((currentTimeline) => setKey(currentTimeline, id, t, current.parameters[id])),
+    state: (id: string) => keyState(timeline, id, t),
+    onKey: (id: string) => setTimeline((now) => (keyAt(now, id, t) ? removeKey(now, id, snapTime(now, t)) : setKey(now, id, t, current.parameters[id]))),
   }
 
   return {

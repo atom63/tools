@@ -185,8 +185,7 @@ export function turnBack({ x, y }: Point, degrees: number): Point {
 export function turnBy(rotate: number, centre: Point, from: Point, to: Point, free: boolean): number {
   const angle = (p: Point) => (Math.atan2(p.y - centre.y, p.x - centre.x) * 180) / Math.PI
   const step = free ? 1 : 15
-  const next = Math.round((rotate + angle(to) - angle(from)) / step) * step
-  return ((((next + 180) % 360) + 360) % 360) - 180 || 0
+  return upright(Math.round((rotate + angle(to) - angle(from)) / step) * step)
 }
 
 /** Whether a point is on a box turned about a centre. */
@@ -194,4 +193,60 @@ export function hits(rect: Rect, centre: Point, rotate: number, point: Point): b
   const local = turnBack({ x: point.x - centre.x, y: point.y - centre.y }, rotate)
   const [x, y] = [local.x + centre.x, local.y + centre.y]
   return x >= rect.x && x <= rect.x + rect.w && y >= rect.y && y <= rect.y + rect.h
+}
+
+/** A size as a multiple, a turn in degrees and a way in canvas px: what two fingers do to the thing between them. */
+export interface Pinch {
+  scale: number
+  turn: number
+  by: Point
+}
+
+/** Degrees a turned thing is caught at within: upright, on its side, upside down. */
+const CATCH = 4
+
+/** What takes one pair of points to another, for a thing with its centre here that is turned by `rotate`: it stays under the fingers. A turn comes in whole degrees, and near a right angle it is one. */
+export function pinch([a, b]: [Point, Point], [c, d]: [Point, Point], centre: Point, rotate: number, limits: readonly [number, number]): Pinch {
+  const between = (p: Point, q: Point) => ({ long: Math.hypot(q.x - p.x, q.y - p.y), angle: (Math.atan2(q.y - p.y, q.x - p.x) * 180) / Math.PI })
+  const [from, to] = [between(a, b), between(c, d)]
+  const scale = clamp(to.long / Math.max(1, from.long), ...limits)
+  const asked = rotate + to.angle - from.angle
+  const right = Math.round(asked / 90) * 90
+  const turned = Math.abs(asked - right) <= CATCH ? right : Math.round(asked)
+  const turn = turned - rotate
+  const arm = turnBack({ x: (centre.x - a.x) * scale, y: (centre.y - a.y) * scale }, -turn)
+  return { scale, turn, by: { x: c.x + arm.x - centre.x, y: c.y + arm.y - centre.y } }
+}
+
+/** An angle as a file keeps it: from -180 to 180. */
+export const upright = (degrees: number) => ((((degrees + 180) % 360) + 360) % 360) - 180 || 0
+
+/** A free frame made larger or smaller about its centre, and moved. It rounds up, so words that filled their line still fit it. */
+export function growFrame({ x, y, w, h }: Rect, scale: number, by: Point): Rect {
+  const [wide, high] = [Math.max(LEAST, Math.ceil(w * scale)), Math.max(LEAST, Math.ceil(h * scale))]
+  return { x: Math.round(x + w / 2 + by.x - wide / 2), y: Math.round(y + h / 2 + by.y - high / 2), w: wide, h: high }
+}
+
+/** A line of the page that a dragged box has caught on. */
+export interface Caught {
+  along: 'x' | 'y'
+  at: number
+}
+
+/** A drag that catches where the box's edges meet the margins or the paper's edge, or its middle the page's middle, when it is within `reach`. */
+export function catchDrag({ area }: PageGrid, canvas: { width: number; height: number }, box: Rect, by: Point, reach: number): { by: Point; caught: Caught[] } {
+  const caught: Caught[] = []
+  const along = (key: 'x' | 'y') => {
+    const [start, long, whole, inner, wide] = key === 'x' ? [box.x + by.x, box.w, canvas.width, area.x, area.w] : [box.y + by.y, box.h, canvas.height, area.y, area.h]
+    const lines = [
+      { at: whole / 2, off: whole / 2 - (start + long / 2) },
+      ...[0, inner].map((at) => ({ at, off: at - start })),
+      ...[whole, inner + wide].map((at) => ({ at, off: at - (start + long) })),
+    ]
+    const near = lines.reduce((best, line) => (Math.abs(line.off) < Math.abs(best.off) ? line : best))
+    if (Math.abs(near.off) > reach) return by[key]
+    caught.push({ along: key, at: near.at })
+    return by[key] + near.off
+  }
+  return { by: { x: along('x'), y: along('y') }, caught }
 }

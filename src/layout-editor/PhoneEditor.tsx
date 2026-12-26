@@ -1,22 +1,96 @@
-import { Button, SegmentedControl, TabBar } from '@atom63/ui-react'
+import { Button, MediaTile, Tabs, TabsList, TabsTab } from '@atom63/ui-react'
 import { AppView } from '@atom63/ui-react/layout'
-import { ChevronLeft, Copy, Redo2, Trash2, Undo2 } from 'lucide-react'
-import { useState, type ComponentProps, type ReactNode } from 'react'
+import {
+  ArrowDown,
+  ArrowDownToLine,
+  ArrowUp,
+  ArrowUpToLine,
+  Blend,
+  Check,
+  ChevronLeft,
+  Columns3,
+  Copy,
+  Eye,
+  EyeOff,
+  Film,
+  Grid3x3,
+  ImagePlus,
+  Images,
+  Layers,
+  LayoutTemplate,
+  Lock,
+  LockOpen,
+  Palette,
+  PanelsTopLeft,
+  Pencil,
+  Ratio,
+  Redo2,
+  RefreshCw,
+  Scroll,
+  Shapes,
+  SlidersHorizontal,
+  Spline,
+  Sparkles,
+  SquareStack,
+  Sticker,
+  StickyNote,
+  SquareSplitHorizontal,
+  Trash2,
+  Type,
+  Undo2,
+  X,
+  type LucideIcon,
+} from 'lucide-react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { FieldRows } from '../components/fieldRows'
 import { useI18n } from '../i18n/context'
 import { HOME_HREF } from '../lib/routes'
-import type { ResolvedElement } from '../page/types'
+import type { AxisPage, ResolvedElement } from '../page/types'
+import { RATIO_IDS, RATIO_SIZES } from '../tools/ratios'
+import { AcrylicPanel, AcrylicSheets } from './AcrylicPanel'
+import { moveElement, patchOverride } from './document'
+import { EffectsPanel } from './EffectsPanel'
+import { FilmPanel } from './FilmPanel'
+import { FinishPanel, SheetFinishPanel } from './FinishPanel'
+import { FoldPanel } from './FoldPanel'
+import { GeneratePanel } from './GeneratePanel'
 import { LookPanel } from './Inspector'
+import { GraphicsPanel, GridPanel, LibraryPart, type LibraryProps } from './Library'
+import { PaperPanel } from './PaperPanel'
+import { PhoneLayers } from './PhoneLayers'
+import { CARD_TOOLS, STEP_TOOLS, STEPS, stepOf, STICKER_TOOLS, toolAfter, toolsFor, type ElementTool, type PageTool, type PhoneTool, type Step } from './phoneSteps'
 import type { Playhead } from './playhead'
-import { LibraryPart, type LibraryProps } from './Library'
-import { LIBRARY_ICONS } from './libraryIcons'
-import type { LibraryTab } from './libraryTabs'
-import { Action } from './rows'
+import { regrid } from './regrid'
+import { Section } from './rows'
+import { SeparationPanel } from './SeparationPanel'
+import { elementsOn } from './sheets'
+import { SheetsPanel } from './SheetsPanel'
+import type { LayoutEditor } from './useLayoutEditor'
+import { WearPanel } from './WearPanel'
 import { WordsField } from './WordsField'
 
-/** What a phone changes; placing by hand, effects, paper and movement stay with the larger screen. */
-const PHONE_TABS = ['graphics', 'text', 'photos', 'palettes', 'arrange'] as const satisfies LibraryTab[]
-type PhoneTab = (typeof PHONE_TABS)[number]
+const PAGE_ICONS: Record<PageTool, LucideIcon> = {
+  ratio: Ratio,
+  palettes: Palette,
+  grid: Columns3,
+  guides: Grid3x3,
+  text: Type,
+  photos: ImagePlus,
+  graphics: Shapes,
+  generate: LayoutTemplate,
+  paper: Scroll,
+  wear: Spline,
+  fold: PanelsTopLeft,
+  sheetFinish: Sparkles,
+  effects: Blend,
+  separation: Layers,
+  acrylic: SquareStack,
+  cards: StickyNote,
+  sheets: PanelsTopLeft,
+  stickers: Sticker,
+  film: Film,
+}
+const OWN_ICONS: Record<ElementTool, LucideIcon> = { words: Pencil, look: SlidersHorizontal, photos: Images, graphics: RefreshCw, acrylic: SquareStack, finish: Sparkles }
 
 interface PhoneEditorProps {
   playhead: Playhead
@@ -24,11 +98,18 @@ interface PhoneEditorProps {
   title: ReactNode
   exportMenu: ReactNode
   canvas: ReactNode
-  /** What the library's parts take; its `tab` is the one on show. */
+  /** What the library's parts take; the phone says which is on show. */
   library: LibraryProps
   /** The chosen element. */
   element?: ResolvedElement
-  onTab: (tab: LibraryTab) => void
+  onSelect: (id: string | undefined) => void
+  guides: boolean
+  onGuides: (on: boolean) => void
+  /** The page as it was when it was opened. */
+  opened: AxisPage
+  /** The chosen words are asked for by a double tap. */
+  wording: boolean
+  onWorded: () => void
   onUndo?: () => void
   onRedo?: () => void
   onDuplicate: () => void
@@ -37,14 +118,57 @@ interface PhoneEditorProps {
   children?: ReactNode
 }
 
+/** A tool that is open: for which element, and the page to go back to when it is given up. */
+interface Open {
+  tool: PhoneTool
+  element?: string
+  before: AxisPage
+}
+
 /**
- * The layout editor on a phone: the page over a sheet of what is chosen, and the parts of the library as tabs
- * under the thumb. A touch on the page opens the sheet on that element.
+ * The layout editor on a phone: the page, under it the tools of the step it is at, or of what is chosen on it, and
+ * the steps a poster is made in. A tool opens in their place and ends with a cross, which undoes it, or a tick.
  */
-export function PhoneEditor({ playhead, title, exportMenu, canvas, library, element, onTab, onUndo, onRedo, onDuplicate, onRemove, children }: PhoneEditorProps) {
+export function PhoneEditor({ playhead, title, exportMenu, canvas, library, element, onSelect, guides, onGuides, opened, wording, onWorded, onUndo, onRedo, onDuplicate, onRemove, children }: PhoneEditorProps) {
   const { t } = useI18n()
-  const tab: PhoneTab = PHONE_TABS.find((id) => id === library.tab) ?? 'graphics'
-  const own = element && (element.kind === 'text' ? 'text' : 'graphics') === tab ? element : undefined
+  const { editor } = library
+  const { root, preview, edit } = editor
+  const chosen = root.elements.find(({ id }) => id === element?.id)
+  const [step, setStep] = useState<Step>(chosen ? stepOf(chosen) : 'layout')
+  // A page a tool was opened on starts at that tool's settings.
+  const [open, setOpen] = useState<Open | undefined>(chosen && { tool: 'look', element: chosen.id, before: root })
+
+  // The step follows what is chosen, and an open tool goes with it or closes.
+  const [seen, setSeen] = useState(chosen?.id)
+  if (seen !== chosen?.id) {
+    setSeen(chosen?.id)
+    if (chosen) setStep(stepOf(chosen))
+    const next = open && toolAfter(open.tool, chosen, root)
+    // What was only just put on the page goes again with the cross.
+    const added = open && chosen && !open.before.elements.some(({ id }) => id === chosen.id)
+    if (open) setOpen(next && { tool: next, element: chosen?.id, before: added || next === 'layers' ? open.before : root })
+  }
+  if (wording && element?.kind === 'text' && open?.tool !== 'words') setOpen({ tool: 'words', element: element.id, before: open?.before ?? root })
+  const worded = useRef(onWorded)
+  useEffect(() => {
+    worded.current = onWorded
+  })
+  useEffect(() => {
+    if (wording) worded.current()
+  }, [wording])
+
+  const start = (tool: PhoneTool) => setOpen({ tool, element: chosen?.id, before: root })
+  function giveUp() {
+    const before = open?.before
+    setOpen(undefined)
+    if (!before || before === root) return
+    if (chosen && !before.elements.some(({ id }) => id === chosen.id)) onSelect(undefined)
+    edit(() => before)
+  }
+
+  const nameOf = (tool: PhoneTool) => (tool === 'layers' ? t('page.layers') : open?.element && tool in OWN_ICONS ? t(`phone.own.${tool as ElementTool}`) : t(`phone.tool.${tool as PageTool}`))
+  const layering = open?.tool === 'layers'
+
   return (
     <AppView
       layout="phone"
@@ -56,84 +180,230 @@ export function PhoneEditor({ playhead, title, exportMenu, canvas, library, elem
           </Button>
           <div className="phone-bar__title">{title}</div>
           <div className="phone-bar__actions">
-            <Button variant="ghost" tone="muted" size="icon" aria-label={t('page.undo')} disabled={!onUndo} onClick={onUndo}>
-              <Undo2 aria-hidden />
-            </Button>
-            <Button variant="ghost" tone="muted" size="icon" aria-label={t('page.redo')} disabled={!onRedo} onClick={onRedo}>
-              <Redo2 aria-hidden />
-            </Button>
             {exportMenu}
           </div>
         </div>
       }
-      tabBar={
-        <TabBar
-          label={t('page.library')}
-          items={PHONE_TABS.map((id) => {
-            const Icon = LIBRARY_ICONS[id]
-            return { href: `#${id}`, icon: <Icon />, label: t(`page.library.${id}`), current: id === tab }
-          })}
-          // The parts are not addresses of their own: a tab changes the sheet and the page stays where it is.
-          renderLink={({ href, className, ...props }) => (
-            // eslint-disable-next-line atom63/no-raw-control -- the design system's tab, which is a link unless it is rendered as something else
-            <button {...(props as ComponentProps<'button'>)} type="button" className={`${className} phone-tab`} onClick={() => onTab(href.slice(1) as PhoneTab)} />
-          )}
-        />
-      }
     >
       <div className="phone-editor__body">
-        <div className="phone-editor__stage editor-canvas layout-view">
+        <div className="phone-editor__stage editor-canvas layout-view" data-layers={layering || undefined}>
           {canvas}
+          {layering ? (
+            <PhoneLayers
+              editor={editor}
+              selected={chosen?.id}
+              onSelect={onSelect}
+              onPaper={() => {
+                onSelect(undefined)
+                setStep('paper')
+                setOpen({ tool: 'paper', before: root })
+              }}
+            />
+          ) : null}
           {children}
         </div>
-        {/* Keyed, so another element or part starts at the top, on its settings. */}
-        <PhoneSheet key={`${tab} ${own?.id}`} playhead={playhead} library={{ ...library, tab }} element={own} onDuplicate={onDuplicate} onRemove={onRemove} />
+        <div className="phone-strip">
+          <Button variant="ghost" tone="muted" size="icon" aria-label={t('page.undo')} disabled={!onUndo} onClick={onUndo}>
+            <Undo2 aria-hidden />
+          </Button>
+          <Button variant="ghost" tone="muted" size="icon" aria-label={t('page.redo')} disabled={!onRedo} onClick={onRedo}>
+            <Redo2 aria-hidden />
+          </Button>
+          <span className="phone-strip__room" />
+          <CompareButton disabled={root === opened} onHold={(on) => (on ? preview(() => opened) : preview())} />
+          <Button variant="ghost" tone={layering ? undefined : 'muted'} size="icon" aria-label={t('page.layers')} aria-pressed={layering} disabled={!root.elements.length} onClick={() => (layering ? setOpen(undefined) : start('layers'))}>
+            <Layers aria-hidden />
+          </Button>
+        </div>
+        {open ? (
+          <section className="phone-tool-sheet" aria-label={nameOf(open.tool)} data-a63-ground="base">
+            {layering ? (
+              <LayerTools editor={editor} selected={chosen?.id} onDuplicate={onDuplicate} onRemove={onRemove} />
+            ) : (
+              <div key={`${open.tool} ${open.element}`} className="phone-sheet__scroll editor-column library">
+                <FieldRows value>
+                  <ToolPart tool={open.tool} library={library} element={element} playhead={playhead} />
+                </FieldRows>
+              </div>
+            )}
+            <div className="phone-sheet__foot">
+              <Button variant="ghost" tone="muted" size="icon" aria-label={t('phone.cancel')} onClick={giveUp}>
+                <X aria-hidden />
+              </Button>
+              <h2>{nameOf(open.tool)}</h2>
+              <Button variant="ghost" size="icon" aria-label={t('phone.done')} onClick={() => setOpen(undefined)}>
+                <Check aria-hidden />
+              </Button>
+            </div>
+          </section>
+        ) : (
+          <div className="phone-dock" data-a63-ground="base">
+            <div key={chosen?.id ?? step} className="phone-tools" role="group" aria-label={chosen ? t('page.settings') : t('phone.tools')}>
+              {chosen ? (
+                <>
+                  {toolsFor(chosen, root).map((tool) => (
+                    <ToolButton key={tool} icon={OWN_ICONS[tool]} label={t(`phone.own.${tool}`)} onClick={() => start(tool)} />
+                  ))}
+                  <ToolButton icon={Copy} label={t('page.duplicate')} onClick={onDuplicate} />
+                  <ToolButton icon={Trash2} label={t('page.delete')} onClick={onRemove} />
+                </>
+              ) : (
+                STEP_TOOLS[step].map((tool) => (
+                  <ToolButton key={tool} icon={PAGE_ICONS[tool]} label={t(`phone.tool.${tool}`)} pressed={tool === 'guides' ? guides : undefined} onClick={() => (tool === 'guides' ? onGuides(!guides) : start(tool))} />
+                ))
+              )}
+            </div>
+            <Tabs
+              value={step}
+              onValueChange={(next) => setStep(next as Step)}
+            >
+              <TabsList variant="underline" className="phone-steps" aria-label={t('phone.steps')}>
+                {STEPS.map((id) => (
+                  // The step of what is chosen is the current one already: a tap on it is for the step's own tools.
+                  <TabsTab key={id} value={id} className="phone-step" onClick={() => onSelect(undefined)}>
+                    {t(`phone.step.${id}`)}
+                  </TabsTab>
+                ))}
+              </TabsList>
+            </Tabs>
+          </div>
+        )}
       </div>
     </AppView>
   )
 }
 
-function PhoneSheet({ playhead, library, element, onDuplicate, onRemove }: Pick<PhoneEditorProps, 'playhead' | 'library' | 'element' | 'onDuplicate' | 'onRemove'>) {
-  const { t } = useI18n()
-  const [part, setPart] = useState('adjust')
-  const { editor, uploads, tab } = library
+function ToolButton({ icon: Icon, label, pressed, disabled, onClick }: { icon: LucideIcon; label: string; pressed?: boolean; disabled?: boolean; onClick: () => void }) {
   return (
-    <section className="phone-sheet" aria-label={t(`page.library.${tab}`)} data-a63-ground="base">
-      {element ? (
-        <div className="phone-sheet__head">
-          <SegmentedControl
-            aria-label={t('page.settings')}
-            value={part}
-            onValueChange={setPart}
-            items={[
-              { value: 'adjust', label: t('phone.adjust') },
-              { value: 'library', label: t(element.kind === 'graphic' ? 'phone.swap' : 'page.library.add') },
-            ]}
-          />
-          <div className="phone-sheet__actions">
-            <Action label={t('page.duplicate')} onClick={onDuplicate}>
-              <Copy aria-hidden />
-            </Action>
-            <Action label={t('page.delete')} onClick={onRemove}>
-              <Trash2 aria-hidden />
-            </Action>
-          </div>
+    <Button variant="ghost" tone={pressed ? undefined : 'muted'} className="phone-tool" aria-pressed={pressed} disabled={disabled} onClick={onClick}>
+      <span className="phone-tool__body">
+        <Icon aria-hidden />
+        {label}
+      </span>
+    </Button>
+  )
+}
+
+/** Shows the page as it was for as long as it is held. */
+function CompareButton({ disabled, onHold }: { disabled: boolean; onHold: (on: boolean) => void }) {
+  const { t } = useI18n()
+  const hold = useRef(onHold)
+  useEffect(() => {
+    hold.current = onHold
+  })
+  // Gone while it is held, it lets go.
+  useEffect(() => () => hold.current(false), [])
+  return (
+    <Button
+      variant="ghost"
+      tone="muted"
+      size="icon"
+      className="phone-compare"
+      disabled={disabled}
+      aria-label={t('phone.compare')}
+      onPointerDown={(event) => {
+        event.currentTarget.setPointerCapture(event.pointerId)
+        onHold(true)
+      }}
+      onPointerUp={() => onHold(false)}
+      onPointerCancel={() => onHold(false)}
+      onKeyDown={({ key }) => {
+        if (key === ' ' || key === 'Enter') onHold(true)
+      }}
+      onKeyUp={() => onHold(false)}
+      onBlur={() => onHold(false)}
+      onContextMenu={(event) => event.preventDefault()}
+    >
+      <SquareSplitHorizontal aria-hidden />
+    </Button>
+  )
+}
+
+/** One place up or down, or all the way, and what else a layer has. */
+function LayerTools({ editor: { page, inside, edit }, selected, onDuplicate, onRemove }: { editor: LayoutEditor; selected?: string; onDuplicate: () => void; onRemove: () => void }) {
+  const { t } = useI18n()
+  const ids = elementsOn(page, inside.side).map(({ id }) => id)
+  const at = selected === undefined ? -1 : ids.indexOf(selected)
+  const last = ids.length - 1
+  const { hidden, locked } = (selected !== undefined && page.overrides?.[selected]) || {}
+  const to = (place: number) => () => edit((now) => moveElement(now, selected!, place, elementsOn(now, inside.side).map(({ id }) => id)))
+  const none = at < 0
+  return (
+    <div className="phone-tools" role="group" aria-label={t('page.layers')}>
+      <ToolButton icon={ArrowUp} label={t('page.nearer')} disabled={none || at === last} onClick={to(at + 1)} />
+      <ToolButton icon={ArrowDown} label={t('page.farther')} disabled={at <= 0} onClick={to(at - 1)} />
+      <ToolButton icon={ArrowUpToLine} label={t('phone.layers.top')} disabled={none || at === last} onClick={to(last)} />
+      <ToolButton icon={ArrowDownToLine} label={t('phone.layers.bottom')} disabled={at <= 0} onClick={to(0)} />
+      <ToolButton icon={hidden ? Eye : EyeOff} label={t(hidden ? 'page.show' : 'page.hide')} disabled={none} onClick={() => edit((now) => patchOverride(now, selected!, { hidden: hidden ? undefined : true }))} />
+      <ToolButton icon={locked ? LockOpen : Lock} label={t(locked ? 'page.unlock' : 'page.lock')} disabled={none} onClick={() => edit((now) => patchOverride(now, selected!, { locked: locked ? undefined : true }))} />
+      <ToolButton icon={Copy} label={t('page.duplicate')} disabled={none} onClick={onDuplicate} />
+      <ToolButton icon={Trash2} label={t('page.delete')} disabled={none} onClick={onRemove} />
+    </div>
+  )
+}
+
+function ToolPart({ tool, library, element, playhead }: { tool: PhoneTool; library: LibraryProps; element?: ResolvedElement; playhead: Playhead }) {
+  const { editor, uploads, onSelect } = library
+  switch (tool) {
+    case 'words':
+      return element?.kind === 'text' ? (
+        <div className="phone-sheet__words">
+          <WordsField key={element.id} id="phone-words" editor={editor} element={element.id} text={element.text.text} />
         </div>
-      ) : null}
-      <div className="phone-sheet__scroll editor-column library" key={part}>
-        {element && part === 'adjust' ? (
-          <FieldRows value>
-            {element.kind === 'text' ? (
-              <div className="phone-sheet__words">
-                <WordsField id="phone-words" editor={editor} element={element.id} text={element.text.text} />
-              </div>
-            ) : null}
-            <LookPanel editor={editor} element={element} uploads={uploads} playhead={playhead} />
-          </FieldRows>
-        ) : (
-          <LibraryPart {...library} />
-        )}
+      ) : null
+    case 'look':
+      return element ? <LookPanel editor={editor} element={element} uploads={uploads} playhead={playhead} /> : null
+    case 'finish':
+      return element ? <FinishPanel editor={editor} element={element} playhead={playhead} /> : null
+    case 'acrylic':
+      return element?.kind === 'shape' ? <AcrylicPanel editor={editor} element={element} playhead={playhead} /> : <AcrylicSheets editor={editor} onAdded={onSelect} />
+    case 'photos':
+    case 'graphics':
+    case 'text':
+    case 'palettes':
+      return <LibraryPart {...library} tab={tool} />
+    case 'ratio':
+      return <RatioPart editor={editor} />
+    case 'grid':
+      return <GridPanel editor={editor} />
+    case 'generate':
+      return <GeneratePanel editor={editor} />
+    case 'paper':
+      return <PaperPanel editor={editor} />
+    case 'wear':
+      return <WearPanel editor={editor} />
+    case 'fold':
+      return <FoldPanel editor={editor} playhead={playhead} onFold={library.onFold} />
+    case 'sheetFinish':
+      return <SheetFinishPanel editor={editor} playhead={playhead} />
+    case 'effects':
+      return <EffectsPanel editor={editor} playhead={playhead} />
+    case 'separation':
+      return <SeparationPanel editor={editor} />
+    case 'cards':
+      return <GraphicsPanel {...library} only={CARD_TOOLS} />
+    case 'stickers':
+      return <GraphicsPanel {...library} only={STICKER_TOOLS} />
+    case 'sheets':
+      return <SheetsPanel editor={editor} onAdded={onSelect} />
+    case 'film':
+      return <FilmPanel editor={editor} />
+    default:
+      return null
+  }
+}
+
+function RatioPart({ editor: { page, resolved, edit } }: { editor: LayoutEditor }) {
+  const { t } = useI18n()
+  return (
+    <Section title={t('page.ratio')}>
+      <div className="library-grid">
+        {RATIO_IDS.map((ratio) => {
+          const { width, height } = RATIO_SIZES[ratio]
+          // eslint-disable-next-line atom63/no-inline-style -- the shape of the page, as a custom property
+          return <MediaTile key={ratio} size="sm" label={ratio} pressed={ratio === resolved?.canvas} onPressedChange={() => edit(regrid(ratio, page.grid))} media={<span className="phone-ratio" style={{ '--ratio': width / height } as CSSProperties} aria-hidden />} />
+        })}
       </div>
-    </section>
+    </Section>
   )
 }

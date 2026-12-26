@@ -1,6 +1,7 @@
 /**
  * Phone shell check (iPhone 13 size): the index is home, a card opens the layout editor on a new page,
- * a touch there opens what was touched, each part of the library shows its controls, and nothing scrolls sideways.
+ * fingers move, scale and turn what is on the page, the list of layers puts it in another order, each step's tools open
+ * and close, and nothing scrolls sideways.
  */
 import { chromium, devices } from 'playwright'
 import { createServer } from 'vite'
@@ -66,48 +67,148 @@ try {
   await drawn.waitFor({ timeout: 20_000 })
   await noSidewaysScroll('editor')
   if (await page.locator('.page-timeline, .timeline').count()) throw new Error('the phone editor should show no timeline')
-  const tab = (name: string) => page.getByRole('navigation', { name: '素材' }).getByRole('button', { name, exact: true })
-  const pressed = async (name: string) => (await tab(name).getAttribute('aria-current')) === 'page'
+  const step = (name: string) => page.getByRole('tab', { name, exact: true })
+  const tool = (name: string) => page.locator('.phone-tool').filter({ hasText: name })
+  const done = page.getByRole('button', { name: '完成', exact: true })
+  const giveUp = page.getByRole('button', { name: '放弃这一步' })
+  const undo = page.getByRole('button', { name: '撤销', exact: true })
+  const open = page.locator('.phone-tool-sheet')
+  /** Fingers as the browser gives them: Playwright's own touch is a tap. */
+  const cdp = await page.context().newCDPSession(page)
+  type Spot = [x: number, y: number]
+  const fingers = (type: 'touchStart' | 'touchMove' | 'touchEnd', points: Spot[]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) })
+  async function gesture(from: Spot[], to: Spot[]) {
+    // One after the other, as fingers land.
+    for (let n = 1; n <= from.length; n += 1) await fingers('touchStart', from.slice(0, n))
+    for (let i = 1; i <= 6; i += 1) await fingers('touchMove', from.map(([x, y], n): Spot => [x + ((to[n][0] - x) * i) / 6, y + ((to[n][1] - y) * i) / 6]))
+    await fingers('touchEnd', [])
+    // Straight after a drag the browser takes a tap for the end of a scroll.
+    await page.waitForTimeout(400)
+  }
+  const boxOf = async (selector: string) => (await page.locator(selector).first().boundingBox())!
+  const frame = () => boxOf('.layout-selection__frame')
+  const middleOf = ({ x, y, width, height }: { x: number; y: number; width: number; height: number }): Spot => [x + width / 2, y + height / 2]
+  const near = (a: number, b: number, by = 3) => Math.abs(a - b) <= by
 
-  // New words go on the page, their field opens in the sheet, and what is typed is drawn.
-  await tab('文字').tap()
+  // A page a tool was opened on starts at its settings.
+  await open.locator('#layout-seed').waitFor()
+  await phoneType('picture settings')
+  await done.tap()
+  await step('排版').tap()
+
+  // New words go on the page, their field opens, and what is typed is drawn.
+  await tool('加文字').tap()
   await page.locator('.library-texts [data-slot="media-tile"], .library-texts button').first().tap()
   const words = page.locator('#phone-words')
   await words.waitFor()
   await words.fill('月光')
   const title = page.locator('.phone-editor [data-element^="text"]')
   await title.waitFor()
-  await noSidewaysScroll('text settings')
-  await phoneType('text settings')
+  await noSidewaysScroll('words')
+  await phoneType('words')
+  await done.tap()
+  await open.waitFor({ state: 'detached' })
 
-  // A touch on the picture opens its settings; dragging it moves nothing.
+  // A finger drags what it is on, off the grid.
+  const was = await frame()
+  const at = middleOf(await boxOf('.phone-editor [data-element^="text"]'))
+  await gesture([at], [[at[0] + 40, at[1] + 57]])
+  const moved = await frame()
+  if (!near(moved.x - was.x, 40, 8) || !near(moved.y - was.y, 57, 8)) throw new Error(`a finger should drag the words: ${JSON.stringify([was, moved])}`)
+  // Two fingers make it larger where it is, its words as well, and turn it; one step back undoes them both.
+  const inked = await boxOf('.phone-editor [data-element^="text"]')
+  const [cx, cy] = middleOf(moved)
+  await gesture([[cx - 20, cy], [cx + 20, cy]], [[cx - 30, cy], [cx + 30, cy]])
+  const grown = await frame()
+  const inkedAfter = await boxOf('.phone-editor [data-element^="text"]')
+  if (!near(grown.width / moved.width, 1.5, 0.1) || !near(inkedAfter.height / inked.height, 1.5, 0.12)) throw new Error('two fingers should scale the frame and its words')
+  if (!near(middleOf(grown)[0], cx) || !near(middleOf(grown)[1], cy)) throw new Error('what two fingers scale should stay under them')
+  await undo.tap()
+  const back = await frame()
+  if (!near(back.width, moved.width) || !near(back.x, moved.x)) throw new Error('a pinch should be one step back')
+  await gesture([[cx - 20, cy], [cx + 20, cy]], [[cx, cy - 20], [cx, cy + 20]])
+  const turned = await frame()
+  if (!near(turned.width, moved.height) || !near(turned.height, moved.width)) throw new Error('two fingers should turn what they hold')
+  await undo.tap()
+  // The mark at its corner does the same with one finger.
+  const corner = middleOf(await boxOf('[data-handle="scale"] .layout-marks__mark'))
+  await gesture([corner], [[cx + (corner[0] - cx) * 0.6, cy + (corner[1] - cy) * 0.6]])
+  if (!near((await frame()).width / moved.width, 0.6, 0.08)) throw new Error('the mark at the corner should scale what is chosen')
+  await undo.tap()
+
+  // Beside it, two fingers zoom the page, and closing them again fits it.
+  const paper = await boxOf('.layout-canvas__page')
+  await page.touchscreen.tap(paper.x + 4, paper.y - 8)
+  await page.locator('.layout-selection').waitFor({ state: 'detached' })
+  const [px, py] = middleOf(paper)
+  await gesture([[px - 30, py], [px + 30, py]], [[px - 60, py], [px + 60, py]])
+  if (!near((await boxOf('.layout-canvas__page')).width / paper.width, 2, 0.1)) throw new Error('two fingers on the page should zoom it')
+  await gesture([[px - 80, py], [px + 80, py]], [[px - 20, py], [px + 20, py]])
+  if (!near((await boxOf('.layout-canvas__page')).width, paper.width)) throw new Error('a page zoomed out should fit again')
+
+  // A picture over the whole page is chosen by a tap and does not come along with a finger that passes over it.
   const own = (await drawn.boundingBox())!
-  const [x, y] = [own.x + own.width / 2, own.y + own.height * 0.9]
+  const [x, y]: Spot = [own.x + own.width / 2, own.y + own.height * 0.9]
   await page.touchscreen.tap(x, y)
-  await page.locator('.phone-sheet #layout-seed').waitFor()
-  if (!(await pressed('图形'))) throw new Error('a touch on the picture should open the graphics tab')
-  await page.mouse.move(x, y)
-  await page.mouse.down()
-  await page.mouse.move(x + 60, y - 60, { steps: 4 })
-  await page.mouse.up()
+  await tool('更换').waitFor()
+  await gesture([[x, y]], [[x + 60, y - 60]])
   const still = (await drawn.boundingBox())!
-  if (Math.abs(still.x - own.x) > 1 || Math.abs(still.y - own.y) > 1) throw new Error('the phone editor should not drag elements')
-  if (await page.locator('.phone-editor [data-handle]').count()) throw new Error('the phone editor should show no handles')
+  if (!near(still.x, own.x, 1) || !near(still.y, own.y, 1)) throw new Error('a picture that is the page should stay')
 
-  await phoneType('picture settings')
-
-  // Replace draws the picked preset instead, and undo brings the first back.
+  // Replace draws the picked preset instead; the cross brings the first back.
   const source = await drawn.getAttribute('href')
-  await page.locator('.phone-sheet').getByRole('radio', { name: '更换' }).tap()
-  await page.locator('.phone-sheet .preset-card:not([data-status])').first().tap()
+  await tool('更换').tap()
+  const inUse = () => open.locator('.preset-card[data-status]').innerText()
+  const first = await inUse()
+  await open.locator('.preset-card:not([data-status])').first().tap()
   await page.waitForFunction((was) => document.querySelector('.phone-editor [data-element] image')?.getAttribute('href') !== was, source, { timeout: 20_000 })
   if ((await drawn.count()) !== 1) throw new Error('replacing a picture should not add one')
-  for (const name of ['图片', '配色', '排版']) {
-    await tab(name).tap()
-    if (!(await pressed(name))) throw new Error(`the ${name} tab should open`)
-    await noSidewaysScroll(`editor tab ${name}`)
-    await phoneType(`editor tab ${name}`)
+  // Holding the button shows the page as it was opened, without the words.
+  const compare = middleOf((await page.getByRole('button', { name: '按住看打开时的样子' }).boundingBox())!)
+  await fingers('touchStart', [compare])
+  await title.waitFor({ state: 'detached' })
+  await fingers('touchEnd', [])
+  await title.waitFor()
+  await giveUp.tap()
+  await tool('更换').tap()
+  if ((await inUse()) !== first) throw new Error('the cross should bring back what was there')
+  await done.tap()
+
+  // The list has the nearest first; its grip puts a row under the others, and the page follows.
+  await page.getByRole('button', { name: '图层', exact: true }).tap()
+  const order = () => page.locator('.phone-editor .layout-canvas__art [data-element]').evaluateAll((all) => all.map((element) => element.getAttribute('data-element')))
+  const [under, over] = await order()
+  const grip = middleOf((await page.locator('.phone-layer__grip').first().boundingBox())!)
+  await gesture([grip], [[grip[0], grip[1] + 70]])
+  await page.waitForFunction((id) => document.querySelector('.phone-editor .layout-canvas__art [data-element]')?.getAttribute('data-element') === id, over)
+  await noSidewaysScroll('layers')
+  await phoneType('layers')
+  // What other things cover is chosen in the list.
+  await page.locator('.phone-layer__name').first().tap()
+  if (!(await page.locator('.phone-layer').first().getAttribute('data-selected'))) throw new Error('a row should choose its element')
+  await giveUp.tap()
+  if ((await order())[0] !== under) throw new Error('the cross should put the layers back')
+
+  // Every tool of every step opens, fits and ends.
+  for (const [name, tools] of Object.entries({ 画布: ['画幅', '配色'], 网格: ['栏和边距'], 排版: ['加文字', '加照片', '加图形', '自动排版'], 纸张: ['换纸', '磨损', '折痕'], 印刷: ['整张工艺', '效果', '专色'], 叠纸: ['亚克力', '卡纸和玻璃', '折纸'], 装饰: ['胶带和贴纸', '塑料膜'] })) {
+    await step(name).tap()
+    if ((await step(name).getAttribute('aria-selected')) !== 'true') throw new Error(`the step ${name} should open`)
+    for (const item of tools) {
+      await tool(item).tap()
+      await open.waitFor()
+      await noSidewaysScroll(item)
+      await phoneType(item)
+      await done.tap()
+      await open.waitFor({ state: 'detached' })
+    }
   }
+  // A sheet of acrylic is chosen as it lands, with its own settings, and goes again with the cross.
+  await step('叠纸').tap()
+  await tool('亚克力').tap()
+  await open.locator('[data-slot="media-tile"], .library-grid button').first().tap()
+  await page.locator('#layout-acrylic-frost, [id^="layout-acrylic"]').first().waitFor()
+  await giveUp.tap()
+  if ((await order()).length !== 2) throw new Error('the cross should take away what was just added')
   await page.getByRole('button', { name: '导出', exact: true }).click()
   await page.locator('.tool-export--sheet').waitFor()
   await page.keyboard.press('Escape')

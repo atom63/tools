@@ -186,6 +186,8 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
   // A new page from a tool opens on the tool's settings, as the tool's own page does.
   const [details, setDetails] = useState(!!tool && !keptPage(id))
   const [wording, setWording] = useState(false)
+  /** The page as it was opened, for a look back at it. */
+  const [opened] = useState(editor.root)
   const [zoomSlot, setZoomSlot] = useState<HTMLElement | null>(null)
   const picker = useRef<HTMLInputElement>(null)
   const [playhead] = useState(createPlayhead)
@@ -212,13 +214,6 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
     setDrawing(undefined)
     select(next.element === undefined ? inside.element : undefined)
     editor.enter(next)
-  }
-
-  /** On a phone: what is touched on the page has its settings in the sheet. */
-  function tapped(next: string | undefined) {
-    select(next)
-    const element = page.elements.find((item) => item.id === next)
-    if (element) onTab(isText(element) ? 'text' : 'graphics')
   }
 
   /** After the press that asked for it has ended: its click would close what it opened. */
@@ -600,13 +595,13 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
       playing={playing}
       onPause={() => setPlaying(false)}
       selected={selected}
-      onSelect={compact ? tapped : select}
+      onSelect={select}
       guides={guides || over}
       drawing={!!drawing}
       pulling={!!selected && pulled === selected}
       onDraw={onDraw}
       zoomSlot={zoomSlot}
-      tapOnly={compact}
+      touch={compact ? { onDuplicate: duplicate, onRemove: remove } : undefined}
       onOpen={(id) => {
         setSelected(id)
         const element = page.elements.find((item) => item.id === id)
@@ -672,7 +667,12 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
         canvas={canvas}
         library={library}
         element={shown}
-        onTab={onTab}
+        onSelect={select}
+        guides={guides}
+        onGuides={setGuides}
+        opened={opened}
+        wording={wording}
+        onWorded={() => setWording(false)}
         onUndo={editor.canUndo ? editor.undo : undefined}
         onRedo={editor.canRedo ? editor.redo : undefined}
         onDuplicate={duplicate}

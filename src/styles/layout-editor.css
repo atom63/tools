@@ -395,6 +395,23 @@
   pointer-events: none;
 }
 
+/* The line of the page a drag has caught on. */
+.layout-canvas__caught {
+  color: var(--a63-text-accent);
+  stroke: currentColor;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+/* Marks for a finger: they lie on any picture, so they carry a ground of their own. */
+.layout-marks {
+  color: var(--a63-text-primary);
+}
+
+.layout-marks__mark {
+  fill: var(--a63-surface-panel);
+}
+
 .layout-canvas__waiting {
   color: var(--a63-text-secondary);
   fill: none;

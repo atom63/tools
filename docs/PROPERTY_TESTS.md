@@ -87,7 +87,8 @@ property fails with the fix reverted before committing.
 ### Written with the code
 
 The layout editor's frames and document (`layout-frames.ts`) had no bug to guard: these properties came with it. Every
-gesture stays on whole columns and rows, a move keeps the size, a stretch keeps the opposite edges, a frame that left the
+gesture stays on whole columns and rows, a move keeps the size, a stretch keeps the opposite edges, what two fingers hold
+stays under them, an element moved in the list of layers lands at its place without changing the others' order, a frame that left the
 grid snaps back to the same cells, and any run of edits leaves a page that opens without a complaint and undoes fully.
 
 "Generate" (`layout-generate.ts`) likewise: over generated words, pictures, margins and locks, every arrangement opens

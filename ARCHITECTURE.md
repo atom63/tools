@@ -73,6 +73,8 @@ Fills the outline of a container character with a fill character.
 
 Image tools take an `image` input. Its value is an image key: `sample:<id>` for the bundled samples in `public/samples/` (made with an image generation model, see `scripts/samples/PROMPTS.md`), or `upload:<hash>` for files the user uploads. `src/tools/image/store.ts` holds each image as a self-contained data URL (embedded in the SVG, so export never needs the network) plus a copy downscaled to 640 px for analysis. Samples are decoded with jpeg-js in both Node and the browser so their masks are identical everywhere; uploads are decoded by the browser canvas (orientation applied, long side capped at 1800 px).
 
+The samples (except whole scenes) come with a cut-out made beforehand, `public/samples/cutouts/<name>.jpg`, light on dark at the photo's own size (`scripts/samples/cut_samples.py`). `cutoutMask` uses it as it is; the live cut below runs for uploads, and for a sample whose tolerance is set by hand.
+
 `extractSubjectMask` in `src/tools/mask/extract.ts` is deterministic and model-free:
 
 1. An image with transparency uses its alpha channel.

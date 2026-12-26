@@ -1,9 +1,11 @@
 import { downscale, type RasterImage } from '../../src/tools/image/raster'
-import { ANALYSIS_MAX_SIDE } from '../../src/tools/image/store'
+import { ANALYSIS_MAX_SIDE, getToolImage, SAMPLE_IMAGES, SAMPLE_SIZE } from '../../src/tools/image/store'
+import { resolveSubject } from '../../src/tools/mask'
 import { defringe } from '../../src/tools/mask/defringe'
 import { DEFAULT_MASK_OPTIONS, extractSubjectMask, type SubjectMask } from '../../src/tools/mask/extract'
-import { DEFAULT_MASK_CHOKE, DEFAULT_MASK_DEFRINGE } from '../../src/tools/request'
+import { DEFAULT_MASK_CHOKE, DEFAULT_MASK_DEFRINGE, maskToleranceKey } from '../../src/tools/request'
 import { assert, fc, holds, type Property } from './harness'
+import { prepareTools } from './harness-tools'
 
 /*
  * Subject Mask on synthetic photos: a flat subject colour on a light studio backdrop (with a soft
@@ -201,5 +203,26 @@ export const properties: Property[] = [
           assert(kept >= pale * 0.95, `${kept} of ${pale} pale pixels of the subject are kept (tolerance ${mask.tolerance})`)
         },
       ),
+  },
+  {
+    name: 'mask: a sample photo shows the cut-out made for it, at its own size',
+    fix: 'the live cut left white specks, wavy edges and missing parts on the sample photos',
+    check: async () => {
+      await prepareTools()
+      // A closed set, so every one is checked.
+      for (const { key } of SAMPLE_IMAGES.filter((item) => !item.scene)) {
+        const { mask } = resolveSubject({ subject: key }, 'subject')!
+        assert(mask.width === SAMPLE_SIZE.width && mask.height === SAMPLE_SIZE.height, `${key}: the mask is ${mask.width} x ${mask.height}`)
+        const { data } = getToolImage(key)!.cutout!
+        let [shown, made] = [0, 0]
+        for (let i = 0; i < mask.alpha.length; i += 1) {
+          if (mask.alpha[i] >= 0.5) shown += 1
+          if (data[i * 4] >= 128) made += 1
+        }
+        assert(Math.abs(shown - made) <= made * 0.005, `${key}: ${shown} px shown, ${made} px in the cut-out`)
+      }
+      const live = resolveSubject({ subject: 'sample:chair', [maskToleranceKey('subject')]: '20' }, 'subject')!
+      assert(live.mask.width < SAMPLE_SIZE.width, 'a tolerance set by hand cuts the photo live')
+    },
   },
 ]

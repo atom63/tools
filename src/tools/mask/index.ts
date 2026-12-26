@@ -1,12 +1,12 @@
 import { encodeJpeg } from '../image/jpeg'
 import { bytesToBase64, type RasterImage } from '../image/raster'
 import { cropKey, croppedToolImage } from '../image/crop'
-import { SAMPLE_IMAGES, type ToolImage } from '../image/store'
+import { ANALYSIS_MAX_SIDE, type ToolImage } from '../image/store'
 import { DEFAULT_MASK_CHOKE, DEFAULT_MASK_DEFRINGE, maskChokeKey, maskDefringeKey, maskToleranceKey } from '../request'
 import type { ToolInputValues } from '../types'
 import { maskToPath } from './contour'
 import { defringe } from './defringe'
-import { createCoverage, DEFAULT_MASK_OPTIONS, extractSubjectMask, type SubjectMask } from './extract'
+import { createCoverage, cutoutMask, DEFAULT_MASK_OPTIONS, extractSubjectMask, type SubjectMask } from './extract'
 
 export interface ResolvedSubject {
   image: ToolImage
@@ -49,14 +49,18 @@ function numberInput(inputs: ToolInputValues, key: string, fallback: number, max
 export function resolveSubject(inputs: ToolInputValues, inputId: string): ResolvedSubject | undefined {
   const image = croppedToolImage(inputs[inputId], inputs[cropKey(inputId)])
   if (!image) return undefined
-  // Auto (0) takes the sample's own tolerance where it has one.
-  const tolerance = numberInput(inputs, maskToleranceKey(inputId), 0, 100) || (SAMPLE_IMAGES.find((item) => item.key === inputs[inputId])?.tolerance ?? 0)
+  const tolerance = numberInput(inputs, maskToleranceKey(inputId), 0, 100)
   const choke = numberInput(inputs, maskChokeKey(inputId), DEFAULT_MASK_CHOKE, 4)
   const strength = numberInput(inputs, maskDefringeKey(inputId), DEFAULT_MASK_DEFRINGE, 100) / 100
   const key = `${image.key}|${tolerance}|${choke}|${strength}`
   const cached = cache.get(key)
   if (cached) return cached
-  const mask = extractSubjectMask(image.analysis, { ...DEFAULT_MASK_OPTIONS, tolerance, choke })
+  // Auto (0) takes the cut-out made beforehand where there is one; a tolerance set by hand cuts the photo live. Such a
+  // cut-out has no backdrop rim for the default choke to take off, so only what is asked for beyond it counts.
+  const mask =
+    image.cutout && !tolerance
+      ? cutoutMask(image.cutout, (Math.max(0, choke - DEFAULT_MASK_CHOKE) * Math.max(image.width, image.height)) / ANALYSIS_MAX_SIDE)
+      : extractSubjectMask(image.analysis, { ...DEFAULT_MASK_OPTIONS, tolerance, choke })
   const scale = image.width / mask.width
   const cleaned = defringe(image.pixels, mask, { strength, scale })
   const href = cleaned === image.pixels ? image.href : encodeJpegHref(cleaned, 92, image.pixels)

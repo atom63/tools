@@ -1,9 +1,9 @@
-import { ChatApproval, ChatComposer, ChatConversation, ChatMessage, ChatMessageList, ChatStep, ChatSteps, ChatSuggestions, FeedbackState, Toggle } from '@atom63/ui-react'
+import { ChatApproval, ChatComposer, ChatConversation, ChatMessage, ChatMessageList, ChatSuggestions, FeedbackState, Toggle } from '@atom63/ui-react'
 import { Columns3, Lock } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useI18n } from '../i18n/context'
-import { ChangeCard, FailureCard, LeftCard, StatusLine } from './AgentCards'
-import { VersionsCard } from './AgentVersions'
+import { AtWork, ChangeRow, Failure, Left } from './AgentCards'
+import { VersionsRow } from './AgentVersions'
 import type { AgentTalk, Turn } from './useAgentTalk'
 
 interface AgentPanelProps {
@@ -12,7 +12,7 @@ interface AgentPanelProps {
   chosen?: string
 }
 
-/** What the agent does and did for one request: the steps while it works, then what came of it. */
+/** What the agent does and did for one request: what it does while it works, then what came of it. */
 function Answer({ turn, talk }: { turn: Turn; talk: AgentTalk }) {
   const { t, locale } = useI18n()
   const { done, state, steps } = turn
@@ -21,38 +21,25 @@ function Answer({ turn, talk }: { turn: Turn; talk: AgentTalk }) {
   const locked = new Intl.ListFormat(locale, { type: 'conjunction' }).format(names)
   return (
     <div className="agent-answer">
-      {turn.versions?.length ? <VersionsCard turn={turn} talk={talk} /> : null}
-      {(running && !turn.versions?.length) || done ? (
-        <ChatSteps
-          key={running ? 'running' : 'done'}
-          defaultOpen={running}
-          label={running ? (steps.at(-1) ?? t('agent.working')) : t('agent.took', { seconds: Math.round((done?.ms ?? 0) / 1000) })}
-        >
-          {steps.map((step, index) => (
-            <ChatStep key={`${index}-${step}`} status={running && index === steps.length - 1 ? 'running' : 'complete'} statusLabel={t(running && index === steps.length - 1 ? 'agent.step.now' : 'agent.step.done')}>
-              {step}
-            </ChatStep>
-          ))}
-          {done?.repaired ? <ChatStep statusLabel={t('agent.step.done')}>{t('agent.repaired')}</ChatStep> : null}
-        </ChatSteps>
-      ) : null}
+      {turn.versions?.length ? <VersionsRow turn={turn} talk={talk} /> : running ? <AtWork>{steps.at(-1) ?? t('agent.working')}</AtWork> : null}
       {running || !turn.said || turn.failure ? null : <p className="agent-answer__said">{turn.said}</p>}
-      {done?.changed ? <ChangeCard turn={turn} talk={talk} /> : null}
-      <LeftCard turn={turn} talk={talk} />
-      {names.length ? (
+      {done?.changed ? <ChangeRow turn={turn} talk={talk} /> : null}
+      <Left turn={turn} talk={talk} />
+      {!names.length ? null : turn.answer ? (
+        <p className="agent-panel__note">{t(turn.answer === 'allowed' ? 'agent.unlock.done' : 'agent.unlock.kept')}</p>
+      ) : (
         <ChatApproval
           icon={<Lock />}
           title={t('agent.unlock', { names: locked })}
-          status={turn.answer ?? 'requested'}
+          status="requested"
           allowLabel={t('agent.unlock.yes')}
           denyLabel={t('agent.unlock.no')}
-          resultLabel={t(turn.answer === 'allowed' ? 'agent.unlock.done' : 'agent.unlock.kept')}
           onAllow={talk.busy ? undefined : () => talk.answer(turn, 'allowed')}
           onDeny={() => talk.answer(turn, 'denied')}
         />
-      ) : null}
-      {state === 'stopped' ? <StatusLine is="still">{t('agent.stopped')}</StatusLine> : null}
-      <FailureCard turn={turn} talk={talk} />
+      )}
+      {state === 'stopped' ? <p className="agent-panel__note">{t('agent.stopped')}</p> : null}
+      <Failure turn={turn} talk={talk} />
     </div>
   )
 }

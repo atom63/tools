@@ -523,24 +523,6 @@
   block-size: 0.875rem;
 }
 
-/* What the agent does, and the way to stop it: at the foot of the canvas, where the page's own tools are. */
-.agent-bar {
-  position: absolute;
-  inset-block-end: var(--a63-spacing-group);
-  inset-inline-start: 50%;
-  display: flex;
-  align-items: center;
-  gap: var(--a63-spacing-item);
-  max-inline-size: calc(100% - 2 * var(--a63-spacing-group));
-  border-radius: --theme(--radius-lg);
-  padding: var(--a63-spacing-item);
-  padding-inline-start: var(--a63-spacing-group);
-  background: var(--a63-surface-panel);
-  font-size: --theme(--text-sm);
-  white-space: nowrap;
-  transform: translateX(-50%);
-}
-
 @media (prefers-reduced-motion: no-preference) {
   .agent-marks:is([data-phase='read'], [data-phase='edit'], [data-phase='check']) .agent-marks__box {
     transition-duration: var(--a63-motion-duration-normal);

@@ -144,65 +144,109 @@
   gap: var(--a63-spacing-item);
 }
 
-.agent-answer__said,
-.agent-card__why {
+.agent-answer__said {
   margin: 0;
 }
 
-/* Where a request stands: its mark in the colour of the state, its words in the text colour. */
-.agent-status {
-  display: inline-flex;
-  align-items: center;
+/* What it does now, as quiet as a line can be: the mark on the canvas shows where. */
+.agent-work {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
   gap: var(--a63-spacing-item);
-  font-size: --theme(--text-sm);
-  font-weight: 500;
-}
-
-.agent-status > svg {
-  flex: none;
+  margin: 0;
   color: var(--a63-text-secondary);
 }
 
-.agent-status[data-is='done'] > svg {
-  color: var(--a63-text-success);
+.agent-work__time {
+  font-size: --theme(--text-xs);
+  font-variant-numeric: tabular-nums;
 }
 
-.agent-status[data-is='trouble'] > svg {
-  color: var(--a63-text-danger);
-}
-
-.agent-line {
+/* What came of it: a small picture, a few words, the way back. */
+.agent-row {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--a63-spacing-item);
+  gap: var(--a63-spacing-tight);
+  min-block-size: --spacing(8);
 }
 
-/* What a change did: the two pictures, the list, the way back. */
-.agent-card {
+.agent-row__picture {
+  flex: none;
+  inline-size: --spacing(8);
+}
+
+.agent-row__what {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  color: var(--a63-text-secondary);
+  font-size: --theme(--text-sm);
+}
+
+.agent-row__picture + .agent-row__what {
+  padding-inline-start: var(--a63-spacing-tight);
+}
+
+.agent-row__versions {
   display: flex;
-  flex-direction: column;
-  gap: var(--a63-spacing-group);
-  padding: var(--a63-spacing-inset);
-}
-
-.agent-card__pair {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--a63-spacing-item);
+  border: 0;
+  border-radius: --theme(--radius-sm);
+  padding: 0;
+  background: none;
+  cursor: pointer;
 }
 
-.agent-card__pair > figure {
+.agent-row__versions:focus-visible {
+  outline: 2px solid var(--a63-focus-ring);
+  outline-offset: 4px;
+}
+
+.agent-row__versions > [data-picked] .page-thumb {
+  outline: 2px solid var(--a63-text-primary);
+  outline-offset: 2px;
+}
+
+.agent-changes {
   display: flex;
   flex-direction: column;
   gap: var(--a63-spacing-tight);
   margin: 0;
+  padding: var(--a63-spacing-item) 0 0;
+  color: var(--a63-text-secondary);
+  font-size: --theme(--text-sm);
+  list-style: none;
 }
 
-.agent-card__pair figcaption {
+.agent-trouble {
+  display: flex;
+  gap: var(--a63-spacing-item);
+}
+
+.agent-trouble > svg {
+  flex: none;
+  margin-block-start: --spacing(1);
   color: var(--a63-text-secondary);
-  font-size: --theme(--text-xs);
+}
+
+.agent-trouble__words {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--a63-spacing-tight);
+}
+
+.agent-trouble__words > strong {
+  font-weight: 500;
+}
+
+.agent-trouble__words > p {
+  margin: 0;
+  color: var(--a63-text-secondary);
+}
+
+.agent-trouble__words > button {
+  margin-block-start: var(--a63-spacing-tight);
 }
 
 .page-thumb {
@@ -211,23 +255,6 @@
   block-size: auto;
   border-radius: --theme(--radius-sm);
   background: var(--a63-surface-page);
-}
-
-.agent-card__changes {
-  display: flex;
-  flex-direction: column;
-  gap: var(--a63-spacing-tight);
-  margin: 0;
-  padding: 0;
-  font-size: --theme(--text-sm);
-  list-style: none;
-}
-
-.agent-card__foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--a63-spacing-item);
 }
 
 /* The main region: the picture on the dotted canvas (a dot at every grid point, like a design editor). */
@@ -362,58 +389,28 @@
   border-block-start: 0;
 }
 
-.agent-card__three {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--a63-spacing-item);
-}
-
-.agent-card__three > figure {
-  display: flex;
-  flex-direction: column;
-  gap: var(--a63-spacing-tight);
-  margin: 0;
-}
-
-.agent-card__three figcaption {
-  color: var(--a63-text-secondary);
-  font-size: --theme(--text-xs);
-  text-align: center;
-}
-
-.agent-card__three > [data-picked] .page-thumb {
-  outline: 2px solid var(--a63-text-primary);
-  outline-offset: 2px;
-}
-
-.agent-card__three > [data-picked] figcaption {
-  color: var(--a63-text-primary);
-}
-
-/* Three versions in the canvas's place, as tall as it allows. */
+/* Three versions in the canvas's place, each as large as three beside each other can be. */
 .versions-board {
+  --board-gap: var(--a63-spacing-section);
   position: absolute;
   inset: 0;
   z-index: 2;
-  display: flex;
-  flex-direction: column;
-  gap: var(--a63-spacing-group);
-  overflow: auto;
-  padding: var(--a63-spacing-section);
+  container-type: size;
   background: var(--a63-surface-page);
 }
 
-.versions-board__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--a63-spacing-group);
+.versions-board__close {
+  position: absolute;
+  inset-block-start: var(--a63-spacing-item);
+  inset-inline-end: var(--a63-spacing-item);
 }
 
 .versions-board__list {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--a63-spacing-section);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--board-gap);
+  block-size: 100%;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -422,21 +419,80 @@
 .versions-board__version {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: var(--a63-spacing-item);
-}
-
-.versions-board__name {
-  display: flex;
-  align-items: baseline;
-  gap: var(--a63-spacing-item);
+  gap: --spacing(3);
 }
 
 .versions-board__picture {
-  inline-size: 100%;
+  position: relative;
+  display: block;
+  border: 0;
+  border-radius: --theme(--radius-sm);
+  padding: 0;
+  background: none;
+}
+
+/* Under the picture stay two lines of words, above it as much, so the pictures stand in the middle. */
+.versions-board__picture > .page-thumb {
+  inline-size: auto;
+  max-inline-size: calc((100cqi - 4 * var(--board-gap)) / 3);
+  max-block-size: calc(100cqb - 2 * --spacing(16));
+}
+
+button.versions-board__picture {
+  cursor: pointer;
+}
+
+button.versions-board__picture:hover {
+  outline: 2px solid var(--a63-text-primary);
+  outline-offset: 4px;
+}
+
+button.versions-board__picture:focus-visible {
+  outline: 2px solid var(--a63-focus-ring);
+  outline-offset: 4px;
+}
+
+.versions-board__use {
+  position: absolute;
+  inset-block-end: var(--a63-spacing-group);
+  inset-inline-start: 50%;
+  border-radius: --theme(--radius-full);
+  padding: --spacing(2) --spacing(4);
+  background: var(--a63-surface-panel);
+  color: var(--a63-text-primary);
+  font-size: --theme(--text-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateX(-50%);
+}
+
+.versions-board__picture:is(:hover, :focus-visible) > .versions-board__use {
+  opacity: 1;
+}
+
+/* As wide as the picture, however long the words; two lines are kept, so the pictures stay level. */
+.versions-board__line {
+  inline-size: 0;
+  min-inline-size: 100%;
+  min-block-size: 2lh;
+  margin: 0;
+  color: var(--a63-text-secondary);
+  font-size: --theme(--text-sm);
+}
+
+.versions-board__version:is(:hover, :focus-within)[data-state='done'] > .versions-board__line {
+  color: var(--a63-text-primary);
 }
 
 /* A version at work shows what it has so far, which is not yet what it will be. */
-.versions-board__version[data-state='running'] .page-thumb {
-  opacity: 0.6;
+.versions-board__version:not([data-state='done']) .page-thumb {
+  opacity: 0.5;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .versions-board__use,
+  .versions-board__version .page-thumb {
+    transition: opacity var(--a63-motion-duration-normal) var(--a63-motion-ease-standard);
+  }
 }

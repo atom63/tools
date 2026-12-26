@@ -351,7 +351,7 @@ export async function makeVersions(absolute: string, request: AgentRequest, tell
       const began = Date.now()
       const hear = (event: AgentEvent) => tell(path, event)
       try {
-        const asked = { ...request, text: `${request.text}\n\n(This is one of ${paths.length} versions made at the same time. The direction of this one: ${DIRECTIONS[index]})` }
+        const asked = { ...request, text: `${request.text}\n\n(This is one of ${paths.length} versions made at the same time. The direction of this one: ${DIRECTIONS[index]} Your answer is the caption under its picture, beside those of the others: one plain phrase in the language of the request, at most eight words or sixteen Chinese characters, naming the one or two things a viewer sees first, without a full stop.)` }
         const { ran, kept, left, repaired, text: next } = await work(path, text, asked, before, hear, signal)
         signal.throwIfAborted()
         const changed = next !== text

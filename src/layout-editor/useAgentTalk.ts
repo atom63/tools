@@ -19,6 +19,8 @@ export interface Version {
   step: string
   /** As far as it is. */
   page?: AxisPage
+  /** What sets it apart, in its maker's words. */
+  said?: string
   why?: string
 }
 
@@ -255,6 +257,8 @@ export function useAgentTalk(editor: LayoutEditor, source: PageSource | undefine
       if (!path) return event.kind === 'error' ? patch({ state: 'failed', failure: event }) : undefined
       if (event.kind === 'step') set(path, { step: t(event.step === 'check' ? 'agent.checking' : event.step === 'edit' ? 'agent.editing' : 'agent.reading') })
       if (event.kind === 'draft') void show(path, event.text)
+      // What it says after putting something right is about that, not about the version.
+      if (event.kind === 'say') patch(({ versions }) => ({ versions: versions?.map((version) => (version.path === path ? { ...version, said: version.said ?? event.text } : version)) }))
       if (event.kind === 'error') set(path, { state: 'failed', why: event.reason === 'failed' ? event.message : t(event.reason === 'invalid' ? 'agent.invalid' : `agent.${event.reason}`) })
       if (event.kind === 'done') {
         if (!event.changed) set(path, { state: 'same' })

@@ -1,6 +1,7 @@
-import { Alert, AlertDescription, AlertIcon, AlertTitle, Button, Card } from '@atom63/ui-react'
-import { CircleCheck, CircleSlash, Clock, TriangleAlert, Unplug } from 'lucide-react'
-import { useMemo, type ReactNode } from 'react'
+import { Button, Collapsible, CollapsibleContent, CollapsibleIndicator, CollapsibleTrigger } from '@atom63/ui-react'
+import { Clock, SquareSplitHorizontal, TriangleAlert, Undo2, Unplug, type LucideIcon } from 'lucide-react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Hint } from '../components/Hint'
 import { useI18n } from '../i18n/context'
 import { HoldButton } from './HoldButton'
 import { PageThumb } from './PageThumb'
@@ -8,79 +9,105 @@ import { pageChanges } from './pageChanges'
 import type { AgentTalk, Turn } from './useAgentTalk'
 import { useChangeWords } from './useChangeWords'
 
-/** How many lines of what changed a card shows; the rest is counted. */
-const LINES = 4
-
-/** Where something stands, in one mark and a few words: done, over without a change, or in trouble. */
-export function StatusLine({ is, children }: { is: 'done' | 'still' | 'trouble'; children: ReactNode }) {
-  const Icon = { done: CircleCheck, still: CircleSlash, trouble: TriangleAlert }[is]
+/** What it does now, and for how long; gone once there is something to see. */
+export function AtWork({ children }: { children: ReactNode }) {
+  const { t } = useI18n()
+  const [seconds, setSeconds] = useState(0)
+  useEffect(() => {
+    const began = Date.now()
+    const timer = setInterval(() => setSeconds(Math.floor((Date.now() - began) / 1000)), 1000)
+    return () => clearInterval(timer)
+  }, [])
   return (
-    <span className="agent-status" data-is={is}>
-      <Icon aria-hidden size={16} />
-      {children}
-    </span>
+    <p className="agent-work">
+      <span role="status">{children}</span>
+      {seconds ? <span className="agent-work__time">{t('agent.seconds', { seconds })}</span> : null}
+    </p>
   )
 }
 
-interface ChangeCardProps {
+/** The way back from a change. */
+export function TakeBack({ turn, talk }: ChangeProps) {
+  const { t } = useI18n()
+  return (
+    <Hint label={t('agent.undo')}>
+      <Button variant="ghost" tone="muted" size="icon-sm" aria-label={t('agent.undo')} onClick={() => talk.takeBack(turn)}>
+        <Undo2 aria-hidden />
+      </Button>
+    </Hint>
+  )
+}
+
+interface ChangeProps {
   turn: Turn
   talk: AgentTalk
 }
 
-/** What a finished change did: the poster before and now, what is different by comparing the two, and the way back. */
-export function ChangeCard({ turn, talk }: ChangeCardProps) {
+/** A finished change in one row: how the poster looks now, what is different by comparing the two, a look at before and the way back. The canvas has the result itself. */
+export function ChangeRow({ turn, talk }: ChangeProps) {
   const { t } = useI18n()
   const wordsOf = useChangeWords()
   const { before, after } = turn
   const changes = useMemo(() => (after ? pageChanges(before, after) : []), [before, after])
   const stands = talk.standing(turn)
-  if (!after) return null
-  const count = t(changes.length === 1 ? 'agent.changed.one' : 'agent.changed', { count: changes.length })
-  if (stands !== 'now')
+  if (!after || stands === 'later') return null
+  if (stands === 'back')
     return (
-      <div className="agent-line">
-        <StatusLine is={stands === 'back' ? 'still' : 'done'}>{stands === 'back' ? t('agent.undone') : count}</StatusLine>
-        {stands === 'back' ? (
-          <Button variant="ghost" tone="muted" size="xs" onClick={() => talk.bringBack(turn)}>
-            {t('agent.redo')}
-          </Button>
-        ) : (
-          <span className="agent-panel__note">{t('agent.later')}</span>
-        )}
+      <div className="agent-row">
+        <span className="agent-row__what">{t('agent.undone')}</span>
+        <Button variant="ghost" tone="muted" size="sm" onClick={() => talk.bringBack(turn)}>
+          {t('agent.redo')}
+        </Button>
       </div>
     )
-  const rest = changes.length - LINES
+  const words = changes.map((change) => ({ id: change.kind === 'field' ? change.field : change.element.id, said: wordsOf(change, { before, after }, changes.length === 1) }))
+  const row = (what: ReactNode) => (
+    <div className="agent-row">
+      <div className="agent-row__picture">
+        <PageThumb page={after} label={t('agent.now')} />
+      </div>
+      <div className="agent-row__what">{what}</div>
+      <HoldButton label={t('agent.compare')} onHold={(held) => talk.compare(held ? turn : undefined)}>
+        <SquareSplitHorizontal aria-hidden />
+      </HoldButton>
+      <TakeBack turn={turn} talk={talk} />
+    </div>
+  )
+  if (words.length < 2) return row(words[0]?.said)
   return (
-    <Card variant="filled" padding="none" className="agent-card">
-      <StatusLine is="done">{count}</StatusLine>
-      <div className="agent-card__pair">
-        <figure>
-          <PageThumb page={before} label={t('agent.before')} />
-          <figcaption>{t('agent.before')}</figcaption>
-        </figure>
-        <figure>
-          <PageThumb page={after} label={t('agent.now')} />
-          <figcaption>{t('agent.now')}</figcaption>
-        </figure>
+    <Collapsible>
+      {row(
+        <CollapsibleTrigger render={<Button variant="ghost" tone="muted" size="sm" edge="both" />}>
+          {t('agent.changed', { count: words.length })}
+          <CollapsibleIndicator />
+        </CollapsibleTrigger>,
+      )}
+      <CollapsibleContent>
+        <ul className="agent-changes">
+          {words.map(({ id, said }) => (
+            <li key={id}>{said}</li>
+          ))}
+        </ul>
+      </CollapsibleContent>
+    </Collapsible>
+  )
+}
+
+/** Something the person should know: in a line, why, and what to do about it. */
+function Trouble({ icon: Icon, title, children }: { icon: LucideIcon; title: string; children: ReactNode }) {
+  return (
+    <div className="agent-trouble" role="status">
+      <Icon aria-hidden size={16} />
+      <div className="agent-trouble__words">
+        <strong>{title}</strong>
+        {children}
       </div>
-      <ul className="agent-card__changes">
-        {changes.slice(0, rest > 1 ? LINES : LINES + 1).map((change) => (
-          <li key={change.kind === 'field' ? change.field : change.element.id}>{wordsOf(change, { before, after })}</li>
-        ))}
-        {rest > 1 ? <li className="agent-panel__note">{t('agent.change.more', { count: rest })}</li> : null}
-      </ul>
-      <div className="agent-card__foot">
-        <Button variant="secondary" size="xs" onClick={() => talk.takeBack(turn)}>
-          {t('agent.undo')}
-        </Button>
-        <HoldButton label={t('agent.compare')} onHold={(held) => talk.compare(held ? turn : undefined)} />
-      </div>
-    </Card>
+    </div>
   )
 }
 
 /** Why a request came to nothing: first that the poster is as it was, then what to do. */
-export function FailureCard({ turn, talk }: ChangeCardProps) {
+export function Failure({ turn, talk }: ChangeProps) {
   const { t } = useI18n()
   if (!turn.failure) return null
   const { reason, message, resets } = turn.failure
@@ -97,25 +124,19 @@ export function FailureCard({ turn, talk }: ChangeCardProps) {
   }[reason]
   const last = talk.turns.at(-1) === turn
   return (
-    <Alert variant={reason === 'invalid' || reason === 'failed' ? 'error' : 'warning'}>
-      <AlertIcon>
-        <Icon aria-hidden />
-      </AlertIcon>
-      <AlertTitle>{t(title[reason])}</AlertTitle>
-      <AlertDescription>
-        <p className="agent-card__why">{what}</p>
-        {last && reason !== 'limit' ? (
-          <Button variant="secondary" size="xs" disabled={talk.busy} onClick={() => talk.again(turn)}>
-            {t('agent.again')}
-          </Button>
-        ) : null}
-      </AlertDescription>
-    </Alert>
+    <Trouble icon={Icon} title={t(title[reason])}>
+      <p>{what}</p>
+      {last && reason !== 'limit' ? (
+        <Button variant="secondary" size="sm" disabled={talk.busy} onClick={() => talk.again(turn)}>
+          {t('agent.again')}
+        </Button>
+      ) : null}
+    </Trouble>
   )
 }
 
 /** What the measures of the drawn poster still find wrong after a change, one line each, in words. */
-export function LeftCard({ turn, talk }: ChangeCardProps) {
+export function Left({ turn, talk }: ChangeProps) {
   const { t } = useI18n()
   const left = turn.done?.left
   if (!left?.length || talk.standing(turn) !== 'now') return null
@@ -130,18 +151,10 @@ export function LeftCard({ turn, talk }: ChangeCardProps) {
     return line
   })
   return (
-    <Alert variant="warning">
-      <AlertIcon>
-        <TriangleAlert aria-hidden />
-      </AlertIcon>
-      <AlertTitle>{t('agent.left')}</AlertTitle>
-      <AlertDescription>
-        {[...new Set(said)].map((line) => (
-          <p key={line} className="agent-card__why">
-            {line}
-          </p>
-        ))}
-      </AlertDescription>
-    </Alert>
+    <Trouble icon={TriangleAlert} title={t('agent.left')}>
+      {[...new Set(said)].map((line) => (
+        <p key={line}>{line}</p>
+      ))}
+    </Trouble>
   )
 }

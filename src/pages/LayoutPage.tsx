@@ -1,6 +1,6 @@
-import { Button, ChatTypingIndicator, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, ScrollArea, toast } from '@atom63/ui-react'
+import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, ScrollArea, toast } from '@atom63/ui-react'
 import { AppView } from '@atom63/ui-react/layout'
-import { ChevronDown, Hand, PanelRight, Pin, PinOff, Redo2, Undo2 } from 'lucide-react'
+import { ChevronDown, PanelRight, Pin, PinOff, Redo2, Undo2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Hint } from '../components/Hint'
 import { LoopExport } from '../components/LoopExport'
@@ -847,16 +847,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
           {selected ? <Notices editor={editor} id={selected} /> : null}
           {board ? <VersionsBoard turn={board} talk={talk} /> : null}
           {beside && inspector && !pinned && !board ? <FloatingPanel label={t('page.settings')}>{inspector}</FloatingPanel> : null}
-          {talk.busy && talk.work ? (
-            <div className="agent-bar">
-              <ChatTypingIndicator label={t('agent.working')} />
-              <span role="status">{talk.work.label}</span>
-              <Button variant="secondary" size="sm" onClick={talk.stop}>
-                <Hand aria-hidden />
-                {t('agent.takeOver')}
-              </Button>
-            </div>
-          ) : (
+          {talk.busy ? null : (
             <p className="layout-status" role="status">
               {statusText()}
             </p>

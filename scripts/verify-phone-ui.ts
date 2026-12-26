@@ -73,7 +73,7 @@ try {
   const giveUp = page.getByRole('button', { name: '放弃这一步' })
   const undo = page.getByRole('button', { name: '撤销', exact: true })
   const open = page.locator('.phone-tool-sheet')
-  /** Fingers as the browser gives them: Playwright's own touch is a tap. */
+  /** Fingers as the browser gives them: Playwright's own touch is a tap. An end lifts the fingers it names, or all. */
   const cdp = await page.context().newCDPSession(page)
   type Spot = [x: number, y: number]
   const fingers = (type: 'touchStart' | 'touchMove' | 'touchEnd', points: Spot[]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) })
@@ -130,6 +130,22 @@ try {
   const turned = await frame()
   if (!near(turned.width, moved.height) || !near(turned.height, moved.width)) throw new Error('two fingers should turn what they hold')
   await undo.tap()
+  // A finger that is lifted and put back takes hold again: nothing jumps.
+  await fingers('touchStart', [[cx - 20, cy]])
+  await fingers('touchStart', [[cx - 20, cy], [cx + 20, cy]])
+  await fingers('touchMove', [[cx - 20, cy + 10], [cx + 20, cy + 10]])
+  await fingers('touchEnd', [[cx - 20, cy + 10]])
+  const held = await frame()
+  await fingers('touchStart', [[cx - 40, cy + 10], [cx + 20, cy + 10]])
+  await fingers('touchMove', [[cx - 40, cy + 10], [cx + 20, cy + 11]])
+  const again = await frame()
+  if (!near(again.x, held.x, 4) || !near(again.y, held.y, 4) || !near(again.width, held.width, 4)) throw new Error(`a finger put back should not move what it holds: ${JSON.stringify([held, again])}`)
+  // What the system takes the fingers from goes back.
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] })
+  await page.waitForTimeout(400)
+  await undo.tap()
+  const rest = await frame()
+  if (!near(rest.x, moved.x) || !near(rest.y, moved.y)) throw new Error('a drag the system ends should leave no step')
   // The mark at its corner does the same with one finger.
   const corner = middleOf(await boxOf('[data-handle="scale"] .layout-marks__mark'))
   await gesture([corner], [[cx + (corner[0] - cx) * 0.6, cy + (corner[1] - cy) * 0.6]])
@@ -173,12 +189,28 @@ try {
   await tool('更换').tap()
   if ((await inUse()) !== first) throw new Error('the cross should bring back what was there')
   await done.tap()
+  // It is no step of its own: the next step back is the one before the tool.
+  const steps = await page.locator('.phone-editor .layout-canvas__art').innerHTML()
+  await undo.tap()
+  await page.waitForFunction((was) => document.querySelector('.phone-editor .layout-canvas__art')?.innerHTML !== was, steps)
+  if ((await drawn.count()) !== 1) throw new Error('undo should not bring back what was given up')
+  await page.getByRole('button', { name: '重做', exact: true }).tap()
 
   // The list has the nearest first; its grip puts a row under the others, and the page follows.
   await page.getByRole('button', { name: '图层', exact: true }).tap()
   const order = () => page.locator('.phone-editor .layout-canvas__art [data-element]').evaluateAll((all) => all.map((element) => element.getAttribute('data-element')))
   const [under, over] = await order()
   const grip = middleOf((await page.locator('.phone-layer__grip').first().boundingBox())!)
+  // Held at the foot of the list it does not run away with it.
+  const listed = await boxOf('.phone-layers')
+  await fingers('touchStart', [grip])
+  await fingers('touchMove', [[grip[0], listed.y + listed.height - 6]])
+  await page.waitForTimeout(500)
+  const run = await page.locator('.phone-layers').evaluate((list) => list.scrollTop)
+  if (run > 40) throw new Error(`the list ran on by ${run} px under a held row`)
+  await fingers('touchMove', [grip])
+  await fingers('touchEnd', [])
+  await page.waitForTimeout(400)
   await gesture([grip], [[grip[0], grip[1] + 70]])
   await page.waitForFunction((id) => document.querySelector('.phone-editor .layout-canvas__art [data-element]')?.getAttribute('data-element') === id, over)
   await noSidewaysScroll('layers')

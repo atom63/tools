@@ -59,7 +59,9 @@ export function PhoneLayers({ editor, selected, onSelect, onPaper }: PhoneLayers
               tone="muted"
               size="icon-sm"
               className="phone-layer__grip"
-              aria-label={t('phone.layers.drag', { name })}
+              // Only a finger can use it: the row and the buttons under the list do the same.
+              aria-hidden
+              tabIndex={-1}
               {...grip}
               onPointerDown={(event) => {
                 base.current = page
@@ -67,7 +69,7 @@ export function PhoneLayers({ editor, selected, onSelect, onPaper }: PhoneLayers
                 grip.onPointerDown(event)
               }}
             >
-              <GripVertical aria-hidden />
+              <GripVertical />
             </Button>
           </li>
         )

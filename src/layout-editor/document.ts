@@ -224,6 +224,14 @@ export function undo({ past, page, future }: History): History {
   return last ? { past: past.slice(0, -1), page: last, future: [page, ...future] } : { past, page, future }
 }
 
+/** Back to a page it has been at: what was done since is ahead of it, as after so many steps back. */
+export function backTo(history: History, page: AxisPage): History {
+  if (!history.past.includes(page)) return commit(history, page)
+  let now = history
+  while (now.page !== page) now = undo(now)
+  return now
+}
+
 export function redo({ past, page, future }: History): History {
   const [next, ...rest] = future
   return next ? { past: [...past, page], page: next, future: rest } : { past, page, future }

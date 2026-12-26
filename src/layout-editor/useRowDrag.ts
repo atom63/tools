@@ -28,13 +28,24 @@ const EDGE = { room: 36, step: 6 }
 /** Rows of one height that a finger on their grip puts in another order. The one held follows it, and the others make room. */
 export function useRowDrag({ list, ids, onOver, onDrop }: RowDragOptions) {
   const [drag, setDrag] = useState<Drag>()
-  const held = useRef<{ drag: Drag; y: number; scroll: number; pointer: number; at: number } | undefined>(undefined)
+  /** `most`: how far the list scrolls at rest; the row that is held would make it longer. */
+  const held = useRef<{ drag: Drag; y: number; scroll: number; most: number; pointer: number; at: number } | undefined>(undefined)
   /** The row that was let go of and how far it still is from its place. */
   const landed = useRef<{ id: string; off: number } | undefined>(undefined)
   const act = useRef({ onOver, onDrop })
   useEffect(() => {
     act.current = { onOver, onDrop }
   })
+
+  // The list may close under the finger: the row goes back.
+  useEffect(
+    () => () => {
+      const now = held.current
+      held.current = undefined
+      if (now) act.current.onDrop(now.drag.id, now.drag.from)
+    },
+    [],
+  )
 
   const rows = () => [...(list.current?.querySelectorAll<HTMLElement>('[data-row]') ?? [])]
 
@@ -60,7 +71,7 @@ export function useRowDrag({ list, ids, onOver, onDrop }: RowDragOptions) {
         const { top, bottom } = node.getBoundingClientRect()
         const before = node.scrollTop
         if (now.at < top + EDGE.room) node.scrollTop -= EDGE.step
-        else if (now.at > bottom - EDGE.room) node.scrollTop += EDGE.step
+        else if (now.at > bottom - EDGE.room) node.scrollTop = Math.min(now.most, node.scrollTop + EDGE.step)
         if (node.scrollTop !== before) follow()
       }
       frame = requestAnimationFrame(scroll)
@@ -111,7 +122,7 @@ export function useRowDrag({ list, ids, onOver, onDrop }: RowDragOptions) {
         const tops = rows().map((row) => row.offsetTop)
         event.currentTarget.setPointerCapture(event.pointerId)
         const start = { id, ids, from, place: from, by: 0, step: tops.length > 1 ? tops[1] - tops[0] : 1 }
-        held.current = { drag: start, y: event.clientY, scroll: node.scrollTop, pointer: event.pointerId, at: event.clientY }
+        held.current = { drag: start, y: event.clientY, scroll: node.scrollTop, most: node.scrollHeight - node.clientHeight, pointer: event.pointerId, at: event.clientY }
         setDrag(start)
       },
       onPointerMove(event: ReactPointerEvent) {

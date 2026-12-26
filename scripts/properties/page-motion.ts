@@ -1,6 +1,6 @@
 import { CURVES } from '../../src/motion/curves'
 import { duplicateElement, removeElement } from '../../src/layout-editor/document'
-import { keyMove, poseAt, setMove } from '../../src/layout-editor/moves'
+import { keyMove, poseAt, setMove, setMoves } from '../../src/layout-editor/moves'
 import { enterInTurn, MOVE_RANGES, MOVES, moveTarget, movesAt, parseTarget, setTimeline, writeTimeline } from '../../src/page/motion'
 import { resolvePage } from '../../src/page/resolve'
 import type { AxisPage, PageTimeline, ResolvedPage } from '../../src/page/types'
@@ -135,5 +135,17 @@ export const properties: Property[] = [
         assert(!JSON.stringify(gone.timeline ?? '').includes(`"${id}.`), 'a deleted element left its tracks')
         read(setTimeline(page, setSeconds(before.timeline, seconds)))
       }, { examples: [SPRING_OUT_OF_RANGE] }),
+  },
+  {
+    name: 'page motion: several values set by one hand are all there at the playhead',
+    fix: 'two fingers on a moving element kept only the last of its turn, place and scale',
+    check: () =>
+      holds(fc.record({ timeline: timelines, id: fc.constantFrom(...IDS), rotate: fc.integer({ min: -170, max: 170 }), scale: number([0.1, 4]), x: fc.integer({ min: -300, max: 300 }), frame: fc.integer({ min: 0, max: 59 }) }), 500, ({ timeline, id, rotate, scale, x, frame }) => {
+        const page: AxisPage = { ...still, timeline }
+        const t = frame / 60
+        const moves = { rotate, position: { x, y: -x }, scale }
+        const pose = poseAt(read(setMoves(page, read(page).timeline, id, moves, t)), id, t)
+        assert(near(pose.rotate, rotate) && near(pose.scale, scale) && near(pose.position.x, x) && near(pose.position.y, -x), `${JSON.stringify(moves)} became ${JSON.stringify(pose)}`)
+      }),
   },
 ]

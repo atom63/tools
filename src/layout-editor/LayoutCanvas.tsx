@@ -18,7 +18,7 @@ import { findTrack, frameCount, type Timeline } from '../tools/timeline'
 import { scaleElement, setFrame } from './document'
 import { EffectsCanvas } from './EffectsCanvas'
 import { catchDrag, drawFrame, freeFrame, growFrame, HANDLES, hits, moveFrame, onGrid, ownFrame, pinch, resizeFrame, scaleBy, shiftBy, turnBack, turnBy, upright, type Caught, type Handle, type Point } from './frames'
-import { canPull, isMoving, setCorners, setMove } from './moves'
+import { canPull, isMoving, setCorners, setMove, setMoves, type Pose } from './moves'
 import { useFrame, type Playhead } from './playhead'
 import type { LayoutEditor } from './useLayoutEditor'
 import { useFramePictures } from './usePagePictures'
@@ -80,7 +80,8 @@ interface Target {
   pull?: { box: Rect; reach: { x: number; y: number }; corners: Corners }
 }
 
-type Gesture = { from: Point; screen: Point; moved: boolean; base: AxisPage; outside: number; timeline: Timeline; next?: AxisPage } & (
+/** `pointers`: whose it is; the others change nothing. */
+type Gesture = { pointers: number[]; from: Point; screen: Point; moved: boolean; base: AxisPage; outside: number; timeline: Timeline; next?: AxisPage } & (
   | { kind: 'move'; target: Target; then?: () => void }
   | { kind: 'turn'; target: Target }
   | { kind: 'resize'; target: Target; handle: Handle }
@@ -264,14 +265,16 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
   function onPointerDown(event: ReactPointerEvent<SVGSVGElement>) {
     if (!resolved) return
     const screen = screenPoint(event)
-    if (touch) fingers.current.set(event.pointerId, screen)
-    if (gesture.current) {
-      if (fingers.current.size === 2) onSecondFinger(gesture.current)
-      return
+    if (touch) {
+      fingers.current.set(event.pointerId, screen)
+      // What is under a finger may be drawn anew while it is down.
+      svg.current?.setPointerCapture(event.pointerId)
     }
+    if (gesture.current && fingers.current.size !== 2) return
+    if (fingers.current.size > 1) return onSecondFinger(gesture.current)
     if (event.button === 0) onPause()
     const from = canvasPoint(screen)
-    const start = { from, screen, moved: false, base: page, outside, timeline: resolved.timeline }
+    const start = { pointers: [event.pointerId], from, screen, moved: false, base: page, outside, timeline: resolved.timeline }
     if (event.button === 1) {
       event.preventDefault()
       gesture.current = { ...start, kind: 'pan', view }
@@ -308,13 +311,12 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
 
   const middleOf = ({ rect, shift }: Target): Point => ({ x: centreOf(rect).x + shift.x, y: centreOf(rect).y + shift.y })
 
-  /** One finger was down and another came: both hold what is chosen when either is on it, else the page. */
-  function onSecondFinger(current: Gesture) {
-    if (!resolved || current.kind === 'draw' || current.kind === 'pull') return
+  /** One finger was down and another came: both hold what is chosen when either is on it, else the page. What the first has done so far stays. */
+  function onSecondFinger(current?: Gesture) {
+    if (!resolved || fingers.current.size !== 2 || current?.kind === 'draw' || current?.kind === 'pull') return
     const [a, b] = [...fingers.current.values()]
     const pair: [Point, Point] = [canvasPoint(a), canvasPoint(b)]
-    const { from, screen, outside, timeline } = current
-    const start = { from, screen, moved: true, base: current.next ?? current.base, outside, timeline, next: current.next }
+    const start = { pointers: [...fingers.current.keys()], from: pair[0], screen: a, moved: true, base: page, outside: current?.outside ?? outside, timeline: resolved.timeline, next: current?.next }
     const target = chosen && loosened(chosen) && !folded && pair.some((point) => onTarget(chosen, around(chosen.rect, FINGER.miss * px), point)) ? chosen : undefined
     setCaught([])
     gesture.current = target ? { ...start, kind: 'pinch', target, pair, corner: false } : { ...start, kind: 'zoom', view, pair: [a, b] }
@@ -324,7 +326,7 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
     const current = gesture.current
     const screen = screenPoint(event)
     if (fingers.current.has(event.pointerId)) fingers.current.set(event.pointerId, screen)
-    if (!current || !resolved || (current.outside !== outside && current.kind !== 'pan' && current.kind !== 'zoom')) return
+    if (!current?.pointers.includes(event.pointerId) || !resolved || (current.outside !== outside && current.kind !== 'pan' && current.kind !== 'zoom')) return
     if (!current.moved && Math.hypot(screen.x - current.screen.x, screen.y - current.screen.y) < (touch ? FINGER.slop : SLOP)) return
     current.moved = true
     const { grid } = resolved
@@ -335,7 +337,7 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
       return
     }
     if (current.kind === 'zoom') {
-      const [a, b] = [...fingers.current.values()]
+      const [a, b] = current.pointers.map((id) => fingers.current.get(id)!)
       const [p, q] = current.pair
       const middle = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }
       const next = zoomAbout(current.view, Math.hypot(b.x - a.x, b.y - a.y) / Math.max(1, Math.hypot(q.x - p.x, q.y - p.y)), middle)
@@ -346,21 +348,21 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
     if (current.kind === 'pinch') {
       const { target, pair } = current
       const { id, frame, rotate, zoom, size } = target
-      const [first, second] = current.corner ? [pair[0], to] : [...fingers.current.values()].map(canvasPoint)
+      const [first, second] = current.corner ? [pair[0], to] : current.pointers.map((id) => canvasPoint(fingers.current.get(id)!))
       const free = frame && freeFrame(grid, frame)
       const own = !isMoving(timeline, id, 'scale') && free && !onGrid(free) ? free : undefined
       // Neither the frame nor its words go past what a page takes, or one would grow without the other.
       const least = Math.max(LEAST_SCALE, size ? TEXT_RANGES.size[0] / size : 0)
       const most = own ? Math.min(FRAME_RANGES.w[1] / own.w, FRAME_RANGES.h[1] / own.h, size ? TEXT_RANGES.size[1] / size : Infinity) : Infinity
       const { scale, turn, by } = pinch(pair, [first, second], middleOf(target), rotate, [Math.min(1, least), Math.max(1, most)])
-      let next = turn ? setMove(current.base, timeline, id, 'rotate', upright(rotate + turn), at) : current.base
       const keyed = isMoving(timeline, id, 'position')
-      if (keyed) next = setMove(next, timeline, id, 'position', shiftBy(grid, target.shift, by, true), at)
-      if (own) next = scaleElement(next, id, growFrame(own, scale, keyed ? { x: 0, y: 0 } : by), size && Math.floor(size * scale * 10) / 10)
-      else {
-        if (isMoving(timeline, id, 'scale')) next = setMove(next, timeline, id, 'scale', Math.round((zoom || 0.01) * scale * 100) / 100, at)
-        if (free && !keyed) next = setFrame(next, id, moveFrame(grid, free, by))
-      }
+      const moves: Partial<Pose> = {}
+      if (turn) moves.rotate = upright(rotate + turn)
+      if (keyed) moves.position = shiftBy(grid, target.shift, by, true)
+      if (isMoving(timeline, id, 'scale')) moves.scale = Math.round((zoom || 0.01) * scale * 100) / 100
+      let next = setMoves(current.base, timeline, id, moves, at)
+      if (own) next = scaleElement(next, id, growFrame(own, scale, keyed ? { x: 0, y: 0 } : by), size && Math.max(TEXT_RANGES.size[0], Math.floor(size * scale * 10) / 10))
+      else if (free && !keyed) next = setFrame(next, id, moveFrame(grid, free, by))
       current.next = next
       setDraft(next)
       return
@@ -407,7 +409,7 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
   function onPointerUp(event: ReactPointerEvent) {
     fingers.current.delete(event.pointerId)
     const current = gesture.current
-    if (!current) return
+    if (!current?.pointers.includes(event.pointerId)) return
     gesture.current = undefined
     setCaught([])
     // Zoomed out past the page, the view is the page's own again.
@@ -418,6 +420,8 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
     setDraft(undefined)
     // The page changed on disk under the hand: what it dragged is not that page any more.
     if (current.outside !== outside) return
+    // The system took the finger, for a call or another app: what it had half done is not what was meant.
+    if (event.type === 'pointercancel') return
     if (current.kind === 'draw') onDraw(current.frame, !current.moved)
     else if (current.next) edit(() => current.next!)
   }

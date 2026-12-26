@@ -89,7 +89,8 @@ property fails with the fix reverted before committing.
 The layout editor's frames and document (`layout-frames.ts`) had no bug to guard: these properties came with it. Every
 gesture stays on whole columns and rows, a move keeps the size, a stretch keeps the opposite edges, what two fingers hold
 stays under them, an element moved in the list of layers lands at its place without changing the others' order, a frame that left the
-grid snaps back to the same cells, and any run of edits leaves a page that opens without a complaint and undoes fully.
+grid snaps back to the same cells, any run of edits leaves a page that opens without a complaint and undoes fully, and
+what is given up with a tool's cross leaves the steps before it.
 
 "Generate" (`layout-generate.ts`) likewise: over generated words, pictures, margins and locks, every arrangement opens
 without a complaint, sets its type whole and inside the margins, keeps clear of what stays, leaves locked elements as
@@ -109,7 +110,7 @@ frame. While it was written it found a two-character title set taller than its f
 The page timeline (`page-motion.ts`) too: a timeline is written as it was read and meets every key on its frame, what
 moves between the same two keys is equally far along at every frame (the project's motion rule), elements entering in
 turn take equally long and all rest at once at every length, and a hand on a moving property sets a key without touching
-the layout.
+the layout, also when it sets several at once.
 
 Text that comes and goes by the letter (`page-letters.ts`): every piece starts away and ends in place in its turn, and the
 styles of both ways survive the file and a hand on either.

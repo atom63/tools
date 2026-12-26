@@ -187,7 +187,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
   const [details, setDetails] = useState(!!tool && !keptPage(id))
   const [wording, setWording] = useState(false)
   /** The page as it was opened, for a look back at it. */
-  const [opened] = useState(editor.root)
+  const [opened, setOpened] = useState(editor.root)
   const [zoomSlot, setZoomSlot] = useState<HTMLElement | null>(null)
   const picker = useRef<HTMLInputElement>(null)
   const [playhead] = useState(createPlayhead)
@@ -533,8 +533,9 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
 
   /** A sample takes the place of an empty page, and stands beside any other. */
   function openStart(sample: AxisPage) {
-    if (editor.root.elements.length) openNew(sample)
-    else editor.open(sample)
+    if (editor.root.elements.length) return openNew(sample)
+    editor.open(sample)
+    setOpened(sample)
   }
 
   const openSample = () => openStart(pageSample('lamp', t))

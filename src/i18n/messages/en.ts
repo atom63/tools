@@ -51,7 +51,6 @@ export const en: Messages = {
   'phone.done': 'Done',
   'phone.steps': 'Steps',
   'phone.tools': 'Tools of this step',
-  'phone.layers.drag': 'Drag {name} to another place',
   'phone.layers.top': 'To front',
   'phone.layers.bottom': 'To back',
   'phone.step.canvas': 'Page',

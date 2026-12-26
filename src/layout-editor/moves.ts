@@ -37,9 +37,19 @@ export function keyMove<M extends Move>(page: AxisPage, timeline: Timeline, id: 
 
 /** Sets a property where it lives. The layout has no place for a distance or a scale, so those two always go to a key. */
 export function setMove<M extends Move>(page: AxisPage, timeline: Timeline, id: string, move: M, value: Pose[M], t: number): AxisPage {
-  if (move === 'rotate' && !isMoving(timeline, id, move)) return patchOverride(page, id, { rotate: (value as number) || undefined })
-  if (move === 'opacity' && !isMoving(timeline, id, move)) return patchOverride(page, id, { opacity: (value as number) < 1 ? (value as number) : undefined })
-  return keyMove(page, timeline, id, move, value, t)
+  return setMoves(page, timeline, id, { [move]: value }, t)
+}
+
+/** Several at once: `timeline` is the page's as it is before all of them. */
+export function setMoves(page: AxisPage, timeline: Timeline, id: string, moves: Partial<Pose>, t: number): AxisPage {
+  let next = page
+  let keyed = timeline
+  for (const [move, value] of Object.entries(moves) as [Move, Shift | number][]) {
+    if (move === 'rotate' && !isMoving(timeline, id, move)) next = patchOverride(next, id, { rotate: (value as number) || undefined })
+    else if (move === 'opacity' && !isMoving(timeline, id, move)) next = patchOverride(next, id, { opacity: (value as number) < 1 ? (value as number) : undefined })
+    else keyed = setKey(keyed, moveTarget(id, move), t, keyValue(move, value))
+  }
+  return keyed === timeline ? next : setTimeline(next, keyed)
 }
 
 /** A key at t for where a shape's corners are pulled to. A layout has no place for them, so they always go to a key. */

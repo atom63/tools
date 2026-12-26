@@ -131,7 +131,7 @@ interface Open {
 export function PhoneEditor({ playhead, title, exportMenu, canvas, library, element, onSelect, guides, onGuides, opened, wording, onWorded, onUndo, onRedo, onDuplicate, onRemove, children }: PhoneEditorProps) {
   const { t } = useI18n()
   const { editor } = library
-  const { root, preview, edit } = editor
+  const { root, preview, backTo } = editor
   const chosen = root.elements.find(({ id }) => id === element?.id)
   const [step, setStep] = useState<Step>(chosen ? stepOf(chosen) : 'layout')
   // A page a tool was opened on starts at that tool's settings.
@@ -162,7 +162,7 @@ export function PhoneEditor({ playhead, title, exportMenu, canvas, library, elem
     setOpen(undefined)
     if (!before || before === root) return
     if (chosen && !before.elements.some(({ id }) => id === chosen.id)) onSelect(undefined)
-    edit(() => before)
+    backTo(before)
   }
 
   const nameOf = (tool: PhoneTool) => (tool === 'layers' ? t('page.layers') : open?.element && tool in OWN_ICONS ? t(`phone.own.${tool as ElementTool}`) : t(`phone.tool.${tool as PageTool}`))

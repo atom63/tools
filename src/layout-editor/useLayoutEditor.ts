@@ -6,7 +6,7 @@ import { restoreNamed, restoreUploads } from '../lib/keptUploads'
 import { tools } from '../tools'
 import { fetchToolAsset } from '../tools/assets'
 import { getFace } from '../tools/layout/face'
-import { commit, redo, settle, startHistory, undo, type History } from './document'
+import { backTo, commit, redo, settle, startHistory, undo, type History } from './document'
 import { OUTSIDE, pageInside, stillInside, withInside, type Inside } from './sheets'
 import { savePage, startPage } from './storage'
 import { usePagePictures } from './usePagePictures'
@@ -212,6 +212,11 @@ export function useLayoutEditor(id: string, fresh: () => AxisPage | undefined, o
     canRedo: history.future.length > 0,
     undo: useCallback(() => setHistory(undo), []),
     redo: useCallback(() => setHistory(redo), []),
+    /** Gives up all that was done since the whole page was `before`. */
+    backTo: useCallback((before: AxisPage) => {
+      setLook(undefined)
+      setHistory((current) => backTo(current, before))
+    }, []),
   }
 }
 

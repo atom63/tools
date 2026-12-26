@@ -53,7 +53,6 @@ export const zh = {
   'phone.done': '完成',
   'phone.steps': '制作步骤',
   'phone.tools': '这一步的工具',
-  'phone.layers.drag': '拖动「{name}」调整上下层',
   'phone.layers.top': '到最上',
   'phone.layers.bottom': '到最下',
   'phone.step.canvas': '画布',

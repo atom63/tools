@@ -1,4 +1,4 @@
-import { addElement, commit, duplicateElement, emptyPage, moveElement, redo, refitFrames, removeElement, setFrame, shiftElement, startHistory, undo } from '../../src/layout-editor/document'
+import { addElement, backTo, commit, duplicateElement, emptyPage, moveElement, redo, refitFrames, removeElement, setFrame, shiftElement, startHistory, undo, type History } from '../../src/layout-editor/document'
 import { catchDrag, drawFrame, frameAt, freeFrame, growFrame, HANDLES, moveFrame, onGrid, pinch, resizeFrame, roomFor, snapFrame, turnBack, turnBy } from '../../src/layout-editor/frames'
 import { regrid } from '../../src/layout-editor/regrid'
 import { frameRect, GRID_RANGES, pageGrid, type PageGrid } from '../../src/page/grid'
@@ -229,6 +229,19 @@ export const properties: Property[] = [
         assert(shown.indexOf(id) === Math.min(listed.length - 1, Math.max(0, to)), `${id} is at ${shown.indexOf(id)}, not ${to}`)
         assert(same(shown.filter((item) => item !== id), listed.filter((item) => item !== id)), 'the others changed order')
         assert(page.elements.every((element, i) => listed.includes(element.id) || after[i] === element.id), 'an element of the other side moved')
+      }),
+  },
+  {
+    name: 'layout document: what is given up is gone with one press, the steps before it stay, and redo has it still',
+    fix: 'the cross of a tool on a phone was one more step, and undo after it brought back what was given up',
+    check: () =>
+      holds(fc.record({ before: fc.integer({ min: 0, max: 6 }), since: fc.integer({ min: 0, max: 6 }) }), 100, ({ before, since }) => {
+        const run = (history: History, count: number) => Array.from({ length: count }).reduce<History>((now) => commit(now, { ...now.page }), history)
+        const start = run(startHistory(emptyPage()), before)
+        const done = run(start, since)
+        const back = backTo(done, start.page)
+        assert(back.page === start.page && back.past.length === before, `${back.past.length} steps back are left of ${before}`)
+        assert(Array.from({ length: since }).reduce<History>(redo, back).page === done.page, 'redo does not bring it back')
       }),
   },
 ]

@@ -1252,6 +1252,14 @@ try {
     await writeFile(join(dir, 'quiet.axis.json'), JSON.stringify(page({ elements: over, overrides: { one: { opacity: 0.3 } } })))
     const crossedOver = await axis('inspect', 'crossed.axis.json', 'quiet.axis.json')
     assert.equal(crossedOver.code, 0, crossedOver.stdout)
+    // Ink on a band of its own colour is gone though both are whole; the same words beside the band are not.
+    const band = { id: 'band', shape: [{ d: 'M0 0H100V100H0Z', fill: 'ink' }], fit: 'stretch', frame: { x: 0, y: 1000, w: 1080, h: 200 } }
+    await writeFile(join(dir, 'lost.axis.json'), JSON.stringify(page({ elements: [band, { id: 'gone', text: 'GONE', size: 60, frame: { x: 100, y: 1050, w: 600, h: 100 } }, { id: 'seen', text: 'SEEN', size: 60, color: 'background', frame: { x: 700, y: 1050, w: 300, h: 100 } }] })))
+    assert.deepEqual([...(await axis('inspect', 'lost.axis.json')).stdout.matchAll(/^ {2}! (.+)$/gm)].map(([, line]) => line), ['gone: 100% of it cannot be seen against what it lies on or under'])
+    // 3.3:1 is enough for a title and too little for a small line.
+    const quiet = { color: 'secondary', frame: { x: 100, y: 100, w: 900, h: 300 } }
+    await writeFile(join(dir, 'faint.axis.json'), JSON.stringify(page({ palette: 'night-brass', elements: [{ id: 'large', text: 'LARGE', size: 200, ...quiet }, { id: 'small', text: 'SMALL', size: 40, ...quiet, frame: { ...quiet.frame, y: 600 } }] })))
+    assert.deepEqual([...(await axis('inspect', 'faint.axis.json')).stdout.matchAll(/^ {2}! (.+)$/gm)].map(([, line]) => line), ['small: contrast 3.3 on the page, under 4.5 for text this small'])
     console.log('   arranged, compared and inspected from the command line')
     await writeFile(join(dir, 'bad.axis.json'), JSON.stringify(page({ palette: 'nope' })))
     assert.equal((await axis('check', 'bad.axis.json')).code, 1)

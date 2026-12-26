@@ -7,7 +7,7 @@ import { isGraphic } from '../src/layout-editor/document'
 import { changeText, diffPages, fields, type PageChange } from '../src/page/diff'
 import { hasBack } from '../src/page/effects'
 import type { Rect } from '../src/page/grid'
-import { composePage, sideOf, type Layer } from '../src/page/render'
+import { composePage, renderPage, sideOf, type Layer, type Picture } from '../src/page/render'
 import { resolvePage } from '../src/page/resolve'
 import type { AxisPage, ResolvedPage } from '../src/page/types'
 import { readToolAsset } from '../scripts/toolAssets'
@@ -174,6 +174,38 @@ export async function inspectPage(path: string, session: () => Promise<RenderSes
   return { problems: [...front.problems, ...back.problems], facts: [...front.facts, ...back.facts.map((fact) => `back, ${fact}`)] }
 }
 
+/** Px a page is drawn wide to see whether its text shows. */
+const SEEN_AT = 800
+/** Under this contrast with what lies there without it, a stroke is not seen. */
+const UNSEEN = 1.5
+/** The share of a text that may be lost, as where a letter crosses an edge. */
+const LOST = 0.2
+/** Under this share of the page's width a text is small, and needs 4.5:1; from it on 3:1 does. */
+const SMALL = 0.06
+
+const hex = (data: ArrayLike<number>, i: number) => `#${[0, 1, 2].map((c) => data[i + c].toString(16).padStart(2, '0')).join('')}`
+
+/** The share of the text `id` that does not show on the drawn page: over a ground of its colour, or under something. */
+async function lostShare(page: ResolvedPage, pictures: Record<string, Picture>, id: string, session: () => Promise<RenderSession>): Promise<number> {
+  const { width, height } = RATIO_SIZES[page.canvas]
+  const size = [SEEN_AT, Math.round((SEEN_AT * height) / width)] as const
+  const without = (hidden: (other: string) => boolean) => ({ ...page, overrides: Object.fromEntries(page.elements.map((element) => [element.id, { ...page.overrides[element.id], hidden: page.overrides[element.id]?.hidden || hidden(element.id) }])) })
+  const drawn = async (shown: ResolvedPage) => (await (await session()).pixels(renderPage(shown, pictures).print, ...size)).data
+  const [whole, ground, alone, blank] = await Promise.all([drawn(page), drawn(without((other) => other === id)), drawn(without((other) => other !== id)), drawn(without(() => true))])
+  // How far each stroke is from the paper by itself; its soft edges are left out.
+  const far = (i: number) => Math.abs(alone[i] - blank[i]) + Math.abs(alone[i + 1] - blank[i + 1]) + Math.abs(alone[i + 2] - blank[i + 2])
+  let most = 0
+  for (let i = 0; i < alone.length; i += 4) most = Math.max(most, far(i))
+  let strokes = 0
+  let lost = 0
+  if (most) for (let i = 0; i < alone.length; i += 4) {
+    if (far(i) < most * 0.8) continue
+    strokes += 1
+    if ((contrastRatio(hex(whole, i), hex(ground, i)) ?? 21) < UNSEEN) lost += 1
+  }
+  return strokes ? lost / strokes : 0
+}
+
 async function inspectSide(resolved: ResolvedPage, side: 'front' | 'back', path: string, session: () => Promise<RenderSession>): Promise<Inspection> {
   const page = sideOf(resolved, side)
   const { pictures, warnings } = await drawnPictures(page, path, session, resolved.photos)
@@ -203,6 +235,12 @@ async function inspectSide(resolved: ResolvedPage, side: 'front' | 'back', path:
     const over = placed.slice(0, i).some(({ layer: under, ink: at }) => under.kind !== 'text' && gap(ink, at) < 0)
     const contrast = contrastRatio(layer.color, roles.background)
     if (!over && contrast !== undefined && contrast < 3) (grounds.has(partOf(id)) ? facts : problems).push(`${id}: contrast ${contrast.toFixed(1)} on the page, under 3`)
+    const element = page.elements.find((item) => item.id === id)
+    if (!over && contrast !== undefined && contrast >= 3 && Number(contrast.toFixed(1)) < 4.5 && element?.kind === 'text' && element.text.size < width * SMALL && !grounds.has(partOf(id))) problems.push(`${id}: contrast ${contrast.toFixed(1)} on the page, under 4.5 for text this small`)
+    if (placed.some(({ layer: other, ink: at }) => other.kind !== 'text' && gap(ink, at) < 0)) {
+      const lost = await lostShare(page, pictures, id, session)
+      if (lost > LOST) problems.push(`${id}: ${Math.round(lost * 100)}% of it cannot be seen against what it lies on or under`)
+    }
   }
   const seen = placed.filter(({ ink }) => gap(ink, sheet) < 0)
   const share = ({ ink }: (typeof placed)[number]) => ((Math.min(right(ink), width) - Math.max(ink.x, 0)) * (Math.min(bottom(ink), height) - Math.max(ink.y, 0))) / (width * height)

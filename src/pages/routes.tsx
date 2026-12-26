@@ -23,7 +23,12 @@ const WorkFilePage = import.meta.env.AXIS_WORKSPACE ? lazy(() => loadPage(() => 
 
 export function IndexRoute() {
   const [lastToolId] = useState(workspaceEnabled ? readLastTool : undefined)
-  return <IndexPage lastToolId={lastToolId} />
+  return <IndexPage key="mine" lastToolId={lastToolId} />
+}
+
+/** `#/graphics`: the graphics a page can start from. */
+export function GraphicsRoute() {
+  return <IndexPage key="graphics" place="graphics" />
 }
 
 /** `#/layout?page=<id>`: one of the pages kept in this browser, or a new one. */
@@ -78,5 +83,5 @@ export function WorkRoute() {
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as WorkSearch
   if (!search.path) return <WorkspacePage />
-  return <WorkFilePage key={search.path} path={search.path} onHome={() => navigate({ to: '/' })} />
+  return <WorkFilePage path={search.path} onHome={() => navigate({ to: '/' })} />
 }

@@ -51,15 +51,27 @@ async function phoneType(where: string) {
 try {
   // The index is home: the bare address opens it.
   await page.goto(url, { waitUntil: 'domcontentloaded' })
-  await page.locator('.home__tools').waitFor()
+  // With nothing kept yet, a blank page and a few posters of the library.
+  await page.locator('.home__library').waitFor()
   await noSidewaysScroll('index')
   await phoneType('index')
 
-  await page.goto(`${url}#/library`)
+  // The bar at the foot goes between the kept pages, the library and the graphics, one of them at a time.
+  const places = page.getByRole('navigation', { name: '首页' })
+  const goTo = async (name: string) => {
+    await places.getByRole('link', { name, exact: true }).tap()
+    await places.locator('[aria-current="page"]', { hasText: name }).waitFor()
+    if ((await places.locator('[aria-current="page"]').count()) !== 1) throw new Error(`${name}: one place of the bar should be the current one`)
+  }
+  await goTo('灵感库')
   await page.locator('.library__sets').waitFor()
   await noSidewaysScroll('library')
   await phoneType('library')
-  await page.goto(`${url}#/`)
+  await goTo('从图形开始')
+  await page.locator('.home__tools').waitFor()
+  if (await page.locator('.home__pages, .home__library').count()) throw new Error('the graphics should be alone in their place')
+  await noSidewaysScroll('graphics')
+  await phoneType('graphics')
 
   // A tile opens a new page with the tool's picture on it.
   await page.locator('.home__tools .home-tile__link', { hasText: '字符变图案' }).tap()
@@ -419,10 +431,11 @@ try {
   await page.getByText('正在打开').waitFor({ state: 'detached', timeout: 30_000 })
   await page.unroute('**/fonts/**')
 
-  // Back home the page is kept, first in the strip, under its words.
+  // Back home the page is kept, under its words.
   await page.getByRole('link', { name: '返回目录' }).tap()
   await page.locator('.home__pages .home-tile__link', { hasText: '月光' }).waitFor()
   await noSidewaysScroll('index with a page')
+  if (await page.locator('.home__library, .home__tools').count()) throw new Error('with a page kept, home should show the pages alone')
 
   // A link to a tool's old page opens in the editor too.
   await page.goto(`${url}#/tools/image-stretch?seed=2`)
@@ -430,7 +443,7 @@ try {
   await page.locator('.phone-editor [data-element="image-stretch"] image').waitFor({ timeout: 20_000 })
   await noSidewaysScroll('editor from a link')
   await page.getByRole('link', { name: '返回目录' }).tap()
-  await page.locator('.home__tools').waitFor()
+  await page.locator('.home__pages').waitFor()
 
   // The poster lab is gone.
   if (await page.getByRole('link', { name: /海报 Lab/ }).count()) throw new Error('the index should not link the poster lab')

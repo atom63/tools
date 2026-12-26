@@ -120,9 +120,16 @@
 }
 
 .agent-panel__title {
-  margin: 0;
-  font-size: --theme(--text-sm);
-  font-weight: 500;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-block-size: var(--studio-bar);
+  margin: calc(-1 * var(--a63-spacing-inset)) calc(-1 * var(--a63-spacing-inset)) 0;
+  border-block-end: 1px solid var(--a63-border-subtle);
+  padding-inline: var(--a63-spacing-inset);
+  font-size: --theme(--text-subhead);
+  font-weight: 600;
+  line-height: --theme(--text-subhead--line-height);
 }
 
 .agent-panel__talk {
@@ -130,18 +137,29 @@
   min-block-size: 0;
 }
 
+/* The conversation reads at the size of the panels, not of a page of text; only the title and a question are heavier. */
+.agent-panel__turn {
+  font-size: --theme(--text-subhead);
+  line-height: --theme(--text-subhead--line-height);
+}
+
 .agent-panel__note,
 .agent-panel__about {
   display: block;
   margin: 0;
   color: var(--a63-text-secondary);
-  font-size: --theme(--text-xs);
+  font-size: --theme(--text-footnote);
+  line-height: --theme(--text-footnote--line-height);
 }
 
 .agent-answer {
   display: flex;
   flex-direction: column;
   gap: var(--a63-spacing-item);
+}
+
+.agent-answer[data-old] * {
+  animation: none;
 }
 
 .agent-answer__said {
@@ -159,7 +177,8 @@
 }
 
 .agent-work__time {
-  font-size: --theme(--text-xs);
+  font-size: --theme(--text-footnote);
+  line-height: --theme(--text-footnote--line-height);
   font-variant-numeric: tabular-nums;
 }
 
@@ -208,6 +227,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .folder-poster[data-state='working'] .folder-poster__note,
   .agent-work__step .swap__now,
   .agent-work__step .swap__was {
     background: linear-gradient(90deg, var(--a63-text-secondary) 40%, var(--a63-text-primary) 50%, var(--a63-text-secondary) 60%) 0 0 / 300% 100%;
@@ -270,7 +290,8 @@
   flex: 1 1 auto;
   min-inline-size: 0;
   color: var(--a63-text-secondary);
-  font-size: --theme(--text-sm);
+  font-size: --theme(--text-footnote);
+  line-height: --theme(--text-footnote--line-height);
 }
 
 .agent-row__picture + .agent-row__what {
@@ -304,7 +325,7 @@
   margin: 0;
   padding: var(--a63-spacing-item) 0 0;
   color: var(--a63-text-secondary);
-  font-size: --theme(--text-sm);
+  font-size: --theme(--text-xs);
   list-style: none;
 }
 

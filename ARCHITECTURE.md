@@ -174,6 +174,6 @@ Local workspace (`npm run studio -- <folder>`, dev server only):
 
 Tool surfaces (phone, `src/components/phone/`, at 760 px wide and below, `src/hooks/useCompact.ts`):
 
-- the index has the same parts as on the desktop, two tiles across, with the kept pages as a strip that scrolls sideways; a tool or a sample opens a new page in the layout editor
+- a bar at the foot (`src/components/home/HomeTabs.tsx`) goes between the kept pages (`#/`), the library (`#/library`) and the graphics a page can start from (`#/graphics`), each two tiles across; a tool or a sample opens a new page in the layout editor
 - `PhoneEditor` (`src/layout-editor/PhoneEditor.tsx`): `LayoutPage` keeps the state and hands it the canvas (`touch`: a finger drags what it is on off the grid and catches on the margins and the middle, two fingers scale and turn it, beside it they zoom the page) and the panels the desktop has. Under the page are the tools of one of seven steps (`phoneSteps.ts`) or of what is chosen; one that opens ends with a cross, which goes back to the page as it was before, or a tick. `PhoneLayers` lists the elements beside the page, and a grip puts them in another order (`useRowDrag.ts`). The timeline, keyframes, corner pulling and the inside of folded sheets stay with the larger window
 

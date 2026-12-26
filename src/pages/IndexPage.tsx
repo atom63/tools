@@ -1,9 +1,10 @@
 import { Button, DropdownMenuItem } from '@atom63/ui-react'
 import { AppView } from '@atom63/ui-react/layout'
 import { Files, FolderOpen, Images, Plus, Shapes } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Brand } from '../components/Brand'
 import { CommandPalette, type PaletteItem } from '../components/CommandPalette'
+import { HomeTabs, type HomePlace } from '../components/home/HomeTabs'
 import { HomeTile } from '../components/home/HomeTile'
 import { SamplePreview } from '../components/home/SamplePreview'
 import { ToolPreview } from '../components/home/ToolPreview'
@@ -27,6 +28,8 @@ import { workspaceEnabled } from '../workspace/api'
 interface IndexPageProps {
   /** The tool opened last in the local workspace, offered as "continue" in the search. */
   lastToolId?: string
+  /** The part the address names: the one a phone shows, the one a wider window opens at. */
+  place?: Exclude<HomePlace, 'library'>
 }
 
 /** With the blank page this fills whole rows of two, three, four and six; the rest open on request. */
@@ -39,9 +42,10 @@ const PAGE_TILES = PAGE_SAMPLES.filter((sample) => sample !== 'lamp')
 /**
  * Home: the pages kept in this browser, the one changed last first, then what a new page can start from: a
  * poster of the library, or a tool's picture with the newest tool first. The local workspace, where the layout
- * editor does not work yet, shows the tools alone and opens each one's own page.
+ * editor does not work yet, shows the tools alone and opens each one's own page. A phone shows one part at a time,
+ * with a bar at its foot to go between them and the library.
  */
-export function IndexPage({ lastToolId }: IndexPageProps) {
+export function IndexPage({ lastToolId, place = 'mine' }: IndexPageProps) {
   const compact = useCompact()
   const { t, text, tool: localize, ago, locale, setLocale } = useI18n()
   const [searching, setSearching] = useState(false)
@@ -57,7 +61,15 @@ export function IndexPage({ lastToolId }: IndexPageProps) {
     { id: 'home-library', label: t('library.short'), icon: Images },
     { id: 'home-start', label: t('index.tools'), icon: Shapes },
   ]
+  const tabbed = compact && editing
+  /** On a phone, someone with no page yet finds a few posters to start from under the blank page. */
+  const shows = tabbed
+    ? { mine: place === 'mine', library: place === 'mine' && !kept.length, graphics: place === 'graphics' }
+    : { mine: kept.length > 0, library: editing, graphics: true }
   const here = useSectionInView(editing ? parts.map(({ id }) => id) : [])
+  useEffect(() => {
+    if (place === 'graphics' && !tabbed) document.getElementById('home-start')?.closest('section')?.scrollIntoView({ block: 'start' })
+  }, [place, tabbed])
   const tools = toolDefinitions.map(localize)
   const lastTool = tools.find((tool) => tool.id === lastToolId)
   const hrefOf = editing ? newPageHref : toolHref
@@ -111,11 +123,11 @@ export function IndexPage({ lastToolId }: IndexPageProps) {
   const content = (
     <>
       <div className="home__content">
-        {kept.length ? (
+        {shows.mine ? (
           <section className="home__section" aria-labelledby="home-mine">
             <div className="home__heading">
               <h2 id="home-mine">{t('index.mine')}</h2>
-              <span className="home__count">{kept.length}</span>
+              {kept.length ? <span className="home__count">{kept.length}</span> : null}
               {kept.length > SHOWN && !compact ? (
                 <div className="home__actions">
                   <Button variant="ghost" tone="muted" size="sm" aria-expanded={all} onClick={() => setAll((on) => !on)}>
@@ -148,7 +160,7 @@ export function IndexPage({ lastToolId }: IndexPageProps) {
             </ul>
           </section>
         ) : null}
-        {editing ? (
+        {shows.library ? (
           <section className="home__section" aria-labelledby="home-library">
             <div className="home__heading">
               <h2 id="home-library">{t('library.title')}</h2>
@@ -165,26 +177,28 @@ export function IndexPage({ lastToolId }: IndexPageProps) {
             </ul>
           </section>
         ) : null}
-        <section className="home__section" aria-labelledby="home-start">
-          <div className="home__heading">
-            <h2 id="home-start">{t(editing ? 'index.start' : 'index.tools')}</h2>
-          </div>
-          <ul className="home__tiles home__tools">
-            {editing && !kept.length ? blank : null}
-            {toolTiles}
-            {editing
-              ? PAGE_TILES.map((sample) => (
-                  <HomeTile
-                    key={sample}
-                    href={samplePageHref(sample)}
-                    name={t(`index.sample.${sample}`)}
-                    note={compact ? undefined : t(`index.sample.${sample}.line`)}
-                    picture={(active) => <SamplePreview sample={sample} playing={active} />}
-                  />
-                ))
-              : null}
-          </ul>
-        </section>
+        {shows.graphics ? (
+          <section className="home__section" aria-labelledby="home-start">
+            <div className="home__heading">
+              <h2 id="home-start">{t(tabbed ? 'nav.graphics' : editing ? 'index.start' : 'index.tools')}</h2>
+            </div>
+            <ul className="home__tiles home__tools">
+              {editing && !shows.mine && !tabbed ? blank : null}
+              {toolTiles}
+              {editing
+                ? PAGE_TILES.map((sample) => (
+                    <HomeTile
+                      key={sample}
+                      href={samplePageHref(sample)}
+                      name={t(`index.sample.${sample}`)}
+                      note={compact ? undefined : t(`index.sample.${sample}.line`)}
+                      picture={(active) => <SamplePreview sample={sample} playing={active} />}
+                    />
+                  ))
+                : null}
+            </ul>
+          </section>
+        ) : null}
       </div>
       {/* eslint-disable-next-line atom63/no-raw-control -- the browser's file picker; the button above opens it */}
       <input
@@ -204,7 +218,7 @@ export function IndexPage({ lastToolId }: IndexPageProps) {
 
   if (compact)
     return (
-      <AppView layout="phone" className="home home--phone">
+      <AppView layout="phone" className="home home--phone" tabBar={editing ? <HomeTabs current={place} /> : undefined}>
         <header className="home__header">
           <Brand />
           {editing ? (

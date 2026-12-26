@@ -20,12 +20,46 @@ export async function agentReady(): Promise<AgentReady | 'off'> {
   }
 }
 
+/** A browser holds six connections to the studio at a time, and saving, the folder's news and the pictures need some. */
+const AT_ONCE = 3
+let out = 0
+const waiting: (() => void)[] = []
+
+/** Waits for one of the places; rejects when it is stopped before that. */
+function takePlace(signal: AbortSignal): Promise<void> {
+  if (out < AT_ONCE) {
+    out += 1
+    return Promise.resolve()
+  }
+  return new Promise((resolve, reject) => {
+    const enter = () => {
+      signal.removeEventListener('abort', leave)
+      resolve()
+    }
+    const leave = () => {
+      waiting.splice(waiting.indexOf(enter), 1)
+      reject(signal.reason as Error)
+    }
+    waiting.push(enter)
+    signal.addEventListener('abort', leave, { once: true })
+  })
+}
+
+/** The place goes to the one that waits longest. */
+function givePlace() {
+  const next = waiting.shift()
+  if (next) next()
+  else out -= 1
+}
+
 /** Asks the Claude Code on this computer to change the page at `path`; `hear` gets each event as it comes. Aborting stops it. */
 export async function askAgent(path: string, request: AgentRequest, hear: (event: AgentLine) => void, signal: AbortSignal): Promise<void> {
+  await takePlace(signal)
   count(path, 1)
   try {
     await follow(path, request, hear, signal)
   } finally {
+    givePlace()
     setTimeout(() => count(path, -1), NEWS_MS)
   }
 }

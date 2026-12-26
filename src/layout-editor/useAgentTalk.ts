@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useI18n } from '../i18n/context'
 import type { MessageKey } from '../i18n/messages/zh'
 import type { AxisPage } from '../page/types'
 import { agentReady, askAgent } from '../workspace/agent'
 import { readConfig } from '../workspace/api'
 import type { AgentEvent, AgentFailure, AgentLine, AgentPlace, AgentReady, AgentRequest } from '../workspace/agentEvents'
+import { createTalk, talkOf } from './agentTalks'
 import type { PageElement } from './document'
 import { pageChanges } from './pageChanges'
 import { useElementName } from './useElementName'
@@ -91,26 +92,20 @@ export function changedPlaces(before: AxisPage, after: AxisPage): AgentPlace {
 /**
  * The conversation about a page of the local workspace. While the agent works, the page it has so far stands on the
  * canvas in place of the kept one, which only changes when the finished file comes in; a change by hand stops the agent.
+ * It works on when another poster is opened, and what it did is there when this one is opened again.
  */
 export function useAgentTalk(editor: LayoutEditor, source: PageSource | undefined) {
   const { t } = useI18n()
   const elementName = useElementName()
-  const [turns, setTurns] = useState<Turn[]>([])
-  const [work, setWork] = useState<Work>()
-  const session = useRef<string>(undefined)
-  const running = useRef<AbortController>(undefined)
+  const [talk] = useState(() => (source ? talkOf(source.path) : createTalk()))
+  const { turns, board, work } = useSyncExternalStore(talk.subscribe, talk.get)
+  const setTurns = useCallback((change: (now: Turn[]) => Turn[]) => talk.set(({ turns }) => ({ turns: change(turns) })), [talk])
+  const setWork = useCallback((change: (now?: Work) => Work | undefined) => talk.set(({ work }) => ({ work: change(work) })), [talk])
+  const setBoard = useCallback((board?: number) => talk.set(() => ({ board })), [talk])
   const { root, outside, setGuest } = editor
   const kept = useRef({ root, outside })
   const lit = useRef<ReturnType<typeof setTimeout>>(undefined)
-  /** The page before a change that is written and has not come in yet. */
-  const awaited = useRef<{ id: number; before: AxisPage }>(undefined)
   const busy = turns.at(-1)?.state === 'running'
-  /** The turn whose versions stand side by side over the canvas. */
-  const [board, setBoard] = useState<number>()
-  /** Versions are files of their own, so a change by hand does not disturb them. */
-  const apart = useRef(false)
-  /** How many requests about versions are out: the three at once, and any made again. */
-  const making = useRef(0)
   const [ready, setReady] = useState<AgentReady | 'off'>()
   const workspace = !!source
   const look = useCallback(() => void agentReady().then(setReady), [])
@@ -128,35 +123,67 @@ export function useAgentTalk(editor: LayoutEditor, source: PageSource | undefine
 
   const light = useCallback((before: AxisPage, after: AxisPage) => {
     clearTimeout(lit.current)
-    setWork({ phase: 'done', label: '', on: changedPlaces(before, after), locked: [] })
+    setWork(() => ({ phase: 'done', label: '', on: changedPlaces(before, after), locked: [] }))
     lit.current = setTimeout(() => {
       setWork((now) => now && { ...now, phase: 'gone' })
-      lit.current = setTimeout(() => setWork(undefined), FADE_MS)
+      lit.current = setTimeout(() => setWork(() => undefined), FADE_MS)
     }, LIT_MS)
-  }, [])
+  }, [setWork])
 
-  useEffect(
-    () => () => {
-      running.current?.abort()
-      clearTimeout(lit.current)
+  /** What the agent has so far, on the canvas of whatever editor the poster is open in. */
+  const show = useCallback(
+    (page?: AxisPage) => {
+      talk.note({ guest: page })
+      talk.run.stand?.setGuest(page)
     },
-    [],
+    [talk],
   )
+  /** The change of a turn that came to the file while no editor was there to hear of it. */
+  const land = useCallback(
+    async (id: number, before: AxisPage) => {
+      if (!source) return
+      try {
+        const { text } = await readConfig(source.path)
+        const after = await source.read(text)
+        setTurns((now) => now.map((turn) => (turn.id === id ? { ...turn, after } : turn)))
+        // Opened again before the change was written: the news of it is still on its way there.
+        const { stand } = talk.run
+        if (stand && looksSame(stand.kept().root, before) && !looksSame(before, after)) talk.note({ awaited: { id, before } })
+      } catch {
+        // The file is gone or no page any more: there is nothing to compare with.
+      }
+    },
+    [source, setTurns, talk],
+  )
+
+  useEffect(() => {
+    const stand = { setGuest, kept: () => kept.current }
+    talk.note({ stand })
+    if (talk.run.guest) setGuest(talk.run.guest)
+    return () => {
+      if (talk.run.stand === stand) talk.note({ stand: undefined })
+      clearTimeout(lit.current)
+      setWork((now) => (now?.phase === 'done' || now?.phase === 'gone' ? undefined : now))
+      if (!talk.run.awaited) return
+      void land(talk.run.awaited.id, talk.run.awaited.before)
+      talk.note({ awaited: undefined, guest: undefined })
+    }
+  }, [talk, setGuest, setWork, land])
 
   useEffect(() => {
     const last = kept.current
     kept.current = { root, outside }
     if (last.root === root) return
     if (last.outside === outside) {
-      if (!apart.current) running.current?.abort()
+      if (!talk.run.apart) talk.run.running?.abort()
     }
-    else if (awaited.current) {
-      const { id, before } = awaited.current
+    else if (talk.run.awaited) {
+      const { id, before } = talk.run.awaited
       light(before, root)
-      awaited.current = undefined
+      talk.note({ awaited: undefined, guest: undefined })
       setTurns((now) => now.map((turn) => (turn.id === id ? { ...turn, after: root } : turn)))
     }
-  }, [root, outside, light])
+  }, [root, outside, light, talk, setTurns])
 
   /** What an edit is about, in words; `page` has the names of what it added. */
   const editWords = (on: AgentPlace, page: AxisPage) => {
@@ -169,24 +196,26 @@ export function useAgentTalk(editor: LayoutEditor, source: PageSource | undefine
 
   /** `unlock`: locked elements it may change this once. */
   async function send(text: string, about?: string, unlock?: string[]) {
-    if (!source || running.current || !text.trim()) return
+    if (!source || talk.run.running || !text.trim()) return
     const id = (turns.at(-1)?.id ?? 0) + 1
     const patch = (change: Partial<Turn>) => setTurns((now) => now.map((turn) => (turn.id === id ? { ...turn, ...change } : turn)))
     const before = root
     const began = outside
+    const { stand } = talk.run
     const locked = before.elements.filter((element) => before.overrides?.[element.id]?.locked && !unlock?.includes(element.id))
     const at = (phase: 'read' | 'edit' | 'check', label: string, on = NOWHERE) => {
       setTurns((now) => now.map((turn) => (turn.id === id && turn.steps.at(-1) !== label ? { ...turn, steps: [...turn.steps, label] } : turn)))
-      setWork({ phase, label, on, locked })
+      setWork(() => ({ phase, label, on, locked }))
     }
     const stop = new AbortController()
-    running.current = stop
+    talk.note({ running: stop })
     clearTimeout(lit.current)
     setTurns((now) => [...now, { id, asked: text.trim(), about: about && nameOf(about), selected: about, state: 'running', steps: [], before, ...(unlock && { goesOn: true }) }])
     at('read', t('agent.working'))
     /** The page with its edits so far, which has the names of what it added. */
     let latest = before
     let drafts = 0
+    let landing: Promise<void> | undefined
     const editing = (on: AgentPlace) => at('edit', editWords(on, latest), on)
     const hear = (event: AgentLine) => {
       if (stop.signal.aborted || event.kind === 'versions') return
@@ -199,9 +228,9 @@ export function useAgentTalk(editor: LayoutEditor, source: PageSource | undefine
         const mine = drafts
         source.read(event.text).then(
           (page) => {
-            if (mine !== drafts || running.current !== stop) return
+            if (mine !== drafts || talk.run.running !== stop) return
             latest = page
-            setGuest(page)
+            show(page)
           },
           // Half of a change may be no page; the next edit or the end shows more.
           () => undefined,
@@ -210,32 +239,39 @@ export function useAgentTalk(editor: LayoutEditor, source: PageSource | undefine
       if (event.kind === 'say') patch({ said: event.text })
       if (event.kind === 'error') patch({ state: 'failed', failure: event })
       if (event.kind === 'done') {
-        session.current = event.session
+        talk.note({ session: event.session })
         patch({ state: 'done', done: event })
         if (!event.changed) return
+        // Left, or left and opened again since: the file has the change.
+        if (!stand || talk.run.stand !== stand) {
+          landing = land(id, before)
+          return
+        }
+        const now = stand.kept()
         // The file may have come in before this word of it.
-        if (kept.current.outside !== began) {
-          light(before, kept.current.root)
-          patch({ after: kept.current.root })
-        } else awaited.current = { id, before }
+        if (now.outside !== began) {
+          light(before, now.root)
+          patch({ after: now.root })
+        } else talk.note({ awaited: { id, before } })
       }
     }
     try {
       // The agent reads the file: a change made by hand a moment ago has to be in it.
       await source.settle()
-      await askAgent(source.path, { text: text.trim(), selected: about, session: session.current, unlock }, hear, stop.signal)
+      await askAgent(source.path, { text: text.trim(), selected: about, session: talk.run.session, unlock }, hear, stop.signal)
+      await landing
     } catch (error) {
       patch(stop.signal.aborted ? { state: 'stopped' } : { state: 'failed', failure: { reason: error instanceof TypeError ? 'off' : 'failed', message: error instanceof Error ? error.message : String(error) } })
     }
-    running.current = undefined
+    talk.note({ running: undefined })
     // Written: what is shown stays until the file itself is in.
-    if (!awaited.current) setGuest(undefined)
+    if (!talk.run.awaited) show()
     setWork((now) => (now?.phase === 'done' ? now : undefined))
   }
 
   /** Asks for three versions at once. */
   async function sendVersions(text: string, about?: string) {
-    if (!source || running.current || !text.trim()) return
+    if (!source || talk.run.running || !text.trim()) return
     const id = (turns.at(-1)?.id ?? 0) + 1
     setTurns((now) => [...now, { id, asked: text.trim(), about: about && nameOf(about), selected: about, state: 'running', steps: [], before: root, versions: [] }])
     setBoard(id)
@@ -244,7 +280,7 @@ export function useAgentTalk(editor: LayoutEditor, source: PageSource | undefine
 
   /** Makes one version of the last request once more in its place, while the others go on or stand there. */
   async function remake({ id, asked, selected, before }: Turn, path: string, place: number) {
-    if (running.current && !apart.current) return
+    if (talk.run.running && !talk.run.apart) return
     setTurns((now) => now.map((turn) => (turn.id === id ? { ...turn, state: 'running', versions: turn.versions?.map((version) => (version.path === path ? { path, state: 'running', step: t('agent.reading') } : version)) } : turn)))
     await makeVersions(id, before, { text: asked, selected, remake: { path, place } })
   }
@@ -252,17 +288,16 @@ export function useAgentTalk(editor: LayoutEditor, source: PageSource | undefine
   /** One request about versions of the turn `id`; the turn runs until the last such request is through. */
   async function makeVersions(id: number, before: AxisPage, request: AgentRequest) {
     if (!source) return
-    const stop = running.current ?? new AbortController()
-    running.current = stop
-    apart.current = true
-    making.current += 1
+    const stop = talk.run.running ?? new AbortController()
+    talk.note({ running: stop, apart: true })
+    talk.note({ making: talk.run.making + 1 })
     const only = request.remake?.path
     const patch = (change: Partial<Turn> | ((turn: Turn) => Partial<Turn>)) => setTurns((now) => now.map((turn) => (turn.id === id ? { ...turn, ...(typeof change === 'function' ? change(turn) : change) } : turn)))
     const set = (path: string, change: Partial<Version>) => patch(({ versions }) => ({ versions: versions?.map((version) => (version.path === path ? { ...version, ...change } : version)) }))
     /** The newest page of each version; one that takes longer to read does not come in after it. */
     const order: Record<string, number> = {}
     const latest: Record<string, AxisPage> = {}
-    const show = (path: string, content: string, change: Partial<Version> = {}) => {
+    const draw = (path: string, content: string, change: Partial<Version> = {}) => {
       const mine = (order[path] = (order[path] ?? 0) + 1)
       return source.read(content).then(
         (page) => {
@@ -281,14 +316,14 @@ export function useAgentTalk(editor: LayoutEditor, source: PageSource | undefine
       const path = event.version
       if (!path) return event.kind === 'error' ? patch({ state: 'failed', failure: event }) : undefined
       if (event.kind === 'step') set(path, { step: event.step === 'edit' ? editWords(event.on ?? NOWHERE, latest[path] ?? before) : t(event.step === 'check' ? 'agent.checking' : 'agent.reading') })
-      if (event.kind === 'draft') void show(path, event.text)
+      if (event.kind === 'draft') void draw(path, event.text)
       if (event.kind === 'say') set(path, { said: event.text.replace(/[.\u3002]$/, '') })
       if (event.kind === 'error') set(path, { state: 'failed', why: event.reason === 'failed' ? event.message : t(event.reason === 'invalid' ? 'agent.invalid' : `agent.${event.reason}`) })
       if (event.kind === 'done') {
         if (!event.changed) set(path, { state: 'same' })
         else
           last.push(
-            readConfig(path).then(({ text: whole }) => show(path, whole, { state: 'done' })).catch((error: unknown) => set(path, { state: 'failed', why: error instanceof Error ? error.message : String(error) })),
+            readConfig(path).then(({ text: whole }) => draw(path, whole, { state: 'done' })).catch((error: unknown) => set(path, { state: 'failed', why: error instanceof Error ? error.message : String(error) })),
           )
       }
     }
@@ -307,16 +342,15 @@ export function useAgentTalk(editor: LayoutEditor, source: PageSource | undefine
         if (!only) ending = { state: 'failed', failure: { reason: error instanceof TypeError ? 'off' : 'failed', message: why } }
       }
     }
-    making.current -= 1
+    talk.note({ making: talk.run.making - 1 })
     // Those that were finished stay to be chosen.
     patch(({ versions, state }) => ({
       ...ending,
-      ...(!making.current && !ending.state && state === 'running' && { state: 'done' }),
-      versions: versions?.map((version) => (version.state === 'running' && (!only || version.path === only) && (only || !making.current || ending.state) ? { ...version, state: ending.state === 'stopped' ? 'stopped' : 'failed', why } : version)),
+      ...(!talk.run.making && !ending.state && state === 'running' && { state: 'done' }),
+      versions: versions?.map((version) => (version.state === 'running' && (!only || version.path === only) && (only || !talk.run.making || ending.state) ? { ...version, state: ending.state === 'stopped' ? 'stopped' : 'failed', why } : version)),
     }))
-    if (making.current) return
-    apart.current = false
-    running.current = undefined
+    if (talk.run.making) return
+    talk.note({ apart: false, running: undefined })
   }
 
   return {
@@ -332,16 +366,23 @@ export function useAgentTalk(editor: LayoutEditor, source: PageSource | undefine
     /** Makes a version the page, in place of one chosen before; one step back undoes it. */
     pick(turn: Turn, { path, page }: Version) {
       if (!page) return
-      if (turn.after && root === turn.after) editor.undo()
+      // Left and opened again since, the page is another object that says the same.
+      const again = !!turn.after && looksSame(root, turn.after)
+      if (root === turn.after) editor.undo()
+      // One step back goes to the poster, not to the version that stood there.
+      else if (again) editor.open(turn.before)
       editor.open(page)
-      setTurns((now) => now.map((other) => (other.id === turn.id ? { ...other, picked: path, before: turn.after && root === turn.after ? turn.before : root, after: page } : other)))
+      setTurns((now) => now.map((other) => (other.id === turn.id ? { ...other, picked: path, before: again ? turn.before : root, after: page } : other)))
       setBoard(undefined)
     },
     /** What the canvas marks. */
     work,
     nameOf,
     send,
-    stop: useCallback(() => running.current?.abort(), []),
+    /** What is typed and not sent yet. */
+    draft: talk.run.draft,
+    setDraft: useCallback((draft: string) => talk.note({ draft }), [talk]),
+    stop: useCallback(() => talk.run.running?.abort(), [talk]),
     /** Whether Claude Code can be asked; undefined until that is known. */
     ready,
     /** Asks that again. */

@@ -47,6 +47,7 @@
   margin: 0;
   color: var(--a63-text-secondary);
   font-size: var(--studio-note-text);
+  line-height: var(--studio-note-line);
 }
 
 .library-section {
@@ -66,7 +67,13 @@
 .library-section__header > h2 {
   margin: 0;
   font-size: var(--studio-heading-text);
-  font-weight: 500;
+  line-height: var(--studio-heading-line);
+  @apply font-medium;
+}
+
+/* The names under the pictures take this line height: the design system's tile sets none. */
+:is(.library-grid, .library-texts, .library-pages, .library-palettes) {
+  @apply text-footnote;
 }
 
 .library-grid {
@@ -286,8 +293,7 @@
   margin: 0;
   padding-block-end: var(--a63-spacing-tight);
   color: var(--a63-text-secondary);
-  font-size: --theme(--text-xs);
-  font-weight: 500;
+  @apply text-footnote-medium;
 }
 
 .folder-poster__picture {
@@ -326,8 +332,7 @@
   flex: none;
   margin: 0;
   margin-inline-end: var(--a63-spacing-item);
-  font-size: --theme(--text-sm);
-  font-weight: 500;
+  @apply text-subhead-medium;
 }
 
 /* A control with its name before it. */
@@ -337,7 +342,7 @@
   align-items: center;
   gap: var(--a63-spacing-tight);
   color: var(--a63-text-secondary);
-  font-size: --theme(--text-xs);
+  @apply text-footnote;
 }
 
 .context-bar__slider {
@@ -401,7 +406,7 @@
   padding: --spacing(2) --spacing(3);
   background: var(--a63-surface-panel);
   color: var(--a63-text-secondary);
-  font-size: --theme(--text-xs);
+  @apply text-footnote;
   pointer-events: none;
 }
 
@@ -693,7 +698,7 @@
   overflow: hidden;
   border-radius: --theme(--radius-sm);
   padding: --spacing(1) --spacing(2);
-  font-size: --theme(--text-xs);
+  @apply text-footnote;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -738,7 +743,7 @@
   border-radius: --theme(--radius-sm);
   padding: --spacing(1) --spacing(2);
   background: var(--a63-surface-panel);
-  font-size: --theme(--text-xs);
+  @apply text-footnote;
   white-space: nowrap;
   pointer-events: none;
 }
@@ -750,7 +755,7 @@
 .layout-canvas__percent {
   min-inline-size: --spacing(9);
   font-family: --theme(--font-mono);
-  font-size: --theme(--text-xs);
+  @apply text-footnote-medium;
   text-align: end;
 }
 
@@ -773,7 +778,7 @@
   padding: var(--a63-spacing-inset);
   background: var(--a63-surface-panel);
   color: var(--a63-text-secondary);
-  font-size: --theme(--text-sm);
+  @apply text-subhead;
   text-align: center;
 }
 
@@ -797,7 +802,7 @@
   margin: 0;
   padding: var(--a63-spacing-inset);
   color: var(--a63-text-secondary);
-  font-size: --theme(--text-sm);
+  @apply text-subhead;
 }
 
 .layout-layer {
@@ -892,7 +897,7 @@
   padding: --spacing(2) --spacing(3);
   background: var(--a63-surface-panel);
   color: var(--a63-text-primary);
-  font-size: --theme(--text-xs);
+  @apply text-footnote;
 }
 
 .layout-notices > p {
@@ -913,6 +918,7 @@
   min-inline-size: 4.5ch;
   color: var(--a63-text-secondary);
   font-size: var(--studio-note-text);
+  line-height: var(--studio-note-line);
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
@@ -921,6 +927,7 @@
   margin: 0;
   color: var(--a63-text-secondary);
   font-size: var(--studio-note-text);
+  line-height: var(--studio-note-line);
 }
 
 .layout-generate__note[data-problem] {
@@ -986,7 +993,7 @@
 
 .element-bar__name {
   padding-inline: --spacing(2);
-  font-size: --theme(--text-sm);
+  @apply text-subhead;
 }
 
 /* What the full settings have too gives way here, so the bar covers little of the page. */

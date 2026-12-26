@@ -3,8 +3,7 @@
 /* Unified photo input: drop zone, preprocessing line, crop. */
 .image-input__label {
   color: var(--a63-text-primary);
-  font-size: --theme(--text-sm);
-  font-weight: 500;
+  @apply text-subhead-medium;
 }
 
 .drop-zone {
@@ -46,8 +45,7 @@
 
 .drop-zone__title {
   color: var(--a63-text-primary);
-  font-size: --theme(--text-sm);
-  font-weight: 600;
+  @apply text-subhead-strong;
 }
 
 .drop-zone > svg {
@@ -55,22 +53,21 @@
 }
 
 .drop-zone__formats {
-  color: var(--studio-text-faint);
-  font-size: --theme(--text-2xs);
+  color: var(--a63-text-secondary);
+  @apply text-footnote;
 }
 
 .preprocess-line {
   margin: 0;
   color: var(--a63-text-secondary);
   font-family: --theme(--font-mono);
-  font-size: --theme(--text-2xs);
-  line-height: 1.5;
+  @apply text-footnote;
   overflow-wrap: anywhere;
 }
 
 .preprocess-line strong {
   color: var(--a63-text-primary);
-  font-weight: 500;
+  @apply font-medium;
 }
 
 .crop-control {
@@ -154,7 +151,6 @@
   border-radius: --theme(--radius-md);
   background: color-mix(in oklch, var(--a63-surface-page) 82%, transparent);
   color: var(--a63-text-primary);
-  font-size: --theme(--text-base);
-  font-weight: 600;
+  @apply text-headline;
   pointer-events: none;
 }

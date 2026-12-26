@@ -5,6 +5,7 @@ import { run as runAxis } from '../cli/main'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
 import { selectOption } from './selectOption'
+import { typeOnRoles } from './typeRoles'
 import { findTool, tools } from '../src/tools'
 import { defaultRatio, RATIO_SIZES, toolRatios } from '../src/tools/ratios'
 import { videoSize } from '../src/tools/timeline'
@@ -78,6 +79,7 @@ async function stagesInPlace(toolId: string) {
   const canvas = await page.locator('.editor-canvas').boundingBox()
   if (!input || !procedure || !output || !canvas) throw new Error(`${toolId}: a stage of the editor is missing`)
   if (!(input.x + input.width <= canvas.x + 1 && canvas.x + canvas.width <= procedure.x + 1 && output.y >= canvas.y + canvas.height - 1)) throw new Error(`${toolId}: stages out of place`)
+  await typeOnRoles(page, toolId)
   const boxes = [input, procedure, output]
   for (const [i, a] of boxes.entries()) {
     for (const b of boxes.slice(i + 1)) {

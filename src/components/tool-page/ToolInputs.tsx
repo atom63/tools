@@ -47,7 +47,6 @@ export function ToolInputs({ session, workspace }: { session: ToolSession; works
           <TextField
             key={input.id}
             id={`tool-input-${input.id}`}
-            className="tool-text-input"
             label={input.label}
             value={session.state.inputs[input.id] ?? ''}
             onChange={(value) => session.setInput(input.id, Array.from(value).slice(-input.maxLength).join(''))}

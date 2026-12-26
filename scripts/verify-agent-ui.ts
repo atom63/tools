@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium, type Locator, type Page } from 'playwright'
 import { createServer } from 'vite'
+import { typeOnRoles } from './typeRoles'
 
 /*
  * A page of the local workspace in a browser, with a stand-in for Claude Code: the bar at an element, its full
@@ -90,6 +91,7 @@ const shot = async (name: string) => {
 }
 async function check(name: string, body: () => Promise<void>) {
   await body()
+  await typeOnRoles(page, name)
   console.log(`ok ${name}`)
 }
 const boxOf = async (locator: Locator) => {

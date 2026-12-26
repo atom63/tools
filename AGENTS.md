@@ -29,10 +29,24 @@ engine; this file is the short version for coding agents.
   playhead) takes its colour as `color: var(--a63-text-…)` and paints `currentColor`, like an icon.
 - **Space, radius, type and the mono face come from the DS Tailwind theme.** `src/styles.css` is
   the one stylesheet entry, in the shape of the `@atom63/create` app starter. In CSS write
-  `--spacing(2)`, `--theme(--radius-md)`, `--theme(--text-xs)` and `--theme(--font-mono)`; in markup
-  the matching utilities (`p-2`, `rounded-md`, `text-xs`). The DS's `--a63-space-*`,
+  `--spacing(2)`, `--theme(--radius-md)`, `@apply text-footnote` and `--theme(--font-mono)`; in
+  markup the matching utilities (`p-2`, `rounded-md`, `text-footnote`). The DS's `--a63-space-*`,
   `--a63-radius-*` and `--a63-type-*` tokens are internal and fail lint outside the DS; never add a
   scale of the studio's own. On a phone (`AppView layout="phone"`) the type steps follow iOS sizes.
+- **Text takes a DS text role by its job**, which sets size, line height and weight together; never a bare
+  `font-size`, a numeric `font-weight` or a grey of your own. `scripts/typeRoles.ts` lists them, desktop
+  sizes here:
+
+  | Job | Role | Size / line, weight |
+  | --- | --- | --- |
+  | page title | `text-title-3-strong` | 21/26, 600 |
+  | group on a page | `text-headline` | 15/23, 600 |
+  | panel title | `text-subhead-strong` | 13/20, 600 |
+  | group in a panel, label above a field | `text-subhead-medium` | 13/20, 500 |
+  | names, sentences, conversation | `text-subhead` | 13/20, 400 |
+  | rows with their labels, notes, captions | `text-footnote` | 12/18, 400 |
+  | timeline readings, in mono | `text-caption-2` | 11/13, 400 |
+
 - **Spacing follows the DS spacing rule** (DS rule 18, docs page "Spacing"): one hierarchy, tight 4,
   item 8, group 16, section 24, inset 16, set in two passes: whole steps first, then measured ink to
   ink on a 2x screenshot (`npx atom63 spacing shot.png --scale 2`), with offsets in whole 4px steps
@@ -53,7 +67,8 @@ engine; this file is the short version for coding agents.
   `src/`. Findings that predate the rules sit in `atom63-baseline.json`; the counts may only come
   down. After fixing some, run `npm run lint:baseline` and commit the smaller file. Never raise a
   count to get a change through.
-- `npm run verify:craft` holds every stylesheet under `src/` to the craft rules with no baseline.
+- `npm run verify:craft` holds every stylesheet under `src/` to the craft rules and the text roles with no
+  baseline; the browser checks compare the text they meet with the same roles (`typeOnRoles`).
 - `npm run verify:properties`: every past bug fix a generator can reach is a property over generated inputs
   (fast-check, `scripts/properties/`). A bug fix adds its property there, checked to fail on the code before the
   fix; [docs/PROPERTY_TESTS.md](./docs/PROPERTY_TESTS.md) lists them.

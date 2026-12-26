@@ -51,7 +51,7 @@
 .timeline__static {
   color: var(--a63-text-secondary);
   font-family: --theme(--font-mono);
-  font-size: --theme(--text-2xs);
+  @apply text-caption-2;
   pointer-events: none;
 }
 
@@ -70,7 +70,7 @@
 
 .timeline__loop-readout {
   font-family: --theme(--font-mono);
-  font-size: --theme(--text-2xs);
+  @apply text-caption-2;
   font-variant-numeric: tabular-nums;
 }
 
@@ -103,7 +103,7 @@
   inset-inline-start: 3px;
   color: var(--a63-text-secondary);
   font-family: --theme(--font-mono);
-  font-size: --theme(--text-2xs);
+  @apply text-caption-2;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -129,6 +129,5 @@
 
 .timeline__bracket {
   font-family: --theme(--font-mono);
-  font-size: --theme(--text-sm);
-  line-height: 1;
+  @apply text-subhead;
 }

@@ -105,11 +105,12 @@
 }
 
 .command-palette__path {
-  color: var(--studio-text-faint);
-  font-size: --theme(--text-xs);
+  color: var(--a63-text-secondary);
+  @apply text-footnote;
 }
 
 .command-palette__hint {
+  @apply text-footnote;
   display: inline-flex;
   align-items: center;
   gap: --spacing(1);
@@ -152,8 +153,7 @@
 .inspector-bar__title {
   margin: 0;
   overflow: hidden;
-  font-size: --theme(--text-sm);
-  font-weight: 600;
+  @apply text-subhead-strong;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

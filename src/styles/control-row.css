@@ -4,20 +4,26 @@
  */
 /* A phone reads at the design system's phone sizes: rows and headings at body, the quiet lines under them a step down. */
 :root {
-  --studio-row-text: --theme(--text-xs);
+  --studio-row-text: --theme(--text-footnote);
+  --studio-row-line: --theme(--text-footnote--line-height);
   --studio-row-size: --spacing(8);
   --studio-row-inset: var(--a63-spacing-item);
-  --studio-heading-text: --theme(--text-sm);
-  --studio-note-text: --theme(--text-xs);
+  --studio-heading-text: --theme(--text-subhead);
+  --studio-heading-line: --theme(--text-subhead--line-height);
+  --studio-note-text: --theme(--text-footnote);
+  --studio-note-line: --theme(--text-footnote--line-height);
   --studio-swatch: --spacing(4);
 }
 
 [data-a63-form-factor='phone'] {
-  --studio-row-text: --theme(--text-base);
+  --studio-row-text: --theme(--text-body);
+  --studio-row-line: --theme(--text-body--line-height);
   --studio-row-size: --spacing(13);
   --studio-row-inset: var(--a63-spacing-inset);
-  --studio-heading-text: --theme(--text-base);
-  --studio-note-text: --theme(--text-sm);
+  --studio-heading-text: --theme(--text-body);
+  --studio-heading-line: --theme(--text-body--line-height);
+  --studio-note-text: --theme(--text-subhead);
+  --studio-note-line: --theme(--text-subhead--line-height);
   --studio-swatch: --spacing(6);
 }
 
@@ -46,7 +52,8 @@
   overflow: hidden;
   color: var(--a63-text-secondary);
   font-size: var(--studio-row-text);
-  font-weight: 400;
+  line-height: var(--studio-row-line);
+  @apply font-normal;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -72,6 +79,7 @@
 .control-row > [role='combobox'] {
   inline-size: auto;
   font-size: var(--studio-row-text);
+  line-height: var(--studio-row-line);
 }
 
 .control-row > .control-row__options {
@@ -107,11 +115,16 @@
   min-inline-size: 0;
   padding-inline: 0;
   font-size: var(--studio-row-text);
+  line-height: var(--studio-row-line);
 }
 
 .control-row__lines,
 .control-row__lines textarea {
   resize: none;
+}
+
+.control-row__lines textarea {
+  line-height: inherit;
 }
 
 .control-row__text input {
@@ -243,6 +256,7 @@
   cursor: text;
   font-family: --theme(--font-mono);
   font-size: var(--studio-row-text);
+  line-height: var(--studio-row-line);
   text-align: end;
   user-select: text;
 }
@@ -473,6 +487,7 @@
 .chooser {
   min-inline-size: 0;
   font-size: var(--studio-row-text);
+  line-height: var(--studio-row-line);
 }
 
 .chooser__name {
@@ -520,6 +535,7 @@
 
 .chooser__face {
   font-family: var(--face), sans-serif;
+  /* type-role: a sample of the face, not a line of the interface. */
   font-size: --theme(--text-lg);
   line-height: 1.2;
 }
@@ -529,7 +545,7 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--a63-spacing-tight);
   inline-size: 100%;
-  font-size: --theme(--text-xs);
+  @apply text-footnote-medium;
 }
 
 .chooser__tile > .library-palette__ground {

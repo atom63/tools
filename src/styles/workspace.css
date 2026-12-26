@@ -18,9 +18,7 @@
 
 .workspace__title {
   margin: 0;
-  font-size: --theme(--text-3xl);
-  font-weight: 600;
-  line-height: 1.2;
+  @apply text-title-3-strong;
 }
 
 .workspace__error {
@@ -42,7 +40,7 @@
 
 .workspace__empty code {
   font-family: --theme(--font-mono);
-  font-size: --theme(--text-sm);
+  @apply text-subhead;
   color: var(--a63-text-primary);
 }
 
@@ -57,14 +55,12 @@
   align-items: baseline;
   gap: var(--a63-spacing-item);
   margin: 0;
-  font-size: --theme(--text-base);
-  font-weight: 500;
+  @apply text-headline;
 }
 
 .workspace__group-count {
   color: var(--a63-text-secondary);
-  font-size: --theme(--text-sm);
-  font-weight: 400;
+  @apply text-subhead;
 }
 
 .workspace__grid {
@@ -132,12 +128,13 @@
   grid-template-columns: minmax(0, 1fr);
   gap: --spacing(1);
   padding: --spacing(4);
-  font-size: --theme(--text-sm);
+  @apply text-subhead;
   color: var(--a63-text-secondary);
   overflow-wrap: anywhere;
 }
 
 .workspace-tile__error strong {
+  @apply font-semibold;
   color: var(--a63-text-primary);
 }
 
@@ -146,7 +143,7 @@
   align-items: center;
   gap: var(--a63-spacing-item);
   min-block-size: --spacing(8);
-  font-size: --theme(--text-sm);
+  @apply text-subhead;
 }
 
 .workspace-tile__name,
@@ -204,11 +201,11 @@
   display: inline-flex;
   align-items: baseline;
   gap: --spacing(2);
-  font-size: --theme(--text-sm);
+  @apply text-subhead;
 }
 
 .workspace-crumb__name {
-  font-weight: 600;
+  @apply font-semibold;
   color: var(--a63-text-primary);
 }
 

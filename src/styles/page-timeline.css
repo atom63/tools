@@ -28,7 +28,7 @@
   max-inline-size: --spacing(48);
   min-inline-size: 0;
   color: var(--a63-text-primary);
-  font-size: --theme(--text-xs);
+  @apply text-footnote;
 }
 
 .page-timeline__title > [data-kept] {
@@ -109,7 +109,7 @@
 .page-timeline__row[data-keys] .page-timeline__label {
   padding-inline-start: --spacing(9.5);
   color: var(--a63-text-secondary);
-  font-size: --theme(--text-xs);
+  @apply text-footnote;
 }
 
 .page-timeline__row[data-keys] .page-timeline__name {
@@ -157,7 +157,7 @@
   min-inline-size: --spacing(8);
   color: var(--a63-text-primary);
   font-family: --theme(--font-mono);
-  font-size: --theme(--text-xs);
+  @apply text-footnote;
   font-variant-numeric: tabular-nums;
   text-align: end;
 }
@@ -180,7 +180,7 @@
 .page-timeline__seconds [role='combobox'] {
   inline-size: auto;
   min-inline-size: 0;
-  font-size: --theme(--text-xs);
+  @apply text-footnote;
 }
 
 .page-timeline__ruler,
@@ -220,7 +220,7 @@
   inset-block-end: --spacing(2);
   inset-inline-start: --spacing(1);
   font-family: --theme(--font-mono);
-  font-size: --theme(--text-2xs);
+  @apply text-caption-2;
   background: none;
 }
 
@@ -273,7 +273,7 @@
 
 .page-timeline__bar {
   cursor: grab;
-  font-size: --theme(--text-xs);
+  @apply text-footnote;
   text-align: start;
   touch-action: none;
 }

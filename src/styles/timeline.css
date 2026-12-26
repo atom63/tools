@@ -36,7 +36,7 @@
 .timeline__readout {
   color: var(--a63-text-secondary);
   font-family: --theme(--font-mono);
-  font-size: --theme(--text-2xs);
+  @apply text-caption-2;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -93,7 +93,7 @@
   gap: --spacing(1);
   min-width: 0;
   color: var(--a63-text-primary);
-  font-size: --theme(--text-xs);
+  @apply text-footnote;
 }
 
 .timeline__label > span {
@@ -145,7 +145,7 @@
   inset-inline-start: 10px;
   color: var(--a63-text-secondary);
   font-family: --theme(--font-mono);
-  font-size: --theme(--text-2xs);
+  @apply text-caption-2;
   transform: rotate(-45deg);
   pointer-events: none;
 }
@@ -171,7 +171,7 @@
   align-items: center;
   gap: var(--a63-spacing-item);
   color: var(--a63-text-secondary);
-  font-size: --theme(--text-xs);
+  @apply text-footnote;
 }
 
 .timeline__inspector strong {

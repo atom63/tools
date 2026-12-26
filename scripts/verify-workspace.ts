@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium, type Page } from 'playwright'
 import { createServer } from 'vite'
+import { typeOnRoles } from './typeRoles'
 import { selectOption } from './selectOption'
 import { tools } from '../src/tools'
 import { defaultRatio, RATIO_SIZES, toolRatios } from '../src/tools/ratios'
@@ -50,6 +51,7 @@ const names = () => list().getByRole('listitem').locator('.workspace-tile__name'
 
 async function check(name: string, body: () => Promise<void>) {
   await body()
+  await typeOnRoles(page, name)
   console.log(`ok ${name}`)
 }
 

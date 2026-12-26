@@ -44,6 +44,11 @@ async function drawSource(path: string, ref: ImageRef, beside: string) {
 
 export async function readPageFile(path: string): Promise<ReadPageFile> {
   const { text, mtime } = await readConfig(path)
+  return { ...(await readPageText(path, text)), mtime }
+}
+
+/** The page that `text` would be as the file at `path`. */
+export async function readPageText(path: string, text: string): Promise<Omit<ReadPageFile, 'mtime'>> {
   let raw: unknown
   try {
     raw = JSON.parse(text)
@@ -74,7 +79,7 @@ export async function readPageFile(path: string): Promise<ReadPageFile> {
       missing.add(beside)
     }
   }
-  return { page: mapPhotos(carried.page, (ref) => named.get(ref) ?? ref), text, mtime, sources, missing: [...missing] }
+  return { page: mapPhotos(carried.page, (ref) => named.get(ref) ?? ref), text, sources, missing: [...missing] }
 }
 
 export interface PageFileEvents {
@@ -255,6 +260,11 @@ export function openPageFile(path: string, first: ReadPageFile, events: PageFile
       if (state !== 'open' || page === last) return
       waiting = page
       timer = setTimeout(() => write(page), SAVE_DELAY)
+    },
+    /** Writes what still waits; done once the file has it. */
+    settle() {
+      flush()
+      return writing
     },
     /** Stores an export in `out/`, named after the page's file whatever name it comes with; gives its path. */
     async writeOut(filename: string, bytes: Blob) {

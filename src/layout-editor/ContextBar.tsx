@@ -31,20 +31,24 @@ import { WordsField } from './WordsField'
 
 type Text = Extract<ResolvedElement, { kind: 'text' }>
 
-interface ContextBarProps {
+export interface ElementControlsProps {
   editor: LayoutEditor
   playhead: Playhead
-  element?: ResolvedElement
+  element: ResolvedElement
   uploads: Uploads
   /** The chosen text's words are open for typing. */
   wording: boolean
   onWording: (open: boolean) => void
-  guides: boolean
-  onGuides: (on: boolean) => void
-  onPalettes: () => void
   /** The chosen shape's corners are up for pulling. */
   pulling: boolean
   onPulling: (on: boolean) => void
+}
+
+interface ContextBarProps extends Omit<ElementControlsProps, 'element'> {
+  element?: ResolvedElement
+  guides: boolean
+  onGuides: (on: boolean) => void
+  onPalettes: () => void
   onDuplicate: () => void
   onRemove: () => void
 }
@@ -57,7 +61,7 @@ export function ContextBar({ editor, element, onDuplicate, onRemove, ...props }:
     <div className="context-bar" role="group" aria-label={t('page.bar')}>
       <SideSwitch editor={editor} />
       <div className="context-bar__main">
-        {!element ? <PageControls editor={editor} {...props} /> : element.kind === 'text' ? <TextControls key={element.id} editor={editor} element={element} {...props} /> : element.kind === 'shape' ? <ShapeControls key={element.id} editor={editor} id={element.id} {...props} /> : element.kind === 'sheet' ? <SheetLook key={element.id} bare editor={editor} element={element} /> : <GraphicControls key={element.id} editor={editor} element={element} {...props} />}
+        {element ? <ElementControls editor={editor} element={element} {...props} /> : <PageControls editor={editor} {...props} />}
       </div>
       {element ? (
         <div className="context-bar__end">
@@ -71,6 +75,15 @@ export function ContextBar({ editor, element, onDuplicate, onRemove, ...props }:
       ) : null}
     </div>
   )
+}
+
+/** What is most often changed on an element of its kind. */
+export function ElementControls({ element, ...props }: ElementControlsProps) {
+  const { id, kind } = element
+  if (kind === 'text') return <TextControls key={id} {...props} element={element} />
+  if (kind === 'shape') return <ShapeControls key={id} {...props} id={id} />
+  if (kind === 'sheet') return <SheetLook key={id} bare editor={props.editor} element={element} />
+  return <GraphicControls key={id} {...props} element={element} />
 }
 
 function BarAction({ label, keys, onClick, children }: { label: string; keys: string; onClick: () => void; children: ReactElement }) {
@@ -113,7 +126,7 @@ function PageControls({ editor: { page, resolved, edit, inside }, guides, onGuid
   )
 }
 
-function TextControls({ editor, element: { id, text }, wording, onWording }: Pick<ContextBarProps, 'editor' | 'wording' | 'onWording'> & { element: Text }) {
+function TextControls({ editor, element: { id, text }, wording, onWording }: Pick<ElementControlsProps, 'editor' | 'wording' | 'onWording'> & { element: Text }) {
   const { t } = useI18n()
   const { edit, preview, resolved } = editor
   const patch = (fields: ElementPatch, touched?: string) => edit((now) => patchElement(now, id, fields), touched && `${id}:${touched}`)
@@ -140,7 +153,7 @@ function TextControls({ editor, element: { id, text }, wording, onWording }: Pic
   )
 }
 
-function ShapeControls({ editor, id, playhead, pulling, onPulling }: Pick<ContextBarProps, 'editor' | 'playhead' | 'pulling' | 'onPulling'> & { id: string }) {
+function ShapeControls({ editor, id, playhead, pulling, onPulling }: Pick<ElementControlsProps, 'editor' | 'playhead' | 'pulling' | 'onPulling'> & { id: string }) {
   const { t } = useI18n()
   const { timeline } = editor.resolved!
   const at = snapTime(timeline, useFrame(playhead) / frameCount(timeline))
@@ -168,7 +181,7 @@ function ShapeControls({ editor, id, playhead, pulling, onPulling }: Pick<Contex
 /** How many of a tool's sliders the bar has room for. */
 const SLIDERS = 2
 
-function GraphicControls({ editor, element, uploads, playhead }: Pick<ContextBarProps, 'editor' | 'uploads' | 'playhead'> & { element: Graphic }) {
+function GraphicControls({ editor, element, uploads, playhead }: Pick<ElementControlsProps, 'editor' | 'uploads' | 'playhead'> & { element: Graphic }) {
   const { t } = useI18n()
   const { config } = element
   const graphic = useGraphic(editor, element, playhead)

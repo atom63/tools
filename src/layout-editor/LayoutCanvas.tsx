@@ -1,7 +1,7 @@
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@atom63/ui-react'
-import { ChevronDown, Copy, RotateCw, Trash2 } from 'lucide-react'
+import { ChevronDown, Copy, Lock, RotateCw, Trash2 } from 'lucide-react'
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
+import { createPortal, flushSync } from 'react-dom'
 import { foldsOn, sheetPoint } from '../fold/fold'
 import { Opening } from '../components/Opening'
 import { useI18n } from '../i18n/context'
@@ -23,6 +23,8 @@ import { catchDrag, drawFrame, freeFrame, growFrame, HANDLES, hits, moveFrame, o
 import { canPull, isMoving, setCorners, setMove, setMoves, type Pose } from './moves'
 import { turnWhole } from './phoneMotion'
 import { useFrame, type Playhead } from './playhead'
+import type { Work } from './useAgentTalk'
+import { useElementName } from './useElementName'
 import type { LayoutEditor } from './useLayoutEditor'
 import { useFramePictures } from './usePagePictures'
 
@@ -47,6 +49,10 @@ interface LayoutCanvasProps {
   onOpen: (id: string) => void
   /** Shown over an empty page. */
   empty?: ReactNode
+  /** What an agent is at on the page: marked where it is. */
+  work?: Work
+  /** Stands at the chosen element. */
+  bar?: ReactNode
   /** Where the zoom menu goes: the top bar. */
   zoomSlot?: HTMLElement | null
   /** For a finger: a drag moves freely and catches on the margins and the middle, and two fingers turn and scale. Its marks do these two as well. */
@@ -172,9 +178,9 @@ const around = ({ x, y, w, h }: Rect, room: number): Rect => ({ x: x - room, y: 
 const wholeGrid = (grid: PageGrid): Frame => ({ columns: [1, grid.columns], rows: [1, grid.rows] })
 
 /** The page as it will be exported, with the hand on it: frames are drawn, moved, stretched and turned here. */
-export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onSelect, guides, drawing, pulling, onDraw, onOpen, empty, zoomSlot, touch }: LayoutCanvasProps) {
+export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onSelect, guides, drawing, pulling, onDraw, onOpen, empty, work, bar, zoomSlot, touch }: LayoutCanvasProps) {
   const { t } = useI18n()
-  const { page, resolved: all, whole, inside, layers: resting, pictures, setDraft, edit, outside } = editor
+  const { resolved: all, whole, inside, layers: resting, pictures, setDraft, edit, outside } = editor
   const end = touch?.end
   // The others stand in their places meanwhile, wherever the loop is.
   const resolved = useMemo(() => (all && end ? { ...all, timeline: { ...all.timeline, tracks: all.timeline.tracks.filter(({ target }) => elementOf(target) === end.id) } } : all), [all, end?.id]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -219,7 +225,8 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
   useLayoutEffect(() => {
     const node = host.current
     if (!node) return
-    const observer = new ResizeObserver(([entry]) => setSize({ w: entry.contentRect.width, h: entry.contentRect.height }))
+    // Fitted before the new size is painted, or the page flashes at the old zoom when a panel opens beside it.
+    const observer = new ResizeObserver(([entry]) => flushSync(() => setSize({ w: entry.contentRect.width, h: entry.contentRect.height })))
     observer.observe(node)
     return () => observer.disconnect()
   }, [])
@@ -309,7 +316,7 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
     // Somewhere on the way the end in hand is not to be seen: the first touch brings it back, the next one holds it.
     if (end && (playing || frame !== end.frame)) return playhead.seek(end.frame)
     const from = canvasPoint(screen)
-    const start = { pointers: [event.pointerId], from, screen, moved: false, base: page, all: all!, outside, timeline: resolved.timeline }
+    const start = { pointers: [event.pointerId], from, screen, moved: false, base: editor.held.page, all: editor.held.resolved!, outside, timeline: resolved.timeline }
     if (event.button === 1) {
       event.preventDefault()
       gesture.current = { ...start, kind: 'pan', view }
@@ -351,7 +358,7 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
     if (!resolved || fingers.current.size !== 2 || current?.kind === 'draw' || current?.kind === 'pull') return
     const [a, b] = [...fingers.current.values()]
     const pair: [Point, Point] = [canvasPoint(a), canvasPoint(b)]
-    const start = { pointers: [...fingers.current.keys()], from: pair[0], screen: a, moved: true, base: page, all: all!, outside: current?.outside ?? outside, timeline: resolved.timeline, next: current?.next }
+    const start = { pointers: [...fingers.current.keys()], from: pair[0], screen: a, moved: true, base: editor.held.page, all: editor.held.resolved!, outside: current?.outside ?? outside, timeline: resolved.timeline, next: current?.next }
     const target = chosen && loosened(chosen) && !folded && pair.some((point) => onTarget(chosen, around(chosen.rect, FINGER.miss * px), point)) ? chosen : undefined
     setCaught([])
     gesture.current = target ? { ...start, kind: 'pinch', target, pair, corner: false } : { ...start, kind: 'zoom', view, pair: [a, b] }
@@ -672,6 +679,12 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
           <Opening />
         </>
       ) : null}
+      {work && size.w > 0 && !playing ? <WorkMarks work={work} targets={targets} page={{ x: 0, y: 0, w: canvas.width, h: canvas.height }} view={view} /> : null}
+      {bar && chosen && !drawing && !playing && !editor.dragging ? (
+        <BarPlace box={astray(chosen) ? chosen.touch : chosen.rect} target={chosen} others={targets.filter(({ id }) => id !== chosen.id).map(({ touch }) => touch)} view={view} room={size}>
+          {bar}
+        </BarPlace>
+      ) : null}
       {empty ? <div className="layout-canvas__empty"><div className="layout-canvas__hint">{empty}</div></div> : null}
       {chosen && !touch && !drawing && !playing && !(pulling && chosen.pull) && chosen.frame && onGrid(chosen.frame) && !chosen.rotate && !chosen.shift.x && !chosen.shift.y && chosen.zoom === 1 ? (
         // eslint-disable-next-line atom63/no-inline-style -- where the frame is on screen, as custom properties
@@ -696,6 +709,88 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
             zoomSlot,
           )
         : null}
+    </div>
+  )
+}
+
+/** Screen px between an element and the bar at it: past the turning handle above, past the frame's measure below. */
+const BAR_GAP = 36
+const BAR_EDGE = 8
+/** How much of an element the bar may hide more than it has to, to stay nearer. */
+const BAR_HIDES = 0.05
+
+/** Holds the bar at the chosen element: over it, or under or beside it where it hides less of the `others`, and always whole within the canvas. */
+function BarPlace({ box, target: { rotate, shift, zoom }, others, view, room, children }: { box: Rect; target: Target; others: Rect[]; view: View; room: { w: number; h: number }; children: ReactNode }) {
+  const node = useRef<HTMLDivElement>(null)
+  const [size, setSize] = useState({ w: 0, h: 0 })
+  useLayoutEffect(() => {
+    const observer = new ResizeObserver(() => node.current && setSize({ w: node.current.offsetWidth, h: node.current.offsetHeight }))
+    observer.observe(node.current!)
+    return () => observer.disconnect()
+  }, [])
+  const turn = (rotate * Math.PI) / 180
+  const [cos, sin] = [Math.abs(Math.cos(turn)), Math.abs(Math.sin(turn))]
+  const half = { w: ((box.w * cos + box.h * sin) * zoom) / 2, h: ((box.w * sin + box.h * cos) * zoom) / 2 }
+  const centre = centreOf(box)
+  const middle = (centre.x + shift.x - view.x) * view.zoom
+  const top = (centre.y + shift.y - half.h - view.y) * view.zoom
+  const foot = (centre.y + shift.y + half.h - view.y) * view.zoom
+  const [left, right] = [middle - half.w * view.zoom, middle + half.w * view.zoom]
+  const [side, last] = [room.w - size.w - BAR_EDGE, room.h - size.h - BAR_EDGE]
+  /** How much of the other elements the bar hides at a place: what lies wholly under it cannot be pressed. */
+  const hides = (x: number, y: number) =>
+    others.reduce((sum, rect) => {
+      const [l, t] = [(rect.x - view.x) * view.zoom, (rect.y - view.y) * view.zoom]
+      const [w, h] = [rect.w * view.zoom, rect.h * view.zoom]
+      const shared = Math.max(0, Math.min(x + size.w, l + w) - Math.max(x, l)) * Math.max(0, Math.min(y + size.h, t + h) - Math.max(y, t))
+      return sum + shared / Math.max(1, w * h)
+    }, 0)
+  const over = Math.min(top - BAR_GAP - size.h, last)
+  const under = Math.max(foot + BAR_GAP, BAR_EDGE)
+  const level = Math.max(BAR_EDGE, Math.min((top + foot - size.h) / 2, last))
+  // The nearer ones first: over it, under it, beside it; then at the canvas's edges.
+  const along = [middle - size.w / 2, left, right - size.w].map((x) => Math.max(BAR_EDGE, Math.min(x, side)))
+  const places = [
+    ...(over >= BAR_EDGE ? along.map((x) => [x, over]) : []),
+    ...(under <= last ? along.map((x) => [x, under]) : []),
+    ...(right + BAR_GAP <= side ? [[right + BAR_GAP, level]] : []),
+    ...(left - BAR_GAP - size.w >= BAR_EDGE ? [[left - BAR_GAP - size.w, level]] : []),
+    ...(top > room.h - foot ? [last, BAR_EDGE] : [BAR_EDGE, last]).map((y) => [along[0], y]),
+  ]
+  const costs = places.map(([x, y]) => hides(x, y))
+  const [x, y] = places[costs.findIndex((cost) => cost <= Math.min(...costs) + BAR_HIDES)]
+  return (
+    // eslint-disable-next-line atom63/no-inline-style -- where the element is on screen, as custom properties
+    <div ref={node} className="layout-canvas__bar" data-measured={size.w > 0 || undefined} style={{ '--bar-x': `${Math.round(x)}px`, '--bar-y': `${Math.round(y)}px` } as CSSProperties}>
+      {children}
+    </div>
+  )
+}
+
+/** Where the agent is: a frame about each element, or the whole page, with what it does there; once done, the frames light up and go. */
+function WorkMarks({ work, targets, page, view }: { work: Work; targets: Target[]; page: Rect; view: View }) {
+  const { t } = useI18n()
+  const elementName = useElementName()
+  const met = targets.filter(({ id }) => work.on.elements.includes(id))
+  // Words may have a frame far larger than the page: then the ink says where they are.
+  const boxes = met.length ? met.map((target) => (target.frame && target.touch !== target.rect ? target.touch : target.rect)) : [page]
+  const done = work.phase === 'done' || work.phase === 'gone'
+  return (
+    <div className="agent-marks" data-phase={work.phase}>
+      {boxes.map(({ x, y, w, h }, index) => (
+        // eslint-disable-next-line atom63/no-inline-style -- where the element is on screen, as custom properties
+        <span key={done ? `${index} done` : index} className="agent-marks__box" style={{ '--mark-x': `${(x - view.x) * view.zoom}px`, '--mark-y': `${(y - view.y) * view.zoom}px`, '--mark-w': `${w * view.zoom}px`, '--mark-h': `${h * view.zoom}px` } as CSSProperties}>
+          {done ? null : <span key={work.label} className="agent-marks__light" />}
+          {index === 0 && !done ? <span className="agent-marks__label">{work.label}</span> : null}
+        </span>
+      ))}
+      {work.locked.length && !done ? (
+        // eslint-disable-next-line atom63/no-inline-style -- where the page is on screen, as custom properties
+        <span className="agent-marks__locked" style={{ '--mark-x': `${(page.w - view.x) * view.zoom}px`, '--mark-y': `${-view.y * view.zoom}px` } as CSSProperties}>
+          <Lock aria-hidden />
+          {t('agent.locked', { names: work.locked.map((element) => elementName(element)).join(', ') })}
+        </span>
+      ) : null}
     </div>
   )
 }

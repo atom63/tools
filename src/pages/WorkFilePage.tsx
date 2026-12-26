@@ -4,8 +4,9 @@ import { WorkspaceOpenError } from '../components/WorkspaceFile'
 import { useI18n } from '../i18n/context'
 import type { PageChange, PageSource } from '../layout-editor/useLayoutEditor'
 import { isPage } from '../page/resolve'
+import { agentWrote } from '../workspace/agent'
 import { configName, readConfig } from '../workspace/api'
-import { openPageFile, readPageFile, type PageFile, type PageFileEvents } from '../workspace/pageFile'
+import { openPageFile, readPageFile, readPageText, type PageFile, type PageFileEvents } from '../workspace/pageFile'
 import { markOpened } from '../workspace/useWorkspaceFile'
 import { LayoutPage } from './LayoutPage'
 import { ToolPage } from './ToolPage'
@@ -43,7 +44,7 @@ export function WorkFilePage({ path, onHome }: { path: string; onHome: () => voi
     const events: PageFileEvents = {
       onPage: ({ page, mtime, missing }) => {
         for (const listener of listeners) listener({ page })
-        toast.info(say.current('workspace.reloaded', { name }))
+        if (!agentWrote(path)) toast.info(say.current('workspace.reloaded', { name }))
         warnMissing(missing)
         void markOpened(path, Number(mtime))
       },
@@ -70,9 +71,12 @@ export function WorkFilePage({ path, onHome }: { path: string; onHome: () => voi
         kind: 'page',
         source: {
           name,
+          path,
           page: read.page,
           save: current.save,
+          settle: current.settle,
           writeOut: current.writeOut,
+          read: async (text) => (await readPageText(path, text)).page,
           listen: (listener) => {
             listeners.add(listener)
             return () => listeners.delete(listener)

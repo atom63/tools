@@ -1,8 +1,8 @@
-import { Badge, Card, toast, ToggleGroup, ToggleGroupItem } from '@atom63/ui-react'
+import { toast, ToggleGroup, ToggleGroupItem } from '@atom63/ui-react'
 import { AppView } from '@atom63/ui-react/layout'
 import { useEffect, useRef, useState } from 'react'
 import { TopBar } from '../components/TopBar'
-import { VerdictBar } from '../components/VerdictBar'
+import { VerdictChoice, VerdictReasons } from '../components/VerdictBar'
 import { drawPagePictures } from '../layout-editor/sheetPictures'
 import { pageCanvas } from '../layout-editor/usePagePicture'
 import { resolvePage } from '../page/resolve'
@@ -15,6 +15,7 @@ import { RATIO_SIZES } from '../tools/ratios'
 import { configName, listConfigs, onWorkspaceChange, writeVerdict, type WorkspaceEntry } from '../workspace/api'
 import { openWorkspaceConfig, renderStill } from '../workspace/load'
 import { readPageFile } from '../workspace/pageFile'
+import { groupsOf } from '../workspace/families'
 import { markSeen, seenMtime } from '../workspace/seen'
 import type { Verdict } from '../workspace/verdict'
 
@@ -58,15 +59,34 @@ function useThumb(entry: WorkspaceEntry): { thumb?: Thumb; of?: number } {
   return entry.error ? { thumb: { error: entry.error } } : drawnThumb
 }
 
-function Tile({ root, entry, onOpen, onVerdict }: { root: string; entry: WorkspaceEntry; onOpen: () => void; onVerdict: (verdict: Verdict | undefined, of: number) => void }) {
+interface TileProps {
+  root: string
+  entry: WorkspaceEntry
+  /** What the tile calls it: in a group, what sets it apart there. */
+  name: string
+  onOpen: () => void
+  onVerdict: (verdict: Verdict | undefined, of: number) => void
+}
+
+/** One configuration: its picture, and one line with its name and the yes or no it got. */
+function Tile({ root, entry, name, onOpen, onVerdict }: TileProps) {
   const { t, tool: localize, locale } = useI18n()
   const { thumb, of = entry.mtime } = useThumb(entry)
   const tool = tools.find((item) => item.id === entry.tool)
+  const whole = configName(entry.path)
   const changed = entry.mtime > (seenMtime(root, entry.path) ?? 0)
   const when = new Intl.DateTimeFormat(locale === 'zh' ? 'zh-CN' : 'en-US', { dateStyle: 'medium', timeStyle: 'short' }).format(entry.mtime)
+  const notes = [
+    entry.path.includes('/') ? entry.path.slice(0, entry.path.lastIndexOf('/')) : undefined,
+    // Most are pages; only another kind is worth a word.
+    entry.page ? undefined : tool ? localize(tool).name : entry.tool,
+    thumb && 'missing' in thumb && thumb.missing ? t('workspace.photoMissing') : undefined,
+  ].filter((note) => note !== undefined)
+  const judge = (verdict?: Verdict) => onVerdict(verdict, of)
   return (
     <li className="workspace-tile" data-changed={changed || undefined}>
-      <Card variant="filled" padding="none" className="workspace-tile__card" render={<a href={workHref(entry.path)} onClick={onOpen} />}>
+      {/* eslint-disable-next-line atom63/no-raw-control -- the picture is the link and its press covers the tile; Card would draw a box around the poster */}
+      <a className="workspace-tile__link" href={workHref(entry.path)} title={`${whole} · ${when}`} aria-label={changed ? t('workspace.changed', { name: whole }) : whole} onClick={onOpen}>
         <span className="workspace-tile__picture">
           {thumb && 'src' in thumb ? <img src={thumb.src} alt="" /> : null}
           {thumb && 'error' in thumb ? (
@@ -76,16 +96,13 @@ function Tile({ root, entry, onOpen, onVerdict }: { root: string; entry: Workspa
             </span>
           ) : null}
         </span>
-        <span className="workspace-tile__body">
-          <span className="workspace-tile__name">{configName(entry.path)}</span>
-          <span className="workspace-tile__meta">{[entry.page ? t('page.title') : tool ? localize(tool).name : entry.tool, entry.path.includes('/') ? entry.path.slice(0, entry.path.lastIndexOf('/')) : undefined, when].filter(Boolean).join(' · ')}</span>
-          <span className="workspace-tile__badges">
-            {changed ? <Badge variant="outline">{t('workspace.changed')}</Badge> : null}
-            {thumb && 'missing' in thumb && thumb.missing ? <Badge variant="outline">{t('workspace.photoMissing')}</Badge> : null}
-          </span>
-        </span>
-      </Card>
-      {entry.error ? null : <VerdictBar name={configName(entry.path)} verdict={entry.verdict} onChange={(verdict) => onVerdict(verdict, of)} />}
+      </a>
+      <div className="workspace-tile__line">
+        <span className="workspace-tile__name">{name}</span>
+        {notes.length ? <span className="workspace-tile__notes">{notes.join(' · ')}</span> : null}
+        {entry.error ? null : <VerdictChoice name={whole} verdict={entry.verdict} onChange={judge} />}
+      </div>
+      {entry.error ? null : <VerdictReasons name={whole} verdict={entry.verdict} onChange={judge} />}
     </li>
   )
 }
@@ -97,7 +114,7 @@ const saidOf = ({ verdict }: WorkspaceEntry): Shown => verdict?.verdict ?? 'open
 /**
  * Home of the local workspace: every configuration in the folder, newest first, with its still.
  * Files the agent wrote or changed since the user last opened them are marked; the list follows the
- * folder as it changes. Each version gets a yes or a no of its own, so a round can keep several.
+ * folder as it changes. Versions of one page stand together. Each version gets a yes or a no of its own, so a round can keep several.
  */
 export function WorkspacePage() {
   const { t } = useI18n()
@@ -154,14 +171,17 @@ export function WorkspacePage() {
       })
   }
   const judged = listing?.configs.filter((entry) => !entry.error) ?? []
-  const configs = listing?.configs.filter((entry) => shown === 'all' || (!entry.error && (saidOf(entry) === shown || judgedHere.includes(entry.path)))) ?? []
+  const isShown = (entry: WorkspaceEntry) => shown === 'all' || (!entry.error && (saidOf(entry) === shown || judgedHere.includes(entry.path)))
+  const groups = groupsOf(listing?.configs ?? [])
+    .map((group) => ({ ...group, items: group.items.filter(({ entry }) => isShown(entry)) }))
+    .filter(({ items }) => items.length)
 
   return (
     <AppView chrome="flush" className="studio-shell workspace" topBar={<TopBar section="work" />}>
       <div className="workspace__content">
         <header className="workspace__header">
           <h1 className="workspace__title">{listing?.root ?? ''}</h1>
-          {listing ? <p className="tool-description">{t('workspace.count', { count: listing.configs.length })}</p> : null}
+          {listing && judged.length < 2 ? <p className="tool-description">{t('workspace.count', { count: listing.configs.length })}</p> : null}
           {error ? <p className="workspace__error">{error}</p> : null}
           {judged.length > 1 ? (
             <ToggleGroup variant="ghost" size="sm" className="workspace__shown" aria-label={t('verdict.show')} value={[shown]} onValueChange={([next]) => {
@@ -183,14 +203,24 @@ export function WorkspacePage() {
             <code>axis new contour -o poster.axis.json</code>
           </div>
         ) : null}
-        <ul className="workspace__grid" aria-label={t('workspace.list')}>
-          {listing && configs.map((entry) => (
-            <Tile key={entry.path} root={listing.root} entry={entry} onVerdict={(verdict, of) => say(entry, of, verdict)} onOpen={() => {
-              markSeen(listing.root, entry.path, entry.mtime)
-              setSeenCount((count) => count + 1)
-            }} />
-          ))}
-        </ul>
+        {listing && groups.map(({ name, items }) => (
+          <section key={name ?? ''} className="workspace__group">
+            {name || groups.length > 1 ? (
+              <h2 className="workspace__group-name">
+                {name ?? t('workspace.single')}
+                {name ? <span className="workspace__group-count">{t('workspace.versions', { count: items.length })}</span> : null}
+              </h2>
+            ) : null}
+            <ul className="workspace__grid" aria-label={name ?? t('workspace.list')}>
+              {items.map(({ entry, label }) => (
+                <Tile key={entry.path} root={listing.root} entry={entry} name={label} onVerdict={(verdict, of) => say(entry, of, verdict)} onOpen={() => {
+                  markSeen(listing.root, entry.path, entry.mtime)
+                  setSeenCount((count) => count + 1)
+                }} />
+              ))}
+            </ul>
+          </section>
+        ))}
       </div>
     </AppView>
   )

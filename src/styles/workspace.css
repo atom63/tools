@@ -4,7 +4,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
-  gap: --spacing(6);
+  gap: --spacing(12);
   min-height: 0;
   overflow: auto;
   padding: var(--a63-spacing-section);
@@ -46,21 +46,57 @@
   color: var(--a63-text-primary);
 }
 
+.workspace__group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--a63-spacing-group);
+}
+
+.workspace__group-name {
+  display: flex;
+  align-items: baseline;
+  gap: var(--a63-spacing-item);
+  margin: 0;
+  font-size: --theme(--text-base);
+  font-weight: 500;
+}
+
+.workspace__group-count {
+  color: var(--a63-text-secondary);
+  font-size: --theme(--text-sm);
+  font-weight: 400;
+}
+
 .workspace__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
   gap: var(--a63-spacing-section) var(--a63-spacing-group);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.workspace-tile__card {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  overflow: hidden;
-  text-decoration: none;
+/* The whole tile opens it; the answers lie over that. */
+.workspace-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--a63-spacing-tight);
+}
+
+.workspace-tile__link {
   color: inherit;
+  text-decoration: none;
+}
+
+.workspace-tile__link::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.workspace-tile__link:focus-visible {
+  outline: none;
 }
 
 .workspace-tile__picture {
@@ -70,7 +106,19 @@
   place-items: center;
   aspect-ratio: 4 / 5;
   overflow: hidden;
+  border: 1px solid var(--a63-border-subtle);
+  border-radius: --theme(--radius-md);
   background: var(--a63-surface-page);
+}
+
+.workspace-tile__link:hover > .workspace-tile__picture {
+  outline: 2px solid var(--a63-text-primary);
+  outline-offset: 3px;
+}
+
+.workspace-tile__link:focus-visible > .workspace-tile__picture {
+  outline: 2px solid var(--a63-focus-ring);
+  outline-offset: 3px;
 }
 
 .workspace-tile__picture img {
@@ -93,45 +141,58 @@
   color: var(--a63-text-primary);
 }
 
-.workspace-tile__body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: --spacing(1);
-  padding: --spacing(3) --spacing(4) --spacing(4);
+.workspace-tile__line {
+  display: flex;
+  align-items: center;
+  gap: var(--a63-spacing-item);
+  min-block-size: --spacing(8);
+  font-size: --theme(--text-sm);
+}
+
+.workspace-tile__name,
+.workspace-tile__notes {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .workspace-tile__name {
-  font-weight: 600;
+  flex: 0 1 auto;
+  min-inline-size: 3ch;
   color: var(--a63-text-primary);
-  overflow-wrap: anywhere;
 }
 
-.workspace-tile__meta {
-  font-size: --theme(--text-sm);
+.workspace-tile__notes {
+  flex: 0 4 auto;
+  min-inline-size: 0;
   color: var(--a63-text-secondary);
 }
 
-.workspace-tile__badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: --spacing(1);
-}
-
-.workspace-tile__badges:empty {
-  display: none;
+/* Not opened since it changed, as unread mail is marked. */
+.workspace-tile[data-changed] .workspace-tile__line::before {
+  flex: none;
+  inline-size: --spacing(1.5);
+  block-size: --spacing(1.5);
+  border-radius: --theme(--radius-full);
+  color: var(--a63-text-primary);
+  background: currentColor;
+  content: '';
 }
 
 .workspace__shown {
   justify-self: start;
 }
 
-/* One version's yes or no under its picture; a no opens its reasons. */
+/* One version's yes or no, at the end of its line; a no opens its reasons below. */
+.verdict,
+.verdict__reasons {
+  position: relative;
+  z-index: 1;
+}
+
 .verdict {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: start;
-  gap: var(--a63-spacing-item);
-  padding-block-start: var(--a63-spacing-item);
+  flex: none;
+  margin-inline: auto calc(-1 * --spacing(2));
 }
 
 .verdict__reasons {

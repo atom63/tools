@@ -101,7 +101,7 @@ A verdict holds while the version is changed by hand and ends when you write ove
 files and leave the judged ones.
 
 `axis inspect` draws the page and ends with 1 when something is wrong: text off the page, on other text
-that it is not told apart from (3:1 between the two, or a `textOver`), past its frame, with characters its face lacks, or under 3:1 on the page's colour. What it lists below that (the
+that it is not told apart from (3:1 between the two, or a `textOver`), past its frame, with characters its face lacks, under 3:1 on the page's colour (4.5:1 for small text), or lost against a shape or picture it lies on or under. What it lists below that (the
 largest element, the text sizes, each element's distance to the edges and to what is nearest) is measured on
 the boxes of the ink and is for you to judge. It does not see whether a page is good: look at the PNG too. Both sides of a page with a back are checked.
 

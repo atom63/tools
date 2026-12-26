@@ -251,6 +251,10 @@
   max-inline-size: --spacing(36);
 }
 
+.context-bar__face {
+  display: contents;
+}
+
 /* The words give way first when the bar is short of room. */
 .context-bar__words {
   flex: 0 1 auto;
@@ -509,6 +513,118 @@
   cursor: nesw-resize;
 }
 
+/* Where the agent is on the page, and where it has been. An outline alone: a tint would change the artwork's colours. */
+.agent-marks {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.agent-marks__box {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inline-size: var(--mark-w);
+  block-size: var(--mark-h);
+  outline: 2px solid var(--a63-status-warning);
+  transform: translate(var(--mark-x), var(--mark-y));
+}
+
+/* A light that runs once about the frame when the agent turns to it. */
+@property --light-at {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes agent-light {
+  from {
+    --light-at: -60deg;
+    opacity: 1;
+  }
+
+  80% {
+    opacity: 1;
+  }
+
+  to {
+    --light-at: 300deg;
+    opacity: 0;
+  }
+}
+
+.agent-marks__light {
+  position: absolute;
+  inset: -3px;
+  padding: 4px;
+  background: conic-gradient(from var(--light-at), transparent 0deg, var(--a63-on-media-foreground) 50deg, transparent 70deg);
+  mask:
+    linear-gradient(currentColor 0 0) content-box exclude,
+    linear-gradient(currentColor 0 0);
+  opacity: 0;
+}
+
+.agent-marks:is([data-phase='read'], [data-phase='check']) .agent-marks__box {
+  outline-style: dashed;
+}
+
+.agent-marks:is([data-phase='done'], [data-phase='gone']) .agent-marks__box {
+  outline-width: 3px;
+}
+
+.agent-marks[data-phase='gone'] .agent-marks__box {
+  opacity: 0;
+  transition: opacity var(--a63-motion-duration-slow) var(--a63-motion-ease-standard);
+}
+
+.agent-marks__label,
+.agent-marks__locked {
+  position: absolute;
+  inset-block-end: calc(100% + --spacing(1));
+  display: inline-flex;
+  align-items: center;
+  gap: --spacing(1);
+  max-inline-size: 16rem;
+  overflow: hidden;
+  border-radius: --theme(--radius-sm);
+  padding: --spacing(1) --spacing(2);
+  font-size: --theme(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agent-marks__label {
+  inset-inline-start: 0;
+  background: var(--a63-status-warning);
+  color: var(--a63-status-warning-foreground);
+}
+
+.agent-marks__locked {
+  inset-block: 0 auto;
+  inset-inline-start: 0;
+  background: var(--a63-surface-panel);
+  color: var(--a63-text-secondary);
+  transform: translate(calc(var(--mark-x) - 100%), calc(var(--mark-y) - 100% - --spacing(1)));
+}
+
+.agent-marks__locked > svg {
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .agent-marks__light {
+    animation: agent-light var(--motion-agent-light) var(--motion-ui-ease);
+  }
+
+  .agent-marks:is([data-phase='read'], [data-phase='edit'], [data-phase='check']) .agent-marks__box {
+    transition-duration: var(--a63-motion-duration-normal);
+    transition-property: transform, inline-size, block-size;
+    transition-timing-function: var(--a63-motion-ease-standard);
+  }
+}
+
 /* The frame's size in cells, under its lower start corner. */
 .layout-canvas__span {
   position: absolute;
@@ -720,4 +836,103 @@
   block-size: 100%;
   color: var(--a63-text-secondary);
   text-align: center;
+}
+
+/* At the chosen element: what is most often changed on it. */
+.layout-canvas__bar {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  max-inline-size: calc(100% - --spacing(4));
+  visibility: hidden;
+  transform: translate(var(--bar-x), var(--bar-y));
+}
+
+.layout-canvas__bar[data-measured] {
+  visibility: visible;
+}
+
+.element-bar {
+  display: flex;
+  align-items: center;
+  gap: --spacing(1);
+  inline-size: max-content;
+  max-inline-size: 100%;
+  border-radius: --theme(--radius-lg);
+  padding: --spacing(1);
+  background: var(--a63-surface-overlay);
+  box-shadow: --theme(--shadow-lg);
+}
+
+.element-bar--asking {
+  inline-size: --spacing(90);
+  border-radius: --theme(--radius-3xl);
+  padding: 0;
+}
+
+.element-bar--asking > * {
+  flex: 1;
+}
+
+.element-bar .studio-field {
+  flex: none;
+  inline-size: auto;
+  margin: 0;
+}
+
+.element-bar__name {
+  padding-inline: --spacing(2);
+  font-size: --theme(--text-sm);
+}
+
+/* What the full settings have too gives way here, so the bar covers little of the page. */
+.element-bar :is(.context-bar__slider, .context-bar__face, .context-bar__weight, .context-bar__name, .context-bar__word) {
+  display: none;
+}
+
+.element-bar .context-bar__words {
+  max-inline-size: --spacing(24);
+}
+
+.element-bar .control-row__number {
+  flex: none;
+  inline-size: --spacing(24);
+}
+
+/* The full settings over the canvas, until they are pinned beside the conversation. */
+.floating-panel {
+  position: absolute;
+  inset-block-start: var(--a63-spacing-group);
+  inset-inline-end: var(--a63-spacing-group);
+  display: flex;
+  flex-direction: column;
+  inline-size: 20rem;
+  max-block-size: calc(100% - 2 * var(--a63-spacing-group));
+  overflow: hidden;
+  border-radius: --theme(--radius-lg);
+  background: var(--a63-surface-panel);
+  box-shadow: --theme(--shadow-lg);
+  transform: translate(var(--by-x), var(--by-y));
+}
+
+.floating-panel .inspector-bar {
+  cursor: grab;
+  touch-action: none;
+}
+
+/* The settings and the conversation side by side, or the one that is there. */
+.layout-aside {
+  display: flex;
+  block-size: 100%;
+}
+
+.layout-aside > .editor-column {
+  flex: 1 1 0;
+  min-inline-size: 0;
+}
+
+.layout-aside > .editor-column + .editor-column {
+  flex: none;
+  inline-size: 20rem;
+  border-inline-start: 1px solid var(--a63-border-subtle);
 }

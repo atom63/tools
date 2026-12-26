@@ -109,6 +109,244 @@
   min-block-size: 0;
 }
 
+/* The conversation with the agent: its title, the turns, which scroll, and the field at the foot. */
+.agent-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--a63-spacing-group);
+  block-size: 100%;
+  min-block-size: 0;
+  padding: var(--a63-spacing-inset);
+}
+
+.agent-panel__title {
+  margin: 0;
+  font-size: --theme(--text-sm);
+  font-weight: 500;
+}
+
+.agent-panel__talk {
+  flex: 1 1 auto;
+  min-block-size: 0;
+}
+
+.agent-panel__note,
+.agent-panel__about {
+  display: block;
+  margin: 0;
+  color: var(--a63-text-secondary);
+  font-size: --theme(--text-xs);
+}
+
+.agent-answer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--a63-spacing-item);
+}
+
+.agent-answer__said {
+  margin: 0;
+}
+
+/* What it does now, as quiet as a line can be: the mark on the canvas shows where. */
+.agent-work {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--a63-spacing-item);
+  margin: 0;
+  color: var(--a63-text-secondary);
+}
+
+.agent-work__time {
+  font-size: --theme(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The one thing that repeats while the agent works: a light over the words. */
+@keyframes agent-sweep {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: 0% 0;
+  }
+}
+
+@keyframes swap-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5lh);
+  }
+}
+
+@keyframes swap-out {
+  to {
+    opacity: 0;
+    transform: translateY(-0.5lh);
+  }
+}
+
+@keyframes agent-word {
+  from {
+    opacity: 0;
+  }
+}
+
+.swap {
+  display: inline-grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.swap > * {
+  grid-area: 1 / 1;
+}
+
+.swap__was {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .agent-work__step .swap__now,
+  .agent-work__step .swap__was {
+    background: linear-gradient(90deg, var(--a63-text-secondary) 40%, var(--a63-text-primary) 50%, var(--a63-text-secondary) 60%) 0 0 / 300% 100%;
+    background-clip: text;
+    color: transparent;
+    animation: agent-sweep var(--motion-agent-sweep) linear infinite;
+  }
+
+  .agent-work__step[data-still] :is(.swap__now, .swap__was) {
+    background: none;
+    color: inherit;
+    animation: none;
+  }
+
+  .swap .swap__was {
+    visibility: visible;
+    animation: swap-out var(--motion-ui-panel) var(--motion-ui-ease) forwards;
+  }
+
+  .swap .swap__now--new {
+    animation: swap-in var(--motion-ui-panel) var(--motion-ui-ease);
+  }
+
+  .agent-work__step .swap__now--new {
+    animation:
+      swap-in var(--motion-ui-panel) var(--motion-ui-ease),
+      agent-sweep var(--motion-agent-sweep) linear infinite;
+  }
+
+  .agent-answer__word {
+    animation: agent-word var(--motion-ui-panel) var(--motion-ui-ease) backwards;
+    animation-delay: calc(var(--index) / var(--count) * var(--motion-agent-words));
+  }
+
+  .agent-row {
+    animation: swap-in var(--motion-ui-panel) var(--motion-ui-ease) backwards;
+  }
+
+  /* A change's row comes once its sentence is there. */
+  .agent-answer__said ~ .agent-row,
+  .agent-answer__said ~ * > .agent-row {
+    animation-delay: var(--motion-agent-words);
+  }
+}
+
+/* What came of it: a small picture, a few words, the way back. */
+.agent-row {
+  display: flex;
+  align-items: center;
+  gap: var(--a63-spacing-tight);
+  min-block-size: --spacing(8);
+}
+
+.agent-row__picture {
+  flex: none;
+  inline-size: --spacing(8);
+}
+
+.agent-row__what {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  color: var(--a63-text-secondary);
+  font-size: --theme(--text-sm);
+}
+
+.agent-row__picture + .agent-row__what {
+  padding-inline-start: var(--a63-spacing-tight);
+}
+
+.agent-row__versions {
+  display: flex;
+  gap: var(--a63-spacing-item);
+  border: 0;
+  border-radius: --theme(--radius-sm);
+  padding: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.agent-row__versions:focus-visible {
+  outline: 2px solid var(--a63-focus-ring);
+  outline-offset: 4px;
+}
+
+.agent-row__versions > [data-picked] .page-thumb {
+  outline: 2px solid var(--a63-text-primary);
+  outline-offset: 2px;
+}
+
+.agent-changes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--a63-spacing-tight);
+  margin: 0;
+  padding: var(--a63-spacing-item) 0 0;
+  color: var(--a63-text-secondary);
+  font-size: --theme(--text-sm);
+  list-style: none;
+}
+
+.agent-trouble {
+  display: flex;
+  gap: var(--a63-spacing-item);
+}
+
+.agent-trouble > svg {
+  flex: none;
+  margin-block-start: --spacing(1);
+  color: var(--a63-text-secondary);
+}
+
+.agent-trouble__words {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--a63-spacing-tight);
+}
+
+.agent-trouble__words > strong {
+  font-weight: 500;
+}
+
+.agent-trouble__words > p {
+  margin: 0;
+  color: var(--a63-text-secondary);
+}
+
+.agent-trouble__words > button {
+  margin-block-start: var(--a63-spacing-tight);
+}
+
+.page-thumb {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  border-radius: --theme(--radius-sm);
+  background: var(--a63-surface-page);
+}
+
 /* The main region: the picture on the dotted canvas (a dot at every grid point, like a design editor). */
 .editor-canvas {
   block-size: 100%;
@@ -239,4 +477,193 @@
 
 .editor-column .step-pane > .parameter-panel:first-child {
   border-block-start: 0;
+}
+
+/* Three versions in the canvas's place, each as large as three beside each other can be. */
+.versions-board {
+  --board-gap: var(--a63-spacing-section);
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  container-type: size;
+  background: var(--a63-surface-page);
+}
+
+.versions-board__close {
+  position: absolute;
+  inset-block-start: var(--a63-spacing-item);
+  inset-inline-end: var(--a63-spacing-item);
+}
+
+.versions-board__list {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--board-gap);
+  block-size: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.versions-board__version {
+  display: flex;
+  flex-direction: column;
+  gap: --spacing(3);
+}
+
+.versions-board__picture {
+  position: relative;
+}
+
+/* Under the picture stay three lines of words, above it as much, so the pictures stand in the middle. */
+.versions-board__picture > .page-thumb {
+  inline-size: auto;
+  max-inline-size: calc((100cqi - 4 * var(--board-gap)) / 3);
+  max-block-size: calc(100cqb - 2 * --spacing(19));
+}
+
+.versions-board__again {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.versions-board__pick {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  border-radius: --theme(--radius-sm);
+  padding: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.versions-board__pick:hover {
+  outline: 2px solid var(--a63-text-primary);
+  outline-offset: 4px;
+}
+
+.versions-board__pick:focus-visible {
+  outline: 2px solid var(--a63-focus-ring);
+  outline-offset: 4px;
+}
+
+.versions-board__use {
+  position: absolute;
+  inset-block-end: var(--a63-spacing-group);
+  inset-inline-start: 50%;
+  border-radius: --theme(--radius-full);
+  padding: --spacing(2) --spacing(4);
+  background: var(--a63-surface-panel);
+  color: var(--a63-text-primary);
+  font-size: --theme(--text-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateX(-50%);
+}
+
+.versions-board__pick:is(:hover, :focus-visible) > .versions-board__use {
+  opacity: 1;
+}
+
+/* As wide as the picture, however long the words; three lines are kept, so the pictures stay level. */
+.versions-board__line {
+  inline-size: 0;
+  min-inline-size: 100%;
+  min-block-size: 3lh;
+  color: var(--a63-text-secondary);
+  font-size: --theme(--text-sm);
+}
+
+.versions-board__version:is(:hover, :focus-within)[data-state='done'] > .versions-board__line {
+  color: var(--a63-text-primary);
+}
+
+/* The way a version goes, there from the start; under it what is done to it now, then its caption. */
+.versions-board__way {
+  margin: 0;
+  color: var(--a63-text-primary);
+}
+
+/* How much of a version is there, and how much where the light is; the light's place counts in pictures. */
+@property --seen {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 100%;
+}
+
+@property --board-light {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: -1;
+}
+
+@keyframes board-light {
+  from {
+    --board-light: -0.6;
+  }
+
+  to {
+    --board-light: 3.6;
+  }
+}
+
+/* A version at work is the poster it is made from, faint, and what it has so far; a finished one brightens with its own drawing. */
+.versions-board__version {
+  --at: 0;
+  --lit: calc((var(--board-light) - var(--at)) * 100%);
+}
+
+.versions-board__version:nth-child(2) {
+  --at: 1;
+}
+
+.versions-board__version:nth-child(3) {
+  --at: 2;
+}
+
+.versions-board__version .page-thumb {
+  --rest: color-mix(in srgb, currentColor var(--seen), transparent);
+  --light: var(--rest);
+  mask-image: linear-gradient(100deg, var(--rest) calc(var(--lit) - 50%), var(--light) var(--lit), var(--rest) calc(var(--lit) + 50%));
+}
+
+.versions-board__version:not([data-state='done']) .page-thumb,
+.versions-board__version .page-thumb[data-late] {
+  --seen: 45%;
+}
+
+.versions-board__version[data-state='running'] .page-thumb {
+  --light: color-mix(in srgb, currentColor 72%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .versions-board__use {
+    transition: opacity var(--motion-ui-panel) var(--motion-ui-ease);
+  }
+
+  .versions-board__version .page-thumb {
+    transition: --seen var(--motion-ui-panel) var(--motion-ui-ease);
+  }
+
+  /* One light goes over all that are still in the making, in place of the one over the words beside them. */
+  .versions-board__list:has([data-state='running']) {
+    animation: board-light var(--motion-agent-board) linear infinite;
+  }
+
+  /* The three places stand at once, one after the other; each picture brightens when it is done. */
+  .versions-board__version {
+    animation: swap-in var(--motion-ui-panel) var(--motion-ui-ease) backwards;
+  }
+
+  .versions-board__version:nth-child(2) {
+    animation-delay: var(--motion-agent-stagger);
+  }
+
+  .versions-board__version:nth-child(3) {
+    animation-delay: calc(2 * var(--motion-agent-stagger));
+  }
 }

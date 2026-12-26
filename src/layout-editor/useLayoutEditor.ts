@@ -29,6 +29,8 @@ export type PageChange = { page: AxisPage } | { photos: (page: AxisPage) => Axis
 /** Where a page that is no page of this browser comes from and goes to: a file of the local workspace. */
 export interface PageSource {
   name: string
+  /** The file, relative to the folder. */
+  path: string
   page: AxisPage
   save: (page: AxisPage) => void
   /** Hears of what changed there: the page is another one, or a photo in it is. Returns the unsubscribe. */

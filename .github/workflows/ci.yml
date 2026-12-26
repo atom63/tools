@@ -33,7 +33,7 @@ jobs:
               verify:surround-posters verify:layered-posters verify:properties
           - name: files
             run: >-
-              verify:config verify:page verify:library verify:invariants verify:separation verify:cli build verify:workspace-server
+              verify:config verify:page verify:library verify:invariants verify:separation verify:cli build verify:workspace-server verify:agent
               verify:demo-camera
           - name: editor
             run: verify:ds-tokens verify:layout-ui verify:stale-chunk

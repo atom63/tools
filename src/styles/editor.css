@@ -109,6 +109,41 @@
   min-block-size: 0;
 }
 
+/* The conversation with the agent: its title, the turns, which scroll, and the field at the foot. */
+.agent-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--a63-spacing-group);
+  block-size: 100%;
+  min-block-size: 0;
+  padding: var(--a63-spacing-inset);
+}
+
+.agent-panel__title {
+  margin: 0;
+  font-size: --theme(--text-sm);
+  font-weight: 500;
+}
+
+.agent-panel__talk {
+  flex: 1 1 auto;
+  min-block-size: 0;
+}
+
+.agent-panel__note,
+.agent-panel__about {
+  display: block;
+  margin: 0;
+  color: var(--a63-text-secondary);
+  font-size: --theme(--text-xs);
+}
+
+.agent-panel__step {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--a63-spacing-item);
+}
+
 /* The main region: the picture on the dotted canvas (a dot at every grid point, like a design editor). */
 .editor-canvas {
   block-size: 100%;

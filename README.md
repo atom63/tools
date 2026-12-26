@@ -108,6 +108,7 @@ npm run verify:config           # axis/1 configurations: resolving, validation, 
 npm run verify:separation       # spot separation on synthetic buffers: plates, halftone, overprint, the photo pre-map
 npm run verify:cli              # the axis CLI end to end, and SVG parity for every preset (Chromium; MP4 needs ffmpeg)
 npm run verify:workspace-server # the local workspace's file API on a temp folder
+npm run verify:agent            # the conversation beside a page, with a stand-in for Claude Code
 npm run verify:workspace        # the local workspace in a browser: home, editing in place, photos, exports, chains (Chromium)
 npm run verify:stale-chunk      # a tab opened before a deploy: opening a page reloads once instead of showing an error (Chromium)
 npm run verify:i18n             # zh + en dictionaries complete, no untranslated UI text
@@ -137,7 +138,7 @@ Browser verifiers use Playwright's Chromium. If the installed browser build does
 - **CI** (`.github/workflows/ci.yml`) runs on every pull request and on pushes to `main`:
   - `engine`: lint (incl. the Atom63 design-system rules), `verify:leaks`, `verify:craft`, build, `verify:i18n`, `verify:determinism`, `verify:tools`.
   - `layout`: the layout solver, bench and optical checks, every poster verifier, `verify:properties`.
-  - `files`: `verify:config`, `verify:page`, `verify:invariants`, `verify:separation`, `verify:cli`, `verify:workspace-server`, `verify:demo-camera`.
+  - `files`: `verify:config`, `verify:page`, `verify:invariants`, `verify:separation`, `verify:cli`, `verify:workspace-server`, `verify:agent`, `verify:demo-camera`.
   - `editor` and `studio`: the browser verifiers.
 - **Deploy**: Vercel builds production only, with no branch previews. `main` goes to production at https://tools.atom63.io, so merge to `main` only with CI green.
 

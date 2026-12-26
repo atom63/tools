@@ -13,6 +13,7 @@ import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useI18n } from '../i18n/context'
 import { downloadBlob, exportSvgBundle } from '../io/export'
 import { encodeLoop, videoExportSupported } from '../io/video'
+import { AgentPanel } from '../layout-editor/AgentPanel'
 import { ContextBar } from '../layout-editor/ContextBar'
 import { duplicateElement, addElement, addShapes, freeId, isSheet, isText, patchElement, removeElement, setFrame, shiftElement, swapGraphic, patchOverride } from '../layout-editor/document'
 import { frameAt, moveFrame, onGrid, ownFrame, roomFor, shiftBy, type Point } from '../layout-editor/frames'
@@ -536,6 +537,13 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
       </section>
     ) : undefined
 
+  // Stays mounted while the settings are open in its place: the conversation, and what it is working on, go on.
+  const agent = source ? (
+    <div className="editor-column" hidden={!!settings}>
+      <AgentPanel editor={editor} path={source.path} selected={selected} />
+    </div>
+  ) : undefined
+
   /** A sample takes the place of an empty page, and stands beside any other. */
   function openStart(sample: AxisPage) {
     if (editor.root.elements.length) openNew(sample)
@@ -730,8 +738,15 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
       }
       panelLabel={inPlace ? t('page.settings') : t('page.library')}
       panelWidth="20rem"
-      aside={wide ? settings : undefined}
-      asideLabel={t('page.settings')}
+      aside={
+        wide && (settings || agent) ? (
+          <>
+            {settings}
+            {agent}
+          </>
+        ) : undefined
+      }
+      asideLabel={agent && !settings ? t('agent.title') : t('page.settings')}
       asideWidth="20rem"
     >
       {filePicker}

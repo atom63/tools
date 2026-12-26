@@ -50,7 +50,7 @@ if (small && readFileSync('page.axis.json', 'utf8').includes('"locked": true')) 
   say({ type: 'result', is_error: false, result: '', session_id: 'one', total_cost_usd: 0.01, num_turns: 1 })
   process.exit()
 }
-const [before, after] = asked.startsWith('version') ? ['"size": 110', '"size": ' + (asked.includes('Stay closest') ? 160 : asked.includes('another arrangement') ? 210 : 130)] : small ? ['"size": 40', '"size": 90'] : ['"size": 60', '"size": 110']
+const [before, after] = asked.includes('(This is one of') ? ['"size": 110', '"size": ' + (asked.includes('played out') ? 160 : asked.includes('another arrangement') ? 210 : 130)] : small ? ['"size": 40', '"size": 90'] : ['"size": 60', '"size": 110']
 event({ type: 'message_start' })
 event({ type: 'content_block_start', content_block: { type: 'tool_use', name: 'Edit' } })
 event({ type: 'content_block_delta', delta: { type: 'input_json_delta', partial_json: '{"old_string":' + JSON.stringify(before) + ',' } })
@@ -60,7 +60,7 @@ event({ type: 'content_block_stop' })
 await wait(200)
 writeFileSync('page.axis.json', readFileSync('page.axis.json', 'utf8').replace(before, after))
 await wait(1500)
-say({ type: 'assistant', message: { content: [{ type: 'text', text: asked.startsWith('version') ? 'The line runs ' + (asked.includes('Stay closest') ? 'larger' : asked.includes('another arrangement') ? 'as large as it can get, over the whole width of the poster' : 'on other paper') : 'The line is larger.' }] } })
+say({ type: 'assistant', message: { content: [{ type: 'text', text: asked.includes('(This is one of') ? 'The line runs ' + (asked.includes('played out') ? 'larger' : asked.includes('another arrangement') ? 'as large as it can get, over the whole width of the poster' : 'on other paper') : 'The line is larger.' }] } })
 say({ type: 'result', is_error: false, result: '', session_id: 'one', total_cost_usd: 0.01, num_turns: 2 })
 `,
 )

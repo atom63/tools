@@ -22,6 +22,7 @@ const COPY = 'page.axis.json'
 const program = () => process.env.AXIS_AGENT ?? 'claude'
 
 type Json = Record<string, unknown>
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
 /** `after` with every element locked in `before` as it was there, and the ids of those that had been changed. */
 export function keepLocked(before: Json, after: Json): { page: Json; kept: string[] } {
@@ -29,7 +30,6 @@ export function keepLocked(before: Json, after: Json): { page: Json; kept: strin
   if (!Array.isArray(after.elements)) return { page: after, kept: [] }
   const elements = (page: Json) => (Array.isArray(page.elements) ? (page.elements as Json[]) : [])
   const overrides = (page: Json) => (page.overrides ?? {}) as Record<string, Json | undefined>
-  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
   const next = [...elements(after)]
   const set = { ...overrides(after) }
   const kept: string[] = []
@@ -265,9 +265,9 @@ async function whole<T>(absolute: string, text: string, written: string, measure
 
 /**
  * Has `request` done to the page `text`, which stands or will stand at `absolute`. The drawn result is measured, and what
- * the change put wrong goes back to the agent once; a repair that leaves as much wrong is dropped.
+ * the change put wrong, or what it falls `short` of, goes back to the agent once; a repair that leaves as much wrong is dropped.
  */
-async function work(absolute: string, text: string, request: AgentRequest, before: Promise<string[] | undefined>, tell: (event: AgentEvent) => void, signal: AbortSignal): Promise<Worked> {
+async function work(absolute: string, text: string, request: AgentRequest, before: Promise<string[] | undefined>, tell: (event: AgentEvent) => void, signal: AbortSignal, short?: Direction['short']): Promise<Worked> {
   const folder = await workFolder(absolute)
   const copy = join(folder, COPY)
   await writeFile(copy, text)
@@ -277,23 +277,25 @@ async function work(absolute: string, text: string, request: AgentRequest, befor
   const measure = async (path: string) => {
     tell({ kind: 'step', step: 'check' })
     const [was, now] = await Promise.all([before, findings(path, signal)])
-    return was && now && newFindings(was, now)
+    const wrong = was && now && newFindings(was, now)
+    const missed = short?.(JSON.parse(text) as Json, JSON.parse(await readFile(path, 'utf8')) as Json)
+    return { wrong, all: [...(missed ? [missed] : []), ...(wrong ?? [])] }
   }
   const first = await whole(absolute, text, written, measure)
   signal.throwIfAborted()
-  if (!first.used?.length) return { text: first.next, kept: first.kept, ran, left: first.used, repaired: false }
+  if (!first.used.all.length) return { text: first.next, kept: first.kept, ran, left: first.used.wrong, repaired: false }
   // It goes on from what was measured, with the locked elements back in place.
   await writeFile(copy, first.next)
-  const again = `The studio drew the poster and measured it. Your change left this wrong:\n${first.used.map((line) => `- ${line}`).join('\n')}\n\nPut it right with as few edits as you can and keep what was asked for. Then answer again about the whole change, in the language of this request: ${request.text}`
+  const again = `The studio drew the poster and measured it. This is not right yet:\n${first.used.all.map((line) => `- ${line}`).join('\n')}\n\nPut it right with as few edits as you can and keep what was asked for. Then answer again about the whole change, in the language of this request: ${request.text}`
   try {
     ran = await ask(folder, { text: again, session: ran.session }, tell, signal)
     const second = await whole(absolute, text, await readFile(copy, 'utf8'), measure)
-    if (second.used && second.used.length < first.used.length) return { text: second.next, kept: [...new Set([...first.kept, ...second.kept])], ran, left: second.used, repaired: true }
+    if (second.used.all.length < first.used.all.length) return { text: second.next, kept: [...new Set([...first.kept, ...second.kept])], ran, left: second.used.wrong, repaired: true }
   } catch (error) {
     signal.throwIfAborted()
     if (!(error instanceof Failure)) throw error
   }
-  return { text: first.next, kept: first.kept, ran, left: first.used, repaired: false }
+  return { text: first.next, kept: first.kept, ran, left: first.used.wrong, repaired: false }
 }
 
 /** What `done` says of a run on the page `text`: the elements that are locked there and stood in its way, by its word or by what was put back. */
@@ -326,12 +328,47 @@ export async function changePage(absolute: string, request: AgentRequest, tell: 
   }
 }
 
-/** What sets versions asked for at once apart: each is made without sight of the others. */
-const DIRECTIONS = [
-  'Stay closest to the poster as it is: its arrangement and colours remain. Meet the request with size, weight and space, and go far enough that it is plain at a glance: the title at least a third larger than it is, or as wide as the page allows, and never smaller or narrower than before.',
-  'Give the poster another arrangement: move at least the title and the picture to other columns and rows, with another alignment, reading order or contrast of scale. Turning or recolouring things where they are is not another arrangement. Keep clear space between any two texts.',
-  'Keep the arrangement and answer with colour, paper and material: another palette, and a paper or finish that suits the request. Every line of text stays plain to read: no film, foil or pattern over text, and strong contrast with the ground.',
+interface Direction {
+  /** What sets this version apart, for the agent: each is made without sight of the others. */
+  told: string
+  /** What `now` misses of that beside the poster it was made from. */
+  short: (was: Json, now: Json) => string | undefined
+}
+
+const elementsOf = (page: Json) => (Array.isArray(page.elements) ? (page.elements as Json[]) : [])
+/** The elements of `now` that `was` has not, or has with other `keys`; with none, anything about them counts. */
+function changed(was: Json, now: Json, keys?: string[]): Json[] {
+  const set = (page: Json, id: unknown) => (page.overrides as Json | undefined)?.[String(id)] as Json | undefined
+  return elementsOf(now).filter((element) => {
+    const before = elementsOf(was).find(({ id }) => id === element.id)
+    if (!before) return true
+    return keys ? keys.some((key) => !same({ ...before, ...set(was, element.id) }[key], { ...element, ...set(now, element.id) }[key])) : !same(before, element) || !same(set(was, element.id), set(now, element.id))
+  })
+}
+
+export const DIRECTIONS: Direction[] = [
+  {
+    told: 'the same arrangement and palette, played out with what stands on the poster. The title and the picture stay about where they are. Answer with contrast of size, a turn or a tilt, weight, the accent colour on some of the words, and shapes or marks you add; at least three elements are plainly different or new. Making the title larger alone is not enough.',
+    short: (was, now) => (changed(was, now).length < 3 ? 'too close to the poster it began from: fewer than three elements are different or new. Go further with size, tilt, the accent colour or added shapes' : undefined),
+  },
+  {
+    told: 'another arrangement, in the same palette. The title and the picture both go to other columns and rows, and the small texts follow them; use another alignment, another reading order and a stronger contrast of scale. Turning or recolouring things where they are is not another arrangement. Keep clear space between any two texts.',
+    short: (was, now) => (changed(was, now, ['frame']).length < Math.min(2, elementsOf(was).filter(({ id }) => !((was.overrides as Json | undefined)?.[String(id)] as Json | undefined)?.locked).length) ? 'not another arrangement: the elements stand in the frames they had. Move at least the title and the picture' : undefined),
+  },
+  {
+    told: 'the same arrangement in other colour and material: another palette whose ground is plainly another colour, its accent on one or two elements, and a paper or print finish that suits the request. Every line of text stays plain to read: no film, foil or pattern over text, and strong contrast with the ground.',
+    short: (was, now) => (same(was.palette, now.palette) ? 'still in the old palette. Choose another whose ground is plainly another colour' : undefined),
+  },
 ]
+
+/** What is asked for one version of `count`: the words of the person, the direction and how to answer. */
+const versionOf = (text: string, count: number, { told }: Direction) => `${text}
+
+(This is one of ${count} versions made at the same time, side by side for the person to choose from. First settle for yourself what these words ask of a poster. A feeling, such as livelier or calmer, is met by several means that work together, never by one value. Someone shown the old poster and yours has to name what was asked for as the difference.
+
+This version's way there: ${told}
+
+In place of the usual sentences your whole answer is a caption for the picture, in the language of the person's words above: one phrase of at most six words or twelve Chinese characters with the ONE thing a viewer sees first. Describe the finished picture, not what you did, and only what the file is sure to show: a colour, a size, a place, a tilt, something added, like 「橙底上的黑色大字」 or "A tilted chair, twice as large". You cannot see the poster, so do not say that things touch, press or overlap.)`
 
 /**
  * One request answered by three versions at once, as new files beside the page (`<name>-v1.axis.json` on), which itself
@@ -351,8 +388,8 @@ export async function makeVersions(absolute: string, request: AgentRequest, tell
       const began = Date.now()
       const hear = (event: AgentEvent) => tell(path, event)
       try {
-        const asked = { ...request, text: `${request.text}\n\n(This is one of ${paths.length} versions made at the same time. The direction of this one: ${DIRECTIONS[index]} In place of the usual sentences, your whole answer is a caption for its picture: one phrase that describes the finished picture, not what you did, naming the ONE thing a viewer sees first, in the language of the request before this parenthesis, at most six words or twelve Chinese characters, like 「大标题压到椅子上」 or "Chair over a giant title".)` }
-        const { ran, kept, left, repaired, text: next } = await work(path, text, asked, before, hear, signal)
+        const asked = { ...request, text: versionOf(request.text, paths.length, DIRECTIONS[index]) }
+        const { ran, kept, left, repaired, text: next } = await work(path, text, asked, before, hear, signal, DIRECTIONS[index].short)
         signal.throwIfAborted()
         const changed = next !== text
         if (changed) await writeFile(path, next, { flag: 'wx' })

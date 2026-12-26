@@ -250,7 +250,6 @@ export function useAgentTalk(editor: LayoutEditor, source: PageSource | undefine
       )
     }
     const last: Promise<unknown>[] = []
-    const checked = new Set<string>()
     const hear = (event: AgentLine) => {
       if (stop.signal.aborted) return
       if (event.kind === 'versions') return patch({ versions: event.paths.map((path) => ({ path, state: 'running', step: t('agent.reading') })) })
@@ -258,9 +257,7 @@ export function useAgentTalk(editor: LayoutEditor, source: PageSource | undefine
       if (!path) return event.kind === 'error' ? patch({ state: 'failed', failure: event }) : undefined
       if (event.kind === 'step') set(path, { step: t(event.step === 'check' ? 'agent.checking' : event.step === 'edit' ? 'agent.editing' : 'agent.reading') })
       if (event.kind === 'draft') void show(path, event.text)
-      if (event.kind === 'step' && event.step === 'check') checked.add(path)
-      // What it says after that is about what it put right, not about the version.
-      if (event.kind === 'say' && !checked.has(path)) set(path, { said: event.text.replace(/[.\u3002]$/, '') })
+      if (event.kind === 'say') set(path, { said: event.text.replace(/[.\u3002]$/, '') })
       if (event.kind === 'error') set(path, { state: 'failed', why: event.reason === 'failed' ? event.message : t(event.reason === 'invalid' ? 'agent.invalid' : `agent.${event.reason}`) })
       if (event.kind === 'done') {
         if (!event.changed) set(path, { state: 'same' })

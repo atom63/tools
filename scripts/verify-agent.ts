@@ -4,7 +4,7 @@ import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { agentHandler, limitIn, lockedIn, makeVersions, newFindings } from '../cli/agent'
+import { agentHandler, DIRECTIONS, limitIn, lockedIn, makeVersions, newFindings } from '../cli/agent'
 import { changedOn, EditStream, placeOf } from '../cli/agentEdits'
 import type { AgentEvent } from '../src/workspace/agentEvents'
 
@@ -195,6 +195,22 @@ try {
       assert.deepEqual(version.elements[1], start.elements[1])
       rmSync(path)
     }
+  })
+
+  await check('a version that does not go its own way is sent back', () => {
+    const having = (change: (page: typeof start) => void) => {
+      const page = structuredClone(start)
+      change(page)
+      return page
+    }
+    const larger = having((page) => void (page.elements[0].size = 900))
+    for (const { short } of DIRECTIONS) assert.ok(short(start, larger), 'a larger title alone is taken for a version')
+    const [, moved, recoloured] = DIRECTIONS
+    assert.equal(moved.short({ elements: [{ id: 'a', frame: 1 }, { id: 'b', frame: 1 }] }, { elements: [{ id: 'a', frame: 2 }, { id: 'b', frame: 2 }] }), undefined)
+    // What is locked cannot be asked to move.
+    assert.equal(moved.short({ elements: [{ id: 'a', frame: 1 }, { id: 'b', frame: 1 }], overrides: { b: { locked: true } } }, { elements: [{ id: 'a', frame: 2 }, { id: 'b', frame: 1 }] }), undefined)
+    assert.equal(recoloured.short({ palette: 'a' }, { palette: 'b' }), undefined)
+    return Promise.resolve()
   })
 
   await check('a page changed by hand meanwhile keeps the hand’s version', async () => {

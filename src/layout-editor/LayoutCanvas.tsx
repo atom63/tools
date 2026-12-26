@@ -1,6 +1,7 @@
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@atom63/ui-react'
 import { ChevronDown, Lock } from 'lucide-react'
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import { createPortal } from 'react-dom'
 import { foldsOn, sheetPoint } from '../fold/fold'
 import { useI18n } from '../i18n/context'
@@ -176,7 +177,8 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
   useLayoutEffect(() => {
     const node = host.current
     if (!node) return
-    const observer = new ResizeObserver(([entry]) => setSize({ w: entry.contentRect.width, h: entry.contentRect.height }))
+    // Fitted before the new size is painted, or the page flashes at the old zoom when a panel opens beside it.
+    const observer = new ResizeObserver(([entry]) => flushSync(() => setSize({ w: entry.contentRect.width, h: entry.contentRect.height })))
     observer.observe(node)
     return () => observer.disconnect()
   }, [])

@@ -270,9 +270,20 @@ try {
     await second.hover()
     await page.waitForTimeout(400)
     await shot('13-versions-hover')
+    // The canvas gives room to the layers without a flash of the poster at another size.
+    // As a string: tsx's names for functions are not known in the page.
+    await page.evaluate(`(() => {
+      const zoom = () => Math.round(document.querySelector('.layout-canvas__svg').getScreenCTM().a * 1000) / 1000
+      window.zooms = []
+      window.zoom = zoom
+      // Told after the canvas is, in the same frame and before it is painted.
+      new ResizeObserver(() => document.querySelector('.versions-board') || window.zooms.push(zoom())).observe(document.querySelector('.layout-canvas'))
+    })()`)
     await second.click()
     await board.waitFor({ state: 'detached' })
     await page.waitForTimeout(800)
+    const zooms = await page.evaluate<number[]>('[...new Set([...window.zooms, window.zoom()])]')
+    if (zooms.length !== 1) throw new Error(`the poster changed size after it was chosen: ${zooms.join(', ')}`)
     if (JSON.stringify(onDisk().elements) !== JSON.stringify((JSON.parse(readFileSync(join(root, 'leap-v2.axis.json'), 'utf8')) as typeof start).elements)) throw new Error('the chosen version is not the poster')
     await shot('14-picked')
     await button(talk, '撤回', 'Take back').click()

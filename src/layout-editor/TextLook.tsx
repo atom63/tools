@@ -33,7 +33,7 @@ export function TextLook({ id, text, palette, onChange, onPreview, bare }: TextL
   const size = { id: `${id}-size`, label: t('page.size'), value: text.size, range: TEXT_RANGES.size, onChange: (next: number) => onChange({ size: next }, 'size') }
   return (
     <>
-      {bare ? face : <ControlRow label={t('page.face')}>{face}</ControlRow>}
+      {bare ? <span className="context-bar__face">{face}</span> : <ControlRow label={t('page.face')}>{face}</ControlRow>}
       {weights.length > 1 ? (
         <SelectField
           bare={bare}

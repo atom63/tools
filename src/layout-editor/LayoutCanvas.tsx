@@ -47,6 +47,8 @@ interface LayoutCanvasProps {
   empty?: ReactNode
   /** What an agent is at on the page: marked where it is. */
   work?: Work
+  /** Stands at the chosen element. */
+  bar?: ReactNode
   /** Where the zoom menu goes: the top bar. */
   zoomSlot?: HTMLElement | null
   /** A press only selects: nothing is moved, stretched or turned by hand. For a phone. */
@@ -146,7 +148,7 @@ function onTarget(target: Target, box: Rect, point: Point) {
 const wholeGrid = (grid: PageGrid): Frame => ({ columns: [1, grid.columns], rows: [1, grid.rows] })
 
 /** The page as it will be exported, with the hand on it: frames are drawn, moved, stretched and turned here. */
-export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onSelect, guides, drawing, pulling, onDraw, onOpen, empty, work, zoomSlot, tapOnly }: LayoutCanvasProps) {
+export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onSelect, guides, drawing, pulling, onDraw, onOpen, empty, work, bar, zoomSlot, tapOnly }: LayoutCanvasProps) {
   const { t } = useI18n()
   const { resolved, whole, inside, layers: resting, pictures, setDraft, edit, outside } = editor
   const frame = useFrame(playhead)
@@ -514,6 +516,11 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
         </svg>
       ) : null}
       {work && size.w > 0 && !playing ? <WorkMarks work={work} targets={targets} page={{ x: 0, y: 0, w: canvas.width, h: canvas.height }} view={view} /> : null}
+      {bar && chosen && !drawing && !playing && !editor.dragging ? (
+        <BarPlace box={astray(chosen) ? chosen.touch : chosen.rect} target={chosen} view={view} room={size}>
+          {bar}
+        </BarPlace>
+      ) : null}
       {empty ? <div className="layout-canvas__empty"><div className="layout-canvas__hint">{empty}</div></div> : null}
       {chosen && !tapOnly && !drawing && !playing && !(pulling && chosen.pull) && chosen.frame && onGrid(chosen.frame) && !chosen.rotate && !chosen.shift.x && !chosen.shift.y && chosen.zoom === 1 ? (
         // eslint-disable-next-line atom63/no-inline-style -- where the frame is on screen, as custom properties
@@ -538,6 +545,38 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
             zoomSlot,
           )
         : null}
+    </div>
+  )
+}
+
+/** Screen px between an element and the bar at it: past the turning handle above, past the frame's measure below. */
+const BAR_GAP = 36
+const BAR_EDGE = 8
+
+/** Holds the bar at the chosen element: over it, under it where there is no room, and always whole within the canvas. */
+function BarPlace({ box, target: { rotate, shift, zoom }, view, room, children }: { box: Rect; target: Target; view: View; room: { w: number; h: number }; children: ReactNode }) {
+  const node = useRef<HTMLDivElement>(null)
+  const [size, setSize] = useState({ w: 0, h: 0 })
+  useLayoutEffect(() => {
+    const observer = new ResizeObserver(() => node.current && setSize({ w: node.current.offsetWidth, h: node.current.offsetHeight }))
+    observer.observe(node.current!)
+    return () => observer.disconnect()
+  }, [])
+  const turn = (rotate * Math.PI) / 180
+  const [cos, sin] = [Math.abs(Math.cos(turn)), Math.abs(Math.sin(turn))]
+  const half = { w: ((box.w * cos + box.h * sin) * zoom) / 2, h: ((box.w * sin + box.h * cos) * zoom) / 2 }
+  const centre = centreOf(box)
+  const middle = (centre.x + shift.x - view.x) * view.zoom
+  const top = (centre.y + shift.y - half.h - view.y) * view.zoom
+  const foot = (centre.y + shift.y + half.h - view.y) * view.zoom
+  const last = room.h - size.h - BAR_EDGE
+  const over = top - BAR_GAP - size.h
+  const y = over >= BAR_EDGE ? Math.min(over, last) : foot + BAR_GAP <= last ? Math.max(foot + BAR_GAP, BAR_EDGE) : BAR_EDGE
+  const x = Math.max(BAR_EDGE, Math.min(middle - size.w / 2, room.w - size.w - BAR_EDGE))
+  return (
+    // eslint-disable-next-line atom63/no-inline-style -- where the element is on screen, as custom properties
+    <div ref={node} className="layout-canvas__bar" data-measured={size.w > 0 || undefined} style={{ '--bar-x': `${Math.round(x)}px`, '--bar-y': `${Math.round(y)}px` } as CSSProperties}>
+      {children}
     </div>
   )
 }

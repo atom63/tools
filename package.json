@@ -30,6 +30,7 @@
     "verify:workspace-server": "tsx scripts/verify-workspace-server.ts",
     "verify:workspace": "tsx scripts/verify-workspace.ts",
     "verify:agent": "tsx scripts/verify-agent.ts",
+    "verify:agent-ui": "tsx scripts/verify-agent-ui.ts",
     "verify:config": "tsx scripts/verify-config.ts",
     "verify:page": "tsx scripts/verify-page.ts",
     "verify:library": "tsx scripts/verify-library.ts",

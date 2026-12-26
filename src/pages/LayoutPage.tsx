@@ -1,6 +1,6 @@
 import { Button, ChatTypingIndicator, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, ScrollArea, toast } from '@atom63/ui-react'
 import { AppView } from '@atom63/ui-react/layout'
-import { ChevronDown, Hand, PanelRight, Redo2, Undo2 } from 'lucide-react'
+import { ChevronDown, Hand, PanelRight, Pin, PinOff, Redo2, Undo2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Hint } from '../components/Hint'
 import { LoopExport } from '../components/LoopExport'
@@ -15,6 +15,8 @@ import { downloadBlob, exportSvgBundle } from '../io/export'
 import { encodeLoop, videoExportSupported } from '../io/video'
 import { AgentPanel } from '../layout-editor/AgentPanel'
 import { ContextBar } from '../layout-editor/ContextBar'
+import { ElementBar } from '../layout-editor/ElementBar'
+import { FloatingPanel } from '../layout-editor/FloatingPanel'
 import { duplicateElement, addElement, addShapes, freeId, isSheet, isText, patchElement, removeElement, setFrame, shiftElement, swapGraphic, patchOverride } from '../layout-editor/document'
 import { frameAt, moveFrame, onGrid, ownFrame, roomFor, shiftBy, type Point } from '../layout-editor/frames'
 import { Inspector } from '../layout-editor/Inspector'
@@ -134,7 +136,7 @@ interface LayoutPageProps {
 export function LayoutPage(props: LayoutPageProps) {
   const compact = useCompact()
   // Stays open from page to page, so the list of pages can be walked.
-  const [tab, setTab] = useState<LibraryTab>(props.sample === 'folded' || props.sample === 'sheets' ? 'paper' : 'graphics')
+  const [tab, setTab] = useState<LibraryTab>(props.sample === 'folded' || props.sample === 'sheets' ? 'paper' : props.source ? 'layers' : 'graphics')
   const [closed, setClosed] = useState(readLibraryClosed)
   function onClosed(next: boolean) {
     setClosed(next)
@@ -158,6 +160,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
   const elementName = useElementName()
   // Room for the library, the page and the settings side by side: with less, the page would be the smallest of the three.
   const wide = useMediaQuery('(min-width: 80rem)')
+  const roomy = useMediaQuery('(min-width: 105rem)')
   const editor = useLayoutEditor(id, () => (sample ? pageSample(sample, t) : startWithTool(tool, { preset, seed })), () => toast.error(t('page.notKept'), { id: 'not-kept' }), source)
   usePagePicture(editor, !source)
   const talk = useAgentTalk(editor, source)
@@ -187,6 +190,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
   const [searching, setSearching] = useState(false)
   const [wanted, setWanted] = useState<string>()
   // A new page from a tool opens on the tool's settings, as the tool's own page does.
+  const [pinned, setPinned] = useState(false)
   const [details, setDetails] = useState(!!tool && !keptPage(id))
   const [wording, setWording] = useState(false)
   const [zoomSlot, setZoomSlot] = useState<HTMLElement | null>(null)
@@ -354,11 +358,16 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
     onClosed(false)
     // In a narrow window the full settings stand in the library's place.
     if (!wide) setDetails(false)
+    if (!roomy) setPinned(false)
   }
 
   /** In a narrow window the settings stand in the library's place, so the rail then goes back to the library. */
   const inPlace = !wide && details && !!shown
-  const open = !closed && !inPlace
+  /** The end side is the agent's: what is set on an element is at the element, and the full settings lie over the canvas until they are pinned. */
+  const beside = !!source && wide && !compact
+  /** The settings have a column of their own; the library gives way to it in a window with no room for four. */
+  const pinnedOpen = beside && pinned && details && !!shown
+  const open = !closed && !inPlace && !(pinnedOpen && !roomy)
   function toggleLibrary() {
     if (open) onClosed(true)
     else openTab(tab)
@@ -530,18 +539,37 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
     return t(chosen && moves.some(({ target }) => target.startsWith(`${chosen.id}.`)) ? 'page.keyHint' : 'page.moveHint')
   }
 
-  const settings =
+  const pinLabel = t(pinned ? 'page.settings.unpin' : 'page.settings.pin')
+  const inspector =
     details && shown ? (
+      <ScrollArea className="editor-scroll">
+        <Inspector
+          editor={panels}
+          playhead={playhead}
+          element={shown}
+          uploads={uploads}
+          onClose={() => setDetails(false)}
+          action={
+            beside ? (
+              <Hint label={pinLabel}>
+                <Button variant="ghost" tone="muted" size="icon-sm" aria-label={pinLabel} aria-pressed={pinned} onClick={() => setPinned(!pinned)}>
+                  {pinned ? <PinOff aria-hidden /> : <Pin aria-hidden />}
+                </Button>
+              </Hint>
+            ) : undefined
+          }
+        />
+      </ScrollArea>
+    ) : undefined
+  const settings =
+    inspector && !(beside && !pinned) ? (
       <section className="editor-column" aria-label={t('page.settings')}>
-        <ScrollArea className="editor-scroll">
-          <Inspector editor={panels} playhead={playhead} element={shown} uploads={uploads} onClose={() => setDetails(false)} />
-        </ScrollArea>
+        {inspector}
       </section>
     ) : undefined
 
-  // Stays mounted while the settings are open in its place: the conversation, and what it is working on, go on.
   const agent = source ? (
-    <div className="editor-column" hidden={!!settings}>
+    <div className="editor-column">
       <AgentPanel talk={talk} canUndo={editor.canUndo} chosen={chosen?.id} />
     </div>
   ) : undefined
@@ -617,6 +645,27 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
       onDraw={onDraw}
       zoomSlot={zoomSlot}
       work={talk.work}
+      bar={
+        beside && shown && !talk.busy && !(details && !pinned) ? (
+          <ElementBar
+            key={shown.id}
+            editor={panels}
+            playhead={playhead}
+            element={shown}
+            name={talk.nameOf(shown.id)}
+            uploads={uploads}
+            pulling={!!selected && pulled === selected}
+            onPulling={(on) => setPulled(on ? selected : undefined)}
+            wording={wording}
+            onWording={setWording}
+            details={details}
+            onDetails={setDetails}
+            onAsk={(text) => void talk.send(text, shown.id)}
+            onDuplicate={duplicate}
+            onRemove={remove}
+          />
+        ) : undefined
+      }
       tapOnly={compact}
       onOpen={(id) => {
         setSelected(id)
@@ -719,7 +768,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
               </Hint>
               <span className="layout-zoom" ref={setZoomSlot} />
               <Hint label={t(shown ? 'page.details' : 'page.details.none')}>
-                <Button variant={settings ? 'secondary' : 'ghost'} tone={settings ? undefined : 'muted'} size="icon-sm" aria-label={t('page.details')} aria-pressed={!!settings} disabled={!shown} onClick={() => setDetails(!details)}>
+                <Button variant={inspector ? 'secondary' : 'ghost'} tone={inspector ? undefined : 'muted'} size="icon-sm" aria-label={t('page.details')} aria-pressed={!!inspector} disabled={!shown} onClick={() => setDetails(!details)}>
                   <PanelRight aria-hidden />
                 </Button>
               </Hint>
@@ -735,7 +784,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
       panel={
         inPlace ? (
           settings
-        ) : closed ? undefined : (
+        ) : !open ? undefined : (
           <Library {...library} onClose={() => onClosed(true)} />
         )
       }
@@ -743,14 +792,14 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
       panelWidth="20rem"
       aside={
         wide && (settings || agent) ? (
-          <>
+          <div className="layout-aside">
             {settings}
             {agent}
-          </>
+          </div>
         ) : undefined
       }
-      asideLabel={agent && !settings ? t('agent.title') : t('page.settings')}
-      asideWidth="20rem"
+      asideLabel={agent ? t('agent.title') : t('page.settings')}
+      asideWidth={agent && settings ? '38rem' : '20rem'}
     >
       {filePicker}
       <div
@@ -778,7 +827,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
         <ContextBar
           editor={panels}
           playhead={playhead}
-          element={shown}
+          element={beside ? undefined : shown}
           uploads={uploads}
           pulling={!!selected && pulled === selected}
           onPulling={(on) => setPulled(on ? selected : undefined)}
@@ -793,6 +842,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
         <div className="layout-view">
           {canvas}
           {selected ? <Notices editor={editor} id={selected} /> : null}
+          {beside && inspector && !pinned ? <FloatingPanel label={t('page.settings')}>{inspector}</FloatingPanel> : null}
           {talk.busy && talk.work ? (
             <div className="agent-bar">
               <ChatTypingIndicator label={t('agent.working')} />

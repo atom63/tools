@@ -517,7 +517,7 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
       ) : null}
       {work && size.w > 0 && !playing ? <WorkMarks work={work} targets={targets} page={{ x: 0, y: 0, w: canvas.width, h: canvas.height }} view={view} /> : null}
       {bar && chosen && !drawing && !playing && !editor.dragging ? (
-        <BarPlace box={astray(chosen) ? chosen.touch : chosen.rect} target={chosen} view={view} room={size}>
+        <BarPlace box={astray(chosen) ? chosen.touch : chosen.rect} target={chosen} others={targets.filter(({ id }) => id !== chosen.id).map(({ touch }) => touch)} view={view} room={size}>
           {bar}
         </BarPlace>
       ) : null}
@@ -552,9 +552,11 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
 /** Screen px between an element and the bar at it: past the turning handle above, past the frame's measure below. */
 const BAR_GAP = 36
 const BAR_EDGE = 8
+/** How much more of an element the bar has to hide above than below before it goes below. */
+const BAR_HIDES = 0.1
 
-/** Holds the bar at the chosen element: over it, under it where there is no room, and always whole within the canvas. */
-function BarPlace({ box, target: { rotate, shift, zoom }, view, room, children }: { box: Rect; target: Target; view: View; room: { w: number; h: number }; children: ReactNode }) {
+/** Holds the bar at the chosen element: over it, under it where there is no room or it would hide more of the `others`, and always whole within the canvas. */
+function BarPlace({ box, target: { rotate, shift, zoom }, others, view, room, children }: { box: Rect; target: Target; others: Rect[]; view: View; room: { w: number; h: number }; children: ReactNode }) {
   const node = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ w: 0, h: 0 })
   useLayoutEffect(() => {
@@ -570,9 +572,18 @@ function BarPlace({ box, target: { rotate, shift, zoom }, view, room, children }
   const top = (centre.y + shift.y - half.h - view.y) * view.zoom
   const foot = (centre.y + shift.y + half.h - view.y) * view.zoom
   const last = room.h - size.h - BAR_EDGE
-  const over = top - BAR_GAP - size.h
-  const y = over >= BAR_EDGE ? Math.min(over, last) : foot + BAR_GAP <= last ? Math.max(foot + BAR_GAP, BAR_EDGE) : BAR_EDGE
   const x = Math.max(BAR_EDGE, Math.min(middle - size.w / 2, room.w - size.w - BAR_EDGE))
+  const [over, under] = [top - BAR_GAP - size.h, foot + BAR_GAP]
+  /** How much of the other elements the bar hides at a height: what lies wholly under it cannot be pressed. */
+  const hides = (y: number) =>
+    others.reduce((sum, { x: left, y: head, w, h }) => {
+      const [l, t] = [(left - view.x) * view.zoom, (head - view.y) * view.zoom]
+      const [width, height] = [w * view.zoom, h * view.zoom]
+      const shared = Math.max(0, Math.min(x + size.w, l + width) - Math.max(x, l)) * Math.max(0, Math.min(y + size.h, t + height) - Math.max(y, t))
+      return sum + shared / Math.max(1, width * height)
+    }, 0)
+  const places = [...(over >= BAR_EDGE ? [Math.min(over, last)] : []), ...(under <= last ? [Math.max(under, BAR_EDGE)] : [])]
+  const y = places.length > 1 && hides(places[1]) < hides(places[0]) - BAR_HIDES ? places[1] : (places[0] ?? BAR_EDGE)
   return (
     // eslint-disable-next-line atom63/no-inline-style -- where the element is on screen, as custom properties
     <div ref={node} className="layout-canvas__bar" data-measured={size.w > 0 || undefined} style={{ '--bar-x': `${Math.round(x)}px`, '--bar-y': `${Math.round(y)}px` } as CSSProperties}>

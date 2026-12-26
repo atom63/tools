@@ -119,6 +119,12 @@ try {
       await press(id)
       await bar.waitFor()
       if (!within(await boxOf(bar), await boxOf(page.locator('.layout-canvas')))) throw new Error(`the bar at ${id} leaves the canvas`)
+      const at = await boxOf(bar)
+      for (const other of ['title', 'line', 'small'].filter((one) => one !== id)) {
+        const ink = await boxOf(page.locator(`.layout-canvas__art [data-element="${other}"]`))
+        const middle = { x: ink.x + ink.width / 2, y: ink.y + ink.height / 2 }
+        if (middle.x > at.x && middle.x < at.x + at.width && middle.y > at.y && middle.y < at.y + at.height) throw new Error(`the bar at ${id} hides ${other}`)
+      }
       await shot(`1-bar-${id}`)
     }
     if (!(await talk.isVisible())) throw new Error('the conversation gave way')

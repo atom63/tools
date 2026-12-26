@@ -161,9 +161,8 @@ export async function preparePage(page: ResolvedPage, inputs: Record<string, Too
 export async function prepareText(page: ResolvedPage, loadAsset: ToolAssetLoader) {
   const faces = new Map<FaceName, string>()
   for (const element of visible(page)) if (element.kind === 'text') faces.set(element.text.face, (faces.get(element.text.face) ?? '') + element.text.text)
-  for (const [face, text] of faces) await loadFaces([face], loadAsset, text)
-  // Chinese lines break between words.
-  if (faces.size) await loadPhrases()
+  // All at once: a Chinese face is a large file. Chinese lines break between words, which the phrases tell.
+  if (faces.size) await Promise.all([...[...faces].map(([face, text]) => loadFaces([face], loadAsset, text)), loadPhrases()])
 }
 
 /** What a tool drew, as an element's picture; its ink is the tool's word or, until it is measured, the canvas inside the margins. */

@@ -1,6 +1,7 @@
 import { Button, MediaTile, ScrollArea, SearchField } from '@atom63/ui-react'
 import { PanelLeftClose, Plus, Upload } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { SliderField } from '../components/fields'
 import { FieldRows } from '../components/fieldRows'
 import { Hint } from '../components/Hint'
 import { PresetCard, type PresetStatus } from '../components/PresetGrid'
@@ -36,6 +37,7 @@ import { PanelHead } from './PanelHead'
 import type { PageActions } from './pageActions'
 import type { Uploads } from './PhotoPicker'
 import type { Playhead } from './playhead'
+import { GRID_PARTS, type GridPart } from './phoneSteps'
 import { regrid } from './regrid'
 import { isFinished } from './sheets'
 import { SheetsPanel } from './SheetsPanel'
@@ -132,7 +134,14 @@ export function LibraryPart(props: LibraryProps) {
 
 const isPiece = (id: string) => !!tools.find((tool) => tool.id === id)?.piece
 
-function GraphicsPanel({ graphic, tool: wanted, onAdd, onDrawing, onSwap }: LibraryProps & { graphic?: GraphicElement }) {
+interface GraphicsPanelProps extends Pick<LibraryProps, 'tool' | 'onAdd' | 'onDrawing' | 'onSwap'> {
+  /** The chosen graphic, which a pick draws anew. */
+  graphic?: GraphicElement
+  /** These tools alone, without shapes and search. */
+  only?: readonly string[]
+}
+
+export function GraphicsPanel({ graphic, only, tool: wanted, onAdd, onDrawing, onSwap }: GraphicsPanelProps) {
   const compact = useCompact()
   const { t, tool: localize } = useI18n()
   const [query, setQuery] = useState('')
@@ -143,7 +152,7 @@ function GraphicsPanel({ graphic, tool: wanted, onAdd, onDrawing, onSwap }: Libr
   // What the chosen graphic can turn into first, else what lies on the page: it is looked for as a thing and not by a tool's name.
   const first = swapping ? isPiece(swapping.tool) : true
   const ordered = [...TOOL_CATALOG].sort((a, b) => Number(isPiece(b.toolId) === first) - Number(isPiece(a.toolId) === first))
-  const sections = ordered.flatMap(({ toolId }) => {
+  const sections = (only ? ordered.filter(({ toolId }) => only.includes(toolId)) : ordered).flatMap(({ toolId }) => {
     const source = tools.find(({ id }) => id === toolId)
     if (!source) return []
     const tool = localize(source)
@@ -153,7 +162,7 @@ function GraphicsPanel({ graphic, tool: wanted, onAdd, onDrawing, onSwap }: Libr
     return named.length ? [{ tool, presets: named }] : []
   })
   const shapesAsked = !asked || t('page.library.shapes').toLowerCase().includes(asked)
-  const shapes = SHAPE_IDS.filter((shape) => shapesAsked || t(`page.shape.${shape}`).toLowerCase().includes(asked))
+  const shapes = only ? [] : SHAPE_IDS.filter((shape) => shapesAsked || t(`page.shape.${shape}`).toLowerCase().includes(asked))
   const status = (tool: string, preset: ToolPreset): PresetStatus => {
     if (!graphic || graphic.tool !== tool || graphic.preset !== preset.id) return undefined
     return Object.keys(graphic.parameters ?? {}).some((key) => key !== PALETTE_PARAMETER) ? 'edited' : 'current'
@@ -161,7 +170,7 @@ function GraphicsPanel({ graphic, tool: wanted, onAdd, onDrawing, onSwap }: Libr
   const graphicTool = graphic && sections.find(({ tool }) => tool.id === graphic.tool)?.tool
   return (
     <div className="library-panel">
-      <SearchField size={compact ? 'md' : 'sm'} variant="filled" placeholder={t('page.library.search')} aria-label={t('page.library.search')} clearLabel={t('page.library.searchClear')} value={query} onValueChange={setQuery} />
+      {only ? null : <SearchField size={compact ? 'md' : 'sm'} variant="filled" placeholder={t('page.library.search')} aria-label={t('page.library.search')} clearLabel={t('page.library.searchClear')} value={query} onValueChange={setQuery} />}
       {shapes.length ? <ShapesSection shapes={shapes} all={!!asked} onAdd={onAdd} onDrawing={onDrawing} /> : null}
       {graphic && graphicTool ? (
         <div className="library-aim">
@@ -305,30 +314,45 @@ function PhotosPanel({ editor, uploads, graphic, onPhoto }: LibraryProps & { gra
 }
 
 function ArrangePanel({ editor }: { editor: LayoutEditor }) {
+  return (
+    <>
+      {isFinished(editor.inside) ? <GeneratePanel editor={editor} /> : null}
+      <GridPanel editor={editor} />
+    </>
+  )
+}
+
+const GRID_ROWS = ['columns', 'rows', 'margin', 'gutter', 'bleed'] as const
+
+/** The columns and rows the frames are measured in, and the margin round them; of `part` only its own, as sliders. */
+export function GridPanel({ editor, part }: { editor: LayoutEditor; part?: GridPart }) {
   const { t } = useI18n()
   const { page, resolved, edit } = editor
   if (!resolved) return null
   const { grid, canvas } = resolved
   const set = (key: keyof PageGridSettings) => (value: number) => edit(regrid(canvas, { ...page.grid, [key]: value }), `grid:${key}`)
-  return (
-    <>
-      {isFinished(editor.inside) ? <GeneratePanel editor={editor} /> : null}
-      <Section
-        title={t('page.grid')}
-        action={
-          <Reset label={t('page.gridReset', { columns: GRID_DEFAULTS.columns })} shown={!!page.grid} onClick={() => edit(regrid(canvas, undefined))} />
-        }
-      >
-        <NumberRow id="layout-columns" label={t('page.columns')} value={grid.columns} range={GRID_RANGES.columns} onChange={set('columns')} />
-        <NumberRow id="layout-rows" label={t('page.rows')} value={grid.rows} range={GRID_RANGES.rows} onChange={set('rows')} />
-        <NumberRow id="layout-margin" label={t('page.margin')} value={grid.margin} range={GRID_RANGES.margin} onChange={set('margin')} />
-        <NumberRow id="layout-gutter" label={t('page.gutter')} value={grid.gutter} range={GRID_RANGES.gutter} onChange={set('gutter')} />
+  if (part) {
+    const keys: readonly (keyof PageGridSettings)[] = GRID_PARTS[part]
+    const back = Object.fromEntries(Object.entries(page.grid ?? {}).filter(([key]) => !keys.includes(key as keyof PageGridSettings)))
+    return (
+      <Section title={t(`phone.tool.${part}`)} action={<Reset label={t('page.reset')} shown={keys.some((key) => page.grid?.[key] !== undefined)} onClick={() => edit(regrid(canvas, Object.keys(back).length ? back : undefined))} />}>
+        {keys.map((key) => (
+          <SliderField key={key} id={`layout-${key}`} label={t(`page.${key}`)} name={t(`page.${key}`)} min={GRID_RANGES[key][0]} max={GRID_RANGES[key][1]} step={1} value={grid[key]} home={key === 'rows' ? undefined : GRID_DEFAULTS[key]} onChange={set(key)} />
+        ))}
+        {part === 'bleed' ? <p className="layout-generate__note">{t('page.bleed.hint')}</p> : null}
       </Section>
-    </>
+    )
+  }
+  return (
+    <Section title={t('page.grid')} action={<Reset label={t('page.gridReset', { columns: GRID_DEFAULTS.columns })} shown={!!page.grid} onClick={() => edit(regrid(canvas, undefined))} />}>
+      {GRID_ROWS.map((key) => (
+        <NumberRow key={key} id={`layout-${key}`} label={t(`page.${key}`)} value={grid[key]} range={GRID_RANGES[key]} onChange={set(key)} />
+      ))}
+    </Section>
   )
 }
 
-function PalettesPanel({ editor: { page, edit, preview } }: { editor: LayoutEditor }) {
+export function PalettesPanel({ editor: { page, edit, preview } }: { editor: LayoutEditor }) {
   const { tool } = useI18n()
   const set = (palette: string) => (now: AxisPage) => ({ ...now, palette })
   return (

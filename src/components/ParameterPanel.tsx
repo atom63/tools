@@ -5,7 +5,8 @@ import { useI18n } from '../i18n/context'
 import { formatRange } from '../lib/formatRange'
 import { controlId } from '../lib/controlId'
 import { SelectField, SliderField, SwitchField } from './fields'
-import { KeyButton, type KeyState } from './KeyButton'
+import type { KeyState } from '../tools/timeline'
+import { KeyButton } from './KeyButton'
 
 export interface ParameterPanelProps {
   parameters: ParameterDefinition[]

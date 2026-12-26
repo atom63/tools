@@ -1,8 +1,10 @@
 import { FLAT, type Corners } from '../shape/warp'
-import { CORNER_RANGE, cornersAt, cornersTarget, formatCorners, innerParameters, innerRange, innerTarget, MOVE_RANGES, formatShift, moveTarget, movesAt, setTimeline, type Inner, type Move, type Shift } from '../page/motion'
+import { CORNER_RANGE, cornersAt, cornersTarget, formatCorners, innerParameters, innerRange, innerTarget, MOVE_RANGES, formatShift, moveTarget, movesAt, setTimeline, FOLD_TARGET, LIGHT_TARGET, parseEffect, parseInner, parseTarget, type Inner, type Move, type Shift } from '../page/motion'
 import type { AxisPage, ResolvedElement, ResolvedPage } from '../page/types'
-import { addTrack, findTrack, loopKeys, removeTrack, setKey, timelineEase, type Timeline } from '../tools/timeline'
-import { patchOverride } from './document'
+import { addTrack, findTrack, keyAt, loopKeys, removeKey, removeTrack, setKey, timelineEase, type Timeline } from '../tools/timeline'
+import type { ParameterValue } from '../engine/parameterSchema'
+import { normalizeSeed } from '../tools/seed'
+import { isGraphic, patchElement, patchOverride, without } from './document'
 
 /* What a hand sets on an element that may be moving: a key at the playhead where the property has a track, else the page itself. */
 
@@ -35,11 +37,52 @@ export function keyMove<M extends Move>(page: AxisPage, timeline: Timeline, id: 
   return setTimeline(page, setKey(timeline, moveTarget(id, move), t, keyValue(move, value as Shift | number)))
 }
 
+/** A target that no longer moves, left where it was seen, if the page has a place for its value. */
+function rest(page: AxisPage, target: string, value: ParameterValue): AxisPage {
+  const move = parseTarget(target)
+  const inner = parseInner(target)
+  const effect = parseEffect(target)
+  // A key may go round several times; the layout's angle is within one turn.
+  if (move?.move === 'rotate') return patchOverride(page, move.id, { rotate: Number(value) % 360 || undefined })
+  if (move?.move === 'opacity') return patchOverride(page, move.id, { opacity: Number(value) < 1 ? Number(value) : undefined })
+  if (inner) {
+    const element = page.elements.find(({ id }) => id === inner.id)
+    if (!element || !isGraphic(element)) return page
+    return patchElement(page, inner.id, inner.parameter === undefined ? { seed: normalizeSeed(Number(value)) } : { parameters: { ...element.parameters, [inner.parameter]: Number(value) } })
+  }
+  if (target === LIGHT_TARGET) return without({ ...page, light: Number(value) || undefined })
+  if (target === FOLD_TARGET && page.fold) return { ...page, fold: { ...page.fold, amount: Number(value) } }
+  if (effect) return { ...page, effects: { ...page.effects, [effect]: { ...page.effects?.[effect], amount: Number(value) } } }
+  return page
+}
+
+/** Takes the key at t off a target; without its last key it rests where that key held it. */
+export function unkey(page: AxisPage, timeline: Timeline, target: string, t: number): AxisPage {
+  const key = keyAt(timeline, target, t)
+  if (!key) return page
+  const next = removeKey(timeline, target, key.t)
+  const kept = setTimeline(page, next)
+  return findTrack(next, target) ? kept : rest(kept, target, key.value)
+}
+
+/** Takes all the keys off a target, which rests at `value`. */
+export const holdStill = (page: AxisPage, timeline: Timeline, target: string, value: ParameterValue) => rest(setTimeline(page, removeTrack(timeline, target)), target, value)
+
 /** Sets a property where it lives. The layout has no place for a distance or a scale, so those two always go to a key. */
 export function setMove<M extends Move>(page: AxisPage, timeline: Timeline, id: string, move: M, value: Pose[M], t: number): AxisPage {
-  if (move === 'rotate' && !isMoving(timeline, id, move)) return patchOverride(page, id, { rotate: (value as number) || undefined })
-  if (move === 'opacity' && !isMoving(timeline, id, move)) return patchOverride(page, id, { opacity: (value as number) < 1 ? (value as number) : undefined })
-  return keyMove(page, timeline, id, move, value, t)
+  return setMoves(page, timeline, id, { [move]: value }, t)
+}
+
+/** Several at once: `timeline` is the page's as it is before all of them. */
+export function setMoves(page: AxisPage, timeline: Timeline, id: string, moves: Partial<Pose>, t: number): AxisPage {
+  let next = page
+  let keyed = timeline
+  for (const [move, value] of Object.entries(moves) as [Move, Shift | number][]) {
+    if (move === 'rotate' && !isMoving(timeline, id, move)) next = patchOverride(next, id, { rotate: (value as number) || undefined })
+    else if (move === 'opacity' && !isMoving(timeline, id, move)) next = patchOverride(next, id, { opacity: (value as number) < 1 ? (value as number) : undefined })
+    else keyed = setKey(keyed, moveTarget(id, move), t, keyValue(move, value))
+  }
+  return keyed === timeline ? next : setTimeline(next, keyed)
 }
 
 /** A key at t for where a shape's corners are pulled to. A layout has no place for them, so they always go to a key. */

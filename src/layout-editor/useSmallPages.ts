@@ -41,6 +41,7 @@ export function useSmallPages<K extends string>({ resolved, pictures, layers, dr
         node.width = raster.width
         node.height = raster.height
         node.getContext('2d')!.drawImage(drawn, 0, 0)
+        node.dataset.drawn = 'true'
       }
       // Without WebGL the tiles stay empty and the panel says why.
     }, REST)

@@ -288,3 +288,31 @@
   grid-area: 1 / 1;
   max-height: 100%;
 }
+
+/* A wait, named once it is long enough to notice. */
+.studio-opening {
+  display: flex;
+  align-items: center;
+  gap: var(--a63-spacing-item);
+  margin: 0;
+  border-radius: --theme(--radius-full);
+  padding: --spacing(1.5) --spacing(3);
+  background: var(--a63-surface-panel);
+  color: var(--a63-text-secondary);
+  font-size: --theme(--text-sm);
+  white-space: nowrap;
+  pointer-events: none;
+  animation: studio-opening-in var(--motion-ui-fast) var(--motion-ui-ease) var(--motion-ui-panel) backwards;
+}
+
+.app-shell--opening {
+  display: grid;
+  grid-template: minmax(100dvh, auto) / minmax(0, 1fr);
+  place-items: center;
+}
+
+@keyframes studio-opening-in {
+  from {
+    opacity: 0;
+  }
+}

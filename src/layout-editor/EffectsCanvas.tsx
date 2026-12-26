@@ -25,10 +25,12 @@ interface EffectsCanvasProps {
   /** The sheet lies open although the page is folded: a hand is on it. */
   open: boolean
   playing: boolean
+  /** A finger drags something: a phone draws fewer px, so that the page keeps up with it. */
+  quick?: boolean
   /** Where the page lies on the canvas, screen px. */
   at: { x: number; y: number; w: number; h: number }
-  /** It shows the page now, or cannot. */
-  onShown: (shown: boolean) => void
+  /** It shows the page now, as it was `placed`, or cannot. */
+  onShown: (shown: boolean, placed?: unknown) => void
 }
 
 /** The back of a page, drawn once at each scale. */
@@ -43,13 +45,13 @@ function drawnBack(page: ResolvedPage, pictures: Record<string, Picture>) {
   }
 }
 
-/** Share of the page's own px while it plays; at rest it is drawn whole, as the export is, and the browser scales it. */
+/** Share of the page's own px while it plays or a finger drags; at rest it is drawn whole, as the export is, and the browser scales it. */
 const PLAYING = 0.5
 
 /** The page through its effects or as its plates print it, under the hand's marks. A frame that comes while one is drawn waits, and only the last one does. */
-export function EffectsCanvas({ page, whole, pictures, frames, placed, frame, open, playing, at, onShown }: EffectsCanvasProps) {
+export function EffectsCanvas({ page, whole, pictures, frames, placed, frame, open, playing, quick, at, onShown }: EffectsCanvasProps) {
   const glass = useRef<EffectGlass>(null)
-  const pump = useRef<{ next?: () => Promise<void>; busy: boolean; raster?: HTMLCanvasElement; drawn?: string }>({ busy: false })
+  const pump = useRef<{ next?: { draw: () => Promise<void>; placed: unknown }; busy: boolean; raster?: HTMLCanvasElement; drawn?: string }>({ busy: false })
   const [restored, setRestored] = useState(0)
   const draw = useMemo(
     () => pageDrawer({ ...page, elements: page.elements.filter((element) => element.kind !== 'text' || getFace(element.text.face)) }, pictures),
@@ -68,12 +70,12 @@ export function EffectsCanvas({ page, whole, pictures, frames, placed, frame, op
 
   useEffect(() => {
     const state = pump.current
-    state.next = async () => {
+    const paint = async () => {
       const t = frame / frameCount(page.timeline)
       const { print: svg, width, height, finishes, acrylics } = draw(t, frames)
       const pass = effectPass(open ? { ...page, fold: undefined } : whole, t, finishes, acrylics)
       if (!glass.current) return
-      const scale = playing ? PLAYING : 1
+      const scale = playing || quick ? PLAYING : 1
       const separation = pageSeparation(page, scale)
       const wanted = `${scale}${separation ? JSON.stringify(separation) : ''}${svg}`
       const raster = (state.raster ??= document.createElement('canvas'))
@@ -98,6 +100,7 @@ export function EffectsCanvas({ page, whole, pictures, frames, placed, frame, op
         glass.current.getContext('2d')!.drawImage(raster, 0, 0)
       }
     }
+    state.next = { draw: paint, placed }
     async function run() {
       if (state.busy) return
       state.busy = true
@@ -105,16 +108,16 @@ export function EffectsCanvas({ page, whole, pictures, frames, placed, frame, op
         const { next } = state
         state.next = undefined
         try {
-          await next()
-          onShown(true)
+          await next.draw()
+          onShown(true, next.placed)
         } catch {
-          onShown(false)
+          onShown(false, next.placed)
         }
       }
       state.busy = false
     }
     void run()
-  }, [draw, behind, page, whole, frame, frames, open, playing, restored, onShown])
+  }, [draw, behind, page, whole, placed, frame, frames, open, playing, quick, restored, onShown])
 
   useEffect(() => {
     const node = glass.current

@@ -52,7 +52,7 @@ function readGrid(raw: unknown, ratio: RatioId, issues: ConfigIssue[]): PageGrid
   for (const [key, value] of Object.entries(isRecord(raw) ? raw : {})) {
     const range = Object.hasOwn(GRID_RANGES, key) ? GRID_RANGES[key as keyof typeof GRID_RANGES] : undefined
     const whole = key === 'columns' || key === 'rows'
-    if (!range) issues.push({ level: 'warning', path: `grid.${key}`, message: 'not one of columns, rows, margin and gutter; ignored' })
+    if (!range) issues.push({ level: 'warning', path: `grid.${key}`, message: 'not one of columns, rows, margin, gutter and bleed; ignored' })
     else if (!within(value, range) || (whole && !Number.isInteger(value))) issues.push({ level: 'warning', path: `grid.${key}`, message: `must be a ${whole ? 'whole ' : ''}number from ${range[0]} to ${range[1]}; the default stays` })
     else settings[key as keyof PageGridSettings] = value
   }

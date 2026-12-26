@@ -6,7 +6,7 @@ import { restoreNamed, restoreUploads } from '../lib/keptUploads'
 import { tools } from '../tools'
 import { fetchToolAsset } from '../tools/assets'
 import { getFace } from '../tools/layout/face'
-import { commit, redo, settle, startHistory, undo, type History } from './document'
+import { backTo, commit, redo, settle, startHistory, undo, type History } from './document'
 import { OUTSIDE, pageInside, stillInside, withInside, type Inside } from './sheets'
 import { savePage, startPage } from './storage'
 import { usePagePictures } from './usePagePictures'
@@ -120,6 +120,7 @@ export function useLayoutEditor(id: string, fresh: () => AxisPage | undefined, o
 
   // Text shows once its faces are in; `typed` changes when more of them arrive, so the page is set again.
   const [typed, setTyped] = useState('')
+  const [untyped, setUntyped] = useState('')
   const needs = whole ? typeKey(whole) : ''
   useEffect(() => {
     if (!whole) return
@@ -128,7 +129,9 @@ export function useLayoutEditor(id: string, fresh: () => AxisPage | undefined, o
       () => {
         if (!cancelled) setTyped(needs)
       },
-      () => undefined,
+      () => {
+        if (!cancelled) setUntyped(needs)
+      },
     )
     return () => {
       cancelled = true
@@ -208,6 +211,8 @@ export function useLayoutEditor(id: string, fresh: () => AxisPage | undefined, o
     ...composed,
     /** Everything the page asks for is on the canvas: an export would match it. */
     settled: settled && typed === needs,
+    /** Something the page asks for is still on its way, not refused. */
+    loading: !(settled || Object.keys(errors).length > 0) || (typed !== needs && untyped !== needs),
     edit,
     /** A drag is under way. */
     dragging: draft !== undefined,
@@ -229,6 +234,12 @@ export function useLayoutEditor(id: string, fresh: () => AxisPage | undefined, o
     redo: useCallback(() => {
       setGuest(undefined)
       setHistory(redo)
+    }, []),
+    /** Gives up all that was done since the whole page was `before`. */
+    backTo: useCallback((before: AxisPage) => {
+      setLook(undefined)
+      setGuest(undefined)
+      setHistory((current) => backTo(current, before))
     }, []),
   }
 }

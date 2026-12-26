@@ -9,7 +9,7 @@ import { LETTER_MOVES, LETTER_ORDERS, LETTER_UNITS, letterStyle, type LetterStyl
 import { MOTION } from '../motion/tokens'
 import { CORNER_COUNT, FLAT, isClosed, pullShape, type Corners } from '../shape/warp'
 import { MAX_SEED, type SeedBlend } from '../tools/seed'
-import { addTrack, emptyTimeline, findTrack, frameCount, MAX_TIMELINE_FRAMES, parameterValueAt, removeKey, removeTrack, seedAt, segmentAt, snapTime, timelineEase, type Ease, type Keyframe, type Timeline, type Track } from '../tools/timeline'
+import { addTrack, emptyTimeline, findTrack, frameCount, MAX_TIMELINE_FRAMES, parameterValueAt, seedAt, segmentAt, snapTime, timelineEase, type Ease, type Keyframe, type Timeline, type Track } from '../tools/timeline'
 import { GRAIN_PARAMETER } from '../tools/request'
 import type { ToolDefinition } from '../tools/types'
 import type { LettersAt } from './letters'
@@ -365,18 +365,6 @@ export function setTimeline(page: AxisPage, timeline: Timeline): AxisPage {
   if (!next.timeline) delete next.timeline
   return next
 }
-
-/**
- * A target's key at t is taken off again. `rest` is the page with the value where it is kept when nothing moves:
- * without its last key the target stands still, and stays as it was seen.
- */
-export function takeKey(page: AxisPage, timeline: Timeline, target: string, t: number, rest: (page: AxisPage) => AxisPage = (now) => now): AxisPage {
-  const next = removeKey(timeline, target, snapTime(timeline, t))
-  return findTrack(next, target) ? setTimeline(page, next) : rest(setTimeline(page, next))
-}
-
-/** A target stands still again, all its keys gone; `rest` as for one key. */
-export const holdStill = (page: AxisPage, timeline: Timeline, target: string, rest: (page: AxisPage) => AxisPage): AxisPage => rest(setTimeline(page, removeTrack(timeline, target)))
 
 /** The page without the tracks of elements, of a fold, of effects or of finishes it no longer has. */
 export function dropLostTracks(page: AxisPage): AxisPage {

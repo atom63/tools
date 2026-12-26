@@ -294,9 +294,11 @@ try {
   await setting.waitFor()
   await done.tap()
   await kinds.waitFor()
-  // A step back that takes the kind away takes its settings along.
+  // A step back that takes the kind away takes its settings along. The hand's place goes with the layer.
+  if (!(await chosenKind.evaluate((node) => node === document.activeElement))) throw new Error('back at the kinds, the chosen one should have the focus')
   await chosenKind.tap()
   await setting.waitFor()
+  if (!(await open.evaluate((node) => node === document.activeElement))) throw new Error('the settings should have the focus')
   await undo.tap()
   await kinds.waitFor()
   await giveUp.tap()

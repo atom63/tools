@@ -54,7 +54,7 @@ import { CurveChooser } from './CurveChooser'
 import { EdgeChooser } from './EdgeChooser'
 import { ownFrame } from './frames'
 import { LetterChooser } from './LetterChooser'
-import { poseAt, swingInner } from './moves'
+import { poseAt, swingInner, unkey } from './moves'
 import { useFrame, type Playhead } from './playhead'
 import { useElementName } from './useElementName'
 import { EFFECTS } from '../effects/effects'
@@ -595,7 +595,7 @@ export function PageTimeline({ editor, playhead, playing, onPlayingChange, selec
         <div key={track.target} className="page-timeline__row" data-keys>
           <span className="page-timeline__label">
             <span className="page-timeline__name">{label}</span>
-            <KeyAtPlayhead playhead={playhead} count={count} keys={keys} label={label} onKey={(frame) => change(keys.some((key) => key.frame === frame) ? removeKey(timeline, track.target, frame / count) : keyHere(timeline, track, frame))} />
+            <KeyAtPlayhead playhead={playhead} count={count} keys={keys} label={label} onKey={(frame) => (keys.some((key) => key.frame === frame) ? edit((now) => unkey(now, timeline, track.target, frame / count)) : change(keyHere(timeline, track, frame)))} />
           </span>
           <div className="page-timeline__lane" data-lane onPointerDown={scrub} onPointerMove={scrub}>
             {keys.map(({ frame, value }, order) => {

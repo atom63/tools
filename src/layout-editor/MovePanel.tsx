@@ -5,7 +5,7 @@ import { useI18n } from '../i18n/context'
 import { MOVE_RANGES, moveTarget, type Move } from '../page/motion'
 import type { ResolvedElement } from '../page/types'
 import { frameCount, keyState, snapTime } from '../tools/timeline'
-import { keyMove, poseAt, setMove, unkeyMove, type Pose } from './moves'
+import { keyMove, poseAt, setMove, unkey, type Pose } from './moves'
 import { useFrame, type Playhead } from './playhead'
 import { NumberInput, Section } from './rows'
 import type { LayoutEditor } from './useLayoutEditor'
@@ -21,7 +21,7 @@ export function MovePanel({ editor: { resolved, edit }, element, playhead }: { e
   const set = <M extends Move>(move: M, value: Pose[M]) => edit((now) => setMove(now, timeline, id, move, value, at), `${id}:${move}:${at}`)
   const key = (move: Move) => {
     const state = keyState(timeline, moveTarget(id, move), at)
-    return <KeyButton label={t(`page.move.${move}`)} state={state} onClick={() => edit((now) => (state === 'keyed' ? unkeyMove : keyMove)(now, timeline, id, move, pose[move], at))} />
+    return <KeyButton label={t(`page.move.${move}`)} state={state} onClick={() => edit((now) => (state === 'keyed' ? unkey(now, timeline, moveTarget(id, move), at) : keyMove(now, timeline, id, move, pose[move], at)))} />
   }
   const shift = (axis: 'x' | 'y') => (
     <NumberInput letter={axis.toUpperCase()} home={0} id={`layout-move-${axis}`} label={t(`page.move.${axis}`)} value={Math.round(pose.position[axis])} range={MOVE_RANGES.position} onChange={(next) => set('position', { ...pose.position, [axis]: next })} />

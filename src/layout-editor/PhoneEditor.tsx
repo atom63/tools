@@ -192,6 +192,20 @@ export function PhoneEditor({ playhead, title, exportMenu, canvas, library, elem
   }
 
   const settling = !!open?.settings
+  /** A step back from before the settings were opened is about the kinds again. */
+  function stepBack() {
+    if (open?.settings === root) leave()
+    onUndo?.()
+  }
+  // The hand's place goes with the layer: to the settings, and back to the kind they are of.
+  const sheet = useRef<HTMLElement>(null)
+  const settled = useRef(settling)
+  useEffect(() => {
+    if (settled.current === settling) return
+    settled.current = settling
+    const to = settling ? sheet.current : sheet.current?.querySelector<HTMLElement>('.library-grid--kinds [aria-pressed="true"]')
+    to?.focus({ preventScroll: true })
+  }, [settling])
   const [slot, setSlot] = useState<HTMLElement | null>(null)
   const kinds = useMemo<KindLayer>(
     () => ({
@@ -243,7 +257,7 @@ export function PhoneEditor({ playhead, title, exportMenu, canvas, library, elem
           </div>
           <div className="phone-strip">
             <span>
-              <Button variant="ghost" tone="muted" size="icon" aria-label={t('page.undo')} disabled={!onUndo} onClick={onUndo}>
+              <Button variant="ghost" tone="muted" size="icon" aria-label={t('page.undo')} disabled={!onUndo} onClick={stepBack}>
                 <Undo2 aria-hidden />
               </Button>
               <Button variant="ghost" tone="muted" size="icon" aria-label={t('page.redo')} disabled={!onRedo} onClick={onRedo}>
@@ -264,7 +278,7 @@ export function PhoneEditor({ playhead, title, exportMenu, canvas, library, elem
         {/* The setting that matters most for the chosen kind. */}
         <div ref={setSlot} className="phone-main editor-column" />
         {open ? (
-          <section className="phone-tool-sheet" aria-label={settling ? t('phone.settings', { name: nameOf(open.tool) }) : nameOf(open.tool)} data-a63-ground="base">
+          <section ref={sheet} tabIndex={-1} className="phone-tool-sheet" aria-label={settling ? t('phone.settings', { name: nameOf(open.tool) }) : nameOf(open.tool)} data-a63-ground="base">
             {layering ? (
               <LayerTools editor={editor} selected={chosen?.id} onDuplicate={onDuplicate} onRemove={onRemove} />
             ) : (

@@ -6,13 +6,14 @@ import { FINISHES, finishDefaults, LIGHT_AT, PATTERNS, reliefRange, SHEET_FINISH
 import { effectsSupported } from '../effects/browser'
 import { useCompact } from '../hooks/useCompact'
 import { useI18n } from '../i18n/context'
-import { dropLostTracks, holdStill, LIGHT_TARGET, lightAt, setTimeline, shines, sweepLight, takeKey } from '../page/motion'
-import type { AxisPage, ResolvedElement } from '../page/types'
+import { dropLostTracks, LIGHT_TARGET, lightAt, setTimeline, shines, sweepLight } from '../page/motion'
+import type { ResolvedElement } from '../page/types'
 import { findTrack, frameCount, keyState, removeTrack, setKey, snapTime } from '../tools/timeline'
 import { patchElement, without } from './document'
 import { useFinishSwatches } from './finishSwatches'
 import { KindSettings, KindTile, KindTiles } from './KindTiles'
 import { LookTiles, PixelNote } from './LookTiles'
+import { holdStill, unkey } from './moves'
 import { useFrame, type Playhead } from './playhead'
 import { Section } from './rows'
 import { isFinished } from './sheets'
@@ -137,10 +138,9 @@ export function LightRows({ editor: { resolved, edit, inside }, playhead, alone 
   const light = lightAt(resolved, at)
   const key = (value: number) => edit((now) => setTimeline(now, setKey(timeline, LIGHT_TARGET, at, value)), `light:key:${at}`)
   const state = keyState(timeline, LIGHT_TARGET, at)
-  const seen = (rest: AxisPage) => without({ ...rest, light: light || undefined })
-  const take = () => edit((now) => (compact ? holdStill(now, timeline, LIGHT_TARGET, seen) : takeKey(now, timeline, LIGHT_TARGET, at, seen)))
+  const take = () => edit((now) => (compact ? holdStill(now, timeline, LIGHT_TARGET, light) : unkey(now, timeline, LIGHT_TARGET, at)))
   // Two keys make a movement, by the button under the slider or by hand.
-  const sweeps = !!track && track.keys.length > 1
+  const sweeps = !!track && !track.muted && track.keys.length > 1
   const { value: home, ...range } = LIGHT_AT
   return (
     <>
@@ -152,7 +152,7 @@ export function LightRows({ editor: { resolved, edit, inside }, playhead, alone 
         value={light}
         home={home}
         format={(value) => `${Math.round(value * 100)}`}
-        action={!loops ? undefined : <KeyButton label={t('page.light')} state={state} onClick={() => (state === 'keyed' || compact ? take() : key(light))} />}
+        action={!loops ? undefined : <KeyButton phone={compact} label={t('page.light')} state={state} onClick={() => (state === 'keyed' || compact ? take() : key(light))} />}
         onChange={(value) => (track && !track.muted ? key(value) : edit((now) => without({ ...now, light: value || undefined }), 'light'))}
       />
       {loops ? (

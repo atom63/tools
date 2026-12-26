@@ -2,7 +2,7 @@ import type { ImageRef } from '../config/types'
 import type { ParameterValue } from '../engine/parameterSchema'
 import { useToolPrepare } from '../hooks/useToolRender'
 import { useI18n } from '../i18n/context'
-import { innerAt, innerParameters, innerTarget, innerTracks, takeKey } from '../page/motion'
+import { innerAt, innerParameters, innerTarget, parseInner } from '../page/motion'
 import type { AxisPage, ResolvedElement } from '../page/types'
 import { normalizeSeed } from '../tools/seed'
 import { findTrack, frameCount, keyAt, snapTime, type KeyState } from '../tools/timeline'
@@ -10,7 +10,7 @@ import { GRAIN_PARAMETER, PALETTE_PARAMETER } from '../tools/request'
 import type { ToolPalettePreset } from '../tools/types'
 import { isGraphic, patchElement, type ElementPatch } from './document'
 import { photoKey, photoRef } from './photo'
-import { keyInner } from './moves'
+import { keyInner, unkey } from './moves'
 import { useFrameWhile, type Playhead } from './playhead'
 import type { LayoutEditor } from './useLayoutEditor'
 
@@ -40,7 +40,7 @@ export function useGraphic({ page, resolved, edit, preview }: LayoutEditor, elem
       return element && isGraphic(element) ? patchElement(now, id, { [part]: { ...element[part], [key]: value } }) : now
     }, `${id}:${key}`)
   const { timeline } = resolved!
-  const frame = useFrameWhile(playhead, innerTracks(timeline, id).length > 0)
+  const frame = useFrameWhile(playhead, timeline.tracks.some(({ target }) => parseInner(target)?.id === id))
   const now = frame === undefined ? undefined : innerAt(timeline, { id, tool: config.tool }, frame / frameCount(timeline))
   const trackOf = (parameter?: string) => findTrack(timeline, innerTarget({ id, parameter }))
   const moves = (parameter?: string) => {
@@ -77,8 +77,7 @@ export function useGraphic({ page, resolved, edit, preview }: LayoutEditor, elem
         const t = snapTime(timeline, playhead.get() / frameCount(timeline))
         const value = parameter === undefined ? seed : Number(valueOf(parameter) ?? tool.parameters.find((item) => item.id === parameter)?.defaultValue)
         if (!keyAt(timeline, target, t)) return key(parameter, value)
-        // Without its last key the number stays where it was seen.
-        edit((saved) => takeKey(saved, timeline, target, t, (rest) => patchElement(rest, id, parameter === undefined ? { seed: normalizeSeed(value) } : { parameters: { ...parameters, [parameter]: value } })))
+        edit((saved) => unkey(saved, timeline, target, t))
       },
     },
     photo: (input: string) => photoKey(config.images[input]),

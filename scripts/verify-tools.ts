@@ -700,10 +700,17 @@ console.log('type layout: all tools x flows x solvers x picks place every block'
 
 // Canvas ratios for the map-like procedures: line weights come from the short side, so every
 // offered ratio draws the same stroke widths as the default (the short side is 1600 at each).
-for (const id of ['contour', 'micrographics']) {
+// Which modules find room on a micrographics sheet differs by ratio, and a monogram brings weights of its own,
+// so there it is the weights every sheet has (the hairline and the frame), over twelve seeds.
+for (const [id, seeds] of [['contour', 1], ['micrographics', 12]] as const) {
   const tool = tools.find((item) => item.id === id)!
-  const widths = (ratio: RatioId) => [...new Set([...tool.run(buildToolRequest(tool, { seed: 1, ratio })).svg.matchAll(/stroke-width="([\d.]+)"/g)].map((match) => match[1]))].sort().join(',')
+  const drawn = (seed: number, ratio: RatioId) => new Set([...tool.run(buildToolRequest(tool, { seed, ratio })).svg.matchAll(/stroke-width="([\d.]+)"/g)].map((match) => match[1]))
+  const widths = (ratio: RatioId) => {
+    const sheets = Array.from({ length: seeds }, (_, i) => drawn(i + 1, ratio))
+    return [...sheets[0]].filter((width) => sheets.every((sheet) => sheet.has(width))).sort().join(',')
+  }
   const base = widths(toolRatios(tool)[0])
+  if (!base) throw new Error(`${id}: no stroke width is on every sheet`)
   for (const ratio of toolRatios(tool)) if (widths(ratio) !== base) throw new Error(`${id} at ${ratio}: stroke widths ${widths(ratio)}, expected ${base}`)
 }
 

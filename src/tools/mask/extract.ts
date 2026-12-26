@@ -331,6 +331,23 @@ function autoTolerance(dist: Float32Array) {
   return pale >= PALE_SHARE * clear ? AUTO_MIN : auto
 }
 
+/**
+ * The mask of a photo whose subject was cut out beforehand (`ToolImage.cutout`), at the size it is given in: its soft edge puts
+ * the contour between two pixels. `choke` (px of that size) pulls the edge in further.
+ */
+export function cutoutMask(cutout: RasterImage, choke = 0): SubjectMask {
+  const { width, height, data } = cutout
+  const alpha = new Float32Array(width * height)
+  // JPEG leaves a little noise on the flat black and white.
+  for (let i = 0; i < alpha.length; i += 1) alpha[i] = Math.min(1, Math.max(0, (data[i * 4] - 8) / 239))
+  if (choke > 0) {
+    const hard = alpha.map((a) => (a >= 0.5 ? 1 : 0))
+    const depth = distanceWithin(hard, 0, width, height, choke + 1)
+    for (let i = 0; i < alpha.length; i += 1) alpha[i] = hard[i] ? Math.min(alpha[i], Math.min(1, Math.max(0, depth[i] - choke))) : 0
+  }
+  return finalize(alpha, width, height, 'backdrop', 0, [255, 255, 255])
+}
+
 export function extractSubjectMask(image: RasterImage, options: MaskOptions = DEFAULT_MASK_OPTIONS): SubjectMask {
   const { width, height, data } = image
   const n = width * height

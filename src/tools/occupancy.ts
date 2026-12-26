@@ -19,7 +19,7 @@ export interface Occupancy {
   fine?: (x0: number, y0: number, x1: number, y1: number) => number
 }
 
-export function createOccupancy(width: number, height: number, cell = Math.max(2, Math.round(Math.max(width, height) / 160))): Occupancy {
+export function createOccupancy(width: number, height: number, cell = Math.max(2, Math.max(width, height) / 160)): Occupancy {
   const cols = Math.ceil(width / cell)
   const rows = Math.ceil(height / cell)
   return { cols, rows, cell, data: new Float32Array(cols * rows) }

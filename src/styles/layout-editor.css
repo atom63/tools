@@ -141,6 +141,21 @@
   background: linear-gradient(to top right, transparent calc(50% - 0.5px), var(--a63-border-input) 0, var(--a63-border-input) calc(50% + 0.5px), transparent 0);
 }
 
+/* A look of the page, over what holds its place until it is drawn. */
+.library-look {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  block-size: 100%;
+}
+
+.library-look > * {
+  grid-area: 1 / 1;
+}
+
+.library-look:has([data-drawn]) > :first-child {
+  display: none;
+}
+
 .library-paper {
   display: block;
   inline-size: 100%;
@@ -303,6 +318,17 @@
   transform: translate(var(--page-x), var(--page-y));
 }
 
+.layout-canvas__opening {
+  pointer-events: none;
+}
+
+.layout-canvas > .studio-opening {
+  position: absolute;
+  inset-block-end: var(--a63-spacing-group);
+  inset-inline-start: 50%;
+  translate: -50%;
+}
+
 .layout-canvas__effects[data-mono] {
   filter: grayscale(1);
 }
@@ -384,6 +410,19 @@
   stroke: currentColor;
   stroke-opacity: 0.2;
   pointer-events: none;
+}
+
+/* A small page on a phone shows a faint line as none. */
+[data-a63-form-factor='phone'] .layout-canvas__grid {
+  stroke-opacity: 0.5;
+}
+
+.layout-canvas__grid > :is(.layout-canvas__margin, .layout-canvas__bleed) {
+  stroke-opacity: 0.8;
+}
+
+.layout-canvas__bleed {
+  stroke-dasharray: 4 4;
 }
 
 .layout-canvas__drawn {

@@ -1,9 +1,11 @@
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@atom63/ui-react'
 import { ChevronDown, Copy, RotateCw, Trash2 } from 'lucide-react'
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { foldsOn, sheetPoint } from '../fold/fold'
+import { Opening } from '../components/Opening'
 import { useI18n } from '../i18n/context'
+import { pagePicture } from '../lib/keptPages'
 import { pageShaded } from '../page/effects'
 import { frameRect, type PageGrid, type Rect } from '../page/grid'
 import { FRAME_RANGES, TEXT_RANGES } from '../page/resolve'
@@ -174,6 +176,18 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
   const [drawn, setDrawn] = useState<Frame>()
   const [panning, setPanning] = useState(false)
   const [effectsShown, setEffectsShown] = useState(false)
+  // Until the page has once been whole, its last picture stands in for it.
+  const [opening, setOpening] = useState(() => editor.loading)
+  const [picture] = useState(() => pagePicture(editor.id))
+  const [painted, setPainted] = useState<unknown>()
+  const waits = useRef(opening)
+  useEffect(() => {
+    waits.current = opening
+  })
+  const onShown = useCallback((shown: boolean, placed?: unknown) => {
+    setEffectsShown(shown)
+    if (waits.current && placed) setPainted(placed)
+  }, [])
   const gesture = useRef<Gesture | undefined>(undefined)
   /** The fingers that are down, screen px. */
   const fingers = useRef(new Map<number, Point>())
@@ -466,6 +480,7 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
   const { grid } = resolved
   const shaded = pageShaded(folded ? resolved : { ...resolved, fold: undefined })
   const effects = shaded || !!resolved.output.separation
+  if (opening && !editor.loading && (!effects || painted === resting)) setOpening(false)
   const percent = `${Math.round(view.zoom * 100)}%`
   const middle = { x: size.w / 2, y: size.h / 2 }
   // Words may be set in a frame far larger than the page, which does not say where they will stand.
@@ -477,7 +492,8 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
 
   return (
     <div className="layout-canvas" ref={host} data-drawing={drawing || undefined} data-panning={panning || undefined}>
-      {effects && size.w > 0 ? (
+      {/* Drawing effects holds everything else up, so a page that opens has them drawn once, when all of it is there. */}
+      {effects && size.w > 0 && !(opening && editor.loading) ? (
         <EffectsCanvas
           // A canvas keeps the kind of context it was first given.
           key={shaded ? 'shaded' : 'flat'}
@@ -491,7 +507,7 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
           playing={playing}
           quick={!!touch && editor.dragging}
           at={{ x: -view.x * view.zoom, y: -view.y * view.zoom, w: canvas.width * view.zoom, h: canvas.height * view.zoom }}
-          onShown={setEffectsShown}
+          onShown={onShown}
         />
       ) : null}
       {size.w > 0 ? (
@@ -597,6 +613,8 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
                 const { x, y, w, h } = frameRect(grid, { columns: [column, column], rows: [row, row] })
                 return <rect key={i} x={x} y={y} width={w} height={h} />
               })}
+              {grid.margin ? <FrameBox className="layout-canvas__margin" rect={grid.area} /> : null}
+              {grid.bleed ? <FrameBox className="layout-canvas__bleed" rect={{ x: -grid.bleed, y: -grid.bleed, w: canvas.width + 2 * grid.bleed, h: canvas.height + 2 * grid.bleed }} /> : null}
             </g>
           ) : null}
           {resolved.fold && !folded ? (
@@ -614,6 +632,20 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
           {chosen && !drawing && !playing ? <Selection target={chosen} px={px} still={!!touch} pulling={pulling} astray={astray(chosen)} /> : null}
           {touch && chosen && !drawing && !playing && !editor.dragging && !editor.previewing ? <TouchMarks target={chosen} px={px} view={{ x: view.x, y: view.y, w: size.w * px, h: size.h * px }} still={!loosened(chosen)} /> : null}
         </svg>
+      ) : null}
+      {opening && size.w > 0 ? (
+        <>
+          {picture ? (
+            <img
+              className="layout-canvas__effects layout-canvas__opening"
+              src={picture}
+              alt=""
+              // eslint-disable-next-line atom63/no-inline-style -- where the page lies, as for its effects
+              style={{ '--page-x': `${-view.x * view.zoom}px`, '--page-y': `${-view.y * view.zoom}px`, '--page-w': `${canvas.width * view.zoom}px`, '--page-h': `${canvas.height * view.zoom}px` } as CSSProperties}
+            />
+          ) : null}
+          <Opening />
+        </>
       ) : null}
       {empty ? <div className="layout-canvas__empty"><div className="layout-canvas__hint">{empty}</div></div> : null}
       {chosen && !touch && !drawing && !playing && !(pulling && chosen.pull) && chosen.frame && onGrid(chosen.frame) && !chosen.rotate && !chosen.shift.x && !chosen.shift.y && chosen.zoom === 1 ? (

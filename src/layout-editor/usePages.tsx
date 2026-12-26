@@ -81,10 +81,10 @@ export function usePages(open?: { id: string; page: AxisPage }) {
     },
   }
 
-  /** Opens a page that carries its photos as a page of its own. */
-  async function openPage(carried: AxisPage, name?: string) {
+  /** Opens a page that carries its photos as a page of its own; `picture` shows it until it is drawn. */
+  async function openPage(carried: AxisPage, name?: string, picture?: string) {
     const { page, photos, missing } = await takePhotos(carried)
-    const added = keep(page, name)
+    const added = keep(page, name, picture)
     if (!added) return
     await keepPhotos(photos)
     if (missing.length) toast.warning(t('page.photosMissing', { photos: missing.join(', ') }))

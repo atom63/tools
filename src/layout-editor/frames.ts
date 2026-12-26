@@ -234,14 +234,14 @@ export interface Caught {
 }
 
 /** A drag that catches where the box's edges meet the margins or the paper's edge, or its middle the page's middle, when it is within `reach`. */
-export function catchDrag({ area }: PageGrid, canvas: { width: number; height: number }, box: Rect, by: Point, reach: number): { by: Point; caught: Caught[] } {
+export function catchDrag({ area, bleed }: PageGrid, canvas: { width: number; height: number }, box: Rect, by: Point, reach: number): { by: Point; caught: Caught[] } {
   const caught: Caught[] = []
   const along = (key: 'x' | 'y') => {
     const [start, long, whole, inner, wide] = key === 'x' ? [box.x + by.x, box.w, canvas.width, area.x, area.w] : [box.y + by.y, box.h, canvas.height, area.y, area.h]
     const lines = [
       { at: whole / 2, off: whole / 2 - (start + long / 2) },
-      ...[0, inner].map((at) => ({ at, off: at - start })),
-      ...[whole, inner + wide].map((at) => ({ at, off: at - (start + long) })),
+      ...[0, inner, ...(bleed ? [-bleed] : [])].map((at) => ({ at, off: at - start })),
+      ...[whole, inner + wide, ...(bleed ? [whole + bleed] : [])].map((at) => ({ at, off: at - (start + long) })),
     ]
     const near = lines.reduce((best, line) => (Math.abs(line.off) < Math.abs(best.off) ? line : best))
     if (Math.abs(near.off) > reach) return by[key]

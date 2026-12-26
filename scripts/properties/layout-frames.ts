@@ -13,6 +13,7 @@ const settings = fc.record({
   rows: fc.option(fc.integer({ min: GRID_RANGES.rows[0], max: 24 }), { nil: undefined }),
   margin: fc.integer({ min: 0, max: 200 }),
   gutter: fc.integer({ min: 0, max: 40 }),
+  bleed: fc.integer({ min: GRID_RANGES.bleed[0], max: GRID_RANGES.bleed[1] }),
 })
 const grids = fc
   .record({ ratio: fc.constantFrom(...RATIO_IDS), settings })

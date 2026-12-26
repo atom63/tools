@@ -221,8 +221,54 @@ try {
   await giveUp.tap()
   if ((await order())[0] !== under) throw new Error('the cross should put the layers back')
 
+  // The menus along the bottom run sideways only.
+  await page.waitForTimeout(300)
+  for (const menu of ['.phone-steps', '.phone-tools']) {
+    const [x, y] = middleOf(await boxOf(menu))
+    await gesture([[x, y]], [[x, y - 60]])
+    const [off, runs] = await page.locator(menu).evaluate((node) => [node.scrollTop, getComputedStyle(node).overflowY])
+    if (off || runs !== 'hidden') throw new Error(`${menu} scrolled up and down under a finger`)
+  }
+
+  // The grid shows while it is worked on, and is then as it was; its button says otherwise.
+  const lines = page.locator('.layout-canvas__grid')
+  const gridButton = page.locator('.phone-strip').getByRole('button', { name: '显示网格' })
+  if (await lines.count()) throw new Error('no grid was asked for yet')
+  await step('网格').tap()
+  await lines.waitFor()
+  await step('纸张').tap()
+  await lines.waitFor({ state: 'detached' })
+  await gridButton.tap()
+  await step('网格').tap()
+  await step('纸张').tap()
+  await lines.waitFor()
+  await gridButton.tap()
+  await lines.waitFor({ state: 'detached' })
+
+  // A slider shows how far it is: a line filled up to its knob, which stays under the finger.
+  await step('网格').tap()
+  await tool('出血').tap()
+  const rail = await boxOf('#layout-bleed')
+  await page.touchscreen.tap(rail.x + rail.width / 2, rail.y + rail.height / 2)
+  await page.locator('#layout-bleed[aria-valuenow="30"]').waitFor()
+  await page.locator('.layout-canvas__bleed').waitFor()
+  const [fill, knob] = [await boxOf('#layout-bleed .value-track__fill'), await boxOf('#layout-bleed .value-track__grip')]
+  if (!near(fill.width, rail.width / 2) || !near(middleOf(knob)[0], rail.x + rail.width / 2)) throw new Error('the knob should stand where the value is')
+  for (const part of ['fill', 'grip']) if ((await page.locator(`#layout-bleed .value-track__${part}`).evaluate((node) => getComputedStyle(node).opacity)) !== '1') throw new Error(`the slider's ${part} should show without a hover`)
+  await giveUp.tap()
+
+  // What a kind of finish can be set to is in sight as soon as it is chosen.
+  await step('印刷').tap()
+  await tool('整张工艺').tap()
+  await open.locator('.library-grid--kinds button').nth(2).tap()
+  const setting = open.locator('#layout-sheet-pattern')
+  await setting.waitFor()
+  const [scroll, row] = [await boxOf('.phone-tool-sheet .phone-sheet__scroll'), (await setting.boundingBox())!]
+  if (row.y + row.height > scroll.y + scroll.height) throw new Error('the pattern of the holographic board should be in sight')
+  await giveUp.tap()
+
   // Every tool of every step opens, fits and ends.
-  for (const [name, tools] of Object.entries({ 画布: ['画幅', '配色'], 网格: ['栏和边距'], 排版: ['加文字', '加照片', '加图形', '自动排版'], 纸张: ['换纸', '磨损', '折痕'], 印刷: ['整张工艺', '效果', '专色'], 叠纸: ['亚克力', '卡纸和玻璃', '折纸'], 装饰: ['胶带和贴纸', '塑料膜'] })) {
+  for (const [name, tools] of Object.entries({ 画布: ['画幅', '配色'], 网格: ['栏', '边距', '出血'], 排版: ['加文字', '加照片', '加图形', '自动排版'], 纸张: ['换纸', '磨损', '折痕'], 印刷: ['整张工艺', '效果', '专色'], 叠纸: ['亚克力', '卡纸和玻璃', '折纸'], 装饰: ['胶带和贴纸', '塑料膜'] })) {
     await step(name).tap()
     if ((await step(name).getAttribute('aria-selected')) !== 'true') throw new Error(`the step ${name} should open`)
     for (const item of tools) {
@@ -245,6 +291,21 @@ try {
   await page.locator('.tool-export--sheet').waitFor()
   await page.keyboard.press('Escape')
   await page.locator('.tool-export--sheet').waitFor({ state: 'detached' })
+
+  // A page that opens says so, and its last picture stands in for it until it is drawn.
+  await page.waitForFunction(() => Object.keys(localStorage).some((key) => key.includes('page-picture')), null, { timeout: 20_000 })
+  let letGo = () => {}
+  const fontsHeld = new Promise<void>((resolve) => (letGo = resolve))
+  await page.route('**/fonts/**', async (route) => {
+    await fontsHeld
+    await route.continue()
+  })
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.locator('.layout-canvas__opening').waitFor()
+  await page.getByText('正在打开').waitFor()
+  letGo()
+  await page.locator('.layout-canvas__opening').waitFor({ state: 'detached', timeout: 30_000 })
+  await page.unroute('**/fonts/**')
 
   // Back home the page is kept, first in the strip, under its words.
   await page.getByRole('link', { name: '返回目录' }).tap()

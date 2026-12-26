@@ -26,11 +26,13 @@ import {
   Ratio,
   Redo2,
   RefreshCw,
+  Scan,
   Scroll,
   Shapes,
   SlidersHorizontal,
   Spline,
   Sparkles,
+  SquareDashed,
   SquareStack,
   Sticker,
   StickyNote,
@@ -72,7 +74,8 @@ const PAGE_ICONS: Record<PageTool, LucideIcon> = {
   ratio: Ratio,
   palettes: Palette,
   grid: Columns3,
-  guides: Grid3x3,
+  margin: SquareDashed,
+  bleed: Scan,
   text: Type,
   photos: ImagePlus,
   graphics: Shapes,
@@ -156,6 +159,23 @@ export function PhoneEditor({ playhead, title, exportMenu, canvas, library, elem
     if (wording) worded.current()
   }, [wording])
 
+  // The grid shows while it is what is worked on, and is then as it was, unless a hand said otherwise.
+  const wish = useRef(guides)
+  const guide = useRef(onGuides)
+  useEffect(() => {
+    guide.current = onGuides
+  })
+  const gridding = step === 'grid'
+  useEffect(() => {
+    if (!gridding) return
+    guide.current(true)
+    return () => guide.current(wish.current)
+  }, [gridding])
+  function showGuides(on: boolean) {
+    wish.current = on
+    onGuides(on)
+  }
+
   const start = (tool: PhoneTool) => setOpen({ tool, element: chosen?.id, before: root })
   function giveUp() {
     const before = open?.before
@@ -204,17 +224,23 @@ export function PhoneEditor({ playhead, title, exportMenu, canvas, library, elem
             {children}
           </div>
           <div className="phone-strip">
-            <Button variant="ghost" tone="muted" size="icon" aria-label={t('page.undo')} disabled={!onUndo} onClick={onUndo}>
-              <Undo2 aria-hidden />
-            </Button>
-            <Button variant="ghost" tone="muted" size="icon" aria-label={t('page.redo')} disabled={!onRedo} onClick={onRedo}>
-              <Redo2 aria-hidden />
-            </Button>
-            <span className="phone-strip__room" />
-            <CompareButton disabled={root === opened} onHold={(on) => (on ? preview(() => opened) : preview())} />
-            <Button variant="ghost" tone={layering ? undefined : 'muted'} size="icon" aria-label={t('page.layers')} aria-pressed={layering} disabled={!root.elements.length} onClick={() => (layering ? setOpen(undefined) : start('layers'))}>
-              <Layers aria-hidden />
-            </Button>
+            <span>
+              <Button variant="ghost" tone="muted" size="icon" aria-label={t('page.undo')} disabled={!onUndo} onClick={onUndo}>
+                <Undo2 aria-hidden />
+              </Button>
+              <Button variant="ghost" tone="muted" size="icon" aria-label={t('page.redo')} disabled={!onRedo} onClick={onRedo}>
+                <Redo2 aria-hidden />
+              </Button>
+            </span>
+            <span className="phone-strip__looks">
+              <Button variant="ghost" tone={guides ? undefined : 'muted'} size="icon" aria-label={t('page.guides')} aria-pressed={guides} onClick={() => showGuides(!guides)}>
+                <Grid3x3 aria-hidden />
+              </Button>
+              <CompareButton disabled={root === opened} onHold={(on) => (on ? preview(() => opened) : preview())} />
+              <Button variant="ghost" tone={layering ? undefined : 'muted'} size="icon" aria-label={t('page.layers')} aria-pressed={layering} disabled={!root.elements.length} onClick={() => (layering ? setOpen(undefined) : start('layers'))}>
+                <Layers aria-hidden />
+              </Button>
+            </span>
           </div>
         </div>
         {open ? (
@@ -251,7 +277,7 @@ export function PhoneEditor({ playhead, title, exportMenu, canvas, library, elem
                 </>
               ) : (
                 STEP_TOOLS[step].map((tool) => (
-                  <ToolButton key={tool} icon={PAGE_ICONS[tool]} label={t(`phone.tool.${tool}`)} pressed={tool === 'guides' ? guides : undefined} onClick={() => (tool === 'guides' ? onGuides(!guides) : start(tool))} />
+                  <ToolButton key={tool} icon={PAGE_ICONS[tool]} label={t(`phone.tool.${tool}`)} onClick={() => start(tool)} />
                 ))
               )}
             </div>
@@ -368,7 +394,9 @@ function ToolPart({ tool, library, element, playhead }: { tool: PhoneTool; libra
     case 'ratio':
       return <RatioPart editor={editor} />
     case 'grid':
-      return <GridPanel editor={editor} />
+    case 'margin':
+    case 'bleed':
+      return <GridPanel editor={editor} part={tool} />
     case 'generate':
       return <GeneratePanel editor={editor} />
     case 'paper':

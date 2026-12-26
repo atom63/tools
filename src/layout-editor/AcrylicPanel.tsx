@@ -1,4 +1,4 @@
-import { MediaTile } from '@atom63/ui-react'
+import { MediaTile, Skeleton } from '@atom63/ui-react'
 import { ACRYLIC, ACRYLIC_KINDS, acrylicDefaults, TOUCHES, type Acrylic, type AcrylicKind, type AcrylicNumber, type Touch } from '../acrylic/acrylic'
 import { SelectField, SliderField } from '../components/fields'
 import { useI18n } from '../i18n/context'
@@ -8,6 +8,7 @@ import { RATIO_SIZES } from '../tools/ratios'
 import { addElement, freeId, patchElement, removeElement } from './document'
 import { LightRows } from './FinishPanel'
 import { useAcrylicSwatches } from './finishSwatches'
+import { KindTiles } from './KindTiles'
 import { Another, PixelNote } from './LookTiles'
 import type { Playhead } from './playhead'
 import { Section } from './rows'
@@ -24,20 +25,20 @@ function AcrylicTiles<K extends 'none' | AcrylicKind>({ kinds, chosen, onChoose 
   const { t } = useI18n()
   const pictures = useAcrylicSwatches()
   return (
-    <div className="library-grid">
+    <KindTiles>
       {kinds.map((kind) => {
         const picture = kind === 'none' ? undefined : pictures[kind as AcrylicKind]
         return (
           <MediaTile
             key={kind}
             size="sm"
-            media={kind === 'none' ? <span className="finish-none" aria-hidden /> : picture ? <img src={picture} alt="" draggable={false} /> : null}
+            media={kind === 'none' ? <span className="finish-none" aria-hidden /> : picture ? <img src={picture} alt="" draggable={false} /> : <Skeleton className="library-paper" />}
             label={t(`page.acrylic.${kind}`)}
             {...(chosen ? { pressed: kind === chosen, onPressedChange: () => onChoose(kind) } : { onActivate: () => onChoose(kind) })}
           />
         )
       })}
-    </div>
+    </KindTiles>
   )
 }
 

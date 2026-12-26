@@ -1,9 +1,10 @@
-import { Button, MediaTile } from '@atom63/ui-react'
+import { Button, MediaTile, Skeleton } from '@atom63/ui-react'
 import { Dices } from 'lucide-react'
 import { effectsSupported } from '../effects/browser'
 import { useI18n } from '../i18n/context'
 import type { MessageKey } from '../i18n/messages/zh'
 import { RATIO_SIZES } from '../tools/ratios'
+import { KindTiles } from './KindTiles'
 import { useSmallPages, type Look } from './useSmallPages'
 import type { LayoutEditor } from './useLayoutEditor'
 
@@ -21,19 +22,24 @@ export function LookTiles<K extends string>({ editor, looks, chosen, name, onCho
   const pictures = useSmallPages(editor, looks)
   const { width, height } = RATIO_SIZES[editor.resolved!.canvas]
   return (
-    <div className="library-grid">
+    <KindTiles>
       {(Object.keys(looks) as K[]).map((look) => (
         <MediaTile
           key={look}
           size="sm"
           aspectRatio={width / height}
-          media={<canvas className="library-paper" ref={(node) => void (pictures.current[look] = node)} aria-hidden />}
+          media={
+            <span className="library-look">
+              {effectsSupported() ? <Skeleton /> : <span />}
+              <canvas className="library-paper" ref={(node) => void (pictures.current[look] = node)} aria-hidden />
+            </span>
+          }
           label={name(look)}
           pressed={look === chosen}
           onPressedChange={() => onChoose(look)}
         />
       ))}
-    </div>
+    </KindTiles>
   )
 }
 

@@ -29,8 +29,8 @@ interface EffectsCanvasProps {
   quick?: boolean
   /** Where the page lies on the canvas, screen px. */
   at: { x: number; y: number; w: number; h: number }
-  /** It shows the page now, or cannot. */
-  onShown: (shown: boolean) => void
+  /** It shows the page now, as it was `placed`, or cannot. */
+  onShown: (shown: boolean, placed?: unknown) => void
 }
 
 /** The back of a page, drawn once at each scale. */
@@ -51,7 +51,7 @@ const PLAYING = 0.5
 /** The page through its effects or as its plates print it, under the hand's marks. A frame that comes while one is drawn waits, and only the last one does. */
 export function EffectsCanvas({ page, whole, pictures, frames, placed, frame, open, playing, quick, at, onShown }: EffectsCanvasProps) {
   const glass = useRef<EffectGlass>(null)
-  const pump = useRef<{ next?: () => Promise<void>; busy: boolean; raster?: HTMLCanvasElement; drawn?: string }>({ busy: false })
+  const pump = useRef<{ next?: { draw: () => Promise<void>; placed: unknown }; busy: boolean; raster?: HTMLCanvasElement; drawn?: string }>({ busy: false })
   const [restored, setRestored] = useState(0)
   const draw = useMemo(
     () => pageDrawer({ ...page, elements: page.elements.filter((element) => element.kind !== 'text' || getFace(element.text.face)) }, pictures),
@@ -70,7 +70,7 @@ export function EffectsCanvas({ page, whole, pictures, frames, placed, frame, op
 
   useEffect(() => {
     const state = pump.current
-    state.next = async () => {
+    const paint = async () => {
       const t = frame / frameCount(page.timeline)
       const { print: svg, width, height, finishes, acrylics } = draw(t, frames)
       const pass = effectPass(open ? { ...page, fold: undefined } : whole, t, finishes, acrylics)
@@ -100,6 +100,7 @@ export function EffectsCanvas({ page, whole, pictures, frames, placed, frame, op
         glass.current.getContext('2d')!.drawImage(raster, 0, 0)
       }
     }
+    state.next = { draw: paint, placed }
     async function run() {
       if (state.busy) return
       state.busy = true
@@ -107,16 +108,16 @@ export function EffectsCanvas({ page, whole, pictures, frames, placed, frame, op
         const { next } = state
         state.next = undefined
         try {
-          await next()
-          onShown(true)
+          await next.draw()
+          onShown(true, next.placed)
         } catch {
-          onShown(false)
+          onShown(false, next.placed)
         }
       }
       state.busy = false
     }
     void run()
-  }, [draw, behind, page, whole, frame, frames, open, playing, quick, restored, onShown])
+  }, [draw, behind, page, whole, placed, frame, frames, open, playing, quick, restored, onShown])
 
   useEffect(() => {
     const node = glass.current

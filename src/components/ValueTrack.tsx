@@ -53,9 +53,11 @@ export function ValueTrack({ id, name, description, label, value, min, max, step
     const stepped = onStep(next, min, max, by)
     if (stepped !== value) onChange(stepped)
   }
+  /** The track in the row: all of it, or on a phone a line under the words. */
+  const trackBox = (row: Element) => (slider.current ?? row).getBoundingClientRect()
   /** The value under the pointer. */
   function under(event: { clientX: number; currentTarget: Element }) {
-    const box = event.currentTarget.getBoundingClientRect()
+    const box = trackBox(event.currentTarget)
     return min + ((event.clientX - box.left) / box.width) * (max - min)
   }
 
@@ -78,7 +80,7 @@ export function ValueTrack({ id, name, description, label, value, min, max, step
       // A number being typed is taken before the hand moves on.
       if (document.activeElement === input.current) input.current?.blur()
     }
-    const width = event.currentTarget.getBoundingClientRect().width
+    const { width } = trackBox(event.currentTarget)
     now.raw += (event.clientX - now.x) * (open ? pace : (max - min) / width) * (event.altKey ? FINE : open && event.shiftKey ? COARSE : 1)
     now.x = event.clientX
     set(now.raw, event.shiftKey && !open ? step * COARSE : step)
@@ -90,7 +92,8 @@ export function ValueTrack({ id, name, description, label, value, min, max, step
     if (!now || event.type === 'pointercancel') return
     if (now.moved) return
     if (open || now.number) input.current?.focus()
-    else {
+    // A tap on the words above the track asks for no value.
+    else if (event.clientY >= trackBox(event.currentTarget).top) {
       set(under(event))
       slider.current?.focus({ focusVisible: false } as FocusOptions)
     }

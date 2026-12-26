@@ -65,7 +65,7 @@ export function usePosterViewer(posters: readonly LibraryPoster[], openPage: Ret
     setOpening(poster.key)
     try {
       const page = await fetchPosterPage(poster)
-      if (current.current === poster.key) await openPage(page, posterTitle(poster, locale))
+      if (current.current === poster.key) await openPage(page, posterTitle(poster, locale), poster.picture)
     } catch {
       if (current.current === poster.key) toast.error(t('page.openFailed', { name: posterTitle(poster, locale) }))
     } finally {

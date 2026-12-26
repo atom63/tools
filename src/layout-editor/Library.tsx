@@ -1,6 +1,7 @@
 import { Button, MediaTile, ScrollArea, SearchField } from '@atom63/ui-react'
 import { PanelLeftClose, Plus, Upload } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { SliderField } from '../components/fields'
 import { FieldRows } from '../components/fieldRows'
 import { Hint } from '../components/Hint'
 import { PresetCard, type PresetStatus } from '../components/PresetGrid'
@@ -36,6 +37,7 @@ import { PanelHead } from './PanelHead'
 import type { PageActions } from './pageActions'
 import type { Uploads } from './PhotoPicker'
 import type { Playhead } from './playhead'
+import { GRID_PARTS, type GridPart } from './phoneSteps'
 import { regrid } from './regrid'
 import { isFinished } from './sheets'
 import { SheetsPanel } from './SheetsPanel'
@@ -320,19 +322,32 @@ function ArrangePanel({ editor }: { editor: LayoutEditor }) {
   )
 }
 
-/** The columns and rows the frames are measured in, and the margin round them. */
-export function GridPanel({ editor }: { editor: LayoutEditor }) {
+const GRID_ROWS = ['columns', 'rows', 'margin', 'gutter', 'bleed'] as const
+
+/** The columns and rows the frames are measured in, and the margin round them; of `part` only its own, as sliders. */
+export function GridPanel({ editor, part }: { editor: LayoutEditor; part?: GridPart }) {
   const { t } = useI18n()
   const { page, resolved, edit } = editor
   if (!resolved) return null
   const { grid, canvas } = resolved
   const set = (key: keyof PageGridSettings) => (value: number) => edit(regrid(canvas, { ...page.grid, [key]: value }), `grid:${key}`)
+  if (part) {
+    const keys: readonly (keyof PageGridSettings)[] = GRID_PARTS[part]
+    const back = Object.fromEntries(Object.entries(page.grid ?? {}).filter(([key]) => !keys.includes(key as keyof PageGridSettings)))
+    return (
+      <Section title={t(`phone.tool.${part}`)} action={<Reset label={t('page.reset')} shown={keys.some((key) => page.grid?.[key] !== undefined)} onClick={() => edit(regrid(canvas, Object.keys(back).length ? back : undefined))} />}>
+        {keys.map((key) => (
+          <SliderField key={key} id={`layout-${key}`} label={t(`page.${key}`)} name={t(`page.${key}`)} min={GRID_RANGES[key][0]} max={GRID_RANGES[key][1]} step={1} value={grid[key]} home={key === 'rows' ? undefined : GRID_DEFAULTS[key]} onChange={set(key)} />
+        ))}
+        {part === 'bleed' ? <p className="layout-generate__note">{t('page.bleed.hint')}</p> : null}
+      </Section>
+    )
+  }
   return (
     <Section title={t('page.grid')} action={<Reset label={t('page.gridReset', { columns: GRID_DEFAULTS.columns })} shown={!!page.grid} onClick={() => edit(regrid(canvas, undefined))} />}>
-      <NumberRow id="layout-columns" label={t('page.columns')} value={grid.columns} range={GRID_RANGES.columns} onChange={set('columns')} />
-      <NumberRow id="layout-rows" label={t('page.rows')} value={grid.rows} range={GRID_RANGES.rows} onChange={set('rows')} />
-      <NumberRow id="layout-margin" label={t('page.margin')} value={grid.margin} range={GRID_RANGES.margin} onChange={set('margin')} />
-      <NumberRow id="layout-gutter" label={t('page.gutter')} value={grid.gutter} range={GRID_RANGES.gutter} onChange={set('gutter')} />
+      {GRID_ROWS.map((key) => (
+        <NumberRow key={key} id={`layout-${key}`} label={t(`page.${key}`)} value={grid[key]} range={GRID_RANGES[key]} onChange={set(key)} />
+      ))}
     </Section>
   )
 }

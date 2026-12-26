@@ -64,12 +64,13 @@
 /* Between the page and the tools: back and forth, and what looks at the page. */
 .phone-strip {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
+  justify-content: space-between;
   padding-inline: --spacing(1);
 }
 
-.phone-strip__room {
-  flex: 1;
+.phone-strip__looks {
+  display: flex;
 }
 
 /* Over a tall tool a tall page is so narrow that these fit beside it, and it keeps their height. */
@@ -81,8 +82,12 @@
     pointer-events: none;
   }
 
-  .phone-strip > button {
+  .phone-strip button {
     pointer-events: auto;
+  }
+
+  .phone-strip__looks {
+    flex-direction: column;
   }
 }
 
@@ -116,10 +121,16 @@
   }
 }
 
+/* These run sideways only: a row that scrolls one way would take the other along. */
+.phone-tools,
+.phone-steps {
+  overflow: auto hidden;
+  overscroll-behavior: contain;
+  touch-action: pan-x;
+}
+
 .phone-tools {
   display: flex;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
   scrollbar-width: none;
   padding: var(--a63-spacing-item) var(--a63-spacing-item);
   animation: phone-tools-in var(--motion-ui-fast) var(--motion-ui-ease);
@@ -155,7 +166,6 @@
 
 .phone-steps {
   inline-size: 100%;
-  overflow-x: auto;
   scrollbar-width: none;
 }
 
@@ -312,4 +322,21 @@
 .phone-tool-sheet .parameter-panel__header,
 .phone-tool-sheet .library-section__header {
   min-block-size: --spacing(10);
+}
+
+/* The bar under it says what is open. */
+.phone-tool-sheet .parameter-panel:only-child > .parameter-panel__header:not(:has(button)) {
+  display: none;
+}
+
+/* Kinds to choose from stand in one row, so that the settings of the chosen one are in sight under them. */
+.phone-tool-sheet .library-grid--kinds {
+  grid-template-columns: none;
+  grid-auto-columns: --spacing(18);
+  grid-auto-flow: column;
+  overflow: auto hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  margin-inline: calc(-1 * var(--a63-spacing-inset));
+  padding-inline: var(--a63-spacing-inset);
 }

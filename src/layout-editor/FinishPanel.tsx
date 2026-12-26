@@ -1,4 +1,4 @@
-import { Button, MediaTile } from '@atom63/ui-react'
+import { Button, MediaTile, Skeleton } from '@atom63/ui-react'
 import { RefreshCcw } from 'lucide-react'
 import { SelectField, SliderField } from '../components/fields'
 import { KeyButton } from '../components/KeyButton'
@@ -9,6 +9,7 @@ import type { ResolvedElement } from '../page/types'
 import { findTrack, frameCount, setKey, snapTime } from '../tools/timeline'
 import { patchElement, without } from './document'
 import { useFinishSwatches } from './finishSwatches'
+import { KindTiles } from './KindTiles'
 import { LookTiles, PixelNote } from './LookTiles'
 import { useFrame, type Playhead } from './playhead'
 import { Section } from './rows'
@@ -36,18 +37,18 @@ export function FinishPanel({ editor, playhead, element: { id, finish } }: Finis
   const offered = CHOICES.filter((kind) => kind !== 'white' || board || finish?.kind === 'white')
   return (
     <Section title={t('page.finish')}>
-      <div className="library-grid">
+      <KindTiles>
         {offered.map((kind) => (
           <MediaTile
             key={kind}
             size="sm"
-            media={kind === 'none' ? <span className="finish-none" aria-hidden /> : pictures[kind] ? <img src={pictures[kind]} alt="" draggable={false} /> : null}
+            media={kind === 'none' ? <span className="finish-none" aria-hidden /> : pictures[kind] ? <img src={pictures[kind]} alt="" draggable={false} /> : <Skeleton className="library-paper" />}
             label={t(`page.finish.${kind}`)}
             pressed={kind === (finish?.kind ?? 'none')}
             onPressedChange={() => set(kind === 'none' ? undefined : { ...finishDefaults(kind), ...(finish?.kind === kind ? finish : {}) })}
           />
         ))}
-      </div>
+      </KindTiles>
       {finish ? <FinishFieldRows id="layout-finish" value={finish} onChange={(patch, touched) => set({ ...finish, ...patch }, touched)} relief={reliefRange(finish.kind)} home={FINISHES[finish.kind]} /> : null}
       {finish && finish.kind !== 'white' ? <LightRows editor={editor} playhead={playhead} /> : null}
       <PixelNote on={!!finish} text={onAcrylic ? 'page.finish.onAcrylic' : finish?.kind === 'white' && !board ? 'page.finish.white.note' : 'page.finish.svg'} />

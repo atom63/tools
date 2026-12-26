@@ -1,7 +1,7 @@
 import { tools } from '../tools'
 import { isGraphic, isShape, isSheet, isText, type PageElement } from './document'
 import { photoHolder } from './photo'
-import type { AxisPage } from '../page/types'
+import type { AxisPage, PageGridSettings } from '../page/types'
 
 /*
  * The order a poster is made in, as the phone shows it: the paper's size, the grid, words and pictures, what it is
@@ -14,13 +14,21 @@ export type Step = (typeof STEPS)[number]
 /** What opens for the page, step by step. */
 export const STEP_TOOLS = {
   canvas: ['ratio', 'palettes'],
-  grid: ['grid', 'guides'],
+  grid: ['grid', 'margin', 'bleed'],
   layout: ['text', 'photos', 'graphics', 'generate'],
   paper: ['paper', 'wear', 'fold'],
   print: ['sheetFinish', 'effects', 'separation'],
   stack: ['acrylic', 'cards', 'sheets'],
   extras: ['stickers', 'film'],
 } as const satisfies Record<Step, readonly string[]>
+
+/** What a grid is set by, in the groups a phone opens one at a time. */
+export const GRID_PARTS = {
+  grid: ['columns', 'rows', 'gutter'],
+  margin: ['margin'],
+  bleed: ['bleed'],
+} as const satisfies Record<string, readonly (keyof PageGridSettings)[]>
+export type GridPart = keyof typeof GRID_PARTS
 
 /** What opens for the chosen element. */
 export const ELEMENT_TOOLS = ['words', 'look', 'photos', 'graphics', 'acrylic', 'finish'] as const

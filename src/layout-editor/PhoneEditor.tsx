@@ -55,13 +55,12 @@ import { FinishPanel, SheetFinishPanel } from './FinishPanel'
 import { FoldPanel } from './FoldPanel'
 import { GeneratePanel } from './GeneratePanel'
 import { LookPanel } from './Inspector'
-import { GraphicsPanel, GridPanel, LibraryPart, type LibraryProps } from './Library'
+import { GraphicsPanel, GridPanel, LibraryPart, PalettesPanel, type LibraryProps } from './Library'
 import { PaperPanel } from './PaperPanel'
 import { PhoneLayers } from './PhoneLayers'
 import { CARD_TOOLS, STEP_TOOLS, STEPS, stepOf, STICKER_TOOLS, toolAfter, toolsFor, type ElementTool, type PageTool, type PhoneTool, type Step } from './phoneSteps'
 import type { Playhead } from './playhead'
 import { regrid } from './regrid'
-import { Section } from './rows'
 import { SeparationPanel } from './SeparationPanel'
 import { elementsOn } from './sheets'
 import { SheetsPanel } from './SheetsPanel'
@@ -168,6 +167,7 @@ export function PhoneEditor({ playhead, title, exportMenu, canvas, library, elem
 
   const nameOf = (tool: PhoneTool) => (tool === 'layers' ? t('page.layers') : open?.element && tool in OWN_ICONS ? t(`phone.own.${tool as ElementTool}`) : t(`phone.tool.${tool as PageTool}`))
   const layering = open?.tool === 'layers'
+  const { width, height } = RATIO_SIZES[root.canvas ?? '4:5']
 
   return (
     <AppView
@@ -186,34 +186,36 @@ export function PhoneEditor({ playhead, title, exportMenu, canvas, library, elem
       }
     >
       <div className="phone-editor__body">
-        <div className="phone-editor__stage editor-canvas layout-view" data-layers={layering || undefined}>
-          {canvas}
-          {layering ? (
-            <PhoneLayers
-              editor={editor}
-              selected={chosen?.id}
-              onSelect={onSelect}
-              onPaper={() => {
-                onSelect(undefined)
-                setStep('paper')
-                setOpen({ tool: 'paper', before: root })
-              }}
-            />
-          ) : null}
-          {children}
-        </div>
-        <div className="phone-strip">
-          <Button variant="ghost" tone="muted" size="icon" aria-label={t('page.undo')} disabled={!onUndo} onClick={onUndo}>
-            <Undo2 aria-hidden />
-          </Button>
-          <Button variant="ghost" tone="muted" size="icon" aria-label={t('page.redo')} disabled={!onRedo} onClick={onRedo}>
-            <Redo2 aria-hidden />
-          </Button>
-          <span className="phone-strip__room" />
-          <CompareButton disabled={root === opened} onHold={(on) => (on ? preview(() => opened) : preview())} />
-          <Button variant="ghost" tone={layering ? undefined : 'muted'} size="icon" aria-label={t('page.layers')} aria-pressed={layering} disabled={!root.elements.length} onClick={() => (layering ? setOpen(undefined) : start('layers'))}>
-            <Layers aria-hidden />
-          </Button>
+        <div className="phone-view" data-narrow={(!layering && width / height <= 0.8) || undefined}>
+          <div className="phone-editor__stage editor-canvas layout-view" data-layers={layering || undefined}>
+            {canvas}
+            {layering ? (
+              <PhoneLayers
+                editor={editor}
+                selected={chosen?.id}
+                onSelect={onSelect}
+                onPaper={() => {
+                  onSelect(undefined)
+                  setStep('paper')
+                  setOpen({ tool: 'paper', before: root })
+                }}
+              />
+            ) : null}
+            {children}
+          </div>
+          <div className="phone-strip">
+            <Button variant="ghost" tone="muted" size="icon" aria-label={t('page.undo')} disabled={!onUndo} onClick={onUndo}>
+              <Undo2 aria-hidden />
+            </Button>
+            <Button variant="ghost" tone="muted" size="icon" aria-label={t('page.redo')} disabled={!onRedo} onClick={onRedo}>
+              <Redo2 aria-hidden />
+            </Button>
+            <span className="phone-strip__room" />
+            <CompareButton disabled={root === opened} onHold={(on) => (on ? preview(() => opened) : preview())} />
+            <Button variant="ghost" tone={layering ? undefined : 'muted'} size="icon" aria-label={t('page.layers')} aria-pressed={layering} disabled={!root.elements.length} onClick={() => (layering ? setOpen(undefined) : start('layers'))}>
+              <Layers aria-hidden />
+            </Button>
+          </div>
         </div>
         {open ? (
           <section className="phone-tool-sheet" aria-label={nameOf(open.tool)} data-a63-ground="base">
@@ -360,8 +362,9 @@ function ToolPart({ tool, library, element, playhead }: { tool: PhoneTool; libra
     case 'photos':
     case 'graphics':
     case 'text':
-    case 'palettes':
       return <LibraryPart {...library} tab={tool} />
+    case 'palettes':
+      return <PalettesPanel editor={editor} />
     case 'ratio':
       return <RatioPart editor={editor} />
     case 'grid':
@@ -396,14 +399,14 @@ function ToolPart({ tool, library, element, playhead }: { tool: PhoneTool; libra
 function RatioPart({ editor: { page, resolved, edit } }: { editor: LayoutEditor }) {
   const { t } = useI18n()
   return (
-    <Section title={t('page.ratio')}>
-      <div className="library-grid">
+    <div className="library-panel">
+      <div className="library-grid" role="group" aria-label={t('page.ratio')}>
         {RATIO_IDS.map((ratio) => {
           const { width, height } = RATIO_SIZES[ratio]
           // eslint-disable-next-line atom63/no-inline-style -- the shape of the page, as a custom property
-          return <MediaTile key={ratio} size="sm" label={ratio} pressed={ratio === resolved?.canvas} onPressedChange={() => edit(regrid(ratio, page.grid))} media={<span className="phone-ratio" style={{ '--ratio': width / height } as CSSProperties} aria-hidden />} />
+          return <MediaTile key={ratio} size="sm" label={ratio} pressed={ratio === resolved?.canvas} onPressedChange={() => edit(regrid(ratio, page.grid))} media={<span className="phone-ratio" style={{ '--ratio': width / height } as CSSProperties} aria-hidden><span /></span>} />
         })}
       </div>
-    </Section>
+    </div>
   )
 }

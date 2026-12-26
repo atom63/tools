@@ -41,11 +41,18 @@
 
 .phone-editor__body {
   display: grid;
-  grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr);
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
   block-size: 100%;
 }
 
+.phone-view {
+  container: phone-view / size;
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+}
+
 .phone-editor__stage {
+  grid-area: 1 / 1;
   block-size: auto;
 }
 
@@ -63,6 +70,20 @@
 
 .phone-strip__room {
   flex: 1;
+}
+
+/* Over a tall tool a tall page is so narrow that these fit beside it, and it keeps their height. */
+@container phone-view (min-aspect-ratio: 5 / 4) {
+  .phone-view[data-narrow] > .phone-strip {
+    grid-area: 1 / 1;
+    align-self: end;
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  .phone-strip > button {
+    pointer-events: auto;
+  }
 }
 
 .phone-compare {
@@ -259,10 +280,17 @@
 }
 
 .phone-ratio {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+/* The same area for every shape. */
+.phone-ratio > span {
   aspect-ratio: var(--ratio);
-  block-size: 60%;
-  max-inline-size: 80%;
+  inline-size: calc(--spacing(11) * sqrt(var(--ratio)));
   border: 2px solid var(--a63-border-input);
   border-radius: --theme(--radius-xs);
 }

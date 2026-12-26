@@ -337,7 +337,7 @@ export function GridPanel({ editor }: { editor: LayoutEditor }) {
   )
 }
 
-function PalettesPanel({ editor: { page, edit, preview } }: { editor: LayoutEditor }) {
+export function PalettesPanel({ editor: { page, edit, preview } }: { editor: LayoutEditor }) {
   const { tool } = useI18n()
   const set = (palette: string) => (now: AxisPage) => ({ ...now, palette })
   return (

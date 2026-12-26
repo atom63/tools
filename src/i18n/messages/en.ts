@@ -183,6 +183,8 @@ export const en: Messages = {
   'editor.canvas': 'Canvas',
   'editor.ratioOption': '{ratio} · {width} × {height}',
   'nav.sections': 'Sections',
+  'nav.places': 'Home',
+  'nav.graphics': 'Graphics',
   'search.label': 'Search the studio',
   'search.placeholder': 'Search tools, parameters, presets…',
   'search.empty': 'Nothing matches.',

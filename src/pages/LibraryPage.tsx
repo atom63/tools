@@ -2,6 +2,7 @@ import { Button, ScrollableList, SearchField, ToggleGroup, ToggleGroupItem } fro
 import { AppView } from '@atom63/ui-react/layout'
 import { useEffect, useRef, useState } from 'react'
 import { Brand } from '../components/Brand'
+import { HomeTabs } from '../components/home/HomeTabs'
 import { PosterTile } from '../components/library/PosterTile'
 import { usePosterViewer } from '../components/library/usePosterViewer'
 import { TopBar } from '../components/TopBar'
@@ -10,6 +11,7 @@ import { useI18n } from '../i18n/context'
 import { usePages } from '../layout-editor/usePages'
 import type { LibrarySearch } from '../lib/routes'
 import { LIBRARY, POSTER_SETS } from '../library'
+import { workspaceEnabled } from '../workspace/api'
 
 const ALL = 'all'
 
@@ -106,9 +108,9 @@ export function LibraryPage({ search, onSearch }: LibraryPageProps) {
 
   if (compact)
     return (
-      <AppView layout="phone" className="home home--phone">
+      <AppView layout="phone" className="home home--phone" tabBar={workspaceEnabled ? undefined : <HomeTabs current="library" />}>
         <header className="home__header">
-          <Brand crumb={t('library.title')} heading={t('library.title')} />
+          {workspaceEnabled ? <Brand crumb={t('library.title')} heading={t('library.title')} /> : <Brand />}
         </header>
         {content}
       </AppView>

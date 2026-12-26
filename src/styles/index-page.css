@@ -206,7 +206,7 @@
   }
 }
 
-/* A phone: the same parts, two tiles across; the pages are a strip that scrolls sideways. */
+/* A phone: one part at a time, two tiles across, with the bar at the foot. */
 .home__header {
   display: flex;
   align-items: center;
@@ -223,24 +223,6 @@
 .home--phone .home__content {
   gap: --spacing(8);
   padding: var(--a63-spacing-section) var(--a63-spacing-inset) --spacing(8);
-}
-
-.home--phone .home__pages {
-  grid-template-columns: none;
-  grid-auto-flow: column;
-  grid-auto-columns: --spacing(33);
-  gap: var(--a63-spacing-item);
-  overflow-x: auto;
-  margin-inline: calc(-1 * var(--a63-spacing-inset));
-  /* Room for a tile's focus ring, which the scroller would cut. */
-  padding: var(--a63-spacing-tight) var(--a63-spacing-inset);
-  scroll-padding-inline: var(--a63-spacing-inset);
-  scroll-snap-type: x proximity;
-  scrollbar-width: none;
-}
-
-.home--phone .home__pages > * {
-  scroll-snap-align: start;
 }
 
 /* A name with no second line. */

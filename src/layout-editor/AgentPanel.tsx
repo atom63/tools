@@ -1,8 +1,9 @@
-import { ChatApproval, ChatComposer, ChatConversation, ChatMessage, ChatMessageList, ChatStep, ChatSteps, ChatSuggestions, FeedbackState } from '@atom63/ui-react'
-import { Lock } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { ChatApproval, ChatComposer, ChatConversation, ChatMessage, ChatMessageList, ChatStep, ChatSteps, ChatSuggestions, FeedbackState, Toggle } from '@atom63/ui-react'
+import { Columns3, Lock } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { useI18n } from '../i18n/context'
 import { ChangeCard, FailureCard, LeftCard, StatusLine } from './AgentCards'
+import { VersionsCard } from './AgentVersions'
 import type { AgentTalk, Turn } from './useAgentTalk'
 
 interface AgentPanelProps {
@@ -20,7 +21,8 @@ function Answer({ turn, talk }: { turn: Turn; talk: AgentTalk }) {
   const locked = new Intl.ListFormat(locale, { type: 'conjunction' }).format(names)
   return (
     <div className="agent-answer">
-      {running || done ? (
+      {turn.versions?.length ? <VersionsCard turn={turn} talk={talk} /> : null}
+      {(running && !turn.versions?.length) || done ? (
         <ChatSteps
           key={running ? 'running' : 'done'}
           defaultOpen={running}
@@ -59,6 +61,9 @@ function Answer({ turn, talk }: { turn: Turn; talk: AgentTalk }) {
 export function AgentPanel({ talk, chosen }: AgentPanelProps) {
   const { t } = useI18n()
   const { turns, busy, nameOf, send, stop, ready, look } = talk
+  /** What is sent next asks for three versions. */
+  const [three, setThree] = useState(false)
+  const say = (text: string) => void (three ? talk.sendVersions : send)(text, chosen)
   const viewport = useRef<HTMLDivElement>(null)
   const last = turns.at(-1)
   // An older card folds to a line while the new one opens, which the conversation takes for scrolling up.
@@ -97,7 +102,7 @@ export function AgentPanel({ talk, chosen }: AgentPanelProps) {
           </ChatMessageList>
         </ChatConversation>
       )}
-      {turns.length === 0 && !not ? <ChatSuggestions suggestions={[t('agent.try.title'), t('agent.try.paper'), t('agent.try.space')]} onSelect={(text) => void send(text, chosen)} /> : null}
+      {turns.length === 0 && !not ? <ChatSuggestions suggestions={[t('agent.try.title'), t('agent.try.paper'), t('agent.try.space')]} onSelect={say} /> : null}
       <ChatComposer
         label={t('agent.ask')}
         placeholder={chosen ? t('agent.askAbout', { name: nameOf(chosen) }) : t('agent.ask')}
@@ -106,7 +111,14 @@ export function AgentPanel({ talk, chosen }: AgentPanelProps) {
         sendLabel={t('agent.send')}
         stopLabel={t('agent.stop')}
         recallValue={turns.at(-1)?.asked}
-        onSubmit={(text) => void send(text, chosen)}
+        onSubmit={say}
+        layout="stacked"
+        actions={
+          <Toggle size="sm" tone="subtle" pressed={three} onPressedChange={setThree} disabled={busy}>
+            <Columns3 aria-hidden />
+            {t('agent.versions.ask')}
+          </Toggle>
+        }
         onStop={stop}
         footnote={t('agent.footnote')}
       />

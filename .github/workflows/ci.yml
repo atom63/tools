@@ -38,7 +38,7 @@ jobs:
           - name: editor
             run: verify:ds-tokens verify:layout-ui verify:stale-chunk
           - name: studio
-            run: verify:tool-ui verify:render-worker verify:phone-ui verify:workspace
+            run: verify:tool-ui verify:render-worker verify:phone-ui verify:workspace verify:agent-ui
     steps:
       - uses: actions/checkout@v4
         with:

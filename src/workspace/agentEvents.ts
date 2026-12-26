@@ -11,6 +11,8 @@ export interface AgentRequest {
   session?: string
   /** Locked elements the person lets it change this once; they are unlocked in what it writes. */
   unlock?: string[]
+  /** Three versions at once, as new files beside the page, instead of a change to it. */
+  versions?: true
 }
 
 /** What an edit is about: elements by id, and the page's own fields (`paper`, `palette`); neither when it adds something. */
@@ -18,6 +20,9 @@ export interface AgentPlace {
   elements: string[]
   fields: string[]
 }
+
+/** With `versions`, the first line names the new files and every later one the file it is about. */
+export type AgentLine = { kind: 'versions'; paths: string[] } | (AgentEvent & { version?: string })
 
 export type AgentEvent =
   /** It began to read or to change the page, or the studio to measure the drawn result. An edit says what it is `on` as soon as that is known. */

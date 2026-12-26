@@ -3,10 +3,23 @@ import { useI18n } from '../i18n/context'
 import type { MessageKey } from '../i18n/messages/zh'
 import type { AxisPage } from '../page/types'
 import { agentReady, askAgent } from '../workspace/agent'
-import type { AgentEvent, AgentFailure, AgentPlace, AgentReady } from '../workspace/agentEvents'
+import { readConfig } from '../workspace/api'
+import type { AgentEvent, AgentFailure, AgentLine, AgentPlace, AgentReady } from '../workspace/agentEvents'
 import type { PageElement } from './document'
 import { useElementName } from './useElementName'
 import type { LayoutEditor, PageSource } from './useLayoutEditor'
+
+/** One of the versions made at once. */
+export interface Version {
+  /** Its file. */
+  path: string
+  state: 'running' | 'done' | 'same' | 'failed'
+  /** What is done to it now, in words. */
+  step: string
+  /** As far as it is. */
+  page?: AxisPage
+  why?: string
+}
 
 export interface Turn {
   id: number
@@ -28,6 +41,9 @@ export interface Turn {
   after?: AxisPage
   /** The request before this one goes on here, with what was locked open. */
   goesOn?: true
+  /** The versions it asked for, and the file of the one that became the page. */
+  versions?: Version[]
+  picked?: string
   /** What the person said to unlocking what is locked. */
   answer?: 'allowed' | 'denied'
 }
@@ -83,6 +99,10 @@ export function useAgentTalk(editor: LayoutEditor, source: PageSource | undefine
   /** The page before a change that is written and has not come in yet. */
   const awaited = useRef<{ id: number; before: AxisPage }>(undefined)
   const busy = turns.at(-1)?.state === 'running'
+  /** The turn whose versions stand side by side over the canvas. */
+  const [board, setBoard] = useState<number>()
+  /** Versions are files of their own, so a change by hand does not disturb them. */
+  const apart = useRef(false)
   const [ready, setReady] = useState<AgentReady | 'off'>()
   const workspace = !!source
   const look = useCallback(() => void agentReady().then(setReady), [])
@@ -119,7 +139,9 @@ export function useAgentTalk(editor: LayoutEditor, source: PageSource | undefine
     const last = kept.current
     kept.current = { root, outside }
     if (last.root === root) return
-    if (last.outside === outside) running.current?.abort()
+    if (last.outside === outside) {
+      if (!apart.current) running.current?.abort()
+    }
     else if (awaited.current) {
       const { id, before } = awaited.current
       light(before, root)
@@ -155,8 +177,8 @@ export function useAgentTalk(editor: LayoutEditor, source: PageSource | undefine
       ]
       at('edit', names.length ? t('agent.on', { names: names.slice(0, 2).join(', ') }) : t('agent.editing'), on)
     }
-    const hear = (event: AgentEvent) => {
-      if (stop.signal.aborted) return
+    const hear = (event: AgentLine) => {
+      if (stop.signal.aborted || event.kind === 'versions') return
       if (event.kind === 'step') {
         if (event.step === 'edit') editing(event.on ?? NOWHERE)
         else at(event.step, t(event.step === 'check' ? 'agent.checking' : 'agent.reading'))
@@ -198,9 +220,75 @@ export function useAgentTalk(editor: LayoutEditor, source: PageSource | undefine
     setWork((now) => (now?.phase === 'done' ? now : undefined))
   }
 
+  /** Asks for three versions at once. */
+  async function sendVersions(text: string, about?: string) {
+    if (!source || running.current || !text.trim()) return
+    const id = (turns.at(-1)?.id ?? 0) + 1
+    const stop = new AbortController()
+    running.current = stop
+    apart.current = true
+    const patch = (change: Partial<Turn> | ((turn: Turn) => Partial<Turn>)) => setTurns((now) => now.map((turn) => (turn.id === id ? { ...turn, ...(typeof change === 'function' ? change(turn) : change) } : turn)))
+    const set = (path: string, change: Partial<Version>) => patch(({ versions }) => ({ versions: versions?.map((version) => (version.path === path ? { ...version, ...change } : version)) }))
+    /** The newest page of each version; one that takes longer to read does not come in after it. */
+    const order: Record<string, number> = {}
+    const show = (path: string, content: string, change: Partial<Version> = {}) => {
+      const mine = (order[path] = (order[path] ?? 0) + 1)
+      return source.read(content).then(
+        (page) => {
+          if (mine === order[path]) set(path, { page, ...change })
+        },
+        // Half of a change may be no page.
+        () => undefined,
+      )
+    }
+    const last: Promise<unknown>[] = []
+    const hear = (event: AgentLine) => {
+      if (stop.signal.aborted) return
+      if (event.kind === 'versions') return patch({ versions: event.paths.map((path) => ({ path, state: 'running', step: t('agent.reading') })) })
+      const path = event.version
+      if (!path) return event.kind === 'error' ? patch({ state: 'failed', failure: event }) : undefined
+      if (event.kind === 'step') set(path, { step: t(event.step === 'check' ? 'agent.checking' : event.step === 'edit' ? 'agent.editing' : 'agent.reading') })
+      if (event.kind === 'draft') void show(path, event.text)
+      if (event.kind === 'error') set(path, { state: 'failed', why: event.reason === 'failed' ? event.message : t(event.reason === 'invalid' ? 'agent.invalid' : `agent.${event.reason}`) })
+      if (event.kind === 'done') {
+        if (!event.changed) set(path, { state: 'same' })
+        else
+          last.push(
+            readConfig(path).then(({ text: whole }) => show(path, whole, { state: 'done' })).catch((error: unknown) => set(path, { state: 'failed', why: error instanceof Error ? error.message : String(error) })),
+          )
+      }
+    }
+    setTurns((now) => [...now, { id, asked: text.trim(), about: about && nameOf(about), selected: about, state: 'running', steps: [], before: root, versions: [] }])
+    setBoard(id)
+    try {
+      await askAgent(source.path, { text: text.trim(), selected: about, versions: true }, hear, stop.signal)
+      await Promise.all(last)
+      patch((turn) => (turn.state === 'running' ? { state: 'done' } : {}))
+    } catch (error) {
+      const ending: Partial<Turn> = stop.signal.aborted ? { state: 'stopped' } : { state: 'failed', failure: { reason: error instanceof TypeError ? 'off' : 'failed', message: error instanceof Error ? error.message : String(error) } }
+      // Those that were finished stay to be chosen.
+      patch(({ versions }) => ({ ...ending, versions: versions?.map((version) => (version.state === 'running' ? { ...version, state: 'same' } : version)) }))
+    }
+    apart.current = false
+    running.current = undefined
+  }
+
   return {
     turns,
     busy,
+    /** It works on this very page. */
+    here: busy && !turns.at(-1)?.versions,
+    sendVersions,
+    board,
+    setBoard,
+    /** Makes a version the page, in place of one chosen before; one step back undoes it. */
+    pick(turn: Turn, { path, page }: Version) {
+      if (!page) return
+      if (turn.after && root === turn.after) editor.undo()
+      editor.open(page)
+      setTurns((now) => now.map((other) => (other.id === turn.id ? { ...other, picked: path, before: turn.after && root !== turn.after ? root : turn.before, after: page } : other)))
+      setBoard(undefined)
+    },
     /** What the canvas marks. */
     work,
     nameOf,
@@ -217,7 +305,7 @@ export function useAgentTalk(editor: LayoutEditor, source: PageSource | undefine
     canRedo: editor.canRedo,
     redo: editor.redo,
     /** Says the same thing once more. */
-    again: (turn: Turn) => void send(turn.asked, turn.selected),
+    again: (turn: Turn) => void (turn.versions ? sendVersions : send)(turn.asked, turn.selected),
     /** The person's word on what is locked: a yes sends the request again with those elements open. */
     answer(turn: Turn, answer: 'allowed' | 'denied') {
       setTurns((now) => now.map((other) => (other.id === turn.id ? { ...other, answer } : other)))

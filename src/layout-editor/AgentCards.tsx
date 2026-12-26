@@ -2,12 +2,11 @@ import { Alert, AlertDescription, AlertIcon, AlertTitle, Button, Card } from '@a
 import { CircleCheck, CircleSlash, Clock, TriangleAlert, Unplug } from 'lucide-react'
 import { useMemo, type ReactNode } from 'react'
 import { useI18n } from '../i18n/context'
-import type { MessageKey } from '../i18n/messages/zh'
 import { HoldButton } from './HoldButton'
 import { PageThumb } from './PageThumb'
-import { pageChanges, type PageChange } from './pageChanges'
+import { pageChanges } from './pageChanges'
 import type { AgentTalk, Turn } from './useAgentTalk'
-import { useElementName } from './useElementName'
+import { useChangeWords } from './useChangeWords'
 
 /** How many lines of what changed a card shows; the rest is counted. */
 const LINES = 4
@@ -21,32 +20,6 @@ export function StatusLine({ is, children }: { is: 'done' | 'still' | 'trouble';
       {children}
     </span>
   )
-}
-
-/** Puts what is different between two pages into words. */
-function useChangeWords() {
-  const { t, text, locale } = useI18n()
-  const elementName = useElementName()
-  return (change: PageChange, { before, after }: { before: Turn['before']; after: Turn['before'] }) => {
-    const list = (words: string[]) => new Intl.ListFormat(locale, { type: 'conjunction' }).format(words)
-    if (change.kind === 'field') {
-      const name = t(`agent.field.${change.field}` as MessageKey)
-      const kind = (value: unknown) => {
-        if (value === undefined) return undefined
-        if (typeof value === 'string') return change.field === 'canvas' ? value : undefined
-        const of = (value as { kind?: unknown }).kind
-        return typeof of === 'string' ? text(`page.${change.field}.${of}`, '') || undefined : undefined
-      }
-      const [from, to] = [kind(change.from), kind(change.to)]
-      if (change.to === undefined) return t('agent.change.off', { name })
-      if (to && to !== from) return t('agent.change.to', { name, to })
-      return t('agent.change.field', { name })
-    }
-    const name = elementName(change.element, (change.kind === 'removed' ? before : after).sheets)
-    if (change.kind !== 'element') return t(`agent.change.${change.kind}`, { name })
-    const words = change.what.map((what) => (what === 'size' && change.sizes ? t('agent.change.sizes', { from: change.sizes[0], to: change.sizes[1] }) : t(`agent.change.${what}`)))
-    return t('agent.change.element', { name, what: list(words) })
-  }
 }
 
 interface ChangeCardProps {

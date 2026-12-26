@@ -3,10 +3,10 @@ import { createHash } from 'node:crypto'
 import { mkdir, readdir, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { tmpdir } from 'node:os'
-import { basename, dirname, join, resolve } from 'node:path'
+import { basename, dirname, join, relative, resolve, sep } from 'node:path'
 import { createInterface } from 'node:readline'
 import type { Plugin } from 'vite'
-import type { AgentEvent, AgentFailure, AgentReady, AgentRequest } from '../src/workspace/agentEvents'
+import type { AgentEvent, AgentFailure, AgentLine, AgentReady, AgentRequest } from '../src/workspace/agentEvents'
 import { EditStream, type StreamEvent } from './agentEdits'
 import { body, configPath, Refused, writeWhole } from './workspace'
 
@@ -335,15 +335,17 @@ const DIRECTIONS = [
 
 /**
  * One request answered by three versions at once, as new files beside the page (`<name>-v1.axis.json` on), which itself
- * stays as it is. Every version is a conversation of its own. `tell` gets the version's file with each event.
+ * stays as it is. Every version is a conversation of its own. `named` gets the files they will be before any is made, and
+ * `tell` the version's file with each event.
  */
-export async function makeVersions(absolute: string, request: AgentRequest, tell: (path: string, event: AgentEvent) => void, signal: AbortSignal): Promise<string[]> {
+export async function makeVersions(absolute: string, request: AgentRequest, tell: (path: string, event: AgentEvent) => void, signal: AbortSignal, named: (paths: string[]) => void = () => undefined): Promise<string[]> {
   const text = await readFile(absolute, 'utf8')
   const before = findings(absolute, signal)
   const stem = absolute.slice(0, -'.axis.json'.length)
   const taken = new Set(await readdir(dirname(absolute)))
   const paths: string[] = []
   for (let n = 1; paths.length < DIRECTIONS.length; n += 1) if (!taken.has(basename(`${stem}-v${n}.axis.json`))) paths.push(`${stem}-v${n}.axis.json`)
+  named(paths)
   await Promise.all(
     paths.map(async (path, index) => {
       const began = Date.now()
@@ -398,7 +400,10 @@ export function agentHandler(root: string): (req: IncomingMessage, res: ServerRe
     res.on('close', () => stop.abort())
     res.writeHead(200, { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-cache' })
     try {
-      await changePage(absolute, request, (event) => res.write(`${JSON.stringify(event)}\n`), stop.signal)
+      const line = (event: AgentLine) => res.write(`${JSON.stringify(event)}\n`)
+      const inFolder = (file: string) => relative(folder, file).split(sep).join('/')
+      if (request.versions) await makeVersions(absolute, request, (file, event) => line({ ...event, version: inFolder(file) }), stop.signal, (files) => line({ kind: 'versions', paths: files.map(inFolder) }))
+      else await changePage(absolute, request, line, stop.signal)
     } finally {
       busy.delete(absolute)
       res.end()

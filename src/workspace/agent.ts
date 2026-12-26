@@ -1,5 +1,5 @@
 import { workspaceEnabled } from './api'
-import type { AgentEvent, AgentReady, AgentRequest } from './agentEvents'
+import type { AgentLine, AgentReady, AgentRequest } from './agentEvents'
 
 const URL_OF = workspaceEnabled ? '/__axis/agent' : ''
 
@@ -21,7 +21,7 @@ export async function agentReady(): Promise<AgentReady | 'off'> {
 }
 
 /** Asks the Claude Code on this computer to change the page at `path`; `hear` gets each event as it comes. Aborting stops it. */
-export async function askAgent(path: string, request: AgentRequest, hear: (event: AgentEvent) => void, signal: AbortSignal): Promise<void> {
+export async function askAgent(path: string, request: AgentRequest, hear: (event: AgentLine) => void, signal: AbortSignal): Promise<void> {
   count(path, 1)
   try {
     await follow(path, request, hear, signal)
@@ -30,7 +30,7 @@ export async function askAgent(path: string, request: AgentRequest, hear: (event
   }
 }
 
-async function follow(path: string, request: AgentRequest, hear: (event: AgentEvent) => void, signal: AbortSignal) {
+async function follow(path: string, request: AgentRequest, hear: (event: AgentLine) => void, signal: AbortSignal) {
   const response = await fetch(`${URL_OF}?path=${encodeURIComponent(path)}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(request), signal })
   if (!response.ok || !response.body) throw new Error((await response.text()) || response.statusText)
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
@@ -39,7 +39,7 @@ async function follow(path: string, request: AgentRequest, hear: (event: AgentEv
     const { done, value } = await reader.read()
     const lines = (rest + (value ?? '')).split('\n')
     rest = lines.pop() ?? ''
-    for (const line of lines) if (line) hear(JSON.parse(line) as AgentEvent)
+    for (const line of lines) if (line) hear(JSON.parse(line) as AgentLine)
     if (done) return
   }
 }

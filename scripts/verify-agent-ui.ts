@@ -50,7 +50,7 @@ if (small && readFileSync('page.axis.json', 'utf8').includes('"locked": true')) 
   say({ type: 'result', is_error: false, result: '', session_id: 'one', total_cost_usd: 0.01, num_turns: 1 })
   process.exit()
 }
-const [before, after] = small ? ['"size": 40', '"size": 90'] : ['"size": 60', '"size": 110']
+const [before, after] = asked.startsWith('version') ? ['"size": 110', '"size": ' + (asked.includes('Stay closest') ? 160 : asked.includes('another arrangement') ? 210 : 130)] : small ? ['"size": 40', '"size": 90'] : ['"size": 60', '"size": 110']
 event({ type: 'message_start' })
 event({ type: 'content_block_start', content_block: { type: 'tool_use', name: 'Edit' } })
 event({ type: 'content_block_delta', delta: { type: 'input_json_delta', partial_json: '{"old_string":' + JSON.stringify(before) + ',' } })
@@ -208,6 +208,34 @@ try {
     if ((await talk.getByText('small text larger').count()) !== 1) throw new Error('the request is said twice')
     if (await page.locator('[data-slot="toast"]').count()) throw new Error('the agent’s own change is announced as a surprise')
     await shot('10-unlocked')
+  })
+
+  await check('three versions stand side by side, and one becomes the poster and can be taken back', async () => {
+    const before = onDisk()
+    await button(talk, '出三版', 'Three versions').click()
+    const field = talk.getByRole('textbox')
+    await field.fill('version')
+    await field.press('Enter')
+    const board = page.locator('.versions-board')
+    await board.locator('.versions-board__version').nth(2).waitFor({ timeout: 15_000 })
+    await page.waitForTimeout(2500)
+    await shot('12-versions-at-work')
+    await button(board, '用 C', 'Use C').waitFor({ timeout: 60_000 })
+    await button(board, '用 A', 'Use A').waitFor({ timeout: 60_000 })
+    await page.waitForTimeout(500)
+    await shot('13-versions')
+    const tops = await board.locator('.page-thumb').evaluateAll((all) => all.map((one) => one.getBoundingClientRect().top))
+    if (tops.length !== 3 || new Set(tops.map(Math.round)).size !== 1) throw new Error('the versions are not side by side')
+    if (JSON.stringify(onDisk()) !== JSON.stringify(before)) throw new Error('making versions changed the poster')
+    await button(board, '用 B', 'Use B').click()
+    await board.waitFor({ state: 'detached' })
+    await page.waitForTimeout(800)
+    if (JSON.stringify(onDisk().elements) !== JSON.stringify((JSON.parse(readFileSync(join(root, 'leap-v2.axis.json'), 'utf8')) as typeof start).elements)) throw new Error('the chosen version is not the poster')
+    await shot('14-picked')
+    await button(talk, '撤回', 'Take back').click()
+    await page.waitForTimeout(800)
+    if (JSON.stringify(onDisk().elements) !== JSON.stringify(before.elements)) throw new Error('the poster did not come back')
+    await button(talk, '出三版', 'Three versions').click()
   })
 
   await check('a used-up limit says when it ends', async () => {

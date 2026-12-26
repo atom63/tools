@@ -13,6 +13,7 @@ import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useI18n } from '../i18n/context'
 import { downloadBlob, exportSvgBundle } from '../io/export'
 import { encodeLoop, videoExportSupported } from '../io/video'
+import { VersionsBoard } from '../layout-editor/AgentVersions'
 import { AgentPanel } from '../layout-editor/AgentPanel'
 import { ContextBar } from '../layout-editor/ContextBar'
 import { ElementBar } from '../layout-editor/ElementBar'
@@ -164,6 +165,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
   const editor = useLayoutEditor(id, () => (sample ? pageSample(sample, t) : startWithTool(tool, { preset, seed })), () => toast.error(t('page.notKept'), { id: 'not-kept' }), source)
   usePagePicture(editor, !source)
   const talk = useAgentTalk(editor, source)
+  const board = talk.turns.find(({ id, versions }) => id === talk.board && versions?.length)
   const uploads = useUploads()
   const { page, resolved, whole, inside, edit } = editor
   /** The editor is in a sheet that lies on the page. */
@@ -356,6 +358,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
   function openTab(next: LibraryTab) {
     onTab(next)
     onClosed(false)
+    talk.setBoard(undefined)
     // In a narrow window the full settings stand in the library's place.
     if (!wide) setDetails(false)
     if (!roomy) setPinned(false)
@@ -367,7 +370,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
   const beside = !!source && wide && !compact
   /** The settings have a column of their own; the library gives way to it in a window with no room for four. */
   const pinnedOpen = beside && pinned && details && !!shown
-  const open = !closed && !inPlace && !(pinnedOpen && !roomy)
+  const open = !closed && !inPlace && !(pinnedOpen && !roomy) && !board
   function toggleLibrary() {
     if (open) onClosed(true)
     else openTab(tab)
@@ -646,7 +649,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
       zoomSlot={zoomSlot}
       work={talk.work}
       bar={
-        beside && shown && !talk.busy && !(details && !pinned) ? (
+        beside && shown && !talk.here && !(details && !pinned) ? (
           <ElementBar
             key={shown.id}
             editor={panels}
@@ -842,7 +845,8 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
         <div className="layout-view">
           {canvas}
           {selected ? <Notices editor={editor} id={selected} /> : null}
-          {beside && inspector && !pinned ? <FloatingPanel label={t('page.settings')}>{inspector}</FloatingPanel> : null}
+          {board ? <VersionsBoard turn={board} talk={talk} /> : null}
+          {beside && inspector && !pinned && !board ? <FloatingPanel label={t('page.settings')}>{inspector}</FloatingPanel> : null}
           {talk.busy && talk.work ? (
             <div className="agent-bar">
               <ChatTypingIndicator label={t('agent.working')} />

@@ -361,3 +361,82 @@
 .editor-column .step-pane > .parameter-panel:first-child {
   border-block-start: 0;
 }
+
+.agent-card__three {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--a63-spacing-item);
+}
+
+.agent-card__three > figure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--a63-spacing-tight);
+  margin: 0;
+}
+
+.agent-card__three figcaption {
+  color: var(--a63-text-secondary);
+  font-size: --theme(--text-xs);
+  text-align: center;
+}
+
+.agent-card__three > [data-picked] .page-thumb {
+  outline: 2px solid var(--a63-text-primary);
+  outline-offset: 2px;
+}
+
+.agent-card__three > [data-picked] figcaption {
+  color: var(--a63-text-primary);
+}
+
+/* Three versions in the canvas's place, as tall as it allows. */
+.versions-board {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: var(--a63-spacing-group);
+  overflow: auto;
+  padding: var(--a63-spacing-section);
+  background: var(--a63-surface-page);
+}
+
+.versions-board__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--a63-spacing-group);
+}
+
+.versions-board__list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--a63-spacing-section);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.versions-board__version {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--a63-spacing-item);
+}
+
+.versions-board__name {
+  display: flex;
+  align-items: baseline;
+  gap: var(--a63-spacing-item);
+}
+
+.versions-board__picture {
+  inline-size: 100%;
+}
+
+/* A version at work shows what it has so far, which is not yet what it will be. */
+.versions-board__version[data-state='running'] .page-thumb {
+  opacity: 0.6;
+}

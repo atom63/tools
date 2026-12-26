@@ -109,6 +109,7 @@ npm run verify:separation       # spot separation on synthetic buffers: plates, 
 npm run verify:cli              # the axis CLI end to end, and SVG parity for every preset (Chromium; MP4 needs ffmpeg)
 npm run verify:workspace-server # the local workspace's file API on a temp folder
 npm run verify:agent            # the conversation beside a page, with a stand-in for Claude Code
+npm run verify:agent-ui         # the same in the browser: the bar at an element, the cards, three versions
 npm run verify:workspace        # the local workspace in a browser: home, editing in place, photos, exports, chains (Chromium)
 npm run verify:stale-chunk      # a tab opened before a deploy: opening a page reloads once instead of showing an error (Chromium)
 npm run verify:i18n             # zh + en dictionaries complete, no untranslated UI text

@@ -330,7 +330,7 @@ export async function changePage(absolute: string, request: AgentRequest, tell: 
 const DIRECTIONS = [
   'Stay closest to the poster as it is: its arrangement and colours remain. Meet the request with size, weight and space, and go far enough that it is plain at a glance.',
   'Give the poster another arrangement: move at least the title and the picture to other columns and rows, with another alignment, reading order or contrast of scale. Turning or recolouring things where they are is not another arrangement. Keep clear space between any two texts.',
-  'Keep the arrangement and answer with colour, paper and material: another palette, and a paper or finish that suits the request.',
+  'Keep the arrangement and answer with colour, paper and material: another palette, and a paper or finish that suits the request. Every line of text stays plain to read: no film, foil or pattern over text, and strong contrast with the ground.',
 ]
 
 /**
@@ -351,7 +351,7 @@ export async function makeVersions(absolute: string, request: AgentRequest, tell
       const began = Date.now()
       const hear = (event: AgentEvent) => tell(path, event)
       try {
-        const asked = { ...request, text: `${request.text}\n\n(This is one of ${paths.length} versions made at the same time. The direction of this one: ${DIRECTIONS[index]} Your answer is the caption under its picture, beside those of the others: one plain phrase in the language of the request, at most eight words or sixteen Chinese characters, naming the one or two things a viewer sees first, without a full stop.)` }
+        const asked = { ...request, text: `${request.text}\n\n(This is one of ${paths.length} versions made at the same time. The direction of this one: ${DIRECTIONS[index]} In place of the usual sentences, your whole answer is a caption for its picture: one phrase, not a list of what you did, naming the ONE thing a viewer sees first, in the language of the request, at most six words or twelve Chinese characters, like 「大标题压到椅子上」 or "Chair over a giant title".)` }
         const { ran, kept, left, repaired, text: next } = await work(path, text, asked, before, hear, signal)
         signal.throwIfAborted()
         const changed = next !== text

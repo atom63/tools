@@ -50,7 +50,11 @@ export function AgentPanel({ talk, chosen }: AgentPanelProps) {
   const { turns, busy, nameOf, send, stop, ready, look } = talk
   /** What is sent next asks for three versions. */
   const [three, setThree] = useState(false)
-  const say = (text: string) => void (three ? talk.sendVersions : send)(text, chosen)
+  const say = (text: string) => {
+    void (three ? talk.sendVersions : send)(text, chosen)
+    // For one request: the next is most often about the version that was chosen.
+    setThree(false)
+  }
   const viewport = useRef<HTMLDivElement>(null)
   const last = turns.at(-1)
   // An older card folds to a line while the new one opens, which the conversation takes for scrolling up.

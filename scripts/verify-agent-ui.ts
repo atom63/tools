@@ -105,7 +105,7 @@ const within = (inner: { x: number; y: number; width: number; height: number }, 
 
 try {
   await page.goto(url, { waitUntil: 'domcontentloaded' })
-  await page.getByText('leap', { exact: true }).first().click({ timeout: 30_000 })
+  await page.getByRole('link', { name: /^leap/ }).click({ timeout: 30_000 })
   await page.locator('.layout-canvas__art [data-element="title"]').waitFor({ timeout: 30_000 })
 
   await check('without a sign-in the conversation says so, and goes on once there is one', async () => {
@@ -272,7 +272,8 @@ try {
     await button(talk, '撤回', 'Take back').click()
     await page.waitForTimeout(800)
     if (JSON.stringify(onDisk().elements) !== JSON.stringify(before.elements)) throw new Error('the poster did not come back')
-    await button(talk, '出三版', 'Three versions').click()
+    // It was for that one request.
+    if ((await button(talk, '出三版', 'Three versions').getAttribute('aria-pressed')) !== 'false') throw new Error('the next request would make three versions again')
   })
 
   await check('a used-up limit says when it ends', async () => {

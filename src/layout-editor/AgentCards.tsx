@@ -73,7 +73,9 @@ export function ChangeRow({ turn, talk }: ChangeProps) {
       <TakeBack turn={turn} talk={talk} />
     </div>
   )
-  if (words.length < 2) return row(words[0]?.said)
+  // "Colour" alone says less than the sentence above the row; what has a measure or a name says more.
+  const [only] = changes
+  if (words.length < 2) return row(only?.kind === 'element' && !only.sizes ? undefined : words[0]?.said)
   return (
     <Collapsible>
       {row(

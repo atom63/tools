@@ -209,7 +209,8 @@ try {
     assert.equal(moved.short({ elements: [{ id: 'a', frame: 1 }, { id: 'b', frame: 1 }] }, { elements: [{ id: 'a', frame: 2 }, { id: 'b', frame: 2 }] }), undefined)
     // What is locked cannot be asked to move.
     assert.equal(moved.short({ elements: [{ id: 'a', frame: 1 }, { id: 'b', frame: 1 }], overrides: { b: { locked: true } } }, { elements: [{ id: 'a', frame: 2 }, { id: 'b', frame: 1 }] }), undefined)
-    assert.equal(recoloured.short({ palette: 'a' }, { palette: 'b' }), undefined)
+    assert.equal(recoloured.short({ palette: 'a', elements: [{ id: 'a' }] }, { palette: 'b', elements: [{ id: 'a', face: 'bebas' }] }), undefined)
+    assert.ok(recoloured.short({ palette: 'a' }, { palette: 'b' }))
     return Promise.resolve()
   })
 

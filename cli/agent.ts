@@ -356,19 +356,24 @@ export const DIRECTIONS: Direction[] = [
     short: (was, now) => (changed(was, now, ['frame']).length < Math.min(2, elementsOf(was).filter(({ id }) => !((was.overrides as Json | undefined)?.[String(id)] as Json | undefined)?.locked).length) ? 'not another arrangement: the elements stand in the frames they had. Move at least the title and the picture' : undefined),
   },
   {
-    told: 'the same arrangement in other colour and material: another palette whose ground is plainly another colour, its accent on one or two elements, and a paper or print finish that suits the request. Every line of text stays plain to read: no film, foil or pattern over text, and strong contrast with the ground.',
-    short: (was, now) => (same(was.palette, now.palette) ? 'still in the old palette. Choose another whose ground is plainly another colour' : undefined),
+    told: 'the same arrangement in other colour and material: another palette whose ground is plainly another colour, chosen for these words and not for being the loudest, its accent on one or two elements, a face and weight for the title that go with it, and a paper or print finish where it suits. Every line of text stays plain to read: no film, foil or pattern over text, and strong contrast with the ground.',
+    short: (was, now) =>
+      same(was.palette, now.palette)
+        ? 'still in the old palette. Choose another whose ground is plainly another colour'
+        : changed(was, now).length
+          ? undefined
+          : 'only the ground is different. Let the face, the weight or the colour of the title go with the new palette and with the words',
   },
 ]
 
 /** What is asked for one version of `count`: the words of the person, the direction and how to answer. */
 const versionOf = (text: string, count: number, { told }: Direction) => `${text}
 
-(This is one of ${count} versions made at the same time, side by side for the person to choose from. First settle for yourself what these words ask of a poster. A feeling, such as livelier or calmer, is met by several means that work together, never by one value. Someone shown the old poster and yours has to name what was asked for as the difference.
+(This is one of ${count} versions made at the same time, side by side for the person to choose from. First settle for yourself what these words ask of a poster. A feeling, such as livelier or calmer, is met by several means that work together, never by one value. Faces, weights, sizes and distances may change in every version, so that nothing on the poster speaks against the words. Someone shown the old poster and yours has to name what was asked for as the difference. Think of three answers and take the one that fits these words and would fit few others.
 
 This version's way there: ${told}
 
-In place of the usual sentences your whole answer is a caption for the picture, in the language of the person's words above: one phrase of at most six words or twelve Chinese characters with the ONE thing a viewer sees first. Describe the finished picture, not what you did, and only what the file is sure to show: a colour, a size, a place, a tilt, something added, like 「橙底上的黑色大字」 or "A tilted chair, twice as large". You cannot see the poster, so do not say that things touch, press or overlap.)`
+In place of the usual sentences your whole answer is a caption for the picture, in the language of the person's words above: one phrase of at most six words or ten Chinese characters with the ONE thing a viewer sees first. Describe the finished picture, not what you did, and only by what is sure: a colour, a tilt, a face or something added, like 「灰底上的细宋体」 or "A tilted chair on a red disc". You cannot see the poster, so say nothing of what is above, below, touching, smaller or larger.)`
 
 /**
  * One request answered by three versions at once, as new files beside the page (`<name>-v1.axis.json` on), which itself

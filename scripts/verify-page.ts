@@ -1256,6 +1256,10 @@ try {
     const band = { id: 'band', shape: [{ d: 'M0 0H100V100H0Z', fill: 'ink' }], fit: 'stretch', frame: { x: 0, y: 1000, w: 1080, h: 200 } }
     await writeFile(join(dir, 'lost.axis.json'), JSON.stringify(page({ elements: [band, { id: 'gone', text: 'GONE', size: 60, frame: { x: 100, y: 1050, w: 600, h: 100 } }, { id: 'seen', text: 'SEEN', size: 60, color: 'background', frame: { x: 700, y: 1050, w: 300, h: 100 } }] })))
     assert.deepEqual([...(await axis('inspect', 'lost.axis.json')).stdout.matchAll(/^ {2}! (.+)$/gm)].map(([, line]) => line), ['gone: 100% of it cannot be seen against what it lies on or under'])
+    // A thin rule through small words strikes them out; one under them does not, nor does one through a title.
+    const ruled = (id: string, y: number, size: number, at: number) => [{ id, text: id.toUpperCase(), size, frame: { x: 100, y, w: 900, h: size * 1.2 } }, { id: `${id}-rule`, shape: [{ d: 'M0 0H100V100H0Z', fill: 'accent' }], fit: 'stretch', frame: { x: 0, y: y + size * at, w: 1080, h: 3 } }]
+    await writeFile(join(dir, 'struck.axis.json'), JSON.stringify(page({ elements: [...ruled('struck', 100, 40, 0.6), ...ruled('under', 400, 40, 1.4), ...ruled('title', 700, 300, 0.6)] })))
+    assert.deepEqual([...(await axis('inspect', 'struck.axis.json')).stdout.matchAll(/^ {2}! (.+)$/gm)].map(([, line]) => line), ['struck: struck-rule runs through it like a line through words'])
     // 3.3:1 is enough for a title and too little for a small line.
     const quiet = { color: 'secondary', frame: { x: 100, y: 100, w: 900, h: 300 } }
     await writeFile(join(dir, 'faint.axis.json'), JSON.stringify(page({ palette: 'night-brass', elements: [{ id: 'large', text: 'LARGE', size: 200, ...quiet }, { id: 'small', text: 'SMALL', size: 40, ...quiet, frame: { ...quiet.frame, y: 600 } }] })))

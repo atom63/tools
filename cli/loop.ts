@@ -206,6 +206,13 @@ async function lostShare(page: ResolvedPage, pictures: Record<string, Picture>, 
   return strokes ? lost / strokes : 0
 }
 
+/** Whether `line` is thin and runs along the words in `ink`, neither over nor under them. */
+function strikes(line: Rect, ink: Rect): boolean {
+  const middle = (line.y + line.h / 2 - ink.y) / ink.h
+  const along = Math.min(right(line), right(ink)) - Math.max(line.x, ink.x)
+  return line.h < ink.h / 3 && middle > 0.1 && middle < 0.9 && along > ink.w / 3
+}
+
 async function inspectSide(resolved: ResolvedPage, side: 'front' | 'back', path: string, session: () => Promise<RenderSession>): Promise<Inspection> {
   const page = sideOf(resolved, side)
   const { pictures, warnings } = await drawnPictures(page, path, session, resolved.photos)
@@ -237,6 +244,9 @@ async function inspectSide(resolved: ResolvedPage, side: 'front' | 'back', path:
     if (!over && contrast !== undefined && contrast < 3) (grounds.has(partOf(id)) ? facts : problems).push(`${id}: contrast ${contrast.toFixed(1)} on the page, under 3`)
     const element = page.elements.find((item) => item.id === id)
     if (!over && contrast !== undefined && contrast >= 3 && Number(contrast.toFixed(1)) < 4.5 && element?.kind === 'text' && element.text.size < width * SMALL && !grounds.has(partOf(id))) problems.push(`${id}: contrast ${contrast.toFixed(1)} on the page, under 4.5 for text this small`)
+    // A rule through the middle of small words strikes them out, whatever their contrast.
+    const struck = placed.find(({ layer: other, ink: at }) => other.kind !== 'text' && strikes(at, ink))
+    if (struck && element?.kind === 'text' && element.text.size < width * SMALL) problems.push(`${id}: ${struck.layer.id} runs through it like a line through words`)
     if (placed.some(({ layer: other, ink: at }) => other.kind !== 'text' && gap(ink, at) < 0)) {
       const lost = await lostShare(page, pictures, id, session)
       if (lost > LOST) problems.push(`${id}: ${Math.round(lost * 100)}% of it cannot be seen against what it lies on or under`)

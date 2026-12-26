@@ -453,6 +453,98 @@
   cursor: nesw-resize;
 }
 
+/* Where the agent is on the page, and where it has been. An outline alone: a tint would change the artwork's colours. */
+.agent-marks {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.agent-marks__box {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inline-size: var(--mark-w);
+  block-size: var(--mark-h);
+  outline: 2px solid var(--a63-status-warning);
+  transform: translate(var(--mark-x), var(--mark-y));
+}
+
+.agent-marks:is([data-phase='read'], [data-phase='check']) .agent-marks__box {
+  outline-style: dashed;
+}
+
+.agent-marks:is([data-phase='done'], [data-phase='gone']) .agent-marks__box {
+  outline-width: 3px;
+}
+
+.agent-marks[data-phase='gone'] .agent-marks__box {
+  opacity: 0;
+  transition: opacity var(--a63-motion-duration-slow) var(--a63-motion-ease-standard);
+}
+
+.agent-marks__label,
+.agent-marks__locked {
+  position: absolute;
+  inset-block-end: calc(100% + --spacing(1));
+  display: inline-flex;
+  align-items: center;
+  gap: --spacing(1);
+  max-inline-size: 16rem;
+  overflow: hidden;
+  border-radius: --theme(--radius-sm);
+  padding: --spacing(1) --spacing(2);
+  font-size: --theme(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agent-marks__label {
+  inset-inline-start: 0;
+  background: var(--a63-status-warning);
+  color: var(--a63-status-warning-foreground);
+}
+
+.agent-marks__locked {
+  inset-block: 0 auto;
+  inset-inline-start: 0;
+  background: var(--a63-surface-panel);
+  color: var(--a63-text-secondary);
+  transform: translate(calc(var(--mark-x) - 100%), calc(var(--mark-y) - 100% - --spacing(1)));
+}
+
+.agent-marks__locked > svg {
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+}
+
+/* What the agent does, and the way to stop it: at the foot of the canvas, where the page's own tools are. */
+.agent-bar {
+  position: absolute;
+  inset-block-end: var(--a63-spacing-group);
+  inset-inline-start: 50%;
+  display: flex;
+  align-items: center;
+  gap: var(--a63-spacing-item);
+  max-inline-size: calc(100% - 2 * var(--a63-spacing-group));
+  border-radius: --theme(--radius-lg);
+  padding: var(--a63-spacing-item);
+  padding-inline-start: var(--a63-spacing-group);
+  background: var(--a63-surface-panel);
+  font-size: --theme(--text-sm);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .agent-marks:is([data-phase='read'], [data-phase='edit'], [data-phase='check']) .agent-marks__box {
+    transition-duration: var(--a63-motion-duration-normal);
+    transition-property: transform, inline-size, block-size;
+    transition-timing-function: var(--a63-motion-ease-standard);
+  }
+}
+
 /* The frame's size in cells, under its lower start corner. */
 .layout-canvas__span {
   position: absolute;

@@ -6,7 +6,7 @@ import type { PageChange, PageSource } from '../layout-editor/useLayoutEditor'
 import { isPage } from '../page/resolve'
 import { agentWrote } from '../workspace/agent'
 import { configName, readConfig } from '../workspace/api'
-import { openPageFile, readPageFile, type PageFile, type PageFileEvents } from '../workspace/pageFile'
+import { openPageFile, readPageFile, readPageText, type PageFile, type PageFileEvents } from '../workspace/pageFile'
 import { markOpened } from '../workspace/useWorkspaceFile'
 import { LayoutPage } from './LayoutPage'
 import { ToolPage } from './ToolPage'
@@ -75,6 +75,7 @@ export function WorkFilePage({ path, onHome }: { path: string; onHome: () => voi
           page: read.page,
           save: current.save,
           writeOut: current.writeOut,
+          read: async (text) => (await readPageText(path, text)).page,
           listen: (listener) => {
             listeners.add(listener)
             return () => listeners.delete(listener)

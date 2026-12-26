@@ -7,6 +7,7 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import type { Plugin } from 'vite'
 import type { AgentEvent, AgentFailure, AgentRequest } from '../src/workspace/agentEvents'
+import { EditStream, type StreamEvent } from './agentEdits'
 import { body, configPath, Refused, writeWhole } from './workspace'
 
 /*
@@ -127,10 +128,18 @@ interface Ran {
 
 /** One request to Claude Code in `folder`; `tell` hears of what it does. Aborting `signal` ends it. */
 async function ask(folder: string, request: AgentRequest, tell: (event: AgentEvent) => void, signal: AbortSignal): Promise<Ran> {
-  const args = ['-p', '--output-format', 'stream-json', '--verbose', '--tools', 'Read,Edit', '--permission-mode', 'acceptEdits', '--strict-mcp-config', '--setting-sources', '', '--disable-slash-commands', '--system-prompt', await told()]
+  const args = ['-p', '--output-format', 'stream-json', '--include-partial-messages', '--verbose', '--tools', 'Read,Edit', '--permission-mode', 'acceptEdits', '--strict-mcp-config', '--setting-sources', '', '--disable-slash-commands', '--system-prompt', await told()]
   if (process.env.AXIS_AGENT_MODEL) args.push('--model', process.env.AXIS_AGENT_MODEL)
   if (process.env.AXIS_AGENT_EFFORT) args.push('--effort', process.env.AXIS_AGENT_EFFORT)
   if (request.session) args.push('--resume', request.session)
+  const copy = join(folder, COPY)
+  const edits = new EditStream(await readFile(copy, 'utf8'))
+  let locked = {} as Json
+  try {
+    locked = JSON.parse(edits.text) as Json
+  } catch {
+    // Not a page to begin with: no version of it is shown on the way.
+  }
   signal.throwIfAborted()
   const child = spawn(program(), args, { cwd: folder, env: environment(), signal })
   let complaint = ''
@@ -152,13 +161,22 @@ async function ask(folder: string, request: AgentRequest, tell: (event: AgentEve
     } catch {
       continue
     }
+    if (message.type === 'stream_event') {
+      const event = message.event as StreamEvent
+      // What was written so far has run by the time it goes on; the file is what counts.
+      if (event.type === 'message_start') edits.text = await readFile(copy, 'utf8')
+      for (const heard of edits.hear(event)) {
+        if (heard.kind === 'read') tell({ kind: 'step', step: 'read' })
+        else if (heard.kind === 'on') tell({ kind: 'step', step: 'edit', on: heard.on })
+        else tell({ kind: 'draft', text: JSON.stringify(keepLocked(locked, heard.page).page) })
+      }
+    }
     if (message.type === 'assistant') {
       signedOut ||= message.error === 'authentication_failed'
-      const { content } = message.message as { content?: { type: string; text?: string; name?: string }[] }
+      const { content } = message.message as { content?: { type: string; text?: string }[] }
       if (message.error) continue
       for (const part of content ?? []) {
         if (part.type === 'text' && part.text?.trim()) tell({ kind: 'say', text: part.text.trim() })
-        if (part.type === 'tool_use') tell({ kind: 'step', step: part.name === 'Edit' ? 'edit' : 'read' })
       }
     }
     if (message.type === 'result') result = message

@@ -1,5 +1,5 @@
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@atom63/ui-react'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, Lock } from 'lucide-react'
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { foldsOn, sheetPoint } from '../fold/fold'
@@ -19,6 +19,8 @@ import { EffectsCanvas } from './EffectsCanvas'
 import { drawFrame, freeFrame, HANDLES, hits, moveFrame, onGrid, ownFrame, resizeFrame, scaleBy, shiftBy, turnBack, turnBy, type Handle, type Point } from './frames'
 import { canPull, isMoving, setCorners, setMove } from './moves'
 import { useFrame, type Playhead } from './playhead'
+import type { Work } from './useAgentTalk'
+import { useElementName } from './useElementName'
 import type { LayoutEditor } from './useLayoutEditor'
 import { useFramePictures } from './usePagePictures'
 
@@ -43,6 +45,8 @@ interface LayoutCanvasProps {
   onOpen: (id: string) => void
   /** Shown over an empty page. */
   empty?: ReactNode
+  /** What an agent is at on the page: marked where it is. */
+  work?: Work
   /** Where the zoom menu goes: the top bar. */
   zoomSlot?: HTMLElement | null
   /** A press only selects: nothing is moved, stretched or turned by hand. For a phone. */
@@ -142,9 +146,9 @@ function onTarget(target: Target, box: Rect, point: Point) {
 const wholeGrid = (grid: PageGrid): Frame => ({ columns: [1, grid.columns], rows: [1, grid.rows] })
 
 /** The page as it will be exported, with the hand on it: frames are drawn, moved, stretched and turned here. */
-export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onSelect, guides, drawing, pulling, onDraw, onOpen, empty, zoomSlot, tapOnly }: LayoutCanvasProps) {
+export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onSelect, guides, drawing, pulling, onDraw, onOpen, empty, work, zoomSlot, tapOnly }: LayoutCanvasProps) {
   const { t } = useI18n()
-  const { page, resolved, whole, inside, layers: resting, pictures, setDraft, edit, outside } = editor
+  const { resolved, whole, inside, layers: resting, pictures, setDraft, edit, outside } = editor
   const frame = useFrame(playhead)
   const at = resolved ? Math.min(frame, frameCount(resolved.timeline) - 1) / frameCount(resolved.timeline) : 0
   const layers = useMemo(() => (resolved ? moveLayers(resting, resolved.timeline, at) : resting), [resting, resolved, at])
@@ -238,7 +242,7 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
     if (event.button === 0) onPause()
     const screen = screenPoint(event)
     const from = canvasPoint(screen)
-    const start = { from, screen, moved: false, base: page, outside, timeline: resolved.timeline }
+    const start = { from, screen, moved: false, base: editor.held.page, outside, timeline: resolved.timeline }
     if (event.button === 1) {
       event.preventDefault()
       gesture.current = { ...start, kind: 'pan', view }
@@ -509,6 +513,7 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
           {chosen && !drawing && !playing ? <Selection target={chosen} px={px} still={tapOnly} pulling={pulling} astray={astray(chosen)} /> : null}
         </svg>
       ) : null}
+      {work && size.w > 0 && !playing ? <WorkMarks work={work} targets={targets} page={{ x: 0, y: 0, w: canvas.width, h: canvas.height }} view={view} /> : null}
       {empty ? <div className="layout-canvas__empty"><div className="layout-canvas__hint">{empty}</div></div> : null}
       {chosen && !tapOnly && !drawing && !playing && !(pulling && chosen.pull) && chosen.frame && onGrid(chosen.frame) && !chosen.rotate && !chosen.shift.x && !chosen.shift.y && chosen.zoom === 1 ? (
         // eslint-disable-next-line atom63/no-inline-style -- where the frame is on screen, as custom properties
@@ -533,6 +538,33 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
             zoomSlot,
           )
         : null}
+    </div>
+  )
+}
+
+/** Where the agent is: a frame about each element, or the whole page, with what it does there; once done, the frames light up and go. */
+function WorkMarks({ work, targets, page, view }: { work: Work; targets: Target[]; page: Rect; view: View }) {
+  const { t } = useI18n()
+  const elementName = useElementName()
+  const met = targets.filter(({ id }) => work.on.elements.includes(id))
+  // Words may have a frame far larger than the page: then the ink says where they are.
+  const boxes = met.length ? met.map((target) => (target.frame && target.touch !== target.rect ? target.touch : target.rect)) : [page]
+  const done = work.phase === 'done' || work.phase === 'gone'
+  return (
+    <div className="agent-marks" data-phase={work.phase}>
+      {boxes.map(({ x, y, w, h }, index) => (
+        // eslint-disable-next-line atom63/no-inline-style -- where the element is on screen, as custom properties
+        <span key={done ? `${index} done` : index} className="agent-marks__box" style={{ '--mark-x': `${(x - view.x) * view.zoom}px`, '--mark-y': `${(y - view.y) * view.zoom}px`, '--mark-w': `${w * view.zoom}px`, '--mark-h': `${h * view.zoom}px` } as CSSProperties}>
+          {index === 0 && !done ? <span className="agent-marks__label">{work.label}</span> : null}
+        </span>
+      ))}
+      {work.locked.length && !done ? (
+        // eslint-disable-next-line atom63/no-inline-style -- where the page is on screen, as custom properties
+        <span className="agent-marks__locked" style={{ '--mark-x': `${(page.w - view.x) * view.zoom}px`, '--mark-y': `${-view.y * view.zoom}px` } as CSSProperties}>
+          <Lock aria-hidden />
+          {t('agent.locked', { names: work.locked.map((element) => elementName(element)).join(', ') })}
+        </span>
+      ) : null}
     </div>
   )
 }

@@ -1,6 +1,6 @@
-import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, ScrollArea, toast } from '@atom63/ui-react'
+import { Button, ChatTypingIndicator, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, ScrollArea, toast } from '@atom63/ui-react'
 import { AppView } from '@atom63/ui-react/layout'
-import { ChevronDown, PanelRight, Redo2, Undo2 } from 'lucide-react'
+import { ChevronDown, Hand, PanelRight, Redo2, Undo2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Hint } from '../components/Hint'
 import { LoopExport } from '../components/LoopExport'
@@ -37,6 +37,7 @@ import { placeConfig, startWithTool } from '../layout-editor/storage'
 import { SHAPE_STYLES } from '../layout-editor/shapeStyles'
 import { useElementName } from '../layout-editor/useElementName'
 import { TEXT_STYLES } from '../layout-editor/textStyles'
+import { useAgentTalk } from '../layout-editor/useAgentTalk'
 import { useLayoutEditor, type PageSource } from '../layout-editor/useLayoutEditor'
 import { usePagePicture } from '../layout-editor/usePagePicture'
 import { framesAt } from '../layout-editor/usePagePictures'
@@ -159,6 +160,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
   const wide = useMediaQuery('(min-width: 80rem)')
   const editor = useLayoutEditor(id, () => (sample ? pageSample(sample, t) : startWithTool(tool, { preset, seed })), () => toast.error(t('page.notKept'), { id: 'not-kept' }), source)
   usePagePicture(editor, !source)
+  const talk = useAgentTalk(editor, source)
   const uploads = useUploads()
   const { page, resolved, whole, inside, edit } = editor
   /** The editor is in a sheet that lies on the page. */
@@ -540,7 +542,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
   // Stays mounted while the settings are open in its place: the conversation, and what it is working on, go on.
   const agent = source ? (
     <div className="editor-column" hidden={!!settings}>
-      <AgentPanel editor={editor} path={source.path} selected={selected} />
+      <AgentPanel talk={talk} canUndo={editor.canUndo} chosen={chosen?.id} />
     </div>
   ) : undefined
 
@@ -614,6 +616,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
       pulling={!!selected && pulled === selected}
       onDraw={onDraw}
       zoomSlot={zoomSlot}
+      work={talk.work}
       tapOnly={compact}
       onOpen={(id) => {
         setSelected(id)
@@ -790,9 +793,20 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
         <div className="layout-view">
           {canvas}
           {selected ? <Notices editor={editor} id={selected} /> : null}
-          <p className="layout-status" role="status">
-            {statusText()}
-          </p>
+          {talk.busy && talk.work ? (
+            <div className="agent-bar">
+              <ChatTypingIndicator label={t('agent.working')} />
+              <span role="status">{talk.work.label}</span>
+              <Button variant="secondary" size="sm" onClick={talk.stop}>
+                <Hand aria-hidden />
+                {t('agent.takeOver')}
+              </Button>
+            </div>
+          ) : (
+            <p className="layout-status" role="status">
+              {statusText()}
+            </p>
+          )}
         </div>
         {resolved && page.elements.length > 0 && isFinished(inside) ? <PageTimeline editor={editor} playhead={playhead} playing={playing} onPlayingChange={setPlaying} selected={selected} onSelect={select} /> : null}
       </div>

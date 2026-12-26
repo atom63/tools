@@ -35,13 +35,16 @@ export interface PageSource {
   save: (page: AxisPage) => void
   /** Hears of what changed there: the page is another one, or a photo in it is. Returns the unsubscribe. */
   listen: (onChange: (change: PageChange) => void) => () => void
+  /** The page that `text` would be in the file's place; rejects where it is none. */
+  read: (text: string) => Promise<AxisPage>
   /** Stores an export there and gives the path it got. */
   writeOut: (filename: string, bytes: Blob) => Promise<string | undefined>
 }
 
 /**
  * The layout editor's page: what is edited, its history, and how it looks now. `draft` is a page a drag shows
- * before it is let go, and `look` one a choice under the pointer would give: on the canvas, not in the history.
+ * before it is let go, `look` one a choice under the pointer would give, and `guest` one that is shown for a while in
+ * place of the page (what an agent has so far, or the page before it): on the canvas, not in the history.
  * The panels and the canvas see what the editor is `inside` of, one side of the page or of a sheet that lies on it,
  * as a page of its own; the history and the browser hold the whole page.
  * A page the browser does not keep yet is kept from its first edit; `onUnkept` hears of one it would not keep.
@@ -52,10 +55,11 @@ export function useLayoutEditor(id: string, fresh: () => AxisPage | undefined, o
   const [history, setHistory] = useState<History>(() => startHistory(start))
   const [draft, setDraft] = useState<AxisPage>()
   const [look, setLook] = useState<AxisPage>()
+  const [guest, setGuest] = useState<AxisPage>()
   const [uploadsReady, setUploadsReady] = useState(false)
   const [entered, setEntered] = useState<Inside>(OUTSIDE)
   const { page: saved } = history
-  const root = draft ?? look ?? saved
+  const root = draft ?? look ?? guest ?? saved
   const heldRoot = draft ?? saved
   // Left for good: a sheet laid down later may take the same name.
   if (entered.element !== undefined && stillInside(saved, entered) === OUTSIDE) setEntered(OUTSIDE)
@@ -150,6 +154,7 @@ export function useLayoutEditor(id: string, fresh: () => AxisPage | undefined, o
   const edit = useCallback(
     (change: (page: AxisPage) => AxisPage, touched?: string) => {
       setLook(undefined)
+      setGuest(undefined)
       setHistory((current) => commit(current, changed(current.page, change), touched))
     },
     [changed],
@@ -161,6 +166,7 @@ export function useLayoutEditor(id: string, fresh: () => AxisPage | undefined, o
   const open = useCallback((next: AxisPage) => {
     setEntered(OUTSIDE)
     setDraft(undefined)
+    setGuest(undefined)
     setOutside((count) => count + 1)
     setHistory((current) => commit(current, next))
   }, [])
@@ -209,11 +215,19 @@ export function useLayoutEditor(id: string, fresh: () => AxisPage | undefined, o
     setDraft: useCallback((next?: AxisPage) => setDraft(next && changed(saved, () => next)), [changed, saved]),
     /** Shows what an edit would give, until the next call or edit; `undefined` ends it. */
     preview: useCallback((change?: (page: AxisPage) => AxisPage) => setLook(change && changed(saved, change)), [changed, saved]),
+    /** Shows another page in this one's place, which stays what is edited and kept; `undefined` ends it. */
+    setGuest,
     open,
     canUndo: history.past.length > 0,
     canRedo: history.future.length > 0,
-    undo: useCallback(() => setHistory(undo), []),
-    redo: useCallback(() => setHistory(redo), []),
+    undo: useCallback(() => {
+      setGuest(undefined)
+      setHistory(undo)
+    }, []),
+    redo: useCallback(() => {
+      setGuest(undefined)
+      setHistory(redo)
+    }, []),
   }
 }
 

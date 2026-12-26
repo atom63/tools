@@ -5,6 +5,7 @@ import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { agentHandler, makeVersions, newFindings } from '../cli/agent'
+import { placeOf } from '../cli/agentEdits'
 import type { AgentEvent } from '../src/workspace/agentEvents'
 
 /*
@@ -35,6 +36,19 @@ import { readFileSync, writeFileSync } from 'node:fs'
 let asked = ''
 for await (const chunk of process.stdin) asked += chunk
 const say = (value) => console.log(JSON.stringify(value))
+// An Edit call as it is streamed, in pieces, and then made.
+const edit = async (before, after) => {
+  const event = (value) => say({ type: 'stream_event', event: { index: 1, ...value } })
+  event({ type: 'message_start' })
+  event({ type: 'content_block_start', content_block: { type: 'tool_use', name: 'Edit' } })
+  for (const piece of JSON.stringify({ file_path: 'page.axis.json', old_string: before, new_string: after }).match(/.{1,7}/gs)) event({ type: 'content_block_delta', delta: { type: 'input_json_delta', partial_json: piece } })
+  event({ type: 'content_block_stop' })
+  // An edit is made once its message is whole.
+  await new Promise((done) => setTimeout(done, 200))
+  writeFileSync('page.axis.json', readFileSync('page.axis.json', 'utf8').replace(before, after))
+  // The next round of a conversation begins when the file is written.
+  await new Promise((done) => setTimeout(done, 200))
+}
 say({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'Read' }] } })
 const p = JSON.parse(readFileSync('page.axis.json', 'utf8'))
 const outside = ${JSON.stringify(file)}
@@ -114,6 +128,25 @@ try {
     assert.ok(done?.kind === 'done' && done.repaired && done.left?.length === 0, JSON.stringify(over))
     assert.deepEqual(read().elements[0].frame, start.elements[0].frame)
     assert.ok(over.some((event) => event.kind === 'step' && event.step === 'check'))
+  })
+
+  await check('what an edit is about is told before it is made, and the page after each', async () => {
+    const text = JSON.stringify({ ...start, paper: { kind: 'riso' } }, null, 2)
+    const on = (part: string) => placeOf(text, text.indexOf(part), text.indexOf(part) + part.length)
+    assert.deepEqual(on('"size": 300'), { elements: ['title'], fields: [] })
+    assert.deepEqual(on('"locked": true'), { elements: ['small'], fields: [] })
+    assert.deepEqual(on('"kind": "riso"'), { elements: [], fields: ['paper'] })
+    assert.deepEqual(on('"canvas": "4:5"'), { elements: [], fields: ['canvas'] })
+    // Every field, whatever it holds, ends where the next begins.
+    for (const { id } of start.elements) assert.deepEqual(on(`"id": "${id}"`).elements, [id])
+    const events = await ask(`await edit('"size": 300', '"size": 400'); await edit('"text": "Mondays"', '"text": "x"'); return readFileSync('page.axis.json', 'utf8')`)
+    const told = events.flatMap((event) => (event.kind === 'step' && event.step === 'edit' ? [event.on?.elements.join()] : event.kind === 'draft' ? [JSON.parse(event.text) as typeof start] : []))
+    assert.equal(told[0], 'title', 'known before the edit is whole')
+    const drafts = told.filter((item) => typeof item === 'object')
+    assert.equal(drafts.length, 2)
+    assert.deepEqual(drafts.map(({ elements }) => elements[0].size), [400, 400])
+    assert.equal(drafts[1].elements[1].text, 'Mondays', 'what is locked stays in what is shown too')
+    assert.equal(read().elements[0].size, 400)
   })
 
   await check('three versions at once are new files, and the page and what is locked stay', async () => {

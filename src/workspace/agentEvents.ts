@@ -11,9 +11,17 @@ export interface AgentRequest {
   session?: string
 }
 
+/** What an edit is about: elements by id, and the page's own fields (`paper`, `palette`); neither when it adds something. */
+export interface AgentPlace {
+  elements: string[]
+  fields: string[]
+}
+
 export type AgentEvent =
-  /** It began to read or to change the page, or the studio to measure the drawn result. */
-  | { kind: 'step'; step: 'read' | 'edit' | 'check' }
+  /** It began to read or to change the page, or the studio to measure the drawn result. An edit says what it is `on` as soon as that is known. */
+  | { kind: 'step'; step: 'read' | 'edit' | 'check'; on?: AgentPlace }
+  /** The page file as it stands after an edit, before it is checked: to be shown, not kept. */
+  | { kind: 'draft'; text: string }
   /** Something it said, whole. */
   | { kind: 'say'; text: string }
   | {

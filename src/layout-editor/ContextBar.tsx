@@ -96,32 +96,48 @@ function BarAction({ label, keys, onClick, children }: { label: string; keys: st
   )
 }
 
+/** The page's shape. */
+export function RatioField({ editor: { page, resolved, edit } }: { editor: Pick<LayoutEditor, 'page' | 'resolved' | 'edit'> }) {
+  const { t } = useI18n()
+  if (!resolved) return null
+  return (
+    <SelectField
+      bare
+      id="layout-canvas"
+      label={t('page.ratio')}
+      value={resolved.canvas}
+      options={RATIO_IDS.map((ratio) => ({ value: ratio, label: t('editor.ratioOption', { ratio, ...RATIO_SIZES[ratio] }) }))}
+      // The rows follow the new page unless they were set by hand.
+      onChange={(value) => edit(regrid(value as RatioId, page.grid))}
+    />
+  )
+}
+
+export function GuidesToggle({ guides, onGuides }: Pick<ContextBarProps, 'guides' | 'onGuides'>) {
+  const { t } = useI18n()
+  return (
+    <Hint label={t('page.guides')} keys="G">
+      <Button variant={guides ? 'secondary' : 'ghost'} tone={guides ? undefined : 'muted'} size="icon-sm" aria-pressed={guides} aria-label={t('page.guides')} onClick={() => onGuides(!guides)}>
+        <Grid3x3 aria-hidden />
+      </Button>
+    </Hint>
+  )
+}
+
 function PageControls({ editor: { page, resolved, edit, inside }, guides, onGuides, onPalettes }: Pick<ContextBarProps, 'editor' | 'guides' | 'onGuides' | 'onPalettes'>) {
   const { t, tool } = useI18n()
-  const { canvas, palette } = resolved!
+  const { palette } = resolved!
   // The tools name their palettes in the interface's language.
   const named = pagePalettes(tools.map(tool)).find(({ id }) => id === palette.id)?.label ?? palette.label
   return (
     <>
       <h2 className="context-bar__name">{t(inside.element === undefined ? 'page.page' : 'page.sheet')}</h2>
-      <SelectField
-        bare
-        id="layout-canvas"
-        label={t('page.ratio')}
-        value={canvas}
-        options={RATIO_IDS.map((ratio) => ({ value: ratio, label: t('editor.ratioOption', { ratio, ...RATIO_SIZES[ratio] }) }))}
-        // The rows follow the new page unless they were set by hand.
-        onChange={(value) => edit(regrid(value as RatioId, page.grid))}
-      />
+      <RatioField editor={{ page, resolved, edit }} />
       <Button variant="outline" size="sm" aria-label={`${t('page.palette')}: ${named}`} onClick={onPalettes}>
         <PaletteSwatch roles={palette.roles} />
         {named}
       </Button>
-      <Hint label={t('page.guides')} keys="G">
-        <Button variant={guides ? 'secondary' : 'ghost'} tone={guides ? undefined : 'muted'} size="icon-sm" aria-pressed={guides} aria-label={t('page.guides')} onClick={() => onGuides(!guides)}>
-          <Grid3x3 aria-hidden />
-        </Button>
-      </Hint>
+      <GuidesToggle guides={guides} onGuides={onGuides} />
     </>
   )
 }

@@ -23,7 +23,9 @@ const start = {
   overrides: { small: { locked: true } },
 }
 writeFileSync(file, `${JSON.stringify(start, null, 2)}\n`)
-const onDisk = () => JSON.parse(readFileSync(file, 'utf8')) as typeof start
+const onDisk = (path = file) => JSON.parse(readFileSync(path, 'utf8')) as typeof start
+const second = join(root, 'second.axis.json')
+writeFileSync(second, `${JSON.stringify(start, null, 2)}\n`)
 
 // Makes the line larger, slowly enough to be watched, in the pieces Claude Code streams an Edit in.
 const standIn = join(root, 'claude.mjs')
@@ -128,6 +130,7 @@ try {
       await bar.waitFor()
       if (!within(await boxOf(bar), await boxOf(page.locator('.layout-canvas')))) throw new Error(`the bar at ${id} leaves the canvas`)
       const at = await boxOf(bar)
+      await shot(`1-bar-${id}`)
       for (const other of ['title', 'line', 'small'].filter((one) => one !== id)) {
         const ink = await boxOf(page.locator(`.layout-canvas__art [data-element="${other}"]`))
         const middle = { x: ink.x + ink.width / 2, y: ink.y + ink.height / 2 }
@@ -292,7 +295,7 @@ try {
       window.zooms = []
       window.zoom = zoom
       // Told after the canvas is, in the same frame and before it is painted.
-      new ResizeObserver(() => document.querySelector('.versions-board') || window.zooms.push(zoom())).observe(document.querySelector('.layout-canvas'))
+      new ResizeObserver(() => !document.querySelector('.layout-canvas__svg') || document.querySelector('.versions-board') || window.zooms.push(zoom())).observe(document.querySelector('.layout-canvas'))
     })()`)
     await second.click()
     await board.waitFor({ state: 'detached' })
@@ -326,6 +329,132 @@ try {
     await page.waitForTimeout(800)
     if (await page.locator('.agent-work').count()) throw new Error('the request does not end')
     await button(board, '回到海报', 'Back to the poster').click()
+  })
+
+  await check('what is set on the whole poster stands at its foot, clear of it', async () => {
+    const foot = page.locator('.page-bar')
+    const poster = await page.evaluate<{ bottom: number }>("(() => { const svg = document.querySelector('.layout-canvas__svg'); const at = svg.getScreenCTM(); return { bottom: 1350 * at.d + at.f } })()")
+    const at = await boxOf(foot)
+    if (at.y < poster.bottom || !within(at, await boxOf(page.locator('.layout-view')))) throw new Error('the bar lies over the poster or leaves the canvas')
+    if (await page.locator('.context-bar').count()) throw new Error('the page has two bars')
+    await shot('16-foot')
+    await button(foot, '纸张', 'Paper').click()
+    const papers = page.locator('.page-bar__panel')
+    await papers.waitFor()
+    await page.waitForTimeout(1500)
+    await shot('17-foot-paper')
+    await papers.getByRole('button', { name: /^(复印|Photocopy|Copier)/ }).first().click()
+    await page.waitForTimeout(1000)
+    if (!('paper' in onDisk())) throw new Error('the paper is not in the file')
+    await page.keyboard.press('Escape')
+    await papers.waitFor({ state: 'detached' })
+    // The focus is back at the bar, which leaves the editor's keys alone.
+    await page.keyboard.press('ControlOrMeta+z')
+    await page.waitForTimeout(1000)
+    if ('paper' in onDisk()) throw new Error('a key does not undo what the bar changed')
+    await button(foot, '动画时间轴', 'Timeline').click()
+    await page.locator('.page-timeline').waitFor()
+    await shot('18-foot-timeline')
+    await button(foot, '动画时间轴', 'Timeline').click()
+    await page.locator('.page-timeline').waitFor({ state: 'detached' })
+  })
+
+  await check('the agent works on at a poster that is left, and what it did is there on the way back', async () => {
+    await page.getByRole('button', { name: /^(画面|Pages)$/ }).click()
+    const list = page.locator('.folder')
+    const row = (name: string) => list.getByRole('link', { name: new RegExp(`^${name}`) })
+    await row('second').click()
+    await page.waitForFunction("document.querySelector('.folder [aria-current=page]')?.textContent.startsWith('second')")
+    if (await talk.locator('.agent-answer').count()) throw new Error('the conversation about another poster is shown')
+    const field = talk.getByRole('textbox')
+    await field.fill('larger')
+    await field.press('Enter')
+    await page.locator('.page-bar').getByRole('button', { name: /停下，我来改|Stop, I'll do it/ }).waitFor()
+    await page.waitForTimeout(600)
+    await shot('19-foot-at-work')
+    await row('leap').first().click()
+    await talk.getByText(/3pm|trouble/).first().waitFor()
+    if (!(await list.isVisible())) throw new Error('the list is gone after another poster is chosen')
+    await row('second').getByText(/在改|Working/).waitFor({ timeout: 2000 })
+    await shot('20-left')
+    await row('second').getByText(/有新改动|Changed/).waitFor({ timeout: 30_000 })
+    if (onDisk(second).elements[1].size !== 110) throw new Error('the change is not in the file of the poster that was left')
+    if (await page.locator('.agent-marks').count()) throw new Error('the change is marked on another poster')
+    await row('second').click()
+    const card = talk.locator('.agent-row')
+    await card.getByText(/60.*110/).waitFor({ timeout: 10_000 })
+    await shot('21-back')
+    await button(card, '撤回', 'Take back').click()
+    await page.waitForTimeout(900)
+    if (onDisk(second).elements[1].size !== 60) throw new Error('the change made meanwhile cannot be taken back')
+
+    // Left and opened again before it is done.
+    await field.fill('larger once more')
+    await field.press('Enter')
+    await page.locator('.agent-marks').waitFor()
+    await row('leap').first().click()
+    await page.locator('.agent-marks').waitFor({ state: 'detached' })
+    await row('second').click()
+    await page.locator('.agent-marks').waitFor({ timeout: 3000 })
+    await talk.locator('.agent-row').getByText(/60.*110/).last().waitFor({ timeout: 30_000 })
+    await page.waitForTimeout(500)
+    if (onDisk(second).elements[1].size !== 110) throw new Error('the change is not in the file')
+
+    await field.fill('small text larger')
+    await field.press('Enter')
+    await row('leap').first().click()
+    await row('second').getByText(/等你答应|Waits for your yes/).waitFor({ timeout: 30_000 })
+    await shot('22-asks')
+  })
+
+  await check('the first poster comes back though the choice between versions went on after it was left', async () => {
+    const row = (name: string) => page.locator('.folder').getByRole('link', { name: new RegExp(`^${name}`) }).first()
+    await row('leap').click()
+    await talk.locator('.agent-panel__talk').getByText(/trouble/).waitFor()
+    const before = onDisk()
+    const board = page.locator('.versions-board')
+    const open = () => button(talk, '并排看三版', 'Three versions side by side').last().click()
+    await open()
+    await button(board, '用第 1 版', 'Use version 1').click()
+    await page.waitForTimeout(1000)
+    const field = talk.getByRole('textbox')
+    await field.fill('not sent yet')
+    await row('second').click()
+    await page.waitForFunction("document.querySelector('.folder [aria-current=page]')?.textContent.startsWith('second')")
+    await row('leap').click()
+    await talk.locator('.agent-panel__talk').getByText(/trouble/).waitFor()
+    if ((await field.inputValue()) !== 'not sent yet') throw new Error('what was typed is lost')
+    await field.fill('')
+    await open()
+    await button(board, '用第 3 版', 'Use version 3').click()
+    await page.waitForTimeout(1000)
+    if (JSON.stringify(onDisk().elements) === JSON.stringify(before.elements)) throw new Error('the version is not the poster')
+    await button(talk, '撤回', 'Take back').last().click()
+    await page.waitForTimeout(1000)
+    if (JSON.stringify(onDisk().elements) !== JSON.stringify(before.elements)) throw new Error('taking back gives another version and not the poster as it was')
+  })
+
+  await check('of many posters at once a few are worked on, and the others after them', async () => {
+    const row = (name: string) => page.locator('.folder').getByRole('link', { name: new RegExp(`^${name}`) }).first()
+    let [out, most, all] = [0, 0, 0]
+    const agent = (request: { url: () => string; method: () => string }) => request.method() === 'POST' && request.url().includes('/__axis/agent')
+    page.on('request', (request) => agent(request) && ((out += 1), (all += 1), (most = Math.max(most, out))))
+    page.on('requestfinished', (request) => agent(request) && (out -= 1))
+    for (const name of ['v1', 'v2', 'v3', 'v4', 'v5']) {
+      await row(name).click()
+      await page.waitForFunction(`document.querySelector('.folder [aria-current=page]')?.textContent.startsWith('${name}')`)
+      await page.waitForFunction("!document.querySelector('.agent-panel .agent-answer')")
+      await talk.getByRole('textbox').fill('larger')
+      await talk.getByRole('textbox').press('Enter')
+      await talk.locator('.agent-answer').waitFor()
+    }
+    await shot('23-many')
+    const working = page.locator('.folder [data-state="working"]')
+    if ((await working.count()) < 4) throw new Error('the list does not say which are worked on')
+    await page.waitForFunction("!document.querySelector('.folder [data-state=working]')", undefined, { timeout: 60_000 })
+    if (all !== 5 || most > 3) throw new Error(`${all} requests, ${most} at once`)
+    await row('leap').click()
+    await talk.locator('.agent-panel__talk').getByText(/trouble/).waitFor()
   })
 
   await check('a used-up limit says when it ends', async () => {

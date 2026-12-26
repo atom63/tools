@@ -78,5 +78,5 @@ export function WorkRoute() {
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as WorkSearch
   if (!search.path) return <WorkspacePage />
-  return <WorkFilePage key={search.path} path={search.path} onHome={() => navigate({ to: '/' })} />
+  return <WorkFilePage path={search.path} onHome={() => navigate({ to: '/' })} />
 }

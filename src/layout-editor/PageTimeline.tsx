@@ -122,7 +122,7 @@ function curveShape(ease: Ease, kind: SegmentKind) {
 }
 
 /** Runs the playhead; on its own, so that a frame does not draw the timeline again. */
-function Player({ playhead, playing, count, fps, range }: { playhead: Playhead; playing: boolean; count: number; fps: number; range?: LoopRange }) {
+export function Player({ playhead, playing, count, fps, range }: { playhead: Playhead; playing: boolean; count: number; fps: number; range?: LoopRange }) {
   usePlayhead(playing, Math.min(useFrame(playhead), count - 1), count, fps, playhead.seek, range)
   useEffect(() => playhead.keepTo(range), [playhead, range])
   return null

@@ -1,6 +1,6 @@
 import { Button, MediaTile, ScrollArea, SearchField } from '@atom63/ui-react'
 import { PanelLeftClose, Plus, Upload } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { FieldRows } from '../components/fieldRows'
 import { Hint } from '../components/Hint'
 import { PresetCard, type PresetStatus } from '../components/PresetGrid'
@@ -69,10 +69,14 @@ export interface LibraryProps {
   /** Sets the photo of the chosen graphic, or adds the photo where there is none. */
   onPhoto: (key: string) => void
   pages: PageActions
+  /** The posters of the folder the page is a file of, in place of the pages the browser keeps. */
+  folder?: ReactNode
   /** The page was folded from here: it is shown so, not lying open for the hand. */
   onFold: () => void
   /** The tool to bring into view, such as one found by search. */
   tool?: string
+  /** The page's own paper comes before the sheets that lie on it. */
+  paperFirst?: boolean
 }
 
 /** What can go on the page, open beside it until it is closed. */
@@ -100,7 +104,7 @@ export function LibraryPart(props: LibraryProps) {
   const graphic = chosen && isGraphic(chosen) ? chosen : undefined
   return (
     <FieldRows value>
-      {tab === 'pages' ? <PagesPanel id={editor.id} page={page} actions={props.pages} kept={editor.kept} /> : null}
+      {tab === 'pages' ? (props.folder ?? <PagesPanel id={editor.id} page={page} actions={props.pages} kept={editor.kept} />) : null}
       {/* Another graphic, or another tool asked for, starts its section anew. */}
       {tab === 'graphics' ? <GraphicsPanel key={props.tool} {...props} graphic={graphic} /> : null}
       {tab === 'text' ? <TextsPanel onAdd={props.onAdd} /> : null}
@@ -115,8 +119,9 @@ export function LibraryPart(props: LibraryProps) {
       {tab === 'effects' ? <EffectsPanel editor={editor} playhead={props.playhead} /> : null}
       {tab === 'paper' ? (
         <>
+          {props.paperFirst ? <PaperPanel editor={editor} /> : null}
           {finished ? <SheetsPanel editor={editor} onAdded={onSelect} /> : null}
-          <PaperPanel editor={editor} />
+          {props.paperFirst ? null : <PaperPanel editor={editor} />}
           {/* A board has its metal on the front. */}
           {inside.side === 'front' ? <SheetFinishPanel editor={editor} playhead={props.playhead} /> : null}
           <WearPanel editor={editor} />

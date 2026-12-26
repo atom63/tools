@@ -14,14 +14,14 @@ interface AgentPanelProps {
 }
 
 /** What the agent does and did for one request: what it does while it works, then what came of it. */
-function Answer({ turn, talk }: { turn: Turn; talk: AgentTalk }) {
+function Answer({ turn, talk, old }: { turn: Turn; talk: AgentTalk; /** It was there when the conversation was opened: it does not come in once more. */ old: boolean }) {
   const { t, locale } = useI18n()
   const { done, state, steps } = turn
   const running = state === 'running'
   const names = done?.kept.map((id) => t('agent.named', { name: talk.nameOf(id) })) ?? []
   const locked = new Intl.ListFormat(locale, { type: 'conjunction' }).format(names)
   return (
-    <div className="agent-answer">
+    <div className="agent-answer" data-old={old || undefined}>
       {turn.versions?.length ? <VersionsRow turn={turn} talk={talk} /> : running ? <AtWork>{steps.at(-1) ?? t('agent.working')}</AtWork> : null}
       {/* The question about the lock says what was not done. */}
       {running || !turn.said || turn.failure || (names.length && !done?.changed) ? null : <Said text={turn.said} />}
@@ -53,10 +53,14 @@ export function AgentPanel({ talk, chosen }: AgentPanelProps) {
   /** What is sent next asks for three versions. */
   const [three, setThree] = useState(false)
   const say = (text: string) => {
+    talk.setDraft('')
     void (three ? talk.sendVersions : send)(text, chosen)
     // For one request: the next is most often about the version that was chosen.
     setThree(false)
   }
+  /** The last answer that was whole when the conversation was opened. */
+  const [opened] = useState(() => turns.findLast(({ state }) => state !== 'running')?.id ?? 0)
+  const [typed] = useState(talk.draft)
   const viewport = useRef<HTMLDivElement>(null)
   const last = turns.at(-1)
   // An older card folds to a line while the new one opens, which the conversation takes for scrolling up.
@@ -89,7 +93,7 @@ export function AgentPanel({ talk, chosen }: AgentPanelProps) {
                 </ChatMessage>
               ),
               <ChatMessage key={`${turn.id}-said`} from="assistant" label={t('agent.name')} streaming={turn.state === 'running'}>
-                <Answer turn={turn} talk={talk} />
+                <Answer turn={turn} talk={talk} old={turn.id <= opened && turn.state !== 'running'} />
               </ChatMessage>,
             ])}
           </ChatMessageList>
@@ -104,6 +108,8 @@ export function AgentPanel({ talk, chosen }: AgentPanelProps) {
         sendLabel={t('agent.send')}
         stopLabel={t('agent.stop')}
         recallValue={turns.at(-1)?.asked}
+        defaultValue={typed}
+        onValueChange={talk.setDraft}
         onSubmit={say}
         layout="stacked"
         actions={

@@ -1,7 +1,7 @@
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, ScrollArea, toast } from '@atom63/ui-react'
 import { AppView } from '@atom63/ui-react/layout'
 import { ChevronDown, PanelRight, Pin, PinOff, Redo2, Undo2 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Hint } from '../components/Hint'
 import { LoopExport } from '../components/LoopExport'
 import { ToolExportMenu } from '../components/ToolExportMenu'
@@ -16,6 +16,8 @@ import { encodeLoop, videoExportSupported } from '../io/video'
 import { VersionsBoard } from '../layout-editor/AgentVersions'
 import { AgentPanel } from '../layout-editor/AgentPanel'
 import { ContextBar } from '../layout-editor/ContextBar'
+import { PageBar } from '../layout-editor/PageBar'
+import { isPagePart } from '../layout-editor/libraryTabs'
 import { ElementBar } from '../layout-editor/ElementBar'
 import { FloatingPanel } from '../layout-editor/FloatingPanel'
 import { duplicateElement, addElement, addShapes, freeId, isSheet, isText, patchElement, removeElement, setFrame, shiftElement, swapGraphic, patchOverride } from '../layout-editor/document'
@@ -28,7 +30,7 @@ import { INNER_TABS, LIBRARY_TABS, type LibraryTab } from '../layout-editor/libr
 import { isMoving, poseAt, setMove } from '../layout-editor/moves'
 import { Notices } from '../layout-editor/Notices'
 import { PhoneEditor } from '../layout-editor/PhoneEditor'
-import { PageTimeline } from '../layout-editor/PageTimeline'
+import { PageTimeline, Player } from '../layout-editor/PageTimeline'
 import { photoHolder, photoInput, photoRef } from '../layout-editor/photo'
 import type { Uploads } from '../layout-editor/PhotoPicker'
 import { carryPhotos } from '../layout-editor/photoFiles'
@@ -72,8 +74,8 @@ import { frameCount, frameTime, videoSize } from '../tools/timeline'
 /** What the next drawn frame is for: new text, or the chosen element. */
 type Drawing = { kind: 'text' } | { kind: 'move'; id: string }
 
-/** Controls that use these keys themselves: typing, sliders, lists, menus and groups walked with the arrows. The bar at an element leaves them to the element. */
-const OWNS_KEYS = 'input, textarea, select, [contenteditable="true"], [role="slider"], [role="combobox"], [role="listbox"], [role="menu"], [role="dialog"], [role="toolbar"], [role="group"]:not(.element-bar)'
+/** Controls that use these keys themselves: typing, sliders, lists, menus and groups walked with the arrows. The bars at an element and at the foot of the page leave them to the page. */
+const OWNS_KEYS = 'input, textarea, select, [contenteditable="true"], [role="slider"], [role="combobox"], [role="listbox"], [role="menu"], [role="dialog"], [role="toolbar"], [role="group"]:not(.element-bar, .page-bar)'
 const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
 /** Columns and rows of a text frame when a click draws none, and of a picture dropped on the page. */
 const CLICKED = [6, 2] as const
@@ -132,6 +134,8 @@ interface LayoutPageProps {
   initialSelected?: string
   /** The page is a file of the local workspace: it is read and saved there, and exports go beside it. */
   source?: PageSource
+  /** The posters that lie in the folder beside it. */
+  folder?: ReactNode
 }
 
 export function LayoutPage(props: LayoutPageProps) {
@@ -156,7 +160,7 @@ interface EditorProps extends LayoutPageProps {
   onClosed: (closed: boolean) => void
 }
 
-function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: askedTab, onTab, closed, onClosed, compact }: EditorProps) {
+function Editor({ id, tool, preset, seed, sample, initialSelected, source, folder, tab: askedTab, onTab, closed, onClosed, compact }: EditorProps) {
   const { t, tool: localize } = useI18n()
   const elementName = useElementName()
   // Room for the library, the page and the settings side by side: with less, the page would be the smallest of the three.
@@ -171,7 +175,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
   /** The editor is in a sheet that lies on the page. */
   const inSheet = inside.element !== undefined
   const tabs = isFinished(inside) ? LIBRARY_TABS : INNER_TABS
-  const tab = tabs.includes(askedTab) ? askedTab : 'paper'
+  const tab = tabs.includes(askedTab) ? askedTab : source ? 'layers' : 'paper'
   const { pages, nameOf, openNew, openFile: openPageFile, actions: pageActions, dialog: renameDialog } = usePages({ id, page: editor.root })
   const name = source?.name ?? nameOf(id)
   useEffect(() => {
@@ -195,6 +199,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
   const [pinned, setPinned] = useState(false)
   const [details, setDetails] = useState(!!tool && !keptPage(id))
   const [wording, setWording] = useState(false)
+  const [timing, setTiming] = useState(false)
   const [zoomSlot, setZoomSlot] = useState<HTMLElement | null>(null)
   const picker = useRef<HTMLInputElement>(null)
   const [playhead] = useState(createPlayhead)
@@ -636,6 +641,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
       }
     />
   )
+  const timed = !!resolved && page.elements.length > 0 && isFinished(inside)
   const canvas = (
     <LayoutCanvas
       editor={editor}
@@ -718,6 +724,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
     onSelect: select,
     uploads,
     pages: pageActions,
+    folder,
     tool: wanted,
     onAdd: place,
     onDrawing: placeDrawing,
@@ -771,7 +778,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
                   <Redo2 aria-hidden />
                 </Button>
               </Hint>
-              <span className="layout-zoom" ref={setZoomSlot} />
+              {beside ? null : <span className="layout-zoom" ref={setZoomSlot} />}
               <Hint label={t(shown ? 'page.details' : 'page.details.none')}>
                 <Button variant={inspector ? 'secondary' : 'ghost'} tone={inspector ? undefined : 'muted'} size="icon-sm" aria-label={t('page.details')} aria-pressed={!!inspector} disabled={!shown} onClick={() => setDetails(!details)}>
                   <PanelRight aria-hidden />
@@ -782,7 +789,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
           action={exportMenu}
         />
       }
-      rail={<LibraryRail tabs={tabs} tab={open ? tab : undefined} onTab={(next) => (open && next === tab ? onClosed(true) : openTab(next))} />}
+      rail={<LibraryRail tabs={beside ? tabs.filter((item) => !isPagePart(item)) : tabs} tab={open ? tab : undefined} onTab={(next) => (open && next === tab ? onClosed(true) : openTab(next))} />}
       railLabel={t('page.library')}
       railWidth={RAIL_WIDTH}
       // A window with no room for a third column shows the full settings in the library's place.
@@ -809,6 +816,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
       {filePicker}
       <div
         className="editor-canvas layout-stage"
+        data-foot={beside || undefined}
         data-over={over || undefined}
         onDragOver={(event) => {
           if (!draggingFiles(event.dataTransfer) && !carriesItem(event.dataTransfer)) return
@@ -829,10 +837,10 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
           else if (file) void openFile(file)
         }}
       >
-        <ContextBar
+        {beside ? null : <ContextBar
           editor={panels}
           playhead={playhead}
-          element={beside ? undefined : shown}
+          element={shown}
           uploads={uploads}
           pulling={!!selected && pulled === selected}
           onPulling={(on) => setPulled(on ? selected : undefined)}
@@ -843,10 +851,25 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
           onPalettes={() => openTab('palettes')}
           onDuplicate={duplicate}
           onRemove={remove}
-        />
-        <div className="layout-view">
+        />}
+        <div className="layout-view" data-bar={beside || undefined}>
           {canvas}
           {selected ? <Notices editor={editor} id={selected} /> : null}
+          {beside ? (
+            <PageBar
+              library={library}
+              tabs={tabs}
+              guides={guides}
+              onGuides={setGuides}
+              onPlay={moves.length > 0 || (resolved && pageMoves(resolved)) ? () => setPlaying(!playing) : undefined}
+              playing={playing}
+              onTimeline={timed ? () => setTiming(!timing) : undefined}
+              timeline={timing}
+              working={talk.here}
+              onStop={talk.stop}
+              zoom={setZoomSlot}
+            />
+          ) : null}
           {board ? <VersionsBoard turn={board} talk={talk} /> : null}
           {beside && inspector && !pinned && !board ? <FloatingPanel label={t('page.settings')}>{inspector}</FloatingPanel> : null}
           {talk.busy ? null : (
@@ -855,7 +878,8 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
             </p>
           )}
         </div>
-        {resolved && page.elements.length > 0 && isFinished(inside) ? <PageTimeline editor={editor} playhead={playhead} playing={playing} onPlayingChange={setPlaying} selected={selected} onSelect={select} /> : null}
+        {timed && beside && !timing ? <Player playhead={playhead} playing={playing} count={frameCount(resolved.timeline)} fps={resolved.timeline.fps} /> : null}
+        {timed && (!beside || timing) ? <PageTimeline editor={editor} playhead={playhead} playing={playing} onPlayingChange={setPlaying} selected={selected} onSelect={select} /> : null}
       </div>
       <CommandPalette open={searching} onOpenChange={setSearching} items={commands} />
       {renameDialog}

@@ -3,61 +3,14 @@ import { AppView } from '@atom63/ui-react/layout'
 import { useEffect, useRef, useState } from 'react'
 import { TopBar } from '../components/TopBar'
 import { VerdictChoice, VerdictReasons } from '../components/VerdictBar'
-import { drawPagePictures } from '../layout-editor/sheetPictures'
-import { pageCanvas } from '../layout-editor/usePagePicture'
-import { resolvePage } from '../page/resolve'
-import { svgDataUrl } from '../engine/render'
 import { useI18n } from '../i18n/context'
 import { workHref } from '../lib/routes'
 import { tools } from '../tools'
-import { makeToolCanvas } from '../tools/canvas'
-import { RATIO_SIZES } from '../tools/ratios'
 import { configName, listConfigs, onWorkspaceChange, writeVerdict, type WorkspaceEntry } from '../workspace/api'
-import { openWorkspaceConfig, renderStill } from '../workspace/load'
-import { readPageFile } from '../workspace/pageFile'
 import { groupsOf } from '../workspace/families'
 import { markSeen, seenMtime } from '../workspace/seen'
+import { useThumb } from '../workspace/useThumb'
 import type { Verdict } from '../workspace/verdict'
-
-const THUMB_WIDTH = 480
-
-type Thumb = { src: string; missing: boolean } | { error: string }
-
-/** A page's still at thumbnail size, as its export draws it. */
-async function pageThumb(path: string, signal: AbortSignal): Promise<Thumb> {
-  const { page, missing } = await readPageFile(path)
-  const resolved = resolvePage(page, tools)
-  if (!('elements' in resolved)) throw new Error('cannot be drawn')
-  const canvas = await pageCanvas(resolved, await drawPagePictures(resolved, signal), THUMB_WIDTH)
-  return { src: canvas.toDataURL('image/jpeg', 0.8), missing: missing.length > 0 }
-}
-
-async function toolThumb(path: string, signal: AbortSignal): Promise<Thumb> {
-  const opened = await openWorkspaceConfig(path)
-  const full = RATIO_SIZES[opened.ratio]
-  const height = Math.round((THUMB_WIDTH * full.height) / full.width)
-  const still = await renderStill(opened, { canvas: makeToolCanvas(THUMB_WIDTH, height, opened.tool.canvas?.marginRatio ?? 0.08), lane: 2, signal })
-  return { src: svgDataUrl(still.svg), missing: opened.missing.length > 0 }
-}
-
-/** One configuration's still at thumbnail size; re-rendered when the file changes (its `mtime`). */
-function useThumb(entry: WorkspaceEntry): { thumb?: Thumb; of?: number } {
-  const [drawnThumb, setDrawnThumb] = useState<{ thumb?: Thumb; of?: number }>({})
-  useEffect(() => {
-    if (entry.error) return
-    const controller = new AbortController()
-    const setThumb = (thumb: Thumb) => setDrawnThumb({ thumb, of: entry.mtime })
-    ;(entry.page ? pageThumb : toolThumb)(entry.path, controller.signal)
-      .then((drawn) => {
-        if (!controller.signal.aborted) setThumb(drawn)
-      })
-      .catch((caught: unknown) => {
-        if (!controller.signal.aborted) setThumb({ error: caught instanceof Error ? caught.message : String(caught) })
-      })
-    return () => controller.abort()
-  }, [entry.path, entry.mtime, entry.error, entry.page])
-  return entry.error ? { thumb: { error: entry.error } } : drawnThumb
-}
 
 interface TileProps {
   root: string

@@ -332,9 +332,8 @@ function autoTolerance(dist: Float32Array) {
 }
 
 /**
- * The mask of a photo whose subject was cut out beforehand (`ToolImage.cutout`), at the photo's own size: its soft edge puts
- * the contour between two pixels, which the flood below, at the analysis size, cannot. `choke` (px of the cut-out) pulls the
- * edge in further.
+ * The mask of a photo whose subject was cut out beforehand (`ToolImage.cutout`), at the size it is given in: its soft edge puts
+ * the contour between two pixels. `choke` (px of that size) pulls the edge in further.
  */
 export function cutoutMask(cutout: RasterImage, choke = 0): SubjectMask {
   const { width, height, data } = cutout

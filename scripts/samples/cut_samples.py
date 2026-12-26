@@ -24,6 +24,13 @@ GAPS = {
 # The can's lid is as light as the backdrop, so its upper edge is the ellipse measured on the photo: centre x, y, half width, half height.
 LID = (600.4, 330.1, 199.2, 68.7)
 
+# Undersides whose contact shadow the model takes for the subject, as points along the edge on the photo (x, y).
+UNDERSIDES = {
+    "soda-can": [(436, 1233.5), (450, 1239.7), (478, 1250.3), (506, 1257.7), (534, 1262.7), (562, 1265.6), (590, 1267), (618, 1266.9), (646, 1264.7), (674, 1260.9), (702, 1255.1), (730, 1246.6), (758, 1234.1), (770, 1227.5), (782, 1217)],
+    "moka-pot": [(296, 1217), (323, 1235), (357, 1251), (390, 1263), (423, 1271), (457, 1275.5), (490, 1278), (523, 1280), (557, 1280.5), (590, 1278), (623, 1274.5), (657, 1270), (690, 1263.5), (717, 1256), (757, 1235.5), (790, 1216), (801, 1208)],
+    "boombox": [(228, 1077), (928, 1127)],
+}
+
 
 def model_mask(session, image):
     small = np.asarray(image.resize((1024, 1024), Image.LANCZOS)) / 255.0
@@ -60,11 +67,25 @@ def open_gap(photo, alpha, box):
     alpha[box] = np.minimum(alpha[box], keep)
 
 
+def clear(alpha, box, backdrop):
+    """Takes out of a slot what a measure of the photo says is backdrop (0 to 1)."""
+    alpha[box] = np.minimum(alpha[box], 1 - backdrop[box].clip(0, 1))
+
+
 def lid(alpha):
     x, y, half_width, half_height = LID
     rows, columns = np.mgrid[: round(y), : alpha.shape[1]]
     reach = np.hypot((columns - x) / half_width, (rows - y) / half_height)
     alpha[: round(y)] = ((1 - reach) * half_height + 0.5).clip(0, 1)
+
+
+def underside(alpha, points):
+    """Fills down to the edge from 20 px above it, and clears what lies under it."""
+    xs, ys = zip(*points)
+    columns = np.arange(xs[0], xs[-1] + 1)
+    down = np.interp(columns, xs, ys) - np.arange(alpha.shape[0])[:, None]
+    part = alpha[:, columns]
+    alpha[:, columns] = np.where(down < 20, (down + 0.5).clip(0, 1), part)
 
 
 def cut(session, path):
@@ -75,6 +96,13 @@ def cut(session, path):
         alpha = between_hairs(photo, alpha)
     for box in GAPS.get(path.stem, []):
         open_gap(photo, alpha, box)
+    red, green, blue = photo.transpose(2, 0, 1) * 255
+    if path.stem == "tulip":
+        clear(alpha, (slice(405, 520), slice(765, 822)), (np.minimum(green, blue) - 70) / 70)
+    if path.stem == "lantern":
+        clear(alpha, (slice(890, 955), slice(558, 646)), (np.minimum(green, blue) - 90) / 60)
+    if path.stem == "phone-off":
+        clear(alpha, (slice(300, 360), slice(350, 378)), (red - np.maximum(green, blue) - 90) / 60)
     labels, count = nd.label(alpha > 0.3)
     sizes = nd.sum(alpha > 0.3, labels, range(1, count + 1))
     kept = np.isin(labels, 1 + np.flatnonzero(sizes >= 60))
@@ -83,6 +111,8 @@ def cut(session, path):
         alpha = ((nd.gaussian_filter(alpha, 1.5) - 0.5) * 2 + 0.4).clip(0, 1)
     if path.stem == "soda-can":
         lid(alpha)
+    if path.stem in UNDERSIDES:
+        underside(alpha, UNDERSIDES[path.stem])
     return Image.fromarray((alpha * 255).round().astype("uint8"))
 
 

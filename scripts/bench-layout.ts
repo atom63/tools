@@ -445,7 +445,7 @@ for (const tool of tools) {
         const out = tool.run(buildToolRequest(tool, { seed: 1, inputs, parameters: { ...parameters, 'layout.pick': pick }, ratio }))
         ms = performance.now() - started
         svg = out.svg
-        hard('R0 renders', where, Boolean(qa) && !/NaN|undefined/.test(svg), qa ? 'NaN in svg' : 'not a poster render')
+        hard('R0 renders', where, Boolean(qa) && !/NaN|undefined/.test(svg.replace(/data:[^"')]*/g, '')), qa ? 'NaN in svg' : 'not a poster render')
       } catch (error) {
         hard('R0 renders', where, false, error instanceof Error ? error.message : String(error))
         continue
@@ -490,8 +490,11 @@ for (const tool of tools) {
         layoutQa.poster = (value) => {
           small480 = value
         }
+        // The same page made smaller: its margins shrink with it.
+        const { width, content } = buildToolRequest(tool, { seed: 1, ratio }).canvas
+        const small = 480 / width
         try {
-          tool.run(buildToolRequest(tool, { seed: 1, inputs, parameters: { ...parameters, 'layout.pick': pick }, canvas: { ...buildToolRequest(tool, { seed: 1, ratio }).canvas, width: 480, height: 600, content: { x: 0.08 * 480, y: 0.08 * 600, w: 0.84 * 480, h: 0.84 * 600 } } }))
+          tool.run(buildToolRequest(tool, { seed: 1, inputs, parameters: { ...parameters, 'layout.pick': pick }, canvas: { width: 480, height: 600, content: { x: content.x * small, y: content.y * small, w: content.w * small, h: content.h * small } } }))
         } finally {
           layoutQa.poster = undefined
         }

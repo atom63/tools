@@ -41,7 +41,8 @@
 
 .phone-editor__body {
   display: grid;
-  grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr);
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  grid-auto-rows: auto;
   block-size: 100%;
 }
 
@@ -375,4 +376,185 @@
   scrollbar-width: none;
   margin-inline: calc(-1 * var(--a63-spacing-inset));
   padding-inline: var(--a63-spacing-inset);
+}
+
+/* Under the page while its movement is worked on: play, and where the loop is. */
+.phone-loop {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--a63-spacing-tight);
+  padding-inline: --spacing(1) var(--a63-spacing-inset);
+}
+
+.phone-loop__lane {
+  position: relative;
+  block-size: 44px;
+  overflow: hidden;
+  touch-action: none;
+}
+
+.phone-loop__lane::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(50% - 1px);
+  block-size: 2px;
+  border-radius: --theme(--radius-full);
+  background: var(--a63-border-subtle);
+}
+
+.phone-loop__lane:focus-visible,
+.phone-order__bar:focus-visible {
+  outline: 2px solid var(--a63-focus-ring);
+  outline-offset: -2px;
+}
+
+.phone-loop__bar {
+  position: absolute;
+  inset-block-start: calc(50% - --spacing(1));
+  inset-inline-start: var(--at);
+  inline-size: var(--size);
+  block-size: --spacing(2);
+  border-radius: --theme(--radius-full);
+  color: var(--a63-text-secondary);
+  background: currentcolor;
+  opacity: 0.4;
+}
+
+.phone-loop__head {
+  position: absolute;
+  inset-block: --spacing(2);
+  inset-inline-start: min(var(--at), 100% - 2px);
+  inline-size: 2px;
+  border-radius: --theme(--radius-full);
+  color: var(--a63-text-accent);
+  background: currentcolor;
+}
+
+.phone-loop__clock {
+  min-inline-size: 4ch;
+  color: var(--a63-text-secondary);
+  font-family: --theme(--font-mono);
+  font-size: --theme(--text-xs);
+  text-align: end;
+}
+
+.phone-motion__parts {
+  display: flex;
+  inline-size: 100%;
+}
+
+.phone-motion__part {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  padding-inline: 0;
+}
+
+.phone-motion__main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: var(--a63-spacing-item);
+}
+
+/* As tall as the slider that stands here for other curves, so the page keeps its size. */
+.phone-motion__plain {
+  display: flex;
+  align-items: center;
+  min-block-size: 44px;
+  margin: 0;
+  color: var(--a63-text-secondary);
+  font-size: --theme(--text-sm);
+}
+
+.way-sample {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  block-size: 100%;
+  overflow: hidden;
+  color: var(--a63-text-primary);
+  font-size: --theme(--text-xl);
+  font-weight: 600;
+}
+
+.way-sample > .curve-icon {
+  inline-size: --spacing(10);
+  block-size: --spacing(8);
+}
+
+.way-sample > .curve-icon path {
+  stroke-width: 1;
+}
+
+.end-picture {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: var(--a63-spacing-item);
+}
+
+.end-picture__page {
+  color: var(--a63-text-tertiary);
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+
+.end-picture__box {
+  color: var(--a63-text-accent);
+  fill: currentcolor;
+  opacity: 0.6;
+}
+
+.phone-order {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.phone-order__row {
+  display: grid;
+  grid-template-columns: --spacing(24) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--a63-spacing-item);
+}
+
+.phone-order__name {
+  justify-content: flex-start;
+  min-inline-size: 0;
+  padding-inline: 0;
+}
+
+.phone-order__name span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.phone-order__lane {
+  position: relative;
+  block-size: 44px;
+}
+
+.phone-order__bar {
+  position: absolute;
+  inset-block: --spacing(1);
+  inset-inline-start: var(--at);
+  inline-size: var(--size);
+  min-inline-size: --spacing(3);
+  overflow: hidden;
+  border: 0;
+  border-radius: --theme(--radius-sm);
+  padding: 0 --spacing(1.5);
+  color: var(--a63-text-primary);
+  background: var(--a63-surface-control-hover);
+  font-size: --theme(--text-xs);
+  text-align: start;
+  white-space: nowrap;
+  touch-action: none;
 }

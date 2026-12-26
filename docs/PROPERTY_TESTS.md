@@ -127,6 +127,9 @@ The page timeline read as moves (`page-segments.ts`) too: tracks written back fr
 a segment goes where it is put within its room without touching another element, any two presets read back as those and
 move as their curve says, and each curve starts at 0, ends at 1 and never takes a fade back.
 
+Movement as a phone sets it (`phone-motion.ts`) too: what comes in with one tap is in its place at the frame the page rests on, a way in or
+out is the one chosen, an end of a travel is where the hand put it while the other stays, and a page that is stopped has nothing out of sight.
+
 What changes inside a picture (`page-inner.ts`) too: its tracks are written as they were read and met on their keys, never
 leave what the tool takes, never change the still picture, and go along with a copy, a deletion or a change of tool; every
 tool with a number has one press that sets it moving, from the picture as it is.

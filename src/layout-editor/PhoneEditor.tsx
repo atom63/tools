@@ -5,6 +5,11 @@ import {
   ArrowDownToLine,
   ArrowUp,
   ArrowUpToLine,
+  ChartNoAxesGantt,
+  CircleStop,
+  Clock,
+  LogIn,
+  Sun,
   Blend,
   Check,
   ChevronLeft,
@@ -23,6 +28,7 @@ import {
   Palette,
   PanelsTopLeft,
   Pencil,
+  Play,
   Ratio,
   Redo2,
   RefreshCw,
@@ -47,8 +53,10 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { FieldRows } from '../components/fieldRows'
 import { useI18n } from '../i18n/context'
 import { HOME_HREF } from '../lib/routes'
+import { LIGHT_TARGET, setTimeline, shines, sweepLight } from '../page/motion'
 import type { AxisPage, ResolvedElement } from '../page/types'
 import { RATIO_IDS, RATIO_SIZES } from '../tools/ratios'
+import { findTrack, removeTrack } from '../tools/timeline'
 import { AcrylicPanel, AcrylicSheets } from './AcrylicPanel'
 import { moveElement, patchOverride } from './document'
 import { EffectsPanel } from './EffectsPanel'
@@ -61,13 +69,16 @@ import { KindLayerContext, type KindLayer } from './kindLayer'
 import { GraphicsPanel, GridPanel, LibraryPart, PalettesPanel, type LibraryProps } from './Library'
 import { PaperPanel } from './PaperPanel'
 import { PhoneLayers } from './PhoneLayers'
-import { CARD_TOOLS, STEP_TOOLS, STEPS, stepOf, STICKER_TOOLS, toolAfter, toolsFor, type ElementTool, type PageTool, type PhoneTool, type Step } from './phoneSteps'
+import { CurvePart, ElementMotion, LengthPart, LoopBar, OrderPart } from './MotionPanel'
+import { enterAll, partOf, stillPage, travelOf, wayOf, type End, type MotionPart } from './phoneMotion'
+import { CARD_TOOLS, isAct, staysAt, STEP_TOOLS, STEPS, stepOf, STICKER_TOOLS, toolAfter, toolsFor, type Act, type ElementTool, type PageTool, type PhoneTool, type Step } from './phoneSteps'
 import type { Playhead } from './playhead'
 import { regrid } from './regrid'
 import { SeparationPanel } from './SeparationPanel'
 import { elementsOn } from './sheets'
 import { SheetsPanel } from './SheetsPanel'
 import type { LayoutEditor } from './useLayoutEditor'
+import { usePhoneLoop, type PhoneLoop, type Posing } from './usePhoneLoop'
 import { WearPanel } from './WearPanel'
 import { WordsField } from './WordsField'
 
@@ -92,11 +103,22 @@ const PAGE_ICONS: Record<PageTool, LucideIcon> = {
   sheets: PanelsTopLeft,
   stickers: Sticker,
   film: Film,
+  enter: LogIn,
+  sweep: Sun,
+  order: ChartNoAxesGantt,
+  curve: Spline,
+  length: Clock,
+  still: CircleStop,
 }
-const OWN_ICONS: Record<ElementTool, LucideIcon> = { words: Pencil, look: SlidersHorizontal, photos: Images, graphics: RefreshCw, acrylic: SquareStack, finish: Sparkles }
+const OWN_ICONS: Record<ElementTool, LucideIcon> = { words: Pencil, look: SlidersHorizontal, photos: Images, graphics: RefreshCw, acrylic: SquareStack, finish: Sparkles, motion: Play }
 
 interface PhoneEditorProps {
   playhead: Playhead
+  playing: boolean
+  onPlaying: (playing: boolean) => void
+  /** The end of a travel that the fingers on the page set. */
+  posing?: Posing
+  onPosing: (posing: Posing | undefined) => void
   /** The page's name, with its menu. */
   title: ReactNode
   exportMenu: ReactNode
@@ -128,17 +150,20 @@ interface Open {
   before: AxisPage
   /** The settings of the chosen kind are open, a layer over the kinds: the page as it was before them. */
   settings?: AxisPage
+  /** The tool it was opened from, and goes back to. */
+  back?: Open
 }
 
 /**
  * The layout editor on a phone: the page, under it the tools of the step it is at, or of what is chosen on it, and
  * the steps a poster is made in. A tool opens in their place and ends with a cross, which undoes it, or a tick.
  */
-export function PhoneEditor({ playhead, title, exportMenu, canvas, library, element, onSelect, guides, onGuides, opened, wording, onWorded, onUndo, onRedo, onDuplicate, onRemove, children }: PhoneEditorProps) {
+export function PhoneEditor({ playhead, playing, onPlaying, posing, onPosing, title, exportMenu, canvas, library, element, onSelect, guides, onGuides, opened, wording, onWorded, onUndo, onRedo, onDuplicate, onRemove, children }: PhoneEditorProps) {
   const { t } = useI18n()
   const { editor } = library
-  const { root, preview, backTo } = editor
+  const { root, preview, backTo, resolved } = editor
   const chosen = root.elements.find(({ id }) => id === element?.id)
+  const loop = usePhoneLoop({ resolved, playhead, playing, onPlaying, posing, selected: chosen?.id })
   const [step, setStep] = useState<Step>(chosen ? stepOf(chosen) : 'layout')
   // A page a tool was opened on starts at that tool's settings.
   const [open, setOpen] = useState<Open | undefined>(chosen && { tool: 'look', element: chosen.id, before: root })
@@ -147,8 +172,7 @@ export function PhoneEditor({ playhead, title, exportMenu, canvas, library, elem
   const [seen, setSeen] = useState(chosen?.id)
   if (seen !== chosen?.id) {
     setSeen(chosen?.id)
-    // Whoever works on the grid places things on it, so it stays.
-    if (chosen && step !== 'grid') setStep(stepOf(chosen))
+    if (chosen && !staysAt(step)) setStep(stepOf(chosen))
     const next = open && toolAfter(open.tool, chosen, root)
     // What was only just put on the page goes again with the cross.
     const added = open && chosen && !open.before.elements.some(({ id }) => id === chosen.id)
@@ -180,11 +204,68 @@ export function PhoneEditor({ playhead, title, exportMenu, canvas, library, elem
     onGuides(on)
   }
 
-  const start = (tool: PhoneTool) => setOpen({ tool, element: chosen?.id, before: root })
-  /** From the settings of a kind back to the kinds, and from a tool back to the page. */
-  const leave = () => setOpen(open?.settings ? { ...open, settings: undefined } : undefined)
+  /** Which part of the chosen element's movement is open; until a hand says, the one it has. */
+  const [asked, setAsked] = useState<{ id: string; part: MotionPart }>()
+  const [end, setEnd] = useState<End>('from')
+  const part = asked && asked.id === chosen?.id ? asked.part : resolved && chosen ? partOf(resolved.timeline, chosen.id) : 'in'
+  const timeline = resolved?.timeline
+  const moves = !!timeline?.tracks.length
+  const inMotion = open ? open.tool === 'motion' || (STEP_TOOLS.motion as readonly PhoneTool[]).includes(open.tool) : step === 'motion'
+  // The loop is only seen from its own step.
+  const pause = useRef(loop.pause)
+  useEffect(() => {
+    pause.current = loop.pause
+  })
+  useEffect(() => {
+    if (!inMotion) pause.current()
+  }, [inMotion])
+
+  const start = (tool: PhoneTool) => {
+    if (tool === 'motion') {
+      setAsked(undefined)
+      setEnd('from')
+    }
+    loop.pause()
+    setOpen({ tool, element: chosen?.id, before: root })
+  }
+  /** From the settings of a kind back to the kinds, and from a tool back to where it was opened. */
+  const leave = () => setOpen(open?.settings ? { ...open, settings: undefined } : open?.back)
+  function finish() {
+    leave()
+    if (!inMotion || open?.settings || open?.back) return
+    if (moves) loop.play()
+    else loop.pause()
+  }
+  function openMotion(id: string, part?: MotionPart) {
+    setAsked(part && { id, part })
+    if (id === chosen?.id) setOpen({ tool: 'motion', element: id, before: root })
+    else {
+      setOpen({ tool: 'motion', before: root })
+      onSelect(id)
+    }
+  }
+  const sweeps = !!timeline && !!findTrack(timeline, LIGHT_TARGET)
+  function act(what: Act) {
+    if (!resolved || !timeline) return
+    if (what === 'still') {
+      loop.pause()
+      editor.edit((now) => stillPage(now, resolved))
+      return
+    }
+    const next = what === 'enter' ? enterAll(resolved) : sweeps ? removeTrack(timeline, LIGHT_TARGET) : sweepLight(timeline)
+    editor.edit((now) => setTimeline(now, next))
+    if (next.tracks.length) loop.play()
+    else loop.pause()
+  }
+  /** What the curve is looked at on: the movement it was opened from, or the whole loop. */
+  function curveSpan() {
+    if (!timeline || !chosen || !open?.back) return undefined
+    const { a, b } = (part === 'own' ? travelOf(timeline, chosen.id) : wayOf(timeline, chosen.id, part))?.segment ?? {}
+    return a === undefined || b === undefined ? undefined : ([a, b] as const)
+  }
   function giveUp() {
     const before = open?.settings ?? open?.before
+    loop.pause()
     leave()
     if (!before || before === root) return
     if (chosen && !before.elements.some(({ id }) => id === chosen.id)) onSelect(undefined)
@@ -275,6 +356,7 @@ export function PhoneEditor({ playhead, title, exportMenu, canvas, library, elem
             </span>
           </div>
         </div>
+        {inMotion && resolved ? <LoopBar page={resolved} playhead={playhead} loop={loop} selected={chosen?.id} /> : null}
         {/* The setting that matters most for the chosen kind. */}
         <div ref={setSlot} className="phone-main editor-column" />
         {open ? (
@@ -285,7 +367,24 @@ export function PhoneEditor({ playhead, title, exportMenu, canvas, library, elem
               <div key={`${open.tool} ${open.element}`} className="phone-sheet__scroll editor-column library">
                 <FieldRows value>
                   <KindLayerContext value={kinds}>
-                    <ToolPart tool={open.tool} library={library} element={element} playhead={playhead} />
+                    {open.tool === 'motion' && element ? (
+                      <ElementMotion
+                        editor={editor}
+                        loop={loop}
+                        element={element}
+                        part={part}
+                        onPart={(next) => {
+                          loop.pause()
+                          setAsked({ id: element.id, part: next })
+                        }}
+                        end={end}
+                        onEnd={setEnd}
+                        onCurve={() => setOpen({ tool: 'curve', element: open.element, before: root, back: open })}
+                        onPosing={onPosing}
+                      />
+                    ) : (
+                      <ToolPart tool={open.tool} library={library} element={element} playhead={playhead} loop={loop} span={curveSpan()} onMotion={openMotion} />
+                    )}
                   </KindLayerContext>
                 </FieldRows>
               </div>
@@ -295,7 +394,7 @@ export function PhoneEditor({ playhead, title, exportMenu, canvas, library, elem
                 <X aria-hidden />
               </Button>
               <h2>{settling ? t('phone.settings', { name: nameOf(open.tool) }) : nameOf(open.tool)}</h2>
-              <Button variant="ghost" size="icon" aria-label={t('phone.done')} onClick={leave}>
+              <Button variant="ghost" size="icon" aria-label={t('phone.done')} onClick={finish}>
                 <Check aria-hidden />
               </Button>
             </div>
@@ -305,16 +404,25 @@ export function PhoneEditor({ playhead, title, exportMenu, canvas, library, elem
             <div key={chosen?.id ?? step} className="phone-tools" role="group" aria-label={chosen ? t('page.settings') : t('phone.tools')}>
               {chosen ? (
                 <>
-                  {toolsFor(chosen, root).map((tool) => (
+                  {toolsFor(chosen, root, step).map((tool) => (
                     <ToolButton key={tool} icon={OWN_ICONS[tool]} label={t(`phone.own.${tool}`)} onClick={() => start(tool)} />
                   ))}
                   <ToolButton icon={Copy} label={t('page.duplicate')} onClick={onDuplicate} />
                   <ToolButton icon={Trash2} label={t('page.delete')} onClick={onRemove} />
                 </>
               ) : (
-                STEP_TOOLS[step].map((tool) => (
-                  <ToolButton key={tool} icon={PAGE_ICONS[tool]} label={t(`phone.tool.${tool}`)} onClick={() => start(tool)} />
-                ))
+                (STEP_TOOLS[step] as readonly PageTool[]).map((tool) =>
+                  // Only something that shines has a light to move.
+                  tool === 'sweep' && !sweeps && !(resolved && shines(resolved)) ? null : (
+                    <ToolButton
+                      key={tool}
+                      icon={PAGE_ICONS[tool]}
+                      label={t(tool === 'sweep' && sweeps ? 'phone.tool.sweep.stop' : `phone.tool.${tool}`)}
+                      disabled={step === 'motion' && (tool === 'enter' ? !root.elements.length : tool !== 'sweep' && !moves)}
+                      onClick={() => (isAct(tool) ? act(tool) : start(tool))}
+                    />
+                  ),
+                )
               )}
             </div>
             <Tabs
@@ -406,7 +514,7 @@ function LayerTools({ editor: { page, inside, edit }, selected, onDuplicate, onR
   )
 }
 
-function ToolPart({ tool, library, element, playhead }: { tool: PhoneTool; library: LibraryProps; element?: ResolvedElement; playhead: Playhead }) {
+function ToolPart({ tool, library, element, playhead, loop, span, onMotion }: { tool: PhoneTool; library: LibraryProps; element?: ResolvedElement; playhead: Playhead; loop: PhoneLoop; span?: readonly [number, number]; onMotion: (id: string, part?: MotionPart) => void }) {
   const { editor, uploads, onSelect } = library
   switch (tool) {
     case 'words':
@@ -455,6 +563,12 @@ function ToolPart({ tool, library, element, playhead }: { tool: PhoneTool; libra
       return <SheetsPanel editor={editor} onAdded={onSelect} />
     case 'film':
       return <FilmPanel editor={editor} />
+    case 'order':
+      return <OrderPart editor={editor} loop={loop} onOpen={onMotion} />
+    case 'curve':
+      return <CurvePart editor={editor} loop={loop} span={span} />
+    case 'length':
+      return <LengthPart editor={editor} loop={loop} />
     default:
       return null
   }

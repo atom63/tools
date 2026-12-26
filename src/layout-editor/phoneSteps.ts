@@ -5,10 +5,10 @@ import type { AxisPage, PageGridSettings } from '../page/types'
 
 /*
  * The order a poster is made in, as the phone shows it: the paper's size, the grid, words and pictures, what it is
- * printed on, how, what is laid over it, and what is stuck on last. What is chosen has tools of its own.
+ * printed on, how, what is laid over it, and what is stuck on last. Then it can move. What is chosen has tools of its own.
  */
 
-export const STEPS = ['canvas', 'grid', 'layout', 'paper', 'print', 'stack', 'extras'] as const
+export const STEPS = ['canvas', 'grid', 'layout', 'paper', 'print', 'stack', 'extras', 'motion'] as const
 export type Step = (typeof STEPS)[number]
 
 /** What opens for the page, step by step. */
@@ -20,6 +20,7 @@ export const STEP_TOOLS = {
   print: ['sheetFinish', 'effects', 'separation'],
   stack: ['acrylic', 'cards', 'sheets'],
   extras: ['stickers', 'film'],
+  motion: ['enter', 'sweep', 'order', 'curve', 'length', 'still'],
 } as const satisfies Record<Step, readonly string[]>
 
 /** What a grid is set by, in the groups a phone opens one at a time. */
@@ -30,8 +31,16 @@ export const GRID_PARTS = {
 } as const satisfies Record<string, readonly (keyof PageGridSettings)[]>
 export type GridPart = keyof typeof GRID_PARTS
 
+/** What is done with one tap and opens nothing. */
+export const ACTS = ['enter', 'sweep', 'still'] as const satisfies readonly (typeof STEP_TOOLS.motion)[number][]
+export type Act = (typeof ACTS)[number]
+export const isAct = (tool: PageTool): tool is Act => ACTS.some((act) => act === tool)
+
+/** The steps that stay when something is chosen: they are about all that is on the page. */
+export const staysAt = (step: Step) => step === 'grid' || step === 'motion'
+
 /** What opens for the chosen element. */
-export const ELEMENT_TOOLS = ['words', 'look', 'photos', 'graphics', 'acrylic', 'finish'] as const
+export const ELEMENT_TOOLS = ['words', 'look', 'photos', 'graphics', 'acrylic', 'finish', 'motion'] as const
 
 export type PageTool = (typeof STEP_TOOLS)[Step][number]
 export type ElementTool = (typeof ELEMENT_TOOLS)[number]
@@ -51,8 +60,13 @@ export function stepOf(element: PageElement): Step {
   return 'layout'
 }
 
-/** What can be set on an element, the most wanted first. */
-export function toolsFor(element: PageElement, page: Pick<AxisPage, 'elements'>): ElementTool[] {
+/** What can be set on an element, the most wanted first; how it moves is that in the step for it, and the last elsewhere. */
+export function toolsFor(element: PageElement, page: Pick<AxisPage, 'elements'>, step?: Step): ElementTool[] {
+  const own = ownTools(element, page)
+  return step === 'motion' ? ['motion', ...own] : [...own, 'motion']
+}
+
+function ownTools(element: PageElement, page: Pick<AxisPage, 'elements'>): ElementTool[] {
   if (isText(element)) return ['words', 'look', 'finish']
   if (isSheet(element)) return ['look']
   if (isShape(element)) return element.acrylic ? ['acrylic', 'look'] : ['look', 'acrylic', 'finish']

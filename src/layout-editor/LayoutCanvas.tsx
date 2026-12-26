@@ -10,9 +10,9 @@ import { pageShaded } from '../page/effects'
 import { frameRect, type PageGrid, type Rect } from '../page/grid'
 import { FRAME_RANGES, TEXT_RANGES } from '../page/resolve'
 import { Letters, pageWithin } from '../page/letters'
-import { foldAmountAt, lettersTarget, moveLayers, scrambles, type Shift } from '../page/motion'
+import { elementOf, foldAmountAt, lettersTarget, moveLayers, scrambles, type Move, type Shift } from '../page/motion'
 import { backdropSvg, constructSvg, flatShape, layerTransform, splitClips, textTurns, turnColors, type Layer } from '../page/render'
-import type { AxisPage, Frame } from '../page/types'
+import type { AxisPage, Frame, ResolvedPage } from '../page/types'
 import { boxLength, CORNERS, FLAT, type Corners } from '../shape/warp'
 import { TypeDrawer } from '../tools/layout/type/setter'
 import { RATIO_SIZES } from '../tools/ratios'
@@ -21,6 +21,7 @@ import { scaleElement, setFrame } from './document'
 import { EffectsCanvas } from './EffectsCanvas'
 import { catchDrag, drawFrame, freeFrame, growFrame, HANDLES, hits, moveFrame, onGrid, ownFrame, pinch, resizeFrame, scaleBy, shiftBy, turnBack, turnBy, upright, type Caught, type Handle, type Point } from './frames'
 import { canPull, isMoving, setCorners, setMove, setMoves, type Pose } from './moves'
+import { turnWhole } from './phoneMotion'
 import { useFrame, type Playhead } from './playhead'
 import type { LayoutEditor } from './useLayoutEditor'
 import { useFramePictures } from './usePagePictures'
@@ -49,7 +50,14 @@ interface LayoutCanvasProps {
   /** Where the zoom menu goes: the top bar. */
   zoomSlot?: HTMLElement | null
   /** For a finger: a drag moves freely and catches on the margins and the middle, and two fingers turn and scale. Its marks do these two as well. */
-  touch?: { onDuplicate: () => void; onRemove: () => void }
+  touch?: { onDuplicate: () => void; onRemove: () => void; end?: TravelEnd }
+}
+
+/** The end of an element's travel that is up for the hand: only that element moves then, and what the hand does goes to that end. */
+export interface TravelEnd {
+  id: string
+  /** The page with this end there: `resolved` is the same page as it was before. */
+  set: (page: AxisPage, resolved: ResolvedPage, pose: Partial<Pose>) => AxisPage
 }
 
 /** What is on the canvas at a time: the page at `zoom` screen px per canvas px, with this canvas point at the top left. */
@@ -83,7 +91,7 @@ interface Target {
 }
 
 /** `pointers`: whose it is; the others change nothing. */
-type Gesture = { pointers: number[]; from: Point; screen: Point; moved: boolean; base: AxisPage; outside: number; timeline: Timeline; next?: AxisPage } & (
+type Gesture = { pointers: number[]; from: Point; screen: Point; moved: boolean; base: AxisPage; all: ResolvedPage; outside: number; timeline: Timeline; next?: AxisPage } & (
   | { kind: 'move'; target: Target; then?: () => void }
   | { kind: 'turn'; target: Target }
   | { kind: 'resize'; target: Target; handle: Handle }
@@ -164,7 +172,10 @@ const wholeGrid = (grid: PageGrid): Frame => ({ columns: [1, grid.columns], rows
 /** The page as it will be exported, with the hand on it: frames are drawn, moved, stretched and turned here. */
 export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onSelect, guides, drawing, pulling, onDraw, onOpen, empty, zoomSlot, touch }: LayoutCanvasProps) {
   const { t } = useI18n()
-  const { page, resolved, whole, inside, layers: resting, pictures, setDraft, edit, outside } = editor
+  const { page, resolved: all, whole, inside, layers: resting, pictures, setDraft, edit, outside } = editor
+  const end = touch?.end
+  // The others stand in their places meanwhile, wherever the loop is.
+  const resolved = useMemo(() => (all && end ? { ...all, timeline: { ...all.timeline, tracks: all.timeline.tracks.filter(({ target }) => elementOf(target) === end.id) } } : all), [all, end?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   const frame = useFrame(playhead)
   const at = resolved ? Math.min(frame, frameCount(resolved.timeline) - 1) / frameCount(resolved.timeline) : 0
   const layers = useMemo(() => (resolved ? moveLayers(resting, resolved.timeline, at) : resting), [resting, resolved, at])
@@ -262,8 +273,13 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
 
   /** Whether an element lies over the whole page: a finger that only passes over it does not mean to move it. */
   const covers = ({ touch: { x, y, w, h } }: Target) => x <= 0 && y <= 0 && x + w >= canvas.width && y + h >= canvas.height
+  /**
+   * Whether a hand on this property goes to the timeline. A finger has no keys to set: it moves the place an element
+   * rests in, and its movement comes along, unless one end of a travel is what it holds.
+   */
+  const keys = (timeline: Timeline, id: string, move: Move) => (touch ? !!end : isMoving(timeline, id, move))
   /** Whether a hand moves the element. */
-  const loosened = (target: Target) => !target.locked && (target.frame || isMoving(resolved!.timeline, target.id, 'position'))
+  const loosened = (target: Target) => !target.locked && (target.frame || keys(resolved!.timeline, target.id, 'position')) && (!end || end.id === target.id)
 
   /** The element under a point: the nearest ink, then the chosen element's frame, then a picture or lines lying on the whole page. */
   function targetAt(point: Point): Target | undefined {
@@ -289,7 +305,7 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
     if (fingers.current.size > 1) return onSecondFinger(gesture.current)
     if (event.button === 0) onPause()
     const from = canvasPoint(screen)
-    const start = { pointers: [event.pointerId], from, screen, moved: false, base: page, outside, timeline: resolved.timeline }
+    const start = { pointers: [event.pointerId], from, screen, moved: false, base: page, all: all!, outside, timeline: resolved.timeline }
     if (event.button === 1) {
       event.preventDefault()
       gesture.current = { ...start, kind: 'pan', view }
@@ -331,7 +347,7 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
     if (!resolved || fingers.current.size !== 2 || current?.kind === 'draw' || current?.kind === 'pull') return
     const [a, b] = [...fingers.current.values()]
     const pair: [Point, Point] = [canvasPoint(a), canvasPoint(b)]
-    const start = { pointers: [...fingers.current.keys()], from: pair[0], screen: a, moved: true, base: page, outside: current?.outside ?? outside, timeline: resolved.timeline, next: current?.next }
+    const start = { pointers: [...fingers.current.keys()], from: pair[0], screen: a, moved: true, base: page, all: all!, outside: current?.outside ?? outside, timeline: resolved.timeline, next: current?.next }
     const target = chosen && loosened(chosen) && !folded && pair.some((point) => onTarget(chosen, around(chosen.rect, FINGER.miss * px), point)) ? chosen : undefined
     setCaught([])
     gesture.current = target ? { ...start, kind: 'pinch', target, pair, corner: false } : { ...start, kind: 'zoom', view, pair: [a, b] }
@@ -365,17 +381,19 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
       const { id, frame, rotate, zoom, size } = target
       const [first, second] = current.corner ? [pair[0], to] : current.pointers.map((id) => canvasPoint(fingers.current.get(id)!))
       const free = frame && freeFrame(grid, frame)
-      const own = !isMoving(timeline, id, 'scale') && free && !onGrid(free) ? free : undefined
+      const own = !keys(timeline, id, 'scale') && free && !onGrid(free) ? free : undefined
       // Neither the frame nor its words go past what a page takes, or one would grow without the other.
       const least = Math.max(LEAST_SCALE, size ? TEXT_RANGES.size[0] / size : 0)
       const most = own ? Math.min(FRAME_RANGES.w[1] / own.w, FRAME_RANGES.h[1] / own.h, size ? TEXT_RANGES.size[1] / size : Infinity) : Infinity
       const { scale, turn, by } = pinch(pair, [first, second], middleOf(target), rotate, [Math.min(1, least), Math.max(1, most)])
-      const keyed = isMoving(timeline, id, 'position')
+      const keyed = keys(timeline, id, 'position')
       const moves: Partial<Pose> = {}
       if (turn) moves.rotate = upright(rotate + turn)
       if (keyed) moves.position = shiftBy(grid, target.shift, by, true)
-      if (isMoving(timeline, id, 'scale')) moves.scale = Math.round((zoom || 0.01) * scale * 100) / 100
-      let next = setMoves(current.base, timeline, id, moves, at)
+      if (keys(timeline, id, 'scale')) moves.scale = Math.round((zoom || 0.01) * scale * 100) / 100
+      // An element that turns on its way keeps to that: all of it is turned by as much.
+      const along = touch && !end && isMoving(timeline, id, 'rotate')
+      let next = end ? end.set(current.base, current.all, moves) : along ? turnWhole(current.base, timeline, id, turn) : setMoves(current.base, timeline, id, moves, at)
       if (own) next = scaleElement(next, id, growFrame(own, scale, keyed ? { x: 0, y: 0 } : by), size && Math.max(TEXT_RANGES.size[0], Math.floor(size * scale * 10) / 10))
       else if (free && !keyed) next = setFrame(next, id, moveFrame(grid, free, by))
       current.next = next
@@ -406,10 +424,10 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
       const local = turnBack({ x: by.x / (zoom || 1), y: by.y / (zoom || 1) }, rotate)
       const next = corners.map((corner, i) => (i === current.corner ? { x: thousandth(corner.x + local.x / reach.x), y: thousandth(corner.y + local.y / reach.y) } : corner)) as unknown as Corners
       current.next = setCorners(current.base, timeline, id, next, at)
-    } else if (current.kind === 'move' && isMoving(timeline, id, 'position')) {
+    } else if (current.kind === 'move' && keys(timeline, id, 'position')) {
       // A moving element is keyed where it is put; its frame, where it rests, stays.
       const next = shiftBy(grid, shift, by, event.altKey || !!touch)
-      current.next = next.x === shift.x && next.y === shift.y ? undefined : setMove(current.base, timeline, id, 'position', next, at)
+      current.next = next.x === shift.x && next.y === shift.y ? undefined : end ? end.set(current.base, current.all, { position: next }) : setMove(current.base, timeline, id, 'position', next, at)
     } else if (current.kind === 'resize' && isMoving(timeline, id, 'scale')) {
       current.next = setMove(current.base, timeline, id, 'scale', scaleBy(zoom, middle, current.from, to), at)
     } else {
@@ -633,7 +651,7 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
           {drawn ? <FrameBox className="layout-canvas__drawn" rect={frameRect(grid, drawn)} /> : null}
           {caught.map(({ along, at }) => (along === 'x' ? <line key="x" className="layout-canvas__caught" x1={at} y1={0} x2={at} y2={canvas.height} /> : <line key="y" className="layout-canvas__caught" x1={0} y1={at} x2={canvas.width} y2={at} />))}
           {chosen && !drawing && !playing ? <Selection target={chosen} px={px} still={!!touch} pulling={pulling} astray={astray(chosen)} /> : null}
-          {touch && chosen && !drawing && !playing && !editor.dragging && !editor.previewing ? <TouchMarks target={chosen} px={px} view={{ x: view.x, y: view.y, w: size.w * px, h: size.h * px }} still={!loosened(chosen)} /> : null}
+          {touch && chosen && !drawing && !playing && !editor.dragging && !editor.previewing ? <TouchMarks target={chosen} px={px} view={{ x: view.x, y: view.y, w: size.w * px, h: size.h * px }} still={!loosened(chosen)} only={!!end} /> : null}
         </svg>
       ) : null}
       {opening && size.w > 0 ? (
@@ -683,13 +701,17 @@ function FrameBox({ rect, className }: { rect: Rect; className: string }) {
 }
 
 /** Round marks at three corners of what is chosen: take it away, copy it, turn and scale it. Where a corner is out of view, its mark waits at the edge. */
-function TouchMarks({ target, px, view, still }: { target: Target; px: number; view: Rect; still: boolean }) {
+function TouchMarks({ target, px, view, still, only }: { target: Target; px: number; view: Rect; still: boolean; only?: boolean }) {
   const { rect, shift, zoom, rotate } = target
   const centre = { x: centreOf(rect).x + shift.x, y: centreOf(rect).y + shift.y }
   const room = MARK.room * px
   const marks = [
-    { act: 'remove', x: -1, y: -1, Icon: Trash2 },
-    { act: 'duplicate', x: 1, y: -1, Icon: Copy },
+    ...(only
+      ? []
+      : [
+          { act: 'remove', x: -1, y: -1, Icon: Trash2 },
+          { act: 'duplicate', x: 1, y: -1, Icon: Copy },
+        ]),
     ...(still ? [] : [{ act: 'scale', x: 1, y: 1, Icon: RotateCw }]),
   ]
   return (

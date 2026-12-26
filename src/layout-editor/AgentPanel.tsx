@@ -3,6 +3,7 @@ import { Columns3, Lock } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useI18n } from '../i18n/context'
 import { AtWork, ChangeRow, Failure, Left } from './AgentCards'
+import { Said } from './AgentWords'
 import { VersionsRow } from './AgentVersions'
 import type { AgentTalk, Turn } from './useAgentTalk'
 
@@ -23,7 +24,7 @@ function Answer({ turn, talk }: { turn: Turn; talk: AgentTalk }) {
     <div className="agent-answer">
       {turn.versions?.length ? <VersionsRow turn={turn} talk={talk} /> : running ? <AtWork>{steps.at(-1) ?? t('agent.working')}</AtWork> : null}
       {/* The question about the lock says what was not done. */}
-      {running || !turn.said || turn.failure || (names.length && !done?.changed) ? null : <p className="agent-answer__said">{turn.said}</p>}
+      {running || !turn.said || turn.failure || (names.length && !done?.changed) ? null : <Said text={turn.said} />}
       {done?.changed ? <ChangeRow turn={turn} talk={talk} /> : null}
       <Left turn={turn} talk={talk} />
       {!names.length ? null : turn.answer ? (

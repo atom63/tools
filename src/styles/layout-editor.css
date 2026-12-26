@@ -475,6 +475,40 @@
   transform: translate(var(--mark-x), var(--mark-y));
 }
 
+/* A light that runs once about the frame when the agent turns to it. */
+@property --light-at {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes agent-light {
+  from {
+    --light-at: -60deg;
+    opacity: 1;
+  }
+
+  80% {
+    opacity: 1;
+  }
+
+  to {
+    --light-at: 300deg;
+    opacity: 0;
+  }
+}
+
+.agent-marks__light {
+  position: absolute;
+  inset: -3px;
+  padding: 4px;
+  background: conic-gradient(from var(--light-at), transparent 0deg, var(--a63-on-media-foreground) 50deg, transparent 70deg);
+  mask:
+    linear-gradient(currentColor 0 0) content-box exclude,
+    linear-gradient(currentColor 0 0);
+  opacity: 0;
+}
+
 .agent-marks:is([data-phase='read'], [data-phase='check']) .agent-marks__box {
   outline-style: dashed;
 }
@@ -524,6 +558,10 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .agent-marks__light {
+    animation: agent-light var(--motion-agent-light) var(--motion-ui-ease);
+  }
+
   .agent-marks:is([data-phase='read'], [data-phase='edit'], [data-phase='check']) .agent-marks__box {
     transition-duration: var(--a63-motion-duration-normal);
     transition-property: transform, inline-size, block-size;

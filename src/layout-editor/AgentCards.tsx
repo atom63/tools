@@ -3,6 +3,7 @@ import { Clock, SquareSplitHorizontal, TriangleAlert, Undo2, Unplug, type Lucide
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Hint } from '../components/Hint'
 import { useI18n } from '../i18n/context'
+import { Swap } from './AgentWords'
 import { HoldButton } from './HoldButton'
 import { PageThumb } from './PageThumb'
 import { pageChanges } from './pageChanges'
@@ -10,7 +11,7 @@ import type { AgentTalk, Turn } from './useAgentTalk'
 import { useChangeWords } from './useChangeWords'
 
 /** What it does now, and for how long; gone once there is something to see. */
-export function AtWork({ children }: { children: ReactNode }) {
+export function AtWork({ children }: { children: string }) {
   const { t } = useI18n()
   const [seconds, setSeconds] = useState(0)
   useEffect(() => {
@@ -20,7 +21,9 @@ export function AtWork({ children }: { children: ReactNode }) {
   }, [])
   return (
     <p className="agent-work">
-      <span role="status">{children}</span>
+      <span role="status" className="agent-work__step">
+        <Swap text={children} />
+      </span>
       {seconds ? <span className="agent-work__time">{t('agent.seconds', { seconds })}</span> : null}
     </p>
   )

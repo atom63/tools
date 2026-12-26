@@ -3,6 +3,7 @@ import { X } from 'lucide-react'
 import { Hint } from '../components/Hint'
 import { useI18n } from '../i18n/context'
 import { AtWork, TakeBack } from './AgentCards'
+import { Said, Swap } from './AgentWords'
 import { PageThumb } from './PageThumb'
 import { pageChanges } from './pageChanges'
 import { useChangeWords } from './useChangeWords'
@@ -25,7 +26,7 @@ export function VersionsRow({ turn, talk }: VersionsProps) {
   const stands = picked !== undefined && talk.standing(turn) === 'now'
   return (
     <>
-      {turn.state === 'running' ? <AtWork>{t('agent.versions.working')}</AtWork> : <p className="agent-answer__said">{t(!good ? 'agent.versions.none' : stands ? 'agent.versions.picked' : 'agent.versions.ready')}</p>}
+      {turn.state === 'running' ? <AtWork>{t('agent.versions.working')}</AtWork> : <Said key={stands ? 'picked' : 'ready'} text={t(!good ? 'agent.versions.none' : stands ? 'agent.versions.picked' : 'agent.versions.ready')} />}
       {open ? null : (
         <div className="agent-row">
           <Hint label={t('agent.versions.open')}>
@@ -62,21 +63,22 @@ function VersionPicture({ version, number, turn, talk }: VersionsProps & { versi
     same: () => t('agent.version.same'),
     failed: () => [t('agent.version.failed'), version.why].filter(Boolean).join(t('agent.list')),
   }[state]()
-  const picture = <PageThumb page={page ?? before} label={t('agent.version', { number })} side={LARGE} />
   return (
     <li className="versions-board__version" data-state={state}>
-      {state === 'done' && page ? (
-        // eslint-disable-next-line atom63/no-raw-control -- a picture of the whole poster that is pressed; MediaTile crops to its own shapes and stays pressed
-        <button type="button" className="versions-board__picture" aria-label={t('agent.versions.use', { number })} onClick={() => talk.pick(turn, version)}>
-          {picture}
-          <span className="versions-board__use" aria-hidden>
-            {t('agent.versions.this')}
-          </span>
-        </button>
-      ) : (
-        <div className="versions-board__picture">{picture}</div>
-      )}
-      <p className="versions-board__line">{line}</p>
+      <div className="versions-board__picture">
+        <PageThumb page={page ?? before} label={t('agent.version', { number })} side={LARGE} />
+        {state === 'done' && page ? (
+          // eslint-disable-next-line atom63/no-raw-control -- lies over the picture of the whole poster, which is what is pressed; MediaTile crops to its own shapes and stays pressed
+          <button type="button" className="versions-board__pick" aria-label={t('agent.versions.use', { number })} onClick={() => talk.pick(turn, version)}>
+            <span className="versions-board__use" aria-hidden>
+              {t('agent.versions.this')}
+            </span>
+          </button>
+        ) : null}
+      </div>
+      <p className="versions-board__line">
+        <Swap text={line ?? ''} />
+      </p>
     </li>
   )
 }

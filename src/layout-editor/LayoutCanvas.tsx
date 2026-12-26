@@ -616,6 +616,7 @@ function WorkMarks({ work, targets, page, view }: { work: Work; targets: Target[
       {boxes.map(({ x, y, w, h }, index) => (
         // eslint-disable-next-line atom63/no-inline-style -- where the element is on screen, as custom properties
         <span key={done ? `${index} done` : index} className="agent-marks__box" style={{ '--mark-x': `${(x - view.x) * view.zoom}px`, '--mark-y': `${(y - view.y) * view.zoom}px`, '--mark-w': `${w * view.zoom}px`, '--mark-h': `${h * view.zoom}px` } as CSSProperties}>
+          {done ? null : <span key={work.label} className="agent-marks__light" />}
           {index === 0 && !done ? <span className="agent-marks__label">{work.label}</span> : null}
         </span>
       ))}

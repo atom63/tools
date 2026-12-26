@@ -163,6 +163,90 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The one thing that repeats while the agent works: a light over the words. */
+@keyframes agent-sweep {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: 0% 0;
+  }
+}
+
+@keyframes swap-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5lh);
+  }
+}
+
+@keyframes swap-out {
+  to {
+    opacity: 0;
+    transform: translateY(-0.5lh);
+  }
+}
+
+@keyframes agent-word {
+  from {
+    opacity: 0;
+  }
+}
+
+.swap {
+  display: inline-grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.swap > * {
+  grid-area: 1 / 1;
+}
+
+.swap__was {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .agent-work__step .swap__now,
+  .agent-work__step .swap__was {
+    background: linear-gradient(90deg, var(--a63-text-secondary) 40%, var(--a63-text-primary) 50%, var(--a63-text-secondary) 60%) 0 0 / 300% 100%;
+    background-clip: text;
+    color: transparent;
+    animation: agent-sweep var(--motion-agent-sweep) linear infinite;
+  }
+
+  .swap .swap__was {
+    visibility: visible;
+    animation: swap-out var(--motion-ui-panel) var(--motion-ui-ease) forwards;
+  }
+
+  .swap .swap__now--new {
+    animation: swap-in var(--motion-ui-panel) var(--motion-ui-ease);
+  }
+
+  .agent-work__step .swap__now--new {
+    animation:
+      swap-in var(--motion-ui-panel) var(--motion-ui-ease),
+      agent-sweep var(--motion-agent-sweep) linear infinite;
+  }
+
+  .agent-answer__word {
+    animation: agent-word var(--motion-ui-panel) var(--motion-ui-ease) backwards;
+    animation-delay: calc(var(--index) / var(--count) * var(--motion-agent-words));
+  }
+
+  .agent-row {
+    animation: swap-in var(--motion-ui-panel) var(--motion-ui-ease) backwards;
+  }
+
+  /* A change's row comes once its sentence is there. */
+  .agent-answer__said ~ .agent-row,
+  .agent-answer__said ~ * > .agent-row {
+    animation-delay: var(--motion-agent-words);
+  }
+}
+
 /* What came of it: a small picture, a few words, the way back. */
 .agent-row {
   display: flex;
@@ -424,11 +508,6 @@
 
 .versions-board__picture {
   position: relative;
-  display: block;
-  border: 0;
-  border-radius: --theme(--radius-sm);
-  padding: 0;
-  background: none;
 }
 
 /* Under the picture stay two lines of words, above it as much, so the pictures stand in the middle. */
@@ -438,16 +517,22 @@
   max-block-size: calc(100cqb - 2 * --spacing(16));
 }
 
-button.versions-board__picture {
+.versions-board__pick {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  border-radius: --theme(--radius-sm);
+  padding: 0;
+  background: none;
   cursor: pointer;
 }
 
-button.versions-board__picture:hover {
+.versions-board__pick:hover {
   outline: 2px solid var(--a63-text-primary);
   outline-offset: 4px;
 }
 
-button.versions-board__picture:focus-visible {
+.versions-board__pick:focus-visible {
   outline: 2px solid var(--a63-focus-ring);
   outline-offset: 4px;
 }
@@ -467,7 +552,7 @@ button.versions-board__picture:focus-visible {
   transform: translateX(-50%);
 }
 
-.versions-board__picture:is(:hover, :focus-visible) > .versions-board__use {
+.versions-board__pick:is(:hover, :focus-visible) > .versions-board__use {
   opacity: 1;
 }
 
@@ -485,14 +570,28 @@ button.versions-board__picture:focus-visible {
   color: var(--a63-text-primary);
 }
 
-/* A version at work shows what it has so far, which is not yet what it will be. */
-.versions-board__version:not([data-state='done']) .page-thumb {
+/* A version at work shows what it has so far, which is not yet what it will be; a finished one brightens with its own drawing. */
+.versions-board__version:not([data-state='done']) .page-thumb,
+.versions-board__version .page-thumb[data-late] {
   opacity: 0.5;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .versions-board__use,
   .versions-board__version .page-thumb {
-    transition: opacity var(--a63-motion-duration-normal) var(--a63-motion-ease-standard);
+    transition: opacity var(--motion-ui-panel) var(--motion-ui-ease);
+  }
+
+  /* The three places stand at once, one after the other; each picture brightens when it is done. */
+  .versions-board__version {
+    animation: swap-in var(--motion-ui-panel) var(--motion-ui-ease) backwards;
+  }
+
+  .versions-board__version:nth-child(2) {
+    animation-delay: var(--motion-agent-stagger);
+  }
+
+  .versions-board__version:nth-child(3) {
+    animation-delay: calc(2 * var(--motion-agent-stagger));
   }
 }

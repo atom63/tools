@@ -25,18 +25,22 @@ for (const [index, text] of REQUESTS.entries()) {
   const events: AgentEvent[] = []
   const began = Date.now()
   let first: number | undefined
+  // When each thing the canvas can show became known, in ms.
+  const timeline: string[] = []
   await changePage(
     page,
     { text, session },
     (event) => {
       first ??= Date.now() - began
       events.push(event)
+      const on = event.kind === 'step' && event.on ? ` ${[...event.on.elements, ...event.on.fields].join('+') || 'new'}` : ''
+      timeline.push(`${Date.now() - began} ${event.kind === 'step' ? event.step : event.kind}${on}`)
     },
     new AbortController().signal,
   )
   const last = events.at(-1)
   if (last?.kind === 'done') session = last.session
   copyFileSync(page, join(out, `${name}-${index + 1}.axis.json`))
-  console.log(JSON.stringify({ name, text, first, steps: events.flatMap((event) => (event.kind === 'step' ? [event.step] : [])), said: events.findLast((event) => event.kind === 'say')?.text, last, bytes: readFileSync(page).length }))
+  console.log(JSON.stringify({ name, text, first, timeline, said: events.findLast((event) => event.kind === 'say')?.text, last, bytes: readFileSync(page).length }))
 }
 rmSync(folder, { recursive: true, force: true })

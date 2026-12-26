@@ -41,7 +41,7 @@
 
 .phone-editor__body {
   display: grid;
-  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+  grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr);
   block-size: 100%;
 }
 
@@ -329,7 +329,43 @@
   display: none;
 }
 
-/* Kinds to choose from stand in one row, so that the settings of the chosen one are in sight under them. */
+/* While only kinds are on show, the page gets the room. */
+.phone-tool-sheet .parameter-panel:has(> .parameter-list > .library-grid--kinds:last-child) {
+  margin-block-end: var(--a63-spacing-group);
+}
+
+/* Under the page, over the kinds: the setting that matters most for the chosen one. */
+.phone-main {
+  padding: 0 var(--a63-spacing-inset) var(--a63-spacing-item);
+}
+
+.phone-main:empty {
+  display: none;
+}
+
+/* The chosen kind has settings of its own, a tap away. */
+.kind-tile {
+  position: relative;
+  display: block;
+  block-size: 100%;
+}
+
+.kind-tile__more {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  background: var(--a63-on-media-surface);
+  color: var(--a63-on-media-foreground);
+}
+
+.kind-tile__more > svg {
+  inline-size: --spacing(6);
+  block-size: --spacing(6);
+}
+
+/* Kinds to choose from stand in one row. */
 .phone-tool-sheet .library-grid--kinds {
   grid-template-columns: none;
   grid-auto-columns: --spacing(18);

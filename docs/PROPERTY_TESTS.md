@@ -107,7 +107,7 @@ Old files with type (`typed-config.ts`): over every tool, size, palette and gene
 its picture opens as a page without a complaint, with the picture as one element, every word kept and each inside its
 frame. While it was written it found a two-character title set taller than its frame.
 
-The page timeline (`page-motion.ts`) too: a timeline is written as it was read and meets every key on its frame, what
+The page timeline (`page-motion.ts`) too: a timeline is written as it was read, a key set with its button is taken off with it, and meets every key on its frame, what
 moves between the same two keys is equally far along at every frame (the project's motion rule), elements entering in
 turn take equally long and all rest at once at every length, and a hand on a moving property sets a key without touching
 the layout, also when it sets several at once.

@@ -262,14 +262,43 @@ try {
   for (const part of ['fill', 'grip']) if ((await page.locator(`#layout-bleed .value-track__${part}`).evaluate((node) => getComputedStyle(node).opacity)) !== '1') throw new Error(`the slider's ${part} should show without a hover`)
   await giveUp.tap()
 
-  // What a kind of finish can be set to is in sight as soon as it is chosen.
+  // The kinds of a finish and its settings are two layers: the light stands under the page, a second tap opens the rest.
   await step('印刷').tap()
   await tool('整张工艺').tap()
-  await open.locator('.library-grid--kinds button').nth(2).tap()
+  const kinds = open.locator('.library-grid--kinds')
+  const chosenKind = kinds.locator('[aria-pressed="true"]')
+  await kinds.locator('button').nth(2).tap()
+  await page.locator('.phone-main #layout-light').waitFor()
   const setting = open.locator('#layout-sheet-pattern')
+  if (await setting.count()) throw new Error('the settings of a kind should wait for a second tap')
+  await chosenKind.tap()
   await setting.waitFor()
   const [scroll, row] = [await boxOf('.phone-tool-sheet .phone-sheet__scroll'), (await setting.boundingBox())!]
   if (row.y + row.height > scroll.y + scroll.height) throw new Error('the pattern of the holographic board should be in sight')
+  if (await kinds.isVisible()) throw new Error('the kinds should make room for the settings')
+  await noSidewaysScroll('settings of a kind')
+  await phoneType('settings of a kind')
+  // What moves without a timeline to see it on says so, and a tap on that stops it. Nothing else has a key to press.
+  const light = open.locator('.control-row', { has: page.locator('#layout-light') })
+  const key = light.locator('.key-button')
+  if (await key.count()) throw new Error('a phone has no playhead to set a key at')
+  await open.getByRole('button', { name: '让光扫过去' }).tap()
+  await key.tap()
+  await key.waitFor({ state: 'detached' })
+  await open.getByRole('button', { name: '让光扫过去' }).waitFor()
+  // The cross gives up the settings alone, and then the kind.
+  await giveUp.tap()
+  await kinds.waitFor()
+  if ((await chosenKind.innerText()).trim() !== '镭射卡纸') throw new Error('the cross of the settings should keep the kind')
+  await chosenKind.tap()
+  await setting.waitFor()
+  await done.tap()
+  await kinds.waitFor()
+  // A step back that takes the kind away takes its settings along.
+  await chosenKind.tap()
+  await setting.waitFor()
+  await undo.tap()
+  await kinds.waitFor()
   await giveUp.tap()
 
   // Every tool of every step opens, fits and ends.

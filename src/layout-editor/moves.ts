@@ -1,5 +1,5 @@
 import { FLAT, type Corners } from '../shape/warp'
-import { CORNER_RANGE, cornersAt, cornersTarget, formatCorners, innerParameters, innerRange, innerTarget, MOVE_RANGES, formatShift, moveTarget, movesAt, setTimeline, type Inner, type Move, type Shift } from '../page/motion'
+import { CORNER_RANGE, cornersAt, cornersTarget, formatCorners, innerParameters, innerRange, innerTarget, MOVE_RANGES, formatShift, moveTarget, movesAt, setTimeline, takeKey, type Inner, type Move, type Shift } from '../page/motion'
 import type { AxisPage, ResolvedElement, ResolvedPage } from '../page/types'
 import { addTrack, findTrack, loopKeys, removeTrack, setKey, timelineEase, type Timeline } from '../tools/timeline'
 import { patchOverride } from './document'
@@ -33,6 +33,14 @@ const keyValue = (move: Move, value: Shift | number) =>
 /** A key for a property at t, with a track for it when it had none. */
 export function keyMove<M extends Move>(page: AxisPage, timeline: Timeline, id: string, move: M, value: Pose[M], t: number): AxisPage {
   return setTimeline(page, setKey(timeline, moveTarget(id, move), t, keyValue(move, value as Shift | number)))
+}
+
+/** Takes the key at t off. A property the layout has a place for rests there where the last key held it. */
+export function unkeyMove<M extends Move>(page: AxisPage, timeline: Timeline, id: string, move: M, value: Pose[M], t: number): AxisPage {
+  const target = moveTarget(id, move)
+  // A key may go round several times; the layout's angle is within one turn.
+  const kept = (move === 'rotate' ? (value as number) % 360 : value) as Pose[M]
+  return takeKey(page, timeline, target, t, (rest) => (move === 'rotate' || move === 'opacity' ? setMove(rest, removeTrack(timeline, target), id, move, kept, t) : rest))
 }
 
 /** Sets a property where it lives. The layout has no place for a distance or a scale, so those two always go to a key. */

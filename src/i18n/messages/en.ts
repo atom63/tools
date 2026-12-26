@@ -49,6 +49,8 @@ export const en: Messages = {
   'phone.compare': 'Hold to see the page as it was opened',
   'phone.cancel': 'Undo this step',
   'phone.done': 'Done',
+  'phone.settings': '{name} settings',
+  'phone.settings.open': 'Tap again for its settings',
   'phone.steps': 'Steps',
   'phone.tools': 'Tools of this step',
   'phone.layers.top': 'To front',
@@ -181,6 +183,8 @@ export const en: Messages = {
   'ease.strength.expo': 'Expo',
 
   'key.animate': 'Animate {label}',
+  'key.still': 'Stop animating {label}',
+  'key.remove': 'Remove the {label} keyframe',
   'key.keyframe': 'Keyframe {label} at playhead',
 
   'camera.position': 'Camera position',
@@ -732,6 +736,7 @@ export const en: Messages = {
   'page.sheetFinish.svg': 'The sheet finish is in the PNG and the video. The SVG stays vector, without it.',
   'page.light': 'Light',
   'page.light.loop': 'Sweep the light',
+  'page.light.stop': 'Stop the light',
   'page.shape': 'Shape',
   'page.shape.circle': 'Circle',
   'page.shape.half': 'Half circle',
@@ -769,6 +774,7 @@ export const en: Messages = {
   'page.fold.remove': 'Remove fold {n}',
   'page.fold.add': 'Add a fold',
   'page.fold.loop': 'Open and close',
+  'page.fold.still': 'Stop opening and closing',
   'page.fold.note': 'The sheet lies open while an element is chosen, so you can edit it. Folds are in the PNG and the video. The SVG is the open sheet.',
   'page.fold.unsupported': 'This browser has no WebGL 2, so it cannot draw folds.',
   'page.overprint': 'Overprint',

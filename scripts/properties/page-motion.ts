@@ -1,11 +1,11 @@
 import { CURVES } from '../../src/motion/curves'
 import { duplicateElement, removeElement } from '../../src/layout-editor/document'
-import { keyMove, poseAt, setMove, setMoves } from '../../src/layout-editor/moves'
+import { keyMove, poseAt, setMove, setMoves, unkeyMove } from '../../src/layout-editor/moves'
 import { enterInTurn, MOVE_RANGES, MOVES, moveTarget, movesAt, parseTarget, setTimeline, writeTimeline } from '../../src/page/motion'
 import { resolvePage } from '../../src/page/resolve'
 import type { AxisPage, PageTimeline, ResolvedPage } from '../../src/page/types'
 import { tools } from '../../src/tools'
-import { emptyTimeline, frameCount, frameTime, setSeconds, snapTime, TIMELINE_SECONDS } from '../../src/tools/timeline'
+import { emptyTimeline, frameCount, frameTime, keyAt, setSeconds, snapTime, TIMELINE_SECONDS } from '../../src/tools/timeline'
 import { assert, fc, holds, type Property } from './harness'
 
 export const IDS = ['a', 'b-2', 'c']
@@ -135,6 +135,25 @@ export const properties: Property[] = [
         assert(!JSON.stringify(gone.timeline ?? '').includes(`"${id}.`), 'a deleted element left its tracks')
         read(setTimeline(page, setSeconds(before.timeline, seconds)))
       }, { examples: [SPRING_OUT_OF_RANGE] }),
+  },
+  {
+    name: 'page motion: a keyframe button pressed twice leaves the page as it was, and a last key taken off moves nothing it need not',
+    fix: 'a key could be set with its button and not taken off again',
+    check: () =>
+      holds(fc.record({ timeline: timelines, id: fc.constantFrom(...IDS), move: fc.constantFrom(...MOVES), frame: fc.integer({ min: 0, max: 59 }) }), 500, ({ timeline, id, move, frame }) => {
+        const page: AxisPage = { ...still, timeline: writeTimeline(read({ ...still, timeline }).timeline) }
+        const { timeline: before } = read(page)
+        const t = frame / 60
+        const value = poseAt(read(page), id, t)[move]
+        const target = moveTarget(id, move)
+        const free = !keyAt(before, target, t)
+        const keyed = keyMove(page, before, id, move, value, t)
+        const back = unkeyMove(keyed, read(keyed).timeline, id, move, value, t)
+        assert(!keyAt(read(back).timeline, target, t), 'the key is still there')
+        if (free) assert(same(read(back).timeline.tracks, before.tracks), 'other keys changed')
+        const rests = !read(back).timeline.tracks.some((track) => track.target === target)
+        if (rests && (move === 'rotate' || move === 'opacity')) assert(near(((poseAt(read(back), id, t)[move] as number) - (value as number)) % 360, 0), 'the element jumped as it came to rest')
+      }),
   },
   {
     name: 'page motion: several values set by one hand are all there at the playhead',

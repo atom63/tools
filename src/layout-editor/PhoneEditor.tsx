@@ -43,7 +43,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react'
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { FieldRows } from '../components/fieldRows'
 import { useI18n } from '../i18n/context'
 import { HOME_HREF } from '../lib/routes'
@@ -57,6 +57,7 @@ import { FinishPanel, SheetFinishPanel } from './FinishPanel'
 import { FoldPanel } from './FoldPanel'
 import { GeneratePanel } from './GeneratePanel'
 import { LookPanel } from './Inspector'
+import { KindLayerContext, type KindLayer } from './kindLayer'
 import { GraphicsPanel, GridPanel, LibraryPart, PalettesPanel, type LibraryProps } from './Library'
 import { PaperPanel } from './PaperPanel'
 import { PhoneLayers } from './PhoneLayers'
@@ -125,6 +126,8 @@ interface Open {
   tool: PhoneTool
   element?: string
   before: AxisPage
+  /** The settings of the chosen kind are open, a layer over the kinds: the page as it was before them. */
+  settings?: AxisPage
 }
 
 /**
@@ -178,13 +181,27 @@ export function PhoneEditor({ playhead, title, exportMenu, canvas, library, elem
   }
 
   const start = (tool: PhoneTool) => setOpen({ tool, element: chosen?.id, before: root })
+  /** From the settings of a kind back to the kinds, and from a tool back to the page. */
+  const leave = () => setOpen(open?.settings ? { ...open, settings: undefined } : undefined)
   function giveUp() {
-    const before = open?.before
-    setOpen(undefined)
+    const before = open?.settings ?? open?.before
+    leave()
     if (!before || before === root) return
     if (chosen && !before.elements.some(({ id }) => id === chosen.id)) onSelect(undefined)
     backTo(before)
   }
+
+  const settling = !!open?.settings
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
+  const kinds = useMemo<KindLayer>(
+    () => ({
+      at: settling ? 'settings' : 'kinds',
+      open: () => setOpen((now) => now && { ...now, settings: root }),
+      close: () => setOpen((now) => now && { ...now, settings: undefined }),
+      slot,
+    }),
+    [settling, slot, root],
+  )
 
   const nameOf = (tool: PhoneTool) => (tool === 'layers' ? t('page.layers') : open?.element && tool in OWN_ICONS ? t(`phone.own.${tool as ElementTool}`) : t(`phone.tool.${tool as PageTool}`))
   const layering = open?.tool === 'layers'
@@ -244,14 +261,18 @@ export function PhoneEditor({ playhead, title, exportMenu, canvas, library, elem
             </span>
           </div>
         </div>
+        {/* The setting that matters most for the chosen kind. */}
+        <div ref={setSlot} className="phone-main editor-column" />
         {open ? (
-          <section className="phone-tool-sheet" aria-label={nameOf(open.tool)} data-a63-ground="base">
+          <section className="phone-tool-sheet" aria-label={settling ? t('phone.settings', { name: nameOf(open.tool) }) : nameOf(open.tool)} data-a63-ground="base">
             {layering ? (
               <LayerTools editor={editor} selected={chosen?.id} onDuplicate={onDuplicate} onRemove={onRemove} />
             ) : (
               <div key={`${open.tool} ${open.element}`} className="phone-sheet__scroll editor-column library">
                 <FieldRows value>
-                  <ToolPart tool={open.tool} library={library} element={element} playhead={playhead} />
+                  <KindLayerContext value={kinds}>
+                    <ToolPart tool={open.tool} library={library} element={element} playhead={playhead} />
+                  </KindLayerContext>
                 </FieldRows>
               </div>
             )}
@@ -259,8 +280,8 @@ export function PhoneEditor({ playhead, title, exportMenu, canvas, library, elem
               <Button variant="ghost" tone="muted" size="icon" aria-label={t('phone.cancel')} onClick={giveUp}>
                 <X aria-hidden />
               </Button>
-              <h2>{nameOf(open.tool)}</h2>
-              <Button variant="ghost" size="icon" aria-label={t('phone.done')} onClick={() => setOpen(undefined)}>
+              <h2>{settling ? t('phone.settings', { name: nameOf(open.tool) }) : nameOf(open.tool)}</h2>
+              <Button variant="ghost" size="icon" aria-label={t('phone.done')} onClick={leave}>
                 <Check aria-hidden />
               </Button>
             </div>

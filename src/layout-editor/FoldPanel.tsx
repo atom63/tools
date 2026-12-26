@@ -1,14 +1,16 @@
 import { Button } from '@atom63/ui-react'
-import { Plus, RefreshCcw, Trash2 } from 'lucide-react'
+import { CircleStop, Plus, RefreshCcw, Trash2 } from 'lucide-react'
 import { ControlRow } from '../components/ControlRow'
 import { SelectField, SliderField, SwitchField } from '../components/fields'
 import { KeyButton } from '../components/KeyButton'
 import { effectsSupported } from '../effects/browser'
 import { FOLD_AMOUNT, FOLD_GROUND, FOLD_THICKNESS, foldRanges, nextFold, type FoldValues } from '../fold/fold'
+import { useCompact } from '../hooks/useCompact'
 import { useI18n } from '../i18n/context'
-import { dropLostTracks, foldAmountAt, FOLD_TARGET, openAndClose, setTimeline } from '../page/motion'
+import { dropLostTracks, foldAmountAt, FOLD_TARGET, holdStill, openAndClose, setTimeline, takeKey } from '../page/motion'
+import type { AxisPage } from '../page/types'
 import { RATIO_SIZES } from '../tools/ratios'
-import { findTrack, frameCount, setKey, snapTime } from '../tools/timeline'
+import { findTrack, frameCount, keyState, removeTrack, setKey, snapTime } from '../tools/timeline'
 import { without } from './document'
 import { useFrame, type Playhead } from './playhead'
 import { Action, NumberInput, Section } from './rows'
@@ -26,6 +28,7 @@ interface FoldPanelProps {
 /** The page as a thin pleated sheet: how far it is closed, how thin it is, what it lies on, and where it folds. */
 export function FoldPanel({ editor: { resolved, edit, inside }, playhead, onFold }: FoldPanelProps) {
   const { t } = useI18n()
+  const compact = useCompact()
   const frame = useFrame(playhead)
   if (!resolved) return null
   const { fold, timeline, canvas, mono } = resolved
@@ -55,6 +58,13 @@ export function FoldPanel({ editor: { resolved, edit, inside }, playhead, onFold
     onFold()
     edit((now) => setTimeline(now, setKey(timeline, FOLD_TARGET, at, value)), `fold:key:${at}`)
   }
+  const state = keyState(timeline, FOLD_TARGET, at)
+  const take = () => {
+    onFold()
+    const seen = (rest: AxisPage) => ({ ...rest, fold: { ...fold, amount } })
+    edit((now) => (compact ? holdStill(now, timeline, FOLD_TARGET, seen) : takeKey(now, timeline, FOLD_TARGET, at, seen)))
+  }
+  const moving = !!track && track.keys.length > 1
   const another = nextFold(fold.lines, height)
   const line = (index: number, patch: Partial<FoldValues['lines'][number]>, touched: string) => set({ ...fold, lines: fold.lines.map((item, i) => (i === index ? { ...item, ...patch } : item)) }, `${index}:${touched}`)
   const ground = Object.entries(GROUNDS).find(([, hex]) => hex === fold.ground.toLowerCase())?.[0] ?? fold.ground
@@ -69,7 +79,7 @@ export function FoldPanel({ editor: { resolved, edit, inside }, playhead, onFold
         value={amount}
         home={FOLD_AMOUNT.value}
         format={(value) => `${Math.round(value * 100)}%`}
-        action={lies ? undefined : <KeyButton label={t('page.fold.amount')} state={!track ? 'none' : track.keys.some((item) => Math.abs(item.t - at) < 1e-6) ? 'keyed' : 'animated'} onClick={() => key(amount)} />}
+        action={lies ? undefined : <KeyButton label={t('page.fold.amount')} state={state} onClick={() => (state === 'keyed' || compact ? take() : key(amount))} />}
         onChange={(value) => (track && !track.muted ? key(value) : set({ ...fold, amount: value }, 'amount'))}
       />
       <SliderField id="layout-fold-thickness" label={t('page.fold.thickness')} name={t('page.fold.thickness')} {...FOLD_THICKNESS} value={fold.thickness} home={FOLD_THICKNESS.value} format={(value) => `${Math.round(value * 100)}%`} onChange={(thickness) => set({ ...fold, thickness }, 'thickness')} />
@@ -109,11 +119,11 @@ export function FoldPanel({ editor: { resolved, edit, inside }, playhead, onFold
           size="sm"
           onClick={() => {
             onFold()
-            edit((now) => setTimeline(now, openAndClose(timeline)))
+            edit((now) => setTimeline(now, moving ? removeTrack(timeline, FOLD_TARGET) : openAndClose(timeline)))
           }}
         >
-          <RefreshCcw aria-hidden />
-          {t('page.fold.loop')}
+          {moving ? <CircleStop aria-hidden /> : <RefreshCcw aria-hidden />}
+          {t(moving ? 'page.fold.still' : 'page.fold.loop')}
         </Button>
         )}
       </div>

@@ -51,6 +51,8 @@ export const zh = {
   'phone.compare': '按住看打开时的样子',
   'phone.cancel': '放弃这一步',
   'phone.done': '完成',
+  'phone.settings': '{name}参数',
+  'phone.settings.open': '再点一次调参数',
   'phone.steps': '制作步骤',
   'phone.tools': '这一步的工具',
   'phone.layers.top': '到最上',
@@ -183,6 +185,8 @@ export const zh = {
   'ease.strength.expo': 'Expo',
 
   'key.animate': '给{label}打关键帧',
+  'key.still': '让{label}不再动',
+  'key.remove': '取消{label}的关键帧',
   'key.keyframe': '在播放头给{label}打关键帧',
 
   'camera.position': '镜头位置',
@@ -734,6 +738,7 @@ export const zh = {
   'page.sheetFinish.svg': '整张工艺只在 PNG 和视频里，SVG 导出的是没有它的矢量版。',
   'page.light': '光源',
   'page.light.loop': '让光扫过去',
+  'page.light.stop': '让光停下',
   'page.shape': '形状',
   'page.shape.circle': '圆',
   'page.shape.half': '半圆',
@@ -771,6 +776,7 @@ export const zh = {
   'page.fold.remove': '删除折线 {n}',
   'page.fold.add': '加一道折',
   'page.fold.loop': '做成开合动画',
+  'page.fold.still': '停掉开合动画',
   'page.fold.note': '选中元素时纸会摊开，方便编辑。折纸只在 PNG 和视频里，SVG 导出的是摊开的整张纸。',
   'page.fold.unsupported': '这个浏览器没有 WebGL 2，画不出折纸。',
   'page.overprint': '叠印',

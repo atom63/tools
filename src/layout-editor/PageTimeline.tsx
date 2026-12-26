@@ -595,7 +595,7 @@ export function PageTimeline({ editor, playhead, playing, onPlayingChange, selec
         <div key={track.target} className="page-timeline__row" data-keys>
           <span className="page-timeline__label">
             <span className="page-timeline__name">{label}</span>
-            <KeyAtPlayhead playhead={playhead} count={count} keys={keys} label={label} onKey={(frame) => change(keyHere(timeline, track, frame))} />
+            <KeyAtPlayhead playhead={playhead} count={count} keys={keys} label={label} onKey={(frame) => change(keys.some((key) => key.frame === frame) ? removeKey(timeline, track.target, frame / count) : keyHere(timeline, track, frame))} />
           </span>
           <div className="page-timeline__lane" data-lane onPointerDown={scrub} onPointerMove={scrub}>
             {keys.map(({ frame, value }, order) => {

@@ -2,10 +2,12 @@ import { SliderField, SwitchField } from '../components/fields'
 import { KeyButton } from '../components/KeyButton'
 import { effectsSupported } from '../effects/browser'
 import { effectDefaults, EFFECT_IDS, EFFECTS, type EffectId, type EffectParameter } from '../effects/effects'
+import { useCompact } from '../hooks/useCompact'
 import { useI18n } from '../i18n/context'
 import type { MessageKey } from '../i18n/messages/zh'
-import { dropLostTracks, effectsAt, effectTarget, setTimeline } from '../page/motion'
-import { findTrack, frameCount, setKey, snapTime } from '../tools/timeline'
+import { dropLostTracks, effectsAt, effectTarget, holdStill, setTimeline, takeKey } from '../page/motion'
+import type { AxisPage } from '../page/types'
+import { findTrack, frameCount, keyState, setKey, snapTime } from '../tools/timeline'
 import { without } from './document'
 import { useFrame, type Playhead } from './playhead'
 import { Section } from './rows'
@@ -20,6 +22,7 @@ function shown(value: number, unit: EffectParameter['unit']) {
 /** The effects over the whole page: a switch for each, in the order they are applied, and its numbers while it is on. How strong one is can be keyed. */
 export function EffectsPanel({ editor: { resolved, edit, inside }, playhead }: { editor: LayoutEditor; playhead: Playhead }) {
   const { t } = useI18n()
+  const compact = useCompact()
   const frame = useFrame(playhead)
   if (!resolved) return null
   const { effects, timeline } = resolved
@@ -37,6 +40,11 @@ export function EffectsPanel({ editor: { resolved, edit, inside }, playhead }: {
     const track = keyed ? findTrack(timeline, effectTarget(id)) : undefined
     const value = keyed ? Math.min(parameter.max, Math.max(parameter.min, now[id]!.amount)) : values[parameter.id]
     const key = (next: number) => edit((page) => setTimeline(page, setKey(timeline, effectTarget(id), at, next)), `effect:${id}:key:${at}`)
+    const state = keyState(timeline, effectTarget(id), at)
+    const take = (held: number) => {
+      const seen = (rest: AxisPage) => ({ ...rest, effects: { ...rest.effects, [id]: { ...values, amount: held } } })
+      edit((page) => (compact ? holdStill(page, timeline, effectTarget(id), seen) : takeKey(page, timeline, effectTarget(id), at, seen)))
+    }
     return (
       <SliderField
         key={parameter.id}
@@ -48,7 +56,7 @@ export function EffectsPanel({ editor: { resolved, edit, inside }, playhead }: {
         max={parameter.max}
         step={parameter.step}
         format={(next) => shown(next, parameter.unit)}
-        action={keyed && loops ? <KeyButton label={`${t(`page.effect.${id}`)} ${label}`} state={!track ? 'none' : track.keys.some((item) => Math.abs(item.t - at) < 1e-6) ? 'keyed' : 'animated'} onClick={() => key(value)} /> : undefined}
+        action={keyed && loops ? <KeyButton label={`${t(`page.effect.${id}`)} ${label}`} state={state} onClick={() => (state === 'keyed' || compact ? take(value) : key(value))} /> : undefined}
         onChange={(next) => (track && !track.muted ? key(next) : set(id, { ...values, [parameter.id]: next }, `effect:${id}:${parameter.id}`))}
       />
     )

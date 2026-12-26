@@ -50,7 +50,8 @@ export const MOTION = {
    */
   ui: { ease: EASE_OUT, fast: 0.12, panel: 0.24 },
   /**
-   * The agent at work. `sweep` is the one thing that repeats, the light over the line that says what it does;
+   * The agent at work. `sweep` is the one thing that repeats, the light over the line that says what it does,
+   * at the conversation and in the list of posters;
    * `board` is that light over the pictures of versions in the making, in place of it;
    * `light` runs once about what it turns to,
    * `words` is how long an answer takes to come in, however long it is, and `stagger` what lies between things of one kind.

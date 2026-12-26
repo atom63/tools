@@ -2,6 +2,7 @@ import { toast } from '@atom63/ui-react'
 import { useEffect, useRef, useState } from 'react'
 import { WorkspaceOpenError } from '../components/WorkspaceFile'
 import { useI18n } from '../i18n/context'
+import { FolderPanel } from '../layout-editor/FolderPanel'
 import type { PageChange, PageSource } from '../layout-editor/useLayoutEditor'
 import { isPage } from '../page/resolve'
 import { agentWrote } from '../workspace/agent'
@@ -11,7 +12,7 @@ import { markOpened } from '../workspace/useWorkspaceFile'
 import { LayoutPage } from './LayoutPage'
 import { ToolPage } from './ToolPage'
 
-type Opened = { kind: 'tool' } | { kind: 'page'; source: PageSource } | { kind: 'error'; error: string }
+type Opened = { path: string } & ({ kind: 'tool' } | { kind: 'page'; source: PageSource; file: PageFile } | { kind: 'error'; error: string })
 
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
@@ -24,7 +25,7 @@ async function isPageFile(path: string) {
   }
 }
 
-/** One file of the local workspace: a page in the layout editor, a tool's configuration on the tool's own page. */
+/** One file of the local workspace: a page in the layout editor, a tool's configuration on the tool's own page. The last one stays until the next is read. */
 export function WorkFilePage({ path, onHome }: { path: string; onHome: () => void }) {
   const { t } = useI18n()
   const [opened, setOpened] = useState<Opened>()
@@ -33,8 +34,10 @@ export function WorkFilePage({ path, onHome }: { path: string; onHome: () => voi
     say.current = t
   })
 
+  const shown = useRef<string>(undefined)
   useEffect(() => {
-    let file: PageFile | undefined
+    // Back to the one that is still open, before the next was read.
+    if (shown.current === path) return
     let live = true
     const name = configName(path)
     const listeners = new Set<(change: PageChange) => void>()
@@ -58,17 +61,18 @@ export function WorkFilePage({ path, onHome }: { path: string; onHome: () => voi
     }
     const open = async () => {
       if (!(await isPageFile(path))) {
-        if (live) setOpened({ kind: 'tool' })
+        if (live) setOpened({ path, kind: 'tool' })
         return
       }
       const read = await readPageFile(path)
       if (!live) return
       const current = openPageFile(path, read, events)
-      file = current
       warnMissing(read.missing)
       void markOpened(path, Number(read.mtime))
       setOpened({
+        path,
         kind: 'page',
+        file: current,
         source: {
           name,
           path,
@@ -85,16 +89,22 @@ export function WorkFilePage({ path, onHome }: { path: string; onHome: () => voi
       })
     }
     open().catch((error: unknown) => {
-      if (live) setOpened({ kind: 'error', error: messageOf(error) })
+      if (live) setOpened({ path, kind: 'error', error: messageOf(error) })
     })
     return () => {
       live = false
-      file?.close()
     }
   }, [path])
+  // A change made while the next one was read is still saved.
+  useEffect(() => {
+    shown.current = opened?.kind === 'error' ? undefined : opened?.path
+    return () => {
+      if (opened?.kind === 'page') opened.file.close()
+    }
+  }, [opened])
 
   if (!opened) return null
-  if (opened.kind === 'error') return <WorkspaceOpenError path={path} error={opened.error} />
-  if (opened.kind === 'tool') return <ToolPage configPath={path} onHome={onHome} />
-  return <LayoutPage id="workspace-file" source={opened.source} />
+  if (opened.kind === 'error') return <WorkspaceOpenError path={opened.path} error={opened.error} />
+  if (opened.kind === 'tool') return <ToolPage key={opened.path} configPath={opened.path} onHome={onHome} />
+  return <LayoutPage id={`file:${opened.path}`} source={opened.source} folder={<FolderPanel path={opened.path} />} />
 }

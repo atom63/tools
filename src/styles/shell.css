@@ -49,6 +49,15 @@
   background: var(--a63-surface-panel);
 }
 
+/* A caption under its icon: a step below the names in the panel beside it. */
+.studio-rail__item[data-size] {
+  min-block-size: --spacing(16);
+  padding: --spacing(2) 0;
+  font-size: --theme(--text-caption-1);
+  font-weight: 400;
+  line-height: --theme(--text-caption-1--line-height);
+}
+
 .studio-rail > * {
   flex: none;
 }

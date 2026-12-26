@@ -26,6 +26,7 @@ export function StudioRail<Id extends string>({ items, current, toggles, onPick 
             variant={on ? 'secondary' : 'ghost'}
             tone={on ? undefined : 'muted'}
             size="tile"
+            className="studio-rail__item"
             aria-pressed={toggles ? on : undefined}
             aria-current={!toggles && on ? 'location' : undefined}
             onClick={() => onPick(id)}

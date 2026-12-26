@@ -24,9 +24,16 @@ function Poster({ root, entry, name, current }: PosterProps) {
   const seen = seenMtime(root, entry.path)
   // One that was never opened has nothing to compare with.
   const changed = !current && seen !== undefined && entry.mtime > seen
+  const row = useRef<HTMLDivElement>(null)
+  // The light goes over all that are worked on at once, whenever each was begun.
+  useEffect(() => {
+    if (state !== 'working') return
+    for (const light of row.current?.querySelector('.folder-poster__note')?.getAnimations() ?? []) light.startTime = 0
+  }, [state])
   const note = state ? t(`agent.poster.${state}`) : changed ? t('agent.poster.changed') : undefined
   return (
     <Item
+      ref={row}
       size="xs"
       className="folder-poster"
       data-state={state}

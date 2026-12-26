@@ -287,6 +287,11 @@
   object-fit: contain;
 }
 
+/* As wide as its words, so that the light over them does not cross an empty row. */
+.folder-poster__note {
+  inline-size: fit-content;
+}
+
 .folder-poster__name {
   overflow-wrap: anywhere;
 }

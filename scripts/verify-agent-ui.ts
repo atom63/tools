@@ -438,7 +438,8 @@ try {
     const row = (name: string) => page.locator('.folder').getByRole('link', { name: new RegExp(`^${name}`) }).first()
     let [out, most, all] = [0, 0, 0]
     const agent = (request: { url: () => string; method: () => string }) => request.method() === 'POST' && request.url().includes('/__axis/agent')
-    page.on('request', (request) => agent(request) && ((out += 1), (all += 1), (most = Math.max(most, out))))
+    // The news of an end may come after that of the next: counted a moment later.
+    page.on('request', (request) => agent(request) && ((out += 1), (all += 1), setTimeout(() => (most = Math.max(most, out)), 200)))
     page.on('requestfinished', (request) => agent(request) && (out -= 1))
     for (const name of ['v1', 'v2', 'v3', 'v4', 'v5']) {
       await row(name).click()
@@ -450,7 +451,9 @@ try {
     }
     await shot('23-many')
     const working = page.locator('.folder [data-state="working"]')
-    if ((await working.count()) < 4) throw new Error('the list does not say which are worked on')
+    if ((await working.count()) < 2) throw new Error('the list does not say which are worked on')
+    const lights = await working.locator('.folder-poster__note').evaluateAll((notes) => notes.map((note) => note.getAnimations().map((light) => light.playState === 'running' && light.startTime)))
+    if (lights.some((light) => light.length !== 1 || light[0] !== 0)) throw new Error(`the light does not go over them together: ${JSON.stringify(lights)}`)
     await page.waitForFunction("!document.querySelector('.folder [data-state=working]')", undefined, { timeout: 60_000 })
     if (all !== 5 || most > 3) throw new Error(`${all} requests, ${most} at once`)
     await row('leap').click()

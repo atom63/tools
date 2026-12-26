@@ -31,6 +31,7 @@ function Answer({ turn, talk, old }: { turn: Turn; talk: AgentTalk; /** It was t
         <p className="agent-panel__note">{t(turn.answer === 'allowed' ? 'agent.unlock.done' : 'agent.unlock.kept', { names: locked })}</p>
       ) : (
         <ChatApproval
+          className="agent-panel__turn"
           icon={<Lock />}
           title={t('agent.unlock', { names: locked })}
           status="requested"
@@ -87,12 +88,12 @@ export function AgentPanel({ talk, chosen }: AgentPanelProps) {
             {turns.length === 0 ? <p className="agent-panel__note">{t('agent.empty')}</p> : null}
             {turns.flatMap((turn) => [
               turn.goesOn ? null : (
-                <ChatMessage key={`${turn.id}-asked`} from="user" label={t('agent.you')}>
+                <ChatMessage className="agent-panel__turn" key={`${turn.id}-asked`} from="user" label={t('agent.you')}>
                   {turn.about ? <span className="agent-panel__about">{turn.about}</span> : null}
                   {turn.asked}
                 </ChatMessage>
               ),
-              <ChatMessage key={`${turn.id}-said`} from="assistant" label={t('agent.name')} streaming={turn.state === 'running'}>
+              <ChatMessage className="agent-panel__turn" key={`${turn.id}-said`} from="assistant" label={t('agent.name')} streaming={turn.state === 'running'}>
                 <Answer turn={turn} talk={talk} old={turn.id <= opened && turn.state !== 'running'} />
               </ChatMessage>,
             ])}

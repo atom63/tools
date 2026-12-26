@@ -82,7 +82,7 @@ export function ChangeRow({ turn, talk }: ChangeProps) {
   return (
     <Collapsible>
       {row(
-        <CollapsibleTrigger render={<Button variant="ghost" tone="muted" size="sm" edge="both" />}>
+        <CollapsibleTrigger render={<Button variant="ghost" tone="muted" size="xs" edge="both" />}>
           {t('agent.changed', { count: words.length })}
           <CollapsibleIndicator />
         </CollapsibleTrigger>,

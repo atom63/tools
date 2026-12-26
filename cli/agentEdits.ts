@@ -73,6 +73,20 @@ export function placeOf(text: string, from: number, to: number): AgentPlace {
   return { elements: [...elements], fields: [...fields] }
 }
 
+/** Where the page `after` is not as `before`: what was changed, added or taken away. */
+export function changedOn(before: Record<string, unknown>, after: Record<string, unknown>): AgentPlace {
+  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+  const byId = ({ elements }: Record<string, unknown>) => new Map(Array.isArray(elements) ? (elements as { id?: unknown }[]).map((element) => [String(element?.id), element]) : [])
+  const set = ({ overrides }: Record<string, unknown>) => (overrides ?? {}) as Record<string, unknown>
+  const [was, now] = [byId(before), byId(after)]
+  const ids = new Set([...was.keys(), ...now.keys(), ...Object.keys(set(before)), ...Object.keys(set(after))])
+  const keys = new Set([...Object.keys(before), ...Object.keys(after)])
+  return {
+    elements: [...ids].filter((id) => !same(was.get(id), now.get(id)) || !same(set(before)[id], set(after)[id])),
+    fields: [...keys].filter((key) => !NOT_FIELDS.has(key) && !same(before[key], after[key])),
+  }
+}
+
 /** The string at `key` of a JSON object that is still being written, once it is whole. */
 function writtenString(partial: string, key: string): string | undefined {
   const found = new RegExp(`"${key}"\\s*:\\s*("(?:[^"\\\\]|\\\\.)*")`, 's').exec(partial)
@@ -110,7 +124,7 @@ export class EditStream {
       const old = writtenString(call.written, 'old_string')
       if (old === undefined) return []
       call.told = true
-      return this.place(old)
+      return this.guess(old)
     }
     if (type !== 'content_block_stop') return []
     this.open.delete(index)
@@ -120,24 +134,21 @@ export class EditStream {
     const parts = this.text.split(before)
     // Claude Code refuses the same: a text that is not there, or there more than once.
     if (parts.length < 2 || (parts.length > 2 && !input.replace_all)) return []
-    const heard = this.place(before, after)
+    const was = parsed(this.text)
     this.text = parts.join(after)
     const page = parsed(this.text)
-    return page ? [...heard, { kind: 'page', page }] : heard
+    if (!page) return []
+    return was ? [{ kind: 'on', on: changedOn(was, page) }, { kind: 'page', page }] : [{ kind: 'page', page }]
   }
 
-  /** What replacing `before` is about; with `after`, only the part of it that differs. */
-  private place(before: string, after?: string): Heard[] {
-    const at = this.text.indexOf(before)
-    if (at < 0 || !parsed(this.text)) return []
-    let head = 0
-    let tail = 0
-    if (after !== undefined) {
-      const most = Math.min(before.length, after.length)
-      while (head < most && before[head] === after[head]) head += 1
-      while (tail < most - head && before.at(-1 - tail) === after.at(-1 - tail)) tail += 1
-    }
-    const from = at + head
-    return [{ kind: 'on', on: placeOf(this.text, from, Math.max(from, at + before.length - tail)) }]
+  /** What replacing `old` may be about. The text around a change is part of it: what is locked is only that, never the change. */
+  private guess(old: string): Heard[] {
+    const at = this.text.indexOf(old)
+    const page = parsed(this.text)
+    if (at < 0 || !page) return []
+    const { elements, fields } = placeOf(this.text, at, at + old.length)
+    const overrides = (page.overrides ?? {}) as Record<string, { locked?: boolean } | undefined>
+    const on = { elements: elements.filter((id) => !overrides[id]?.locked), fields }
+    return on.elements.length || on.fields.length ? [{ kind: 'on', on }] : []
   }
 }

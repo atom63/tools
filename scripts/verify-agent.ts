@@ -5,7 +5,7 @@ import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { agentHandler, makeVersions, newFindings } from '../cli/agent'
-import { placeOf } from '../cli/agentEdits'
+import { changedOn, EditStream, placeOf } from '../cli/agentEdits'
 import type { AgentEvent } from '../src/workspace/agentEvents'
 
 /*
@@ -137,6 +137,13 @@ try {
     assert.deepEqual(on('"locked": true'), { elements: ['small'], fields: [] })
     assert.deepEqual(on('"kind": "riso"'), { elements: [], fields: ['paper'] })
     assert.deepEqual(on('"canvas": "4:5"'), { elements: [], fields: ['canvas'] })
+    // An edit that only leans on what is locked says nothing of it, and an element that is new is named.
+    const lean = JSON.stringify(start.overrides).slice(0, 30)
+    const stream = new EditStream(JSON.stringify(start))
+    stream.hear({ type: 'content_block_start', index: 0, content_block: { type: 'tool_use', name: 'Edit' } })
+    const heard = stream.hear({ type: 'content_block_delta', index: 0, delta: { type: 'input_json_delta', partial_json: `{"old_string":${JSON.stringify(lean)},` } })
+    assert.deepEqual(heard, [])
+    assert.deepEqual(changedOn(start, { ...start, paper: { kind: 'newsprint' }, elements: [...start.elements, { id: 'time' }] }), { elements: ['time'], fields: ['paper'] })
     // Every field, whatever it holds, ends where the next begins.
     for (const { id } of start.elements) assert.deepEqual(on(`"id": "${id}"`).elements, [id])
     const events = await ask(`await edit('"size": 300', '"size": 400'); await edit('"text": "Mondays"', '"text": "x"'); return readFileSync('page.axis.json', 'utf8')`)

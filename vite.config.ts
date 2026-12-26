@@ -1,3 +1,4 @@
+import atom63Styles from '@atom63/styles/vite'
 import { defineConfig } from 'vite'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
@@ -8,6 +9,8 @@ const workspace = process.env.AXIS_WORKSPACE
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss(), ...(workspace ? [axisWorkspace(workspace)] : [])],
+  // The studio shows one theme (src/hooks/usePersonalization.ts), so the build leaves the other themes' CSS and
+  // the components no page uses out.
+  plugins: [react(), tailwindcss(), atom63Styles({ themes: ['modern'] }), ...(workspace ? [axisWorkspace(workspace)] : [])],
   ...(workspace ? {} : { define: { 'import.meta.env.AXIS_WORKSPACE': 'false' } }),
 })

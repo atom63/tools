@@ -115,7 +115,7 @@ try {
     const stop = new AbortController()
     const response = await post('await new Promise((done) => setTimeout(done, 1500)); p.elements[0].size = 400', { signal: stop.signal })
     assert.equal(response.status, 200)
-    assert.equal((await post('')).status, 409, 'one at a time')
+    assert.equal((await post('0')).status, 409, 'one at a time')
     stop.abort()
     await new Promise((done) => setTimeout(done, 2000))
     assert.deepEqual(read(), start)
@@ -123,7 +123,7 @@ try {
   })
 
   await check('only the studio may ask, and only about pages of the folder', async () => {
-    assert.equal((await post('', { origin: 'https://example.com' })).status, 403)
+    assert.equal((await post('0', { origin: 'https://example.com' })).status, 403)
     assert.equal((await post('x', { type: 'text/plain' })).status, 403)
     assert.equal((await post('x', { path: '../a.axis.json' })).status, 403)
     assert.equal((await post('x', { path: 'claude.mjs' })).status, 403)

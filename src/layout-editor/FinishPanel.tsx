@@ -3,6 +3,7 @@ import { RefreshCcw } from 'lucide-react'
 import { SelectField, SliderField } from '../components/fields'
 import { KeyButton } from '../components/KeyButton'
 import { FINISHES, finishDefaults, LIGHT_AT, PATTERNS, reliefRange, SHEET_FINISHES, sheetFinishDefaults, TINTS, type Finish, type FinishFields, type FinishKind, type SheetFinish, type SheetFinishKind } from '../finish/finish'
+import { effectsSupported } from '../effects/browser'
 import { useI18n } from '../i18n/context'
 import { dropLostTracks, LIGHT_TARGET, lightAt, setTimeline, shines, sweepLight } from '../page/motion'
 import type { ResolvedElement } from '../page/types'
@@ -42,7 +43,7 @@ export function FinishPanel({ editor, playhead, element: { id, finish } }: Finis
           <MediaTile
             key={kind}
             size="sm"
-            media={kind === 'none' ? <span className="finish-none" aria-hidden /> : pictures[kind] ? <img src={pictures[kind]} alt="" draggable={false} /> : <Skeleton className="library-paper" />}
+            media={kind === 'none' ? <span className="finish-none" aria-hidden /> : pictures[kind] ? <img src={pictures[kind]} alt="" draggable={false} /> : effectsSupported() ? <Skeleton className="library-paper" /> : null}
             label={t(`page.finish.${kind}`)}
             pressed={kind === (finish?.kind ?? 'none')}
             onPressedChange={() => set(kind === 'none' ? undefined : { ...finishDefaults(kind), ...(finish?.kind === kind ? finish : {}) })}

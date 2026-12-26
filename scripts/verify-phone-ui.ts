@@ -236,6 +236,11 @@ try {
   if (await lines.count()) throw new Error('no grid was asked for yet')
   await step('网格').tap()
   await lines.waitFor()
+  // Choosing what to place on it leaves it there.
+  await page.touchscreen.tap(...middleOf((await page.locator('.phone-editor .layout-canvas__art [data-element]').last().boundingBox())!))
+  await page.locator('.layout-selection').waitFor()
+  await page.waitForTimeout(200)
+  if (!(await lines.count())) throw new Error('the grid should stay while something is placed on it')
   await step('纸张').tap()
   await lines.waitFor({ state: 'detached' })
   await gridButton.tap()
@@ -303,8 +308,12 @@ try {
   await page.reload({ waitUntil: 'domcontentloaded' })
   await page.locator('.layout-canvas__opening').waitFor()
   await page.getByText('正在打开').waitFor()
+  // A hand on the page sees the page, not its picture.
+  await gridButton.tap()
+  await page.locator('.layout-canvas__opening').waitFor({ state: 'detached' })
+  await lines.waitFor()
   letGo()
-  await page.locator('.layout-canvas__opening').waitFor({ state: 'detached', timeout: 30_000 })
+  await page.getByText('正在打开').waitFor({ state: 'detached', timeout: 30_000 })
   await page.unroute('**/fonts/**')
 
   // Back home the page is kept, first in the strip, under its words.

@@ -178,7 +178,8 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
   const [effectsShown, setEffectsShown] = useState(false)
   // Until the page has once been whole, its last picture stands in for it.
   const [opening, setOpening] = useState(() => editor.loading)
-  const [picture] = useState(() => pagePicture(editor.id))
+  const [picture, setPicture] = useState(() => (editor.loading ? pagePicture(editor.id) : undefined))
+  const [first] = useState(selected)
   const [painted, setPainted] = useState<unknown>()
   const waits = useRef(opening)
   useEffect(() => {
@@ -481,6 +482,8 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
   const shaded = pageShaded(folded ? resolved : { ...resolved, fold: undefined })
   const effects = shaded || !!resolved.output.separation
   if (opening && !editor.loading && (!effects || painted === resting)) setOpening(false)
+  // A hand on the page has to see the page itself.
+  if (picture && (!opening || selected !== first || guides || drawing || editor.canUndo || editor.dragging)) setPicture(undefined)
   const percent = `${Math.round(view.zoom * 100)}%`
   const middle = { x: size.w / 2, y: size.h / 2 }
   // Words may be set in a frame far larger than the page, which does not say where they will stand.
@@ -493,7 +496,7 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
   return (
     <div className="layout-canvas" ref={host} data-drawing={drawing || undefined} data-panning={panning || undefined}>
       {/* Drawing effects holds everything else up, so a page that opens has them drawn once, when all of it is there. */}
-      {effects && size.w > 0 && !(opening && editor.loading) ? (
+      {effects && size.w > 0 && !(picture && editor.loading) ? (
         <EffectsCanvas
           // A canvas keeps the kind of context it was first given.
           key={shaded ? 'shaded' : 'flat'}

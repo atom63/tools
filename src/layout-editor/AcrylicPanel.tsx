@@ -1,6 +1,7 @@
 import { MediaTile, Skeleton } from '@atom63/ui-react'
 import { ACRYLIC, ACRYLIC_KINDS, acrylicDefaults, TOUCHES, type Acrylic, type AcrylicKind, type AcrylicNumber, type Touch } from '../acrylic/acrylic'
 import { SelectField, SliderField } from '../components/fields'
+import { effectsSupported } from '../effects/browser'
 import { useI18n } from '../i18n/context'
 import { dropLostTracks } from '../page/motion'
 import type { ResolvedElement } from '../page/types'
@@ -32,7 +33,7 @@ function AcrylicTiles<K extends 'none' | AcrylicKind>({ kinds, chosen, onChoose 
           <MediaTile
             key={kind}
             size="sm"
-            media={kind === 'none' ? <span className="finish-none" aria-hidden /> : picture ? <img src={picture} alt="" draggable={false} /> : <Skeleton className="library-paper" />}
+            media={kind === 'none' ? <span className="finish-none" aria-hidden /> : picture ? <img src={picture} alt="" draggable={false} /> : effectsSupported() ? <Skeleton className="library-paper" /> : null}
             label={t(`page.acrylic.${kind}`)}
             {...(chosen ? { pressed: kind === chosen, onPressedChange: () => onChoose(kind) } : { onActivate: () => onChoose(kind) })}
           />

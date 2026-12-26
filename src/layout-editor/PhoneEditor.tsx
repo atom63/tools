@@ -144,7 +144,8 @@ export function PhoneEditor({ playhead, title, exportMenu, canvas, library, elem
   const [seen, setSeen] = useState(chosen?.id)
   if (seen !== chosen?.id) {
     setSeen(chosen?.id)
-    if (chosen) setStep(stepOf(chosen))
+    // Whoever works on the grid places things on it, so it stays.
+    if (chosen && step !== 'grid') setStep(stepOf(chosen))
     const next = open && toolAfter(open.tool, chosen, root)
     // What was only just put on the page goes again with the cross.
     const added = open && chosen && !open.before.elements.some(({ id }) => id === chosen.id)

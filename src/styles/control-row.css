@@ -263,6 +263,58 @@
   outline-offset: -2px;
 }
 
+/* A finger hovers over nothing, so on a phone the track is always drawn: a line under the words, filled up to a knob. */
+[data-a63-form-factor='phone'] .value-track:not([data-open]) {
+  align-items: flex-start;
+  block-size: --spacing(18);
+  padding-block-start: var(--a63-spacing-item);
+}
+
+[data-a63-form-factor='phone'] .value-track__slider {
+  inset: auto var(--studio-row-inset) 0;
+  block-size: --spacing(10);
+}
+
+[data-a63-form-factor='phone'] :is(.value-track__slider::before, .value-track__fill) {
+  inset-block: 0;
+  block-size: --spacing(1);
+  margin-block: auto;
+  border-radius: --theme(--radius-full);
+}
+
+[data-a63-form-factor='phone'] .value-track__slider::before {
+  position: absolute;
+  inset-inline: 0;
+  color: var(--a63-text-primary);
+  background: currentcolor;
+  content: '';
+  opacity: 0.2;
+}
+
+[data-a63-form-factor='phone'] .value-track__fill {
+  opacity: 1;
+}
+
+[data-a63-form-factor='phone'] .value-track__mark {
+  display: none;
+}
+
+[data-a63-form-factor='phone'] .value-track__grip {
+  inset-inline-start: calc(var(--at) - --spacing(2.5));
+  inline-size: --spacing(5);
+  block-size: --spacing(5);
+  color: var(--a63-text-primary);
+  opacity: 1;
+}
+
+[data-a63-form-factor='phone'] .value-track__home {
+  inset-block-end: --spacing(1);
+}
+
+[data-a63-form-factor='phone'] .span-track__end::after {
+  opacity: 1;
+}
+
 /* A number on its own, in a row of several or in the parameter bar. */
 .control-row__number > .value-track,
 .context-bar__slider > .value-track {

@@ -372,7 +372,7 @@ export function TimelineView({ timeline, rows, still, addable, onAdd, frame, pla
                 <KeyButton
                   label={label}
                   state={hasKey ? 'keyed' : 'animated'}
-                  onClick={() => value !== undefined && onChange(setKey(timeline, track.target, t, value))}
+                  onClick={() => (hasKey ? onChange(removeKey(timeline, track.target, snapTime(timeline, t))) : value !== undefined && onChange(setKey(timeline, track.target, t, value)))}
                 />
               </div>
             )

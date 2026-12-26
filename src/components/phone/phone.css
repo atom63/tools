@@ -41,33 +41,269 @@
 
 .phone-editor__body {
   display: grid;
-  grid-template: repeat(2, minmax(0, 1fr)) / minmax(0, 1fr);
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  grid-auto-rows: auto;
   block-size: 100%;
 }
 
+.phone-view {
+  container: phone-view / size;
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+}
+
 .phone-editor__stage {
+  grid-area: 1 / 1;
   block-size: auto;
 }
 
-.phone-sheet {
+/* The page beside what is on it. */
+.phone-editor__stage[data-layers] {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 11rem);
+}
+
+/* Between the page and the tools: back and forth, and what looks at the page. */
+.phone-strip {
   display: flex;
-  flex-direction: column;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding-inline: --spacing(1);
+}
+
+.phone-strip__looks {
+  display: flex;
+}
+
+/* Over a tall tool a tall page is so narrow that these fit beside it, and it keeps their height. */
+@container phone-view (min-aspect-ratio: 5 / 4) {
+  .phone-view[data-narrow] > .phone-strip {
+    grid-area: 1 / 1;
+    align-self: end;
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  .phone-strip button {
+    pointer-events: auto;
+  }
+
+  .phone-strip__looks {
+    flex-direction: column;
+  }
+}
+
+.phone-compare {
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Under the page: the tools, and the steps under them. */
+.phone-dock,
+.phone-tool-sheet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   min-block-size: 0;
   border-block-start: 1px solid var(--a63-border-subtle);
   background: var(--a63-surface-panel);
 }
 
-.phone-sheet__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--a63-spacing-item);
-  padding: var(--a63-spacing-item) var(--a63-spacing-inset);
+/* A tool takes no more than it needs, and never the page's half. */
+.phone-tool-sheet {
+  grid-template-rows: minmax(0, 1fr) auto;
+  max-block-size: 46dvh;
+  animation: phone-rise var(--motion-ui-panel) var(--motion-ui-ease);
 }
 
-.phone-sheet__actions {
+@keyframes phone-rise {
+  from {
+    transform: translateY(--spacing(12));
+    opacity: 0;
+  }
+}
+
+/* These run sideways only: a row that scrolls one way would take the other along. */
+.phone-tools,
+.phone-steps {
+  overflow: auto hidden;
+  overscroll-behavior: contain;
+  touch-action: pan-x;
+}
+
+.phone-tools {
   display: flex;
+  scrollbar-width: none;
+  padding: var(--a63-spacing-item) var(--a63-spacing-item);
+  animation: phone-tools-in var(--motion-ui-fast) var(--motion-ui-ease);
+}
+
+@keyframes phone-tools-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .phone-tool-sheet,
+  .phone-tools {
+    animation: none;
+  }
+}
+
+.phone-tool {
+  flex: 1 0 auto;
+  block-size: --spacing(15);
+  min-inline-size: --spacing(17);
+  padding-inline: --spacing(2);
+  font-size: --theme(--text-xs);
+}
+
+.phone-tool__body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: --spacing(1.5);
+}
+
+.phone-steps {
+  inline-size: 100%;
+  scrollbar-width: none;
+}
+
+.phone-step {
+  flex: 1 0 auto;
+  padding-inline: --spacing(2);
+}
+
+.phone-sheet__foot {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  min-block-size: 52px;
+  border-block-start: 1px solid var(--a63-border-subtle);
+  padding-inline: --spacing(1);
+}
+
+.phone-sheet__foot > h2 {
+  margin: 0;
+  overflow: hidden;
+  font-size: --theme(--text-sm);
+  font-weight: 600;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The list has these beside the page, which is small now. */
+.phone-editor__stage[data-layers] .layout-marks {
+  display: none;
+}
+
+/* What is on the page, nearest first. */
+.phone-layers {
+  position: relative;
+  display: grid;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--a63-spacing-tight);
+  margin: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--a63-spacing-group) var(--a63-spacing-item) var(--a63-spacing-group) 0;
+  list-style: none;
+}
+
+.phone-layer {
+  position: relative;
+  display: flex;
+  align-items: center;
+  block-size: --spacing(13);
+  border-radius: --theme(--radius-md);
+  background: var(--a63-surface-panel);
+  transform: translateY(var(--layer-by, 0));
+}
+
+.phone-layers[data-dragging] .phone-layer:not([data-held]) {
+  transition: transform var(--motion-ui-fast) var(--motion-ui-ease);
+}
+
+.phone-layer[data-selected] {
+  background: var(--a63-surface-control-hover);
+}
+
+.phone-layer[data-held] {
+  z-index: 1;
+  outline: 1px solid var(--a63-border-input);
+  outline-offset: -1px;
+}
+
+.phone-layer--fixed {
+  background: transparent;
+}
+
+.phone-layer__name {
+  flex: 1 1 auto;
+  justify-content: flex-start;
+  gap: var(--a63-spacing-item);
+  min-inline-size: 0;
+  block-size: 100%;
+  padding-inline: --spacing(2) 0;
+}
+
+/* The row is the selection; the button inside it adds no second tone. */
+.phone-layer .phone-layer__name[aria-pressed='true'] {
+  background: transparent;
+}
+
+.phone-layer__label {
+  overflow: hidden;
+  font-size: --theme(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.phone-layer__picture {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: --spacing(9);
+  block-size: --spacing(9);
+  overflow: hidden;
+  border-radius: --theme(--radius-sm);
+  background: var(--a63-surface-control);
+}
+
+/* A picture has a clear ground, so it lies on the page's. */
+.phone-layer__picture[data-ground] {
+  background: var(--layer-ground);
+}
+
+.phone-layer__picture > img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.phone-layer__grip {
+  flex: none;
+  touch-action: none;
+}
+
+.phone-ratio {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+/* The same area for every shape. */
+.phone-ratio > span {
+  aspect-ratio: var(--ratio);
+  inline-size: calc(--spacing(11) * sqrt(var(--ratio)));
+  border: 2px solid var(--a63-border-input);
+  border-radius: --theme(--radius-xs);
 }
 
 .phone-sheet__scroll {
@@ -80,21 +316,245 @@
 }
 
 /* Groups are named by their weight; the rows under them are as large. */
-.phone-sheet .library-section__header > h2 {
+.phone-tool-sheet .library-section__header > h2 {
   font-weight: 600;
 }
 
-.phone-sheet .parameter-panel__header,
-.phone-sheet .library-section__header {
+.phone-tool-sheet .parameter-panel__header,
+.phone-tool-sheet .library-section__header {
   min-block-size: --spacing(10);
 }
 
-/* The head above has room of its own. */
-.phone-sheet__head + .phone-sheet__scroll :is(.parameter-panel, .library-panel):first-child {
-  padding-block-start: 0;
+/* The bar under it says what is open. */
+.phone-tool-sheet .parameter-panel:only-child > .parameter-panel__header:not(:has(button)) {
+  display: none;
 }
 
-/* The design system's tab as a button, which does not fill its place by itself as a link does. */
-.phone-tab {
+/* While only kinds are on show, the page gets the room. */
+.phone-tool-sheet .parameter-panel:has(> .parameter-list > .library-grid--kinds:last-child) {
+  margin-block-end: var(--a63-spacing-group);
+}
+
+/* Under the page, over the kinds: the setting that matters most for the chosen one. */
+.phone-main {
+  padding: 0 var(--a63-spacing-inset) var(--a63-spacing-item);
+}
+
+.phone-main:empty {
+  display: none;
+}
+
+/* The chosen kind has settings of its own, a tap away. */
+.kind-tile {
+  position: relative;
+  display: block;
+  block-size: 100%;
+}
+
+.kind-tile__more {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  background: var(--a63-on-media-surface);
+  color: var(--a63-on-media-foreground);
+}
+
+.kind-tile__more > svg {
+  inline-size: --spacing(6);
+  block-size: --spacing(6);
+}
+
+/* Kinds to choose from stand in one row. */
+.phone-tool-sheet .library-grid--kinds {
+  grid-template-columns: none;
+  grid-auto-columns: --spacing(18);
+  grid-auto-flow: column;
+  overflow: auto hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  margin-inline: calc(-1 * var(--a63-spacing-inset));
+  padding-inline: var(--a63-spacing-inset);
+}
+
+/* Under the page while its movement is worked on: play, and where the loop is. */
+.phone-loop {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--a63-spacing-tight);
+  padding-inline: --spacing(1) var(--a63-spacing-inset);
+}
+
+.phone-loop__lane {
+  position: relative;
+  block-size: 44px;
+  overflow: hidden;
+  touch-action: none;
+}
+
+.phone-loop__lane::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(50% - 1px);
+  block-size: 2px;
+  border-radius: --theme(--radius-full);
+  background: var(--a63-border-subtle);
+}
+
+.phone-loop__lane:focus-visible,
+.phone-order__bar:focus-visible {
+  outline: 2px solid var(--a63-focus-ring);
+  outline-offset: -2px;
+}
+
+.phone-loop__bar {
+  position: absolute;
+  inset-block-start: calc(50% - --spacing(1));
+  inset-inline-start: var(--at);
+  inline-size: var(--size);
+  block-size: --spacing(2);
+  border-radius: --theme(--radius-full);
+  color: var(--a63-text-secondary);
+  background: currentcolor;
+  opacity: 0.4;
+}
+
+.phone-loop__head {
+  position: absolute;
+  inset-block: --spacing(2);
+  inset-inline-start: min(var(--at), 100% - 2px);
+  inline-size: 2px;
+  border-radius: --theme(--radius-full);
+  color: var(--a63-text-accent);
+  background: currentcolor;
+}
+
+.phone-loop__clock {
+  min-inline-size: 4ch;
+  color: var(--a63-text-secondary);
+  font-family: --theme(--font-mono);
+  font-size: --theme(--text-xs);
+  text-align: end;
+}
+
+.phone-motion__parts {
+  display: flex;
   inline-size: 100%;
+}
+
+.phone-motion__part {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  padding-inline: 0;
+}
+
+.phone-motion__main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: var(--a63-spacing-item);
+}
+
+/* As tall as the slider that stands here for other curves, so the page keeps its size. */
+.phone-motion__plain {
+  display: flex;
+  align-items: center;
+  min-block-size: 44px;
+  margin: 0;
+  color: var(--a63-text-secondary);
+  font-size: --theme(--text-sm);
+}
+
+.way-sample {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  block-size: 100%;
+  overflow: hidden;
+  color: var(--a63-text-primary);
+  font-size: --theme(--text-xl);
+  font-weight: 600;
+}
+
+.way-sample > .curve-icon {
+  inline-size: --spacing(10);
+  block-size: --spacing(8);
+}
+
+.way-sample > .curve-icon path {
+  stroke-width: 1;
+}
+
+.end-picture {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: var(--a63-spacing-item);
+}
+
+.end-picture__page {
+  color: var(--a63-text-tertiary);
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+
+.end-picture__box {
+  color: var(--a63-text-accent);
+  fill: currentcolor;
+  opacity: 0.6;
+}
+
+.phone-order {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.phone-order__row {
+  display: grid;
+  grid-template-columns: --spacing(24) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--a63-spacing-item);
+}
+
+.phone-order__name {
+  justify-content: flex-start;
+  min-inline-size: 0;
+  padding-inline: 0;
+}
+
+.phone-order__name span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.phone-order__lane {
+  position: relative;
+  block-size: 44px;
+}
+
+.phone-order__bar {
+  position: absolute;
+  inset-block: --spacing(1);
+  inset-inline-start: var(--at);
+  inline-size: var(--size);
+  min-inline-size: --spacing(3);
+  overflow: hidden;
+  border: 0;
+  border-radius: --theme(--radius-sm);
+  padding: 0 --spacing(1.5);
+  color: var(--a63-text-primary);
+  background: var(--a63-surface-control-hover);
+  font-size: --theme(--text-xs);
+  text-align: start;
+  white-space: nowrap;
+  touch-action: none;
 }

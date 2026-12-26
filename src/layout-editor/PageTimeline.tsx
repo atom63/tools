@@ -1,12 +1,12 @@
 import { Button, ToggleGroup, ToggleGroupItem } from '@atom63/ui-react'
 import { ChevronRight, Eye, EyeOff, Pause, Play, Plus, X } from 'lucide-react'
-import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
+import { Fragment, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { SelectField } from '../components/fields'
 import { Hint } from '../components/Hint'
 import { KeyButton } from '../components/KeyButton'
 import { ValueTrack } from '../components/ValueTrack'
 import type { ParameterValue } from '../engine/parameterSchema'
-import { usePlayhead, type LoopRange } from '../hooks/usePlayhead'
+import type { LoopRange } from '../hooks/usePlayhead'
 import { useStudioShortcuts } from '../hooks/useStudioShortcuts'
 import { useI18n } from '../i18n/context'
 import type { MessageKey } from '../i18n/messages/zh'
@@ -54,7 +54,9 @@ import { CurveChooser } from './CurveChooser'
 import { EdgeChooser } from './EdgeChooser'
 import { ownFrame } from './frames'
 import { LetterChooser } from './LetterChooser'
-import { poseAt, swingInner } from './moves'
+import { poseAt, swingInner, unkey } from './moves'
+import { placeAt as at } from './place'
+import { Clock, Head, Player } from './Playing'
 import { useFrame, type Playhead } from './playhead'
 import { useElementName } from './useElementName'
 import { EFFECTS } from '../effects/effects'
@@ -108,7 +110,6 @@ interface Drag {
 }
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
-const at = (share: number, size?: number) => ({ '--at': `${share * 100}%`, ...(size === undefined ? {} : { '--size': `${size * 100}%` }) }) as CSSProperties
 
 /** The shared curve as the shape of a bar: it fills on the way in and empties on the way out. */
 function curveShape(ease: Ease, kind: SegmentKind) {
@@ -119,18 +120,6 @@ function curveShape(ease: Ease, kind: SegmentKind) {
     return `${i * 2.5} ${(24 - 20 * (kind === 'in' ? along : 1 - along)).toFixed(2)}`
   })
   return `M0 24L${points.join('L')}L100 24Z`
-}
-
-/** Runs the playhead; on its own, so that a frame does not draw the timeline again. */
-export function Player({ playhead, playing, count, fps, range }: { playhead: Playhead; playing: boolean; count: number; fps: number; range?: LoopRange }) {
-  usePlayhead(playing, Math.min(useFrame(playhead), count - 1), count, fps, playhead.seek, range)
-  useEffect(() => playhead.keepTo(range), [playhead, range])
-  return null
-}
-
-function Head({ playhead, count, className }: { playhead: Playhead; count: number; className: string }) {
-  // eslint-disable-next-line atom63/no-inline-style -- runtime playhead position as a custom property
-  return <span className={className} style={at(Math.min(useFrame(playhead), count - 1) / count)} aria-hidden />
 }
 
 /** Seconds along the top; press and drag, or use the arrows, to move the playhead. */
@@ -170,10 +159,6 @@ function Ruler({ playhead, timeline, range, onSeek, scrub }: { playhead: Playhea
       <Head playhead={playhead} count={count} className="page-timeline__cap" />
     </div>
   )
-}
-
-function Clock({ playhead, timeline }: { playhead: Playhead; timeline: Timeline }) {
-  return <span className="page-timeline__clock">{(Math.min(useFrame(playhead), frameCount(timeline) - 1) / timeline.fps).toFixed(2)}</span>
 }
 
 /**
@@ -595,7 +580,7 @@ export function PageTimeline({ editor, playhead, playing, onPlayingChange, selec
         <div key={track.target} className="page-timeline__row" data-keys>
           <span className="page-timeline__label">
             <span className="page-timeline__name">{label}</span>
-            <KeyAtPlayhead playhead={playhead} count={count} keys={keys} label={label} onKey={(frame) => change(keyHere(timeline, track, frame))} />
+            <KeyAtPlayhead playhead={playhead} count={count} keys={keys} label={label} onKey={(frame) => (keys.some((key) => key.frame === frame) ? edit((now) => unkey(now, timeline, track.target, frame / count)) : change(keyHere(timeline, track, frame)))} />
           </span>
           <div className="page-timeline__lane" data-lane onPointerDown={scrub} onPointerMove={scrub}>
             {keys.map(({ frame, value }, order) => {

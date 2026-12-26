@@ -28,9 +28,12 @@ import { Library, LibraryRail, type LibraryProps } from '../layout-editor/Librar
 import { carriedItem, carriesItem, type LibraryItem } from '../layout-editor/libraryItem'
 import { INNER_TABS, LIBRARY_TABS, type LibraryTab } from '../layout-editor/libraryTabs'
 import { isMoving, poseAt, setMove } from '../layout-editor/moves'
+import { endFrame, setEnd } from '../layout-editor/phoneMotion'
+import type { Posing } from '../layout-editor/usePhoneLoop'
 import { Notices } from '../layout-editor/Notices'
 import { PhoneEditor } from '../layout-editor/PhoneEditor'
-import { PageTimeline, Player } from '../layout-editor/PageTimeline'
+import { PageTimeline } from '../layout-editor/PageTimeline'
+import { Player } from '../layout-editor/Playing'
 import { photoHolder, photoInput, photoRef } from '../layout-editor/photo'
 import type { Uploads } from '../layout-editor/PhotoPicker'
 import { carryPhotos } from '../layout-editor/photoFiles'
@@ -200,12 +203,16 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
   const [details, setDetails] = useState(!!tool && !keptPage(id))
   const [wording, setWording] = useState(false)
   const [timing, setTiming] = useState(false)
+  /** The page as it was opened, for a look back at it. */
+  const [opened, setOpened] = useState(editor.root)
   const [zoomSlot, setZoomSlot] = useState<HTMLElement | null>(null)
   const picker = useRef<HTMLInputElement>(null)
   const [playhead] = useState(createPlayhead)
   const [playingAsked, setPlaying] = useState(false)
   const moves = resolved?.timeline.tracks ?? []
   const playing = playingAsked && !!resolved && (moves.length > 0 || pageMoves(resolved))
+  /** The end of an element's travel that the fingers on a phone set. */
+  const [posing, setPosing] = useState<Posing>()
   const [video, setVideo] = useState<{ progress?: { done: number; total: number }; message?: string }>({})
   const videoAbort = useRef<AbortController>(undefined)
   useEffect(() => () => videoAbort.current?.abort(), [])
@@ -226,13 +233,6 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
     setDrawing(undefined)
     select(next.element === undefined ? inside.element : undefined)
     editor.enter(next)
-  }
-
-  /** On a phone: what is touched on the page has its settings in the sheet. */
-  function tapped(next: string | undefined) {
-    select(next)
-    const element = page.elements.find((item) => item.id === next)
-    if (element) onTab(isText(element) ? 'text' : 'graphics')
   }
 
   /** After the press that asked for it has ended: its click would close what it opened. */
@@ -586,8 +586,9 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
 
   /** A sample takes the place of an empty page, and stands beside any other. */
   function openStart(sample: AxisPage) {
-    if (editor.root.elements.length) openNew(sample)
-    else editor.open(sample)
+    if (editor.root.elements.length) return openNew(sample)
+    editor.open(sample)
+    setOpened(sample)
   }
 
   const openSample = () => openStart(pageSample('lamp', t))
@@ -649,7 +650,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
       playing={playing}
       onPause={() => setPlaying(false)}
       selected={selected}
-      onSelect={compact ? tapped : select}
+      onSelect={select}
       guides={guides || over}
       drawing={!!drawing}
       pulling={!!selected && pulled === selected}
@@ -677,7 +678,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
           />
         ) : undefined
       }
-      tapOnly={compact}
+      touch={compact ? { onDuplicate: duplicate, onRemove: remove, end: posing && { id: posing.id, frame: (resolved && endFrame(resolved.timeline, posing.id, posing.end)) ?? 0, set: (now, before, pose) => setEnd(now, before, posing.id, posing.end, pose) } } : undefined}
       onOpen={(id) => {
         setSelected(id)
         const element = page.elements.find((item) => item.id === id)
@@ -739,12 +740,21 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, folde
     return (
       <PhoneEditor
         playhead={playhead}
+        playing={playing}
+        onPlaying={setPlaying}
+        posing={posing}
+        onPosing={setPosing}
         title={pageMenu}
         exportMenu={exportMenu}
         canvas={canvas}
         library={library}
         element={shown}
-        onTab={onTab}
+        onSelect={select}
+        guides={guides}
+        onGuides={setGuides}
+        opened={opened}
+        wording={wording}
+        onWorded={() => setWording(false)}
         onUndo={editor.canUndo ? editor.undo : undefined}
         onRedo={editor.canRedo ? editor.redo : undefined}
         onDuplicate={duplicate}

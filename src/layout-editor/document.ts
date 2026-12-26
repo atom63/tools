@@ -145,6 +145,22 @@ export function shiftElement(page: AxisPage, id: string, by: 1 | -1): AxisPage {
   return { ...page, elements }
 }
 
+/** Moves an element to a place among the elements `within`, counted from the farthest; the others keep their order. */
+export function moveElement(page: AxisPage, id: string, to: number, within: string[]): AxisPage {
+  const from = within.indexOf(id)
+  const place = Math.min(within.length - 1, Math.max(0, to))
+  if (from < 0 || from === place) return page
+  const order = within.toSpliced(from, 1).toSpliced(place, 0, id)
+  const byId = new Map(page.elements.map((element) => [element.id, element]))
+  return { ...page, elements: page.elements.map((element) => (within.includes(element.id) ? byId.get(order.shift()!)! : element)) }
+}
+
+/** An element in another frame, its words as much larger as the frame is. */
+export function scaleElement(page: AxisPage, id: string, frame: Frame, size?: number): AxisPage {
+  const next = setFrame(page, id, frame)
+  return size === undefined ? next : patchElement(next, id, { size })
+}
+
 /** A copy in front of its original, in the same frame and moving the same way; its id is `freeId(page, id)`. */
 export function duplicateElement(page: AxisPage, id: string): AxisPage {
   const at = page.elements.findIndex((element) => element.id === id)
@@ -206,6 +222,14 @@ export const settle = (history: History): History => (history.touched === undefi
 export function undo({ past, page, future }: History): History {
   const last = past.at(-1)
   return last ? { past: past.slice(0, -1), page: last, future: [page, ...future] } : { past, page, future }
+}
+
+/** Back to a page it has been at: what was done since is ahead of it, as after so many steps back. */
+export function backTo(history: History, page: AxisPage): History {
+  if (!history.past.includes(page)) return commit(history, page)
+  let now = history
+  while (now.page !== page) now = undo(now)
+  return now
 }
 
 export function redo({ past, page, future }: History): History {

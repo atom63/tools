@@ -87,8 +87,10 @@ property fails with the fix reverted before committing.
 ### Written with the code
 
 The layout editor's frames and document (`layout-frames.ts`) had no bug to guard: these properties came with it. Every
-gesture stays on whole columns and rows, a move keeps the size, a stretch keeps the opposite edges, a frame that left the
-grid snaps back to the same cells, and any run of edits leaves a page that opens without a complaint and undoes fully.
+gesture stays on whole columns and rows, a move keeps the size, a stretch keeps the opposite edges, what two fingers hold
+stays under them, an element moved in the list of layers lands at its place without changing the others' order, a frame that left the
+grid snaps back to the same cells, any run of edits leaves a page that opens without a complaint and undoes fully, and
+what is given up with a tool's cross leaves the steps before it.
 
 "Generate" (`layout-generate.ts`) likewise: over generated words, pictures, margins and locks, every arrangement opens
 without a complaint, sets its type whole and inside the margins, keeps clear of what stays, leaves locked elements as
@@ -105,10 +107,10 @@ Old files with type (`typed-config.ts`): over every tool, size, palette and gene
 its picture opens as a page without a complaint, with the picture as one element, every word kept and each inside its
 frame. While it was written it found a two-character title set taller than its frame.
 
-The page timeline (`page-motion.ts`) too: a timeline is written as it was read and meets every key on its frame, what
+The page timeline (`page-motion.ts`) too: a timeline is written as it was read, a key set with its button is taken off with it, and meets every key on its frame, what
 moves between the same two keys is equally far along at every frame (the project's motion rule), elements entering in
 turn take equally long and all rest at once at every length, and a hand on a moving property sets a key without touching
-the layout.
+the layout, also when it sets several at once.
 
 Text that comes and goes by the letter (`page-letters.ts`): every piece starts away and ends in place in its turn, and the
 styles of both ways survive the file and a hand on either.
@@ -124,6 +126,9 @@ away stays where that entrance took it.
 The page timeline read as moves (`page-segments.ts`) too: tracks written back from their segments move exactly as before,
 a segment goes where it is put within its room without touching another element, any two presets read back as those and
 move as their curve says, and each curve starts at 0, ends at 1 and never takes a fade back.
+
+Movement as a phone sets it (`phone-motion.ts`) too: what comes in with one tap is in its place at the frame the page rests on, a way in or
+out is the one chosen, an end of a travel is where the hand put it while the other stays, and a page that is stopped has nothing out of sight.
 
 What changes inside a picture (`page-inner.ts`) too: its tracks are written as they were read and met on their keys, never
 leave what the tool takes, never change the still picture, and go along with a copy, a deletion or a change of tool; every

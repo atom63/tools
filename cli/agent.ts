@@ -348,7 +348,7 @@ function changed(was: Json, now: Json, keys?: string[]): Json[] {
 
 export const DIRECTIONS: Direction[] = [
   {
-    told: 'the same arrangement and palette, played out with what stands on the poster. The title and the picture stay about where they are. Answer with contrast of size, a turn or a tilt, weight, the accent colour on some of the words, and shapes or marks you add; at least three elements are plainly different or new. Making the title larger alone is not enough.',
+    told: 'the same arrangement and palette, played out with what stands on the poster. The title and the picture stay about where they are. Answer with contrast of size, a turn or a tilt, weight, the accent colour on some of the words, and shapes or marks you add; at least three elements are plainly different or new. Making the title larger alone is not enough. No shape lies under text in a colour close to it.',
     short: (was, now) => (changed(was, now).length < 3 ? 'too close to the poster it began from: fewer than three elements are different or new. Go further with size, tilt, the accent colour or added shapes' : undefined),
   },
   {
@@ -369,11 +369,11 @@ export const DIRECTIONS: Direction[] = [
 /** What is asked for one version of `count`: the words of the person, the direction and how to answer. */
 const versionOf = (text: string, count: number, { told }: Direction) => `${text}
 
-(This is one of ${count} versions made at the same time, side by side for the person to choose from. First settle for yourself what these words ask of a poster. A feeling, such as livelier or calmer, is met by several means that work together, never by one value. Faces, weights, sizes and distances may change in every version, so that nothing on the poster speaks against the words. Someone shown the old poster and yours has to name what was asked for as the difference. Think of three answers and take the one that fits these words and would fit few others.
+(This is one of ${count} versions made at the same time, side by side for the person to choose from. First settle for yourself what these words ask of a poster. A feeling, such as livelier or calmer, is met by several means that work together, never by one value. Faces, weights, sizes and distances may change in every version, so that nothing on the poster speaks against the words. Someone shown the old poster and yours has to name what was asked for as the difference. A mood is met by rhythm, density, scale and tone; a time, a place or a trade has faces, forms, colours and printing people know it by, so use several of those and not its colour alone. Think of three answers and take the one that fits these words and would fit few others. What comes first to anyone is a large disc in the accent colour behind the picture, a few loose dots, a heavy title standing upright or an orange ground: leave these out unless the words themselves call for them.
 
 This version's way there: ${told}
 
-In place of the usual sentences your whole answer is a caption for the picture, in the language of the person's words above: one phrase of at most six words or ten Chinese characters with the ONE thing a viewer sees first. Describe the finished picture, not what you did, and only by what is sure: a colour, a tilt, a face or something added, like 「灰底上的细宋体」 or "A tilted chair on a red disc". You cannot see the poster, so say nothing of what is above, below, touching, smaller or larger.)`
+In place of the usual sentences your whole answer is a caption for the picture, in the language of the person's words above: one phrase of at most six words or ten Chinese characters with the ONE thing a viewer sees first. Describe the finished picture, not what you did, and only by what is sure: a colour, a tilt, a face or something added, in plain words such as 「绿底上的手写字」 or "Script on a green ground", which are no hint for this poster. You cannot see the poster, so say nothing of what is above, below, touching, smaller or larger.)`
 
 /**
  * One request answered by three versions at once, as new files beside the page (`<name>-v1.axis.json` on), which itself

@@ -10,10 +10,6 @@
   @apply text-footnote;
 }
 
-.tool-text-input {
-  @apply text-subhead;
-}
-
 .tool-warning {
   margin: calc(--spacing(3) * -1) 0 --spacing(5);
   color: var(--a63-text-warning);
@@ -165,7 +161,7 @@
   overflow: hidden;
   color: var(--a63-text-secondary);
   font-family: --theme(--font-mono);
-  @apply text-caption-2;
+  @apply text-caption-2-medium;
   text-align: end;
   text-overflow: ellipsis;
   white-space: nowrap;

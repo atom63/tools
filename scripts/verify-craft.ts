@@ -36,13 +36,27 @@ function cssFiles(dir: string): string[] {
 }
 
 const ROLES = Object.keys(TYPE_ROLES).join('|')
-const ROLE_UTILITY = new RegExp(`^text-(${ROLES})(-medium|-strong)?$`)
+const ROLE_UTILITIES = new Set(
+  Object.entries(TYPE_ROLES).flatMap(([role, weights]) => [
+    // A role's own weight is regular, but a headline's, which is strong.
+    ...(weights.includes(role === 'headline' ? 600 : 400) ? [`text-${role}`] : []),
+    ...(weights.includes(500) ? [`text-${role}-medium`] : []),
+    ...(weights.includes(600) ? [`text-${role}-strong`] : []),
+  ]),
+)
+const NOT_TYPE = /^text-(start|end|center|left|right|justify|wrap|nowrap|balance|pretty|ellipsis|clip)$/
 const ROLE_SIZE = new RegExp(`^--theme\\(--text-(${ROLES})\\)$`)
+
+/** Type utilities that are not one role, or one weight alone. */
+function offRoleUtilities(utilities: string) {
+  const type = utilities.split(/\s+/).filter((utility) => /(^|:)(text|font|leading|tracking)-/.test(utility) && !NOT_TYPE.test(utility))
+  return type.length > 1 || type.some((utility) => !ROLE_UTILITIES.has(utility) && !/^font-(normal|medium|semibold|mono)$/.test(utility))
+}
 
 /**
  * Text set outside the roles. `@apply text-subhead` is the way; a size that changes with the form factor is a pair of
  * properties, `--studio-*-text` and `--studio-*-line`, set from one role and read together. A comment
- * `type-role: <why>` on the line above lets a size stand that is not the interface's, such as a sample of a face.
+ * `type-role: <why>` in a block lets its type stand: a sample of a face is not a line of the interface.
  */
 function offRole(css: string) {
   const found: { rule: string; match: string; line: number }[] = []
@@ -60,9 +74,8 @@ function offRole(css: string) {
       const value = raw?.trim() ?? ''
       const report = (rule: string) => found.push({ rule, match: text.replace(/^;?\s*/, ''), line: code.slice(0, start + declaration.index + text.search(/[^;\s]/)).split('\n').length })
       if (applied) {
-        if (applied.trim().split(/\s+/).some((utility) => /^text-(\d?xs|sm|md|base|lg|\d?xl|title|headline|body|callout|subhead|footnote|caption|display|large)/.test(utility) && !ROLE_UTILITY.test(utility))) report('type-role')
-        if (/(^|\s)(leading|tracking)-/.test(applied)) report('type-role')
-      } else if (name === 'font-size') {
+        if (offRoleUtilities(applied)) report('type-role')
+      } else if (name === 'font-size' && value !== 'inherit') {
         const pair = value.match(/^var\(--studio-([\w-]+)-text\)$/)
         if (!pair || values.get('line-height') !== `var(--studio-${pair[1]}-line)`) report('type-role')
       } else if (name === 'line-height') {
@@ -73,7 +86,7 @@ function offRole(css: string) {
         const role = value.match(ROLE_SIZE)?.[1]
         if (!role || values.get(name.replace(/-text$/, '-line')) !== `--theme(--text-${role}--line-height)`) report('type-role')
       }
-      if ((name === 'color' || /^--studio-.*text/.test(name ?? '')) && value.includes('color-mix(')) report('own-text-colour')
+      if ((name === 'color' || name?.startsWith('--')) && /color-mix\(.*--a63-text-/s.test(value)) report('own-text-colour')
     }
   }
   return found
@@ -85,6 +98,15 @@ for (const file of files) {
   const css = readFileSync(file, 'utf8')
   const violations = [...(scanCss(css, { knownTokens, tiers }) as { rule: string; match: string; line: number }[]), ...offRole(css)]
   for (const violation of violations) failures.push(`${relative('.', file)}:${violation.line}  ${violation.rule}  ${violation.match}`)
+}
+
+// The same for utilities in markup.
+const markup = (dir: string): string[] =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? markup(join(dir, entry.name)) : entry.name.endsWith('.tsx') ? [join(dir, entry.name)] : []))
+for (const file of markup('src')) {
+  readFileSync(file, 'utf8').split('\n').forEach((text, at) => {
+    for (const [, names] of text.matchAll(/className=\{?["'`]([^"'`]*)["'`]/g)) if (offRoleUtilities(names)) failures.push(`${relative('.', file)}:${at + 1}  type-role  ${names}`)
+  })
 }
 
 if (failures.length > 0) {

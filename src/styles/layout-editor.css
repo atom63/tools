@@ -755,7 +755,7 @@
 .layout-canvas__percent {
   min-inline-size: --spacing(9);
   font-family: --theme(--font-mono);
-  @apply text-footnote;
+  @apply text-footnote-medium;
   text-align: end;
 }
 

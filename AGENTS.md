@@ -42,9 +42,9 @@ engine; this file is the short version for coding agents.
   | page title | `text-title-3-strong` | 21/26, 600 |
   | group on a page | `text-headline` | 15/23, 600 |
   | panel title | `text-subhead-strong` | 13/20, 600 |
-  | group in a panel, name of a field | `text-subhead-medium` | 13/20, 500 |
+  | group in a panel, label above a field | `text-subhead-medium` | 13/20, 500 |
   | names, sentences, conversation | `text-subhead` | 13/20, 400 |
-  | rows, notes, captions | `text-footnote` | 12/18, 400 |
+  | rows with their labels, notes, captions | `text-footnote` | 12/18, 400 |
   | timeline readings, in mono | `text-caption-2` | 11/13, 400 |
 
 - **Spacing follows the DS spacing rule** (DS rule 18, docs page "Spacing"): one hierarchy, tight 4,

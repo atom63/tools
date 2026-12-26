@@ -315,7 +315,7 @@
 }
 
 /* Groups are named by their weight; the rows under them are as large. */
-.phone-tool-sheet .library-section__header > h2 {
+.phone-tool-sheet :is(.library-section__header, .parameter-panel__header) > h2 {
   @apply font-semibold;
 }
 

@@ -26,7 +26,7 @@ export const TYPE_ROLES: Record<string, readonly number[]> = {
 /** Drawn, not written: the page itself, pictures of type, and what only a screen reader meets. */
 const NOT_TEXT = 'svg, script, style, .visually-hidden, .layout-canvas__art, .home-tile__picture, .chooser__face'
 /** Parts whose line height is the design system's own, most of them one line high: only size and weight are compared. */
-const CONTROLS = 'button, [data-slot^="button"], input, select, kbd, label, [role="button"], [role="combobox"], [role="tab"], [role="option"], [role="menuitem"], [role="radio"], [data-slot="badge"], [data-slot^="breadcrumb"], [data-slot^="alert"], [data-slot^="item"], [data-slot^="command"], [data-sonner-toaster], [data-slot="tooltip-popup"], [data-slot^="property-row"]'
+const CONTROLS = 'button, [data-slot^="button"], input, textarea, select, kbd, label, [role="button"], [role="combobox"], [role="tab"], [role="option"], [role="menuitem"], [role="radio"], [data-slot="badge"], [data-slot^="breadcrumb"], [data-slot^="alert"], [data-slot^="item"], [data-slot^="command"], [data-sonner-toaster], [data-slot="tooltip-popup"], [data-slot^="property-row"]'
 
 /** Fails when visible text is off the type scale. Sizes are read from the page's own tokens, so a phone is held to the phone's. */
 export async function typeOnRoles(page: Page, where: string) {
@@ -43,7 +43,7 @@ export async function typeOnRoles(page: Page, where: string) {
       const found = new Set<string>()
       for (const element of document.querySelectorAll<HTMLElement>('body *')) {
         if (element.closest(notText) || !element.checkVisibility() || element.getBoundingClientRect().width < 2) continue
-        const words = [...element.childNodes].map((node) => (node.nodeType === Node.TEXT_NODE ? node.textContent?.trim() : '')).join('')
+        const words = [...element.childNodes].map((node) => (node.nodeType === Node.TEXT_NODE ? node.textContent?.trim() : '')).join('') || (element.matches('input:not([type="range"], [type="checkbox"], [type="radio"], [type="file"]), textarea') ? (element as HTMLInputElement).value || (element as HTMLInputElement).placeholder : '')
         if (!words) continue
         const style = getComputedStyle(element)
         const [size, line, weight] = [parseFloat(style.fontSize), parseFloat(style.lineHeight), Number(style.fontWeight)]

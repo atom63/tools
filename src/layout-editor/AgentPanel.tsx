@@ -22,11 +22,12 @@ function Answer({ turn, talk }: { turn: Turn; talk: AgentTalk }) {
   return (
     <div className="agent-answer">
       {turn.versions?.length ? <VersionsRow turn={turn} talk={talk} /> : running ? <AtWork>{steps.at(-1) ?? t('agent.working')}</AtWork> : null}
-      {running || !turn.said || turn.failure ? null : <p className="agent-answer__said">{turn.said}</p>}
+      {/* The question about the lock says what was not done. */}
+      {running || !turn.said || turn.failure || (names.length && !done?.changed) ? null : <p className="agent-answer__said">{turn.said}</p>}
       {done?.changed ? <ChangeRow turn={turn} talk={talk} /> : null}
       <Left turn={turn} talk={talk} />
       {!names.length ? null : turn.answer ? (
-        <p className="agent-panel__note">{t(turn.answer === 'allowed' ? 'agent.unlock.done' : 'agent.unlock.kept')}</p>
+        <p className="agent-panel__note">{t(turn.answer === 'allowed' ? 'agent.unlock.done' : 'agent.unlock.kept', { names: locked })}</p>
       ) : (
         <ChatApproval
           icon={<Lock />}

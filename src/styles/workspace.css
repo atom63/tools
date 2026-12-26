@@ -4,7 +4,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
-  gap: --spacing(6);
+  gap: --spacing(12);
   min-height: 0;
   overflow: auto;
   padding: var(--a63-spacing-section);
@@ -192,7 +192,7 @@
 
 .verdict {
   flex: none;
-  margin-inline-start: auto;
+  margin-inline: auto calc(-1 * --spacing(2));
 }
 
 .verdict__reasons {

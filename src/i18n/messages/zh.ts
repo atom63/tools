@@ -185,6 +185,8 @@ export const zh = {
   'editor.canvas': '画幅',
   'editor.ratioOption': '{ratio} · {width} × {height}',
   'nav.sections': '栏目',
+  'nav.places': '首页',
+  'nav.graphics': '从图形开始',
   'search.label': '搜索',
   'search.placeholder': '搜索工具、参数、预设…',
   'search.empty': '没有匹配的结果。',

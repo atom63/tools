@@ -23,7 +23,12 @@ const WorkFilePage = import.meta.env.AXIS_WORKSPACE ? lazy(() => loadPage(() => 
 
 export function IndexRoute() {
   const [lastToolId] = useState(workspaceEnabled ? readLastTool : undefined)
-  return <IndexPage lastToolId={lastToolId} />
+  return <IndexPage key="mine" lastToolId={lastToolId} />
+}
+
+/** `#/graphics`: the graphics a page can start from. */
+export function GraphicsRoute() {
+  return <IndexPage key="graphics" place="graphics" />
 }
 
 /** `#/layout?page=<id>`: one of the pages kept in this browser, or a new one. */

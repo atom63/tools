@@ -9,6 +9,8 @@ import { isPageId } from './keptPages'
 export const HOME_HREF = '#/'
 /** The tool index when home is the local workspace's folder. */
 export const TOOLS_INDEX_HREF = '#/tools-index'
+/** The graphics a page can start from: a place of its own on a phone, the last part of home on a wider window. */
+export const GRAPHICS_HREF = '#/graphics'
 /** The layout editor: a page of pictures and text. */
 export const LAYOUT_HREF = '#/layout'
 

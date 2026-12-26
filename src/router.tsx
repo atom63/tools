@@ -5,7 +5,7 @@ import { latestPage, newPageId } from './lib/keptPages'
 import { readLastTool } from './lib/lastTool'
 import { validateLayoutSearch, validateLibrarySearch, validateToolSearch, validateWorkSearch } from './lib/routes'
 import { workspaceEnabled } from './workspace/api'
-import { IndexRoute, LayoutRoute, LibraryRoute, ToolRoute, ToolWithId, WorkRoute, WorkspaceRoute } from './pages/routes'
+import { GraphicsRoute, IndexRoute, LayoutRoute, LibraryRoute, ToolRoute, ToolWithId, WorkRoute, WorkspaceRoute } from './pages/routes'
 
 /*
  * Two levels, after the `@atom63/create` app starter: the index is home, and each page of the layout
@@ -64,8 +64,10 @@ const layoutRoute = createRoute({
 
 const libraryRoute = createRoute({ getParentRoute: () => rootRoute, path: '/library', validateSearch: validateLibrarySearch, component: LibraryRoute })
 
+const graphicsRoute = createRoute({ getParentRoute: () => rootRoute, path: '/graphics', component: GraphicsRoute })
+
 export const router = createRouter({
-  routeTree: rootRoute.addChildren([indexRoute, toolRoute, lastToolRoute, layoutRoute, libraryRoute, ...(import.meta.env.AXIS_WORKSPACE ? [toolsIndexRoute, workRoute] : [])]),
+  routeTree: rootRoute.addChildren([indexRoute, toolRoute, lastToolRoute, layoutRoute, libraryRoute, graphicsRoute, ...(import.meta.env.AXIS_WORKSPACE ? [toolsIndexRoute, workRoute] : [])]),
   history: createHashHistory(),
   defaultPendingMinMs: 0,
 })

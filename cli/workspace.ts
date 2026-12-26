@@ -33,7 +33,7 @@ const IMAGE_TYPES: Record<string, string> = { '.jpg': 'image/jpeg', '.jpeg': 'im
 // webm: the loop export's fallback where the browser cannot encode MP4.
 const OUT_TYPES = new Set(['png', 'svg', 'mp4', 'webm', 'plate-ink.png', 'plate-accent.png', 'plate-secondary.png'])
 
-class Refused extends Error {
+export class Refused extends Error {
   readonly status: number
   constructor(status: number, message: string) {
     super(message)
@@ -56,7 +56,7 @@ function inside(root: string, path: string | null) {
   return { absolute, rel: toPosix(rel) }
 }
 
-function configPath(root: string, path: string | null) {
+export function configPath(root: string, path: string | null) {
   const target = inside(root, path)
   if (!target.rel.endsWith(CONFIG_SUFFIX) || skipped(target.rel)) throw new Refused(403, `${path} is not a configuration`)
   return target
@@ -105,7 +105,7 @@ async function list(root: string): Promise<WorkspaceEntry[]> {
   return entries.filter((entry): entry is WorkspaceEntry => !!entry).sort((a, b) => b.mtime - a.mtime || a.path.localeCompare(b.path))
 }
 
-function body(req: IncomingMessage): Promise<Buffer> {
+export function body(req: IncomingMessage): Promise<Buffer> {
   return new Promise((done, fail) => {
     const chunks: Buffer[] = []
     req.on('data', (chunk: Buffer) => chunks.push(chunk))
@@ -115,7 +115,7 @@ function body(req: IncomingMessage): Promise<Buffer> {
 }
 
 /** Writes `bytes` whole or not at all: a reader (the page, an agent) never sees half a file. */
-async function writeWhole(absolute: string, bytes: string | Buffer) {
+export async function writeWhole(absolute: string, bytes: string | Buffer) {
   await mkdir(dirname(absolute), { recursive: true })
   const temporary = join(dirname(absolute), `.${basename(absolute)}.${process.pid}.${Date.now()}.tmp`)
   await writeFile(temporary, bytes)

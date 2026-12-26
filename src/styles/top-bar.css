@@ -144,6 +144,11 @@
   background: var(--a63-surface-panel);
 }
 
+.inspector-bar__end {
+  display: flex;
+  flex: none;
+}
+
 .inspector-bar__title {
   margin: 0;
   overflow: hidden;

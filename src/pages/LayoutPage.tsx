@@ -1,6 +1,6 @@
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, ScrollArea, toast } from '@atom63/ui-react'
 import { AppView } from '@atom63/ui-react/layout'
-import { ChevronDown, PanelRight, Redo2, Undo2 } from 'lucide-react'
+import { ChevronDown, PanelRight, Pin, PinOff, Redo2, Undo2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Hint } from '../components/Hint'
 import { LoopExport } from '../components/LoopExport'
@@ -13,7 +13,11 @@ import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useI18n } from '../i18n/context'
 import { downloadBlob, exportSvgBundle } from '../io/export'
 import { encodeLoop, videoExportSupported } from '../io/video'
+import { VersionsBoard } from '../layout-editor/AgentVersions'
+import { AgentPanel } from '../layout-editor/AgentPanel'
 import { ContextBar } from '../layout-editor/ContextBar'
+import { ElementBar } from '../layout-editor/ElementBar'
+import { FloatingPanel } from '../layout-editor/FloatingPanel'
 import { duplicateElement, addElement, addShapes, freeId, isSheet, isText, patchElement, removeElement, setFrame, shiftElement, swapGraphic, patchOverride } from '../layout-editor/document'
 import { frameAt, moveFrame, onGrid, ownFrame, roomFor, shiftBy, type Point } from '../layout-editor/frames'
 import { Inspector } from '../layout-editor/Inspector'
@@ -36,6 +40,7 @@ import { placeConfig, startWithTool } from '../layout-editor/storage'
 import { SHAPE_STYLES } from '../layout-editor/shapeStyles'
 import { useElementName } from '../layout-editor/useElementName'
 import { TEXT_STYLES } from '../layout-editor/textStyles'
+import { useAgentTalk } from '../layout-editor/useAgentTalk'
 import { useLayoutEditor, type PageSource } from '../layout-editor/useLayoutEditor'
 import { usePagePicture } from '../layout-editor/usePagePicture'
 import { framesAt } from '../layout-editor/usePagePictures'
@@ -67,8 +72,8 @@ import { frameCount, frameTime, videoSize } from '../tools/timeline'
 /** What the next drawn frame is for: new text, or the chosen element. */
 type Drawing = { kind: 'text' } | { kind: 'move'; id: string }
 
-/** Controls that use these keys themselves: typing, sliders, lists, menus and groups walked with the arrows. */
-const OWNS_KEYS = 'input, textarea, select, [contenteditable="true"], [role="slider"], [role="combobox"], [role="listbox"], [role="menu"], [role="dialog"], [role="toolbar"], [role="group"]'
+/** Controls that use these keys themselves: typing, sliders, lists, menus and groups walked with the arrows. The bar at an element leaves them to the element. */
+const OWNS_KEYS = 'input, textarea, select, [contenteditable="true"], [role="slider"], [role="combobox"], [role="listbox"], [role="menu"], [role="dialog"], [role="toolbar"], [role="group"]:not(.element-bar)'
 const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
 /** Columns and rows of a text frame when a click draws none, and of a picture dropped on the page. */
 const CLICKED = [6, 2] as const
@@ -132,7 +137,7 @@ interface LayoutPageProps {
 export function LayoutPage(props: LayoutPageProps) {
   const compact = useCompact()
   // Stays open from page to page, so the list of pages can be walked.
-  const [tab, setTab] = useState<LibraryTab>(props.sample === 'folded' || props.sample === 'sheets' ? 'paper' : 'graphics')
+  const [tab, setTab] = useState<LibraryTab>(props.sample === 'folded' || props.sample === 'sheets' ? 'paper' : props.source ? 'layers' : 'graphics')
   const [closed, setClosed] = useState(readLibraryClosed)
   function onClosed(next: boolean) {
     setClosed(next)
@@ -156,8 +161,11 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
   const elementName = useElementName()
   // Room for the library, the page and the settings side by side: with less, the page would be the smallest of the three.
   const wide = useMediaQuery('(min-width: 80rem)')
+  const roomy = useMediaQuery('(min-width: 105rem)')
   const editor = useLayoutEditor(id, () => (sample ? pageSample(sample, t) : startWithTool(tool, { preset, seed })), () => toast.error(t('page.notKept'), { id: 'not-kept' }), source)
   usePagePicture(editor, !source)
+  const talk = useAgentTalk(editor, source)
+  const board = talk.turns.find(({ id, versions }) => id === talk.board && versions?.length)
   const uploads = useUploads()
   const { page, resolved, whole, inside, edit } = editor
   /** The editor is in a sheet that lies on the page. */
@@ -184,6 +192,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
   const [searching, setSearching] = useState(false)
   const [wanted, setWanted] = useState<string>()
   // A new page from a tool opens on the tool's settings, as the tool's own page does.
+  const [pinned, setPinned] = useState(false)
   const [details, setDetails] = useState(!!tool && !keptPage(id))
   const [wording, setWording] = useState(false)
   const [zoomSlot, setZoomSlot] = useState<HTMLElement | null>(null)
@@ -349,13 +358,19 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
   function openTab(next: LibraryTab) {
     onTab(next)
     onClosed(false)
+    talk.setBoard(undefined)
     // In a narrow window the full settings stand in the library's place.
     if (!wide) setDetails(false)
+    if (!roomy) setPinned(false)
   }
 
   /** In a narrow window the settings stand in the library's place, so the rail then goes back to the library. */
   const inPlace = !wide && details && !!shown
-  const open = !closed && !inPlace
+  /** The end side is the agent's: what is set on an element is at the element, and the full settings lie over the canvas until they are pinned. */
+  const beside = !!source && wide && !compact
+  /** The settings have a column of their own; the library gives way to it in a window with no room for four. */
+  const pinnedOpen = beside && pinned && details && !!shown
+  const open = !closed && !inPlace && !(pinnedOpen && !roomy) && !board
   function toggleLibrary() {
     if (open) onClosed(true)
     else openTab(tab)
@@ -363,6 +378,8 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
 
   function onKey(event: KeyboardEvent) {
     if (event.defaultPrevented || (event.target instanceof Element && event.target.closest(OWNS_KEYS))) return
+    // The page lies under the versions: a key must not change what is not seen.
+    if (board) return event.key === 'Escape' ? talk.setBoard(undefined) : undefined
     const key = event.key.toLowerCase()
     const act = ((): (() => void) | undefined => {
       if (event.metaKey || event.ctrlKey) {
@@ -527,14 +544,40 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
     return t(chosen && moves.some(({ target }) => target.startsWith(`${chosen.id}.`)) ? 'page.keyHint' : 'page.moveHint')
   }
 
-  const settings =
+  const pinLabel = t(pinned ? 'page.settings.unpin' : 'page.settings.pin')
+  const inspector =
     details && shown ? (
+      <ScrollArea className="editor-scroll">
+        <Inspector
+          editor={panels}
+          playhead={playhead}
+          element={shown}
+          uploads={uploads}
+          onClose={() => setDetails(false)}
+          action={
+            beside ? (
+              <Hint label={pinLabel}>
+                <Button variant="ghost" tone="muted" size="icon-sm" aria-label={pinLabel} aria-pressed={pinned} onClick={() => setPinned(!pinned)}>
+                  {pinned ? <PinOff aria-hidden /> : <Pin aria-hidden />}
+                </Button>
+              </Hint>
+            ) : undefined
+          }
+        />
+      </ScrollArea>
+    ) : undefined
+  const settings =
+    inspector && !(beside && !pinned) ? (
       <section className="editor-column" aria-label={t('page.settings')}>
-        <ScrollArea className="editor-scroll">
-          <Inspector editor={panels} playhead={playhead} element={shown} uploads={uploads} onClose={() => setDetails(false)} />
-        </ScrollArea>
+        {inspector}
       </section>
     ) : undefined
+
+  const agent = source ? (
+    <div className="editor-column">
+      <AgentPanel talk={talk} chosen={chosen?.id} />
+    </div>
+  ) : undefined
 
   /** A sample takes the place of an empty page, and stands beside any other. */
   function openStart(sample: AxisPage) {
@@ -606,6 +649,28 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
       pulling={!!selected && pulled === selected}
       onDraw={onDraw}
       zoomSlot={zoomSlot}
+      work={talk.work}
+      bar={
+        beside && shown && !talk.here && !(details && !pinned) ? (
+          <ElementBar
+            key={shown.id}
+            editor={panels}
+            playhead={playhead}
+            element={shown}
+            name={talk.nameOf(shown.id)}
+            uploads={uploads}
+            pulling={!!selected && pulled === selected}
+            onPulling={(on) => setPulled(on ? selected : undefined)}
+            wording={wording}
+            onWording={setWording}
+            details={details}
+            onDetails={setDetails}
+            onAsk={(text) => void talk.send(text, shown.id)}
+            onDuplicate={duplicate}
+            onRemove={remove}
+          />
+        ) : undefined
+      }
       tapOnly={compact}
       onOpen={(id) => {
         setSelected(id)
@@ -708,7 +773,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
               </Hint>
               <span className="layout-zoom" ref={setZoomSlot} />
               <Hint label={t(shown ? 'page.details' : 'page.details.none')}>
-                <Button variant={settings ? 'secondary' : 'ghost'} tone={settings ? undefined : 'muted'} size="icon-sm" aria-label={t('page.details')} aria-pressed={!!settings} disabled={!shown} onClick={() => setDetails(!details)}>
+                <Button variant={inspector ? 'secondary' : 'ghost'} tone={inspector ? undefined : 'muted'} size="icon-sm" aria-label={t('page.details')} aria-pressed={!!inspector} disabled={!shown} onClick={() => setDetails(!details)}>
                   <PanelRight aria-hidden />
                 </Button>
               </Hint>
@@ -724,15 +789,22 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
       panel={
         inPlace ? (
           settings
-        ) : closed ? undefined : (
+        ) : !open ? undefined : (
           <Library {...library} onClose={() => onClosed(true)} />
         )
       }
       panelLabel={inPlace ? t('page.settings') : t('page.library')}
       panelWidth="20rem"
-      aside={wide ? settings : undefined}
-      asideLabel={t('page.settings')}
-      asideWidth="20rem"
+      aside={
+        wide && (settings || agent) ? (
+          <div className="layout-aside">
+            {settings}
+            {agent}
+          </div>
+        ) : undefined
+      }
+      asideLabel={agent ? t('agent.title') : t('page.settings')}
+      asideWidth={agent && settings ? '38rem' : '20rem'}
     >
       {filePicker}
       <div
@@ -760,7 +832,7 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
         <ContextBar
           editor={panels}
           playhead={playhead}
-          element={shown}
+          element={beside ? undefined : shown}
           uploads={uploads}
           pulling={!!selected && pulled === selected}
           onPulling={(on) => setPulled(on ? selected : undefined)}
@@ -775,9 +847,13 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
         <div className="layout-view">
           {canvas}
           {selected ? <Notices editor={editor} id={selected} /> : null}
-          <p className="layout-status" role="status">
-            {statusText()}
-          </p>
+          {board ? <VersionsBoard turn={board} talk={talk} /> : null}
+          {beside && inspector && !pinned && !board ? <FloatingPanel label={t('page.settings')}>{inspector}</FloatingPanel> : null}
+          {talk.busy ? null : (
+            <p className="layout-status" role="status">
+              {statusText()}
+            </p>
+          )}
         </div>
         {resolved && page.elements.length > 0 && isFinished(inside) ? <PageTimeline editor={editor} playhead={playhead} playing={playing} onPlayingChange={setPlaying} selected={selected} onSelect={select} /> : null}
       </div>

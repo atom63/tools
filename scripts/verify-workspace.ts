@@ -126,6 +126,18 @@ try {
     await tile('new').waitFor({ state: 'detached', timeout: 5000 })
   })
 
+  await check('versions of one page stand together, in the order they came from each other', async () => {
+    const files = ['leap-v2-v1', 'leap-v10', 'leap-v2', 'leap'].map((name) => `${name}.axis.json`)
+    for (const file of files) write(file, { tool: 'contour' })
+    const group = page.getByRole('list', { name: 'leap', exact: true })
+    await group.getByRole('listitem').nth(3).waitFor({ timeout: 5000 })
+    const shown = await group.locator('.workspace-tile__name').allTextContents()
+    if (shown.join() !== 'leap,v2,v2 › v1,v10') throw new Error(`the group shows ${shown.join()}`)
+    if ((await names()).length !== 5) throw new Error('the others are not in a list of their own')
+    for (const file of files) rmSync(join(root, file))
+    await group.waitFor({ state: 'detached', timeout: 5000 })
+  })
+
   await check('the Tools link opens the tool index', async () => {
     await page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Tools' }).click()
     await page.waitForURL(/#\/tools-index/)

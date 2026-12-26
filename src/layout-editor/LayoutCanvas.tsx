@@ -1,6 +1,7 @@
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@atom63/ui-react'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, Lock } from 'lucide-react'
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import { createPortal } from 'react-dom'
 import { foldsOn, sheetPoint } from '../fold/fold'
 import { useI18n } from '../i18n/context'
@@ -19,6 +20,8 @@ import { EffectsCanvas } from './EffectsCanvas'
 import { drawFrame, freeFrame, HANDLES, hits, moveFrame, onGrid, ownFrame, resizeFrame, scaleBy, shiftBy, turnBack, turnBy, type Handle, type Point } from './frames'
 import { canPull, isMoving, setCorners, setMove } from './moves'
 import { useFrame, type Playhead } from './playhead'
+import type { Work } from './useAgentTalk'
+import { useElementName } from './useElementName'
 import type { LayoutEditor } from './useLayoutEditor'
 import { useFramePictures } from './usePagePictures'
 
@@ -43,6 +46,10 @@ interface LayoutCanvasProps {
   onOpen: (id: string) => void
   /** Shown over an empty page. */
   empty?: ReactNode
+  /** What an agent is at on the page: marked where it is. */
+  work?: Work
+  /** Stands at the chosen element. */
+  bar?: ReactNode
   /** Where the zoom menu goes: the top bar. */
   zoomSlot?: HTMLElement | null
   /** A press only selects: nothing is moved, stretched or turned by hand. For a phone. */
@@ -142,9 +149,9 @@ function onTarget(target: Target, box: Rect, point: Point) {
 const wholeGrid = (grid: PageGrid): Frame => ({ columns: [1, grid.columns], rows: [1, grid.rows] })
 
 /** The page as it will be exported, with the hand on it: frames are drawn, moved, stretched and turned here. */
-export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onSelect, guides, drawing, pulling, onDraw, onOpen, empty, zoomSlot, tapOnly }: LayoutCanvasProps) {
+export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onSelect, guides, drawing, pulling, onDraw, onOpen, empty, work, bar, zoomSlot, tapOnly }: LayoutCanvasProps) {
   const { t } = useI18n()
-  const { page, resolved, whole, inside, layers: resting, pictures, setDraft, edit, outside } = editor
+  const { resolved, whole, inside, layers: resting, pictures, setDraft, edit, outside } = editor
   const frame = useFrame(playhead)
   const at = resolved ? Math.min(frame, frameCount(resolved.timeline) - 1) / frameCount(resolved.timeline) : 0
   const layers = useMemo(() => (resolved ? moveLayers(resting, resolved.timeline, at) : resting), [resting, resolved, at])
@@ -170,7 +177,8 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
   useLayoutEffect(() => {
     const node = host.current
     if (!node) return
-    const observer = new ResizeObserver(([entry]) => setSize({ w: entry.contentRect.width, h: entry.contentRect.height }))
+    // Fitted before the new size is painted, or the page flashes at the old zoom when a panel opens beside it.
+    const observer = new ResizeObserver(([entry]) => flushSync(() => setSize({ w: entry.contentRect.width, h: entry.contentRect.height })))
     observer.observe(node)
     return () => observer.disconnect()
   }, [])
@@ -238,7 +246,7 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
     if (event.button === 0) onPause()
     const screen = screenPoint(event)
     const from = canvasPoint(screen)
-    const start = { from, screen, moved: false, base: page, outside, timeline: resolved.timeline }
+    const start = { from, screen, moved: false, base: editor.held.page, outside, timeline: resolved.timeline }
     if (event.button === 1) {
       event.preventDefault()
       gesture.current = { ...start, kind: 'pan', view }
@@ -509,6 +517,12 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
           {chosen && !drawing && !playing ? <Selection target={chosen} px={px} still={tapOnly} pulling={pulling} astray={astray(chosen)} /> : null}
         </svg>
       ) : null}
+      {work && size.w > 0 && !playing ? <WorkMarks work={work} targets={targets} page={{ x: 0, y: 0, w: canvas.width, h: canvas.height }} view={view} /> : null}
+      {bar && chosen && !drawing && !playing && !editor.dragging ? (
+        <BarPlace box={astray(chosen) ? chosen.touch : chosen.rect} target={chosen} others={targets.filter(({ id }) => id !== chosen.id).map(({ touch }) => touch)} view={view} room={size}>
+          {bar}
+        </BarPlace>
+      ) : null}
       {empty ? <div className="layout-canvas__empty"><div className="layout-canvas__hint">{empty}</div></div> : null}
       {chosen && !tapOnly && !drawing && !playing && !(pulling && chosen.pull) && chosen.frame && onGrid(chosen.frame) && !chosen.rotate && !chosen.shift.x && !chosen.shift.y && chosen.zoom === 1 ? (
         // eslint-disable-next-line atom63/no-inline-style -- where the frame is on screen, as custom properties
@@ -533,6 +547,88 @@ export function LayoutCanvas({ editor, playhead, playing, onPause, selected, onS
             zoomSlot,
           )
         : null}
+    </div>
+  )
+}
+
+/** Screen px between an element and the bar at it: past the turning handle above, past the frame's measure below. */
+const BAR_GAP = 36
+const BAR_EDGE = 8
+/** How much of an element the bar may hide more than it has to, to stay nearer. */
+const BAR_HIDES = 0.05
+
+/** Holds the bar at the chosen element: over it, or under or beside it where it hides less of the `others`, and always whole within the canvas. */
+function BarPlace({ box, target: { rotate, shift, zoom }, others, view, room, children }: { box: Rect; target: Target; others: Rect[]; view: View; room: { w: number; h: number }; children: ReactNode }) {
+  const node = useRef<HTMLDivElement>(null)
+  const [size, setSize] = useState({ w: 0, h: 0 })
+  useLayoutEffect(() => {
+    const observer = new ResizeObserver(() => node.current && setSize({ w: node.current.offsetWidth, h: node.current.offsetHeight }))
+    observer.observe(node.current!)
+    return () => observer.disconnect()
+  }, [])
+  const turn = (rotate * Math.PI) / 180
+  const [cos, sin] = [Math.abs(Math.cos(turn)), Math.abs(Math.sin(turn))]
+  const half = { w: ((box.w * cos + box.h * sin) * zoom) / 2, h: ((box.w * sin + box.h * cos) * zoom) / 2 }
+  const centre = centreOf(box)
+  const middle = (centre.x + shift.x - view.x) * view.zoom
+  const top = (centre.y + shift.y - half.h - view.y) * view.zoom
+  const foot = (centre.y + shift.y + half.h - view.y) * view.zoom
+  const [left, right] = [middle - half.w * view.zoom, middle + half.w * view.zoom]
+  const [side, last] = [room.w - size.w - BAR_EDGE, room.h - size.h - BAR_EDGE]
+  /** How much of the other elements the bar hides at a place: what lies wholly under it cannot be pressed. */
+  const hides = (x: number, y: number) =>
+    others.reduce((sum, rect) => {
+      const [l, t] = [(rect.x - view.x) * view.zoom, (rect.y - view.y) * view.zoom]
+      const [w, h] = [rect.w * view.zoom, rect.h * view.zoom]
+      const shared = Math.max(0, Math.min(x + size.w, l + w) - Math.max(x, l)) * Math.max(0, Math.min(y + size.h, t + h) - Math.max(y, t))
+      return sum + shared / Math.max(1, w * h)
+    }, 0)
+  const over = Math.min(top - BAR_GAP - size.h, last)
+  const under = Math.max(foot + BAR_GAP, BAR_EDGE)
+  const level = Math.max(BAR_EDGE, Math.min((top + foot - size.h) / 2, last))
+  // The nearer ones first: over it, under it, beside it; then at the canvas's edges.
+  const along = [middle - size.w / 2, left, right - size.w].map((x) => Math.max(BAR_EDGE, Math.min(x, side)))
+  const places = [
+    ...(over >= BAR_EDGE ? along.map((x) => [x, over]) : []),
+    ...(under <= last ? along.map((x) => [x, under]) : []),
+    ...(right + BAR_GAP <= side ? [[right + BAR_GAP, level]] : []),
+    ...(left - BAR_GAP - size.w >= BAR_EDGE ? [[left - BAR_GAP - size.w, level]] : []),
+    ...(top > room.h - foot ? [last, BAR_EDGE] : [BAR_EDGE, last]).map((y) => [along[0], y]),
+  ]
+  const costs = places.map(([x, y]) => hides(x, y))
+  const [x, y] = places[costs.findIndex((cost) => cost <= Math.min(...costs) + BAR_HIDES)]
+  return (
+    // eslint-disable-next-line atom63/no-inline-style -- where the element is on screen, as custom properties
+    <div ref={node} className="layout-canvas__bar" data-measured={size.w > 0 || undefined} style={{ '--bar-x': `${Math.round(x)}px`, '--bar-y': `${Math.round(y)}px` } as CSSProperties}>
+      {children}
+    </div>
+  )
+}
+
+/** Where the agent is: a frame about each element, or the whole page, with what it does there; once done, the frames light up and go. */
+function WorkMarks({ work, targets, page, view }: { work: Work; targets: Target[]; page: Rect; view: View }) {
+  const { t } = useI18n()
+  const elementName = useElementName()
+  const met = targets.filter(({ id }) => work.on.elements.includes(id))
+  // Words may have a frame far larger than the page: then the ink says where they are.
+  const boxes = met.length ? met.map((target) => (target.frame && target.touch !== target.rect ? target.touch : target.rect)) : [page]
+  const done = work.phase === 'done' || work.phase === 'gone'
+  return (
+    <div className="agent-marks" data-phase={work.phase}>
+      {boxes.map(({ x, y, w, h }, index) => (
+        // eslint-disable-next-line atom63/no-inline-style -- where the element is on screen, as custom properties
+        <span key={done ? `${index} done` : index} className="agent-marks__box" style={{ '--mark-x': `${(x - view.x) * view.zoom}px`, '--mark-y': `${(y - view.y) * view.zoom}px`, '--mark-w': `${w * view.zoom}px`, '--mark-h': `${h * view.zoom}px` } as CSSProperties}>
+          {done ? null : <span key={work.label} className="agent-marks__light" />}
+          {index === 0 && !done ? <span className="agent-marks__label">{work.label}</span> : null}
+        </span>
+      ))}
+      {work.locked.length && !done ? (
+        // eslint-disable-next-line atom63/no-inline-style -- where the page is on screen, as custom properties
+        <span className="agent-marks__locked" style={{ '--mark-x': `${(page.w - view.x) * view.zoom}px`, '--mark-y': `${-view.y * view.zoom}px` } as CSSProperties}>
+          <Lock aria-hidden />
+          {t('agent.locked', { names: work.locked.map((element) => elementName(element)).join(', ') })}
+        </span>
+      ) : null}
     </div>
   )
 }

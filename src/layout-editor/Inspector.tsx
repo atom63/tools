@@ -1,4 +1,5 @@
 import { ChevronLeft, Dices, Grid3x3, Unlink, X } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { ControlRow } from '../components/ControlRow'
 import { FieldRows } from '../components/fieldRows'
 import { SelectField, SwitchField, TextareaField, TextField } from '../components/fields'
@@ -41,14 +42,16 @@ interface InspectorProps {
   element: ResolvedElement
   uploads: Uploads
   onClose: () => void
+  /** In its bar, before the close. */
+  action?: ReactNode
 }
 
 /** Everything that can be set on the chosen element. */
-export function Inspector({ editor, playhead, element, uploads, onClose }: InspectorProps) {
+export function Inspector({ editor, playhead, element, uploads, onClose, action }: InspectorProps) {
   const { t, tool } = useI18n()
   return (
     <FieldRows value>
-      <PanelHead title={element.kind === 'text' ? t('page.text') : element.kind === 'shape' ? t('page.shape') : element.kind === 'sheet' ? t('page.sheet') : tool(element.config.tool).name} close={t('page.settings.close')} onClose={onClose}>
+      <PanelHead title={element.kind === 'text' ? t('page.text') : element.kind === 'shape' ? t('page.shape') : element.kind === 'sheet' ? t('page.sheet') : tool(element.config.tool).name} close={t('page.settings.close')} onClose={onClose} action={action}>
         <X aria-hidden />
       </PanelHead>
       {/* Keyed, so a field's own state never carries over to another element. */}

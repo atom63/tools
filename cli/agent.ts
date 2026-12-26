@@ -310,8 +310,9 @@ const failure = (error: unknown): AgentEvent => ({ kind: 'error', ...(error inst
 export async function changePage(absolute: string, request: AgentRequest, tell: (event: AgentEvent) => void, signal: AbortSignal): Promise<void> {
   const began = Date.now()
   try {
-    const text = await readFile(absolute, 'utf8')
+    // Its time first: a save between the two is then one that came after, and is not written over.
     const base = (await stat(absolute)).mtimeMs
+    const text = await readFile(absolute, 'utf8')
     // Measured while the agent reads, so it costs no wait.
     const open = request.unlock?.length ? unlocked(text, request.unlock) : text
     const { ran, kept, left, repaired, text: next } = await work(absolute, open, request, findings(absolute, signal), tell, signal)
@@ -421,7 +422,8 @@ function ready(): Promise<AgentReady> {
 /** `POST /__axis/agent?path=`, and `GET /__axis/agent`, whether it can be asked, for the folder at `root`; other requests go to `next`. Closing the request stops the agent. */
 export function agentHandler(root: string): (req: IncomingMessage, res: ServerResponse, next: () => void) => void {
   const folder = resolve(root)
-  const busy = new Set<string>()
+  /** The run on each file, and when it is over. */
+  const busy = new Map<string, { stop: AbortSignal; over: Promise<void> }>()
   const handle = async (req: IncomingMessage, res: ServerResponse, path: string | null) => {
     if (req.method === 'GET') {
       res.setHeader('content-type', 'application/json; charset=utf-8')
@@ -440,19 +442,29 @@ export function agentHandler(root: string): (req: IncomingMessage, res: ServerRe
     // Its versions are files of their own: one is made again while the others are still at it.
     const written = remake ? configPath(folder, remake.path).absolute : absolute
     if (remake && !(remake.place in DIRECTIONS && dirname(written) === dirname(absolute) && /^-v\d+$/.test(basename(written, '.axis.json').slice(basename(absolute, '.axis.json').length)) && basename(written).startsWith(basename(absolute, '.axis.json')))) throw new Refused(400, 'remake is a version of this page')
-    if (busy.has(written)) throw new Refused(409, 'the agent is still at work on this page')
-    busy.add(written)
+    // One that was stopped still has to end; the next waits for that.
+    for (let run = busy.get(written); run; run = busy.get(written)) {
+      if (!run.stop.aborted) throw new Refused(409, 'the agent is still at work on this page')
+      await run.over
+    }
     const stop = new AbortController()
+    let over = () => {}
+    busy.set(written, { stop: stop.signal, over: new Promise((done) => (over = done)) })
     res.on('close', () => stop.abort())
+    if (res.closed) stop.abort()
     res.writeHead(200, { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-cache' })
+    const line = (event: AgentLine) => res.write(`${JSON.stringify(event)}\n`)
     try {
-      const line = (event: AgentLine) => res.write(`${JSON.stringify(event)}\n`)
       const inFolder = (file: string) => relative(folder, file).split(sep).join('/')
       if (remake) await makeVersion({ path: written, place: remake.place }, await readFile(absolute, 'utf8'), findings(absolute, stop.signal), request, (event) => line({ ...event, version: inFolder(written) }), stop.signal)
       else if (request.versions) await makeVersions(absolute, request, (file, event) => line({ ...event, version: inFolder(file) }), stop.signal, (files) => line({ kind: 'versions', paths: files.map(inFolder) }))
       else await changePage(absolute, request, line, stop.signal)
+    } catch (error) {
+      // The answer has begun: what went wrong is a line of it.
+      if (!stop.signal.aborted) line(failure(error))
     } finally {
       busy.delete(written)
+      over()
       res.end()
     }
   }

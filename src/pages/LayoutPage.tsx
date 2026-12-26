@@ -378,6 +378,8 @@ function Editor({ id, tool, preset, seed, sample, initialSelected, source, tab: 
 
   function onKey(event: KeyboardEvent) {
     if (event.defaultPrevented || (event.target instanceof Element && event.target.closest(OWNS_KEYS))) return
+    // The page lies under the versions: a key must not change what is not seen.
+    if (board) return event.key === 'Escape' ? talk.setBoard(undefined) : undefined
     const key = event.key.toLowerCase()
     const act = ((): (() => void) | undefined => {
       if (event.metaKey || event.ctrlKey) {

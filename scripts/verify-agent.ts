@@ -242,9 +242,22 @@ try {
     assert.equal(response.status, 200)
     assert.equal((await post('0')).status, 409, 'one at a time')
     stop.abort()
-    await new Promise((done) => setTimeout(done, 2000))
+    // The next request need not wait to be asked until the stopped one has ended.
+    const next = await post('p.elements[0].size = 400')
+    assert.equal(next.status, 200)
     assert.deepEqual(read(), start)
-    await ask('p.elements[0].size = 400')
+    await next.text()
+    assert.equal(read().elements[0].size, 400)
+  })
+
+  await check('a page that is gone is said to be, and the studio stays up', async () => {
+    rmSync(file)
+    for (const request of [{ versions: true }, { remake: { path: 'a-v1.axis.json', place: 0 } }, {}]) {
+      const response = await fetch(`${base}/__axis/agent?path=a.axis.json`, { method: 'POST', headers: { origin: base, 'content-type': 'application/json' }, body: JSON.stringify({ text: '0', ...request }) })
+      const last = JSON.parse((await response.text()).trim().split('\n').at(-1) ?? '') as AgentEvent
+      assert.equal(last.kind, 'error')
+    }
+    put()
   })
 
   await check('only the studio may ask, and only about pages of the folder', async () => {

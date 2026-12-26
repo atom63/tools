@@ -325,8 +325,8 @@ export function useAgentTalk(editor: LayoutEditor, source: PageSource | undefine
     /** It works on this very page. */
     here: busy && !turns.at(-1)?.versions,
     sendVersions,
-    /** Undefined where a version cannot be made again: a later request came, or one of them is the poster by now. */
-    remake: (turn: Turn) => (turn.id === turns.at(-1)?.id && turn.picked === undefined ? (path: string, place: number) => void remake(turn, path, place) : undefined),
+    /** Undefined where a version cannot be made again: a later request came, or the poster is another by now. */
+    remake: (turn: Turn) => (turn.id === turns.at(-1)?.id && turn.picked === undefined && looksSame(root, turn.before) ? (path: string, place: number) => void remake(turn, path, place) : undefined),
     board,
     setBoard,
     /** Makes a version the page, in place of one chosen before; one step back undoes it. */
@@ -334,7 +334,7 @@ export function useAgentTalk(editor: LayoutEditor, source: PageSource | undefine
       if (!page) return
       if (turn.after && root === turn.after) editor.undo()
       editor.open(page)
-      setTurns((now) => now.map((other) => (other.id === turn.id ? { ...other, picked: path, before: turn.after && root !== turn.after ? root : turn.before, after: page } : other)))
+      setTurns((now) => now.map((other) => (other.id === turn.id ? { ...other, picked: path, before: turn.after && root === turn.after ? turn.before : root, after: page } : other)))
       setBoard(undefined)
     },
     /** What the canvas marks. */

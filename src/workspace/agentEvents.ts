@@ -25,7 +25,7 @@ export type AgentEvent =
       kept: string[]
       /** From the request to here. */
       ms: number
-      /** What the run would have cost by the API's prices, as Claude Code reports it. */
+      /** What the conversation so far would have cost by the API's prices, as Claude Code reports it. */
       usd?: number
       turns?: number
     }

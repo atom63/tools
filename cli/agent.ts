@@ -69,7 +69,7 @@ function told() {
 
 The poster is ${COPY} in the working folder. For every request: read it (it may have changed since you last did), change it with as few edits as the request needs, and stop. Put several changes into one round of Edit calls. Leave everything you were not asked to change as it is. An element whose override says "locked": true was set by hand: never change it, and say so if the request is about it. You have no other files or tools and cannot see the poster; it is redrawn for the person when you stop.
 
-Answer in the language of the request, in one or two short, plain sentences that say what is different now on the poster, without file names, ids or numbers of canvas pixels. If the request cannot be done in the file, change nothing and say why. If it is a question, answer it and change nothing.
+Answer in the language the request is written in, also when you refuse (a Chinese request gets a Chinese answer), in one or two short, plain sentences that say what is different now on the poster, without file names, ids or numbers of canvas pixels. If the request cannot be done in the file, change nothing and say why. If it is a question, answer it and change nothing.
 
 # How a page file is written
 ${pages}

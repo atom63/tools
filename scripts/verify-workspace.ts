@@ -132,7 +132,7 @@ try {
     const group = page.getByRole('list', { name: 'leap', exact: true })
     await group.getByRole('listitem').nth(3).waitFor({ timeout: 5000 })
     const shown = await group.locator('.workspace-tile__name').allTextContents()
-    if (shown.join() !== 'leap,v2,v2-v1,v10') throw new Error(`the group shows ${shown.join()}`)
+    if (shown.join() !== 'leap,v2,v2 › v1,v10') throw new Error(`the group shows ${shown.join()}`)
     if ((await names()).length !== 5) throw new Error('the others are not in a list of their own')
     for (const file of files) rmSync(join(root, file))
     await group.waitFor({ state: 'detached', timeout: 5000 })

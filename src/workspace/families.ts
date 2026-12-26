@@ -3,7 +3,7 @@ import { configName, type WorkspaceEntry } from './api'
 export interface Group {
   /** The page the versions are of; missing for those that stand alone. */
   name?: string
-  items: { entry: WorkspaceEntry; /** What sets it apart in the group. */ label: string }[]
+  items: { entry: WorkspaceEntry; /** What sets it apart in the group: `v3 › v1` was made from `v3`. */ label: string }[]
 }
 
 /** `dark-v3-v1` is a version of `dark-v3`, which is one of `dark`. */
@@ -28,7 +28,7 @@ export function groupsOf(entries: WorkspaceEntry[]): Group[] {
       continue
     }
     const items = family
-      .map((entry) => ({ entry, label: entry.path.slice(stem.length + 1).replace(/\.?axis\.json$/, '') || configName(entry.path) }))
+      .map((entry) => ({ entry, label: entry.path.slice(stem.length + 1).replace(/\.?axis\.json$/, '').replaceAll('-', ' › ') || configName(entry.path) }))
       .sort((a, b) => configName(a.entry.path).localeCompare(configName(b.entry.path), 'en', { numeric: true }))
     groups.push({ name: stem, items })
   }

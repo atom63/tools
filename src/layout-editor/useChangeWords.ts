@@ -6,10 +6,10 @@ import { useElementName } from './useElementName'
 
 /** Puts what is different between two pages into words. */
 export function useChangeWords() {
-  const { t, text, locale } = useI18n()
+  const { t, text } = useI18n()
   const elementName = useElementName()
   return (change: PageChange, { before, after }: { before: AxisPage; after: AxisPage }) => {
-    const list = (words: string[]) => new Intl.ListFormat(locale, { type: 'conjunction' }).format(words)
+    const list = (words: string[]) => words.join(t('agent.list'))
     if (change.kind === 'field') {
       const name = t(`agent.field.${change.field}` as MessageKey)
       const kind = (value: unknown) => {

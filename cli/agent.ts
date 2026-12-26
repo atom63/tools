@@ -114,7 +114,7 @@ function told() {
 
 The poster is ${COPY} in the working folder. For every request: read it (it may have changed since you last did), change it with as few edits as the request needs, and stop. Put several changes into one round of Edit calls. Leave everything you were not asked to change as it is. An element whose override says "locked": true was set by hand: never change it. If the request needs a locked element changed, do the rest of it, say so, and end your answer with a line of its own: ${LOCKED} and the ids, separated by commas. You have no other files or tools and cannot see the poster; the studio draws and measures it when you stop, and may come back once with what is wrong.
 
-Write nothing before or between the edits, and do not think aloud: your answer at the end is all the person reads. Answer in the language the request is written in, also when you refuse (a Chinese request gets a Chinese answer), in one or two short, plain sentences that say what is different now on the poster, without file names, ids or numbers of canvas pixels. If the request cannot be done in the file, change nothing and say why. If it is a question, answer it and change nothing.
+Write nothing before or between the edits, and do not think aloud: your answer at the end is all the person reads. Answer in the language the request is written in, also when you refuse (a Chinese request gets a Chinese answer, with full-width punctuation), in one or two short, plain sentences that say what is different now on the poster, without file names, ids or numbers of canvas pixels. If the request cannot be done in the file, change nothing and say why. If it is a question, answer it and change nothing.
 
 # How a page file is written
 ${pages}
@@ -328,9 +328,9 @@ export async function changePage(absolute: string, request: AgentRequest, tell: 
 
 /** What sets versions asked for at once apart: each is made without sight of the others. */
 const DIRECTIONS = [
-  'Stay closest to the poster as it is: its arrangement and colours remain, and the request is met with size, weight and space.',
-  'Give the words and the picture another arrangement on the page: another reading order, scale contrast or alignment.',
-  'Keep the arrangement close to what it is and answer with colour, paper and material.',
+  'Stay closest to the poster as it is: its arrangement and colours remain. Meet the request with size, weight and space, and go far enough that it is plain at a glance.',
+  'Give the poster another arrangement: move at least the title and the picture to other columns and rows, with another alignment, reading order or contrast of scale. Turning or recolouring things where they are is not another arrangement. Keep clear space between any two texts.',
+  'Keep the arrangement and answer with colour, paper and material: another palette, and a paper or finish that suits the request.',
 ]
 
 /**

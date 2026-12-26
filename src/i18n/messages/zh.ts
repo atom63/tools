@@ -263,6 +263,8 @@ export const zh = {
   'agent.change.text': '文字',
   'agent.change.place': '位置',
   'agent.change.size': '字号',
+  'agent.change.turn': '转了角度',
+  'agent.list': '、',
   'agent.change.face': '字体',
   'agent.change.color': '颜色',
   'agent.change.spacing': '行距和字距',

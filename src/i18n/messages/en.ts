@@ -261,6 +261,8 @@ export const en: Messages = {
   'agent.change.text': 'words',
   'agent.change.place': 'place',
   'agent.change.size': 'size',
+  'agent.change.turn': 'angle',
+  'agent.list': ', ',
   'agent.change.face': 'typeface',
   'agent.change.color': 'colour',
   'agent.change.spacing': 'spacing',

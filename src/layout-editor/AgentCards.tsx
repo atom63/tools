@@ -41,11 +41,9 @@ export function ChangeCard({ turn, talk }: ChangeCardProps) {
       <div className="agent-line">
         <StatusLine is={stands === 'back' ? 'still' : 'done'}>{stands === 'back' ? t('agent.undone') : count}</StatusLine>
         {stands === 'back' ? (
-          talk.canRedo && (
-            <Button variant="ghost" tone="muted" size="xs" onClick={talk.redo}>
-              {t('agent.redo')}
-            </Button>
-          )
+          <Button variant="ghost" tone="muted" size="xs" onClick={() => talk.bringBack(turn)}>
+            {t('agent.redo')}
+          </Button>
         ) : (
           <span className="agent-panel__note">{t('agent.later')}</span>
         )}
@@ -72,7 +70,7 @@ export function ChangeCard({ turn, talk }: ChangeCardProps) {
         {rest > 1 ? <li className="agent-panel__note">{t('agent.change.more', { count: rest })}</li> : null}
       </ul>
       <div className="agent-card__foot">
-        <Button variant="secondary" size="xs" onClick={talk.takeBack}>
+        <Button variant="secondary" size="xs" onClick={() => talk.takeBack(turn)}>
           {t('agent.undo')}
         </Button>
         <HoldButton label={t('agent.compare')} onHold={(held) => talk.compare(held ? turn : undefined)} />

@@ -6,6 +6,7 @@ import { agentReady, askAgent } from '../workspace/agent'
 import { readConfig } from '../workspace/api'
 import type { AgentEvent, AgentFailure, AgentLine, AgentPlace, AgentReady } from '../workspace/agentEvents'
 import type { PageElement } from './document'
+import { pageChanges } from './pageChanges'
 import { useElementName } from './useElementName'
 import type { LayoutEditor, PageSource } from './useLayoutEditor'
 
@@ -74,6 +75,9 @@ const FIELD_NAMES: Partial<Record<string, MessageKey>> = {
 }
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+
+/** The two draw the same picture: a lock is none of it. */
+const looksSame = (a: AxisPage, b: AxisPage) => a === b || pageChanges(a, b).length === 0
 
 /** Where `after` is not as `before`. */
 export function changedPlaces(before: AxisPage, after: AxisPage): AgentPlace {
@@ -210,6 +214,8 @@ export function useAgentTalk(editor: LayoutEditor, source: PageSource | undefine
       }
     }
     try {
+      // The agent reads the file: a change made by hand a moment ago has to be in it.
+      await source.settle()
       await askAgent(source.path, { text: text.trim(), selected: about, session: session.current, unlock }, hear, stop.signal)
     } catch (error) {
       patch(stop.signal.aborted ? { state: 'stopped' } : { state: 'failed', failure: { reason: error instanceof TypeError ? 'off' : 'failed', message: error instanceof Error ? error.message : String(error) } })
@@ -261,6 +267,8 @@ export function useAgentTalk(editor: LayoutEditor, source: PageSource | undefine
     setTurns((now) => [...now, { id, asked: text.trim(), about: about && nameOf(about), selected: about, state: 'running', steps: [], before: root, versions: [] }])
     setBoard(id)
     try {
+      // The agent reads the file: a change made by hand a moment ago has to be in it.
+      await source.settle()
       await askAgent(source.path, { text: text.trim(), selected: about, versions: true }, hear, stop.signal)
       await Promise.all(last)
       patch((turn) => (turn.state === 'running' ? { state: 'done' } : {}))
@@ -299,11 +307,11 @@ export function useAgentTalk(editor: LayoutEditor, source: PageSource | undefine
     /** Asks that again. */
     look,
     /** Whether the page is as a turn left it, back as it was before, or something else by now. */
-    standing: ({ before, after }: Turn) => (root === after ? 'now' : root === before ? 'back' : 'later'),
-    /** Takes the change back that the page stands at. */
-    takeBack: editor.undo,
-    canRedo: editor.canRedo,
-    redo: editor.redo,
+    standing: ({ before, after }: Turn) => (after && looksSame(root, after) ? 'now' : looksSame(root, before) ? 'back' : 'later'),
+    /** Takes the change back that the page stands at; an element locked since is no reason to keep it. */
+    takeBack: ({ before, after }: Turn) => (root === after ? editor.undo() : editor.open(before)),
+    /** Brings a change back that was taken back. */
+    bringBack: ({ before, after }: Turn) => (root === before && editor.canRedo ? editor.redo() : after && editor.open(after)),
     /** Says the same thing once more. */
     again: (turn: Turn) => void (turn.versions ? sendVersions : send)(turn.asked, turn.selected),
     /** The person's word on what is locked: a yes sends the request again with those elements open. */

@@ -261,6 +261,11 @@ export function openPageFile(path: string, first: ReadPageFile, events: PageFile
       waiting = page
       timer = setTimeout(() => write(page), SAVE_DELAY)
     },
+    /** Writes what still waits; done once the file has it. */
+    settle() {
+      flush()
+      return writing
+    },
     /** Stores an export in `out/`, named after the page's file whatever name it comes with; gives its path. */
     async writeOut(filename: string, bytes: Blob) {
       const extension = OUT.exec(filename)?.[1]

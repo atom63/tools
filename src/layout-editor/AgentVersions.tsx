@@ -58,7 +58,7 @@ export function VersionsCard({ turn, talk }: VersionsProps) {
           {t('agent.versions.open')}
         </Button>
         {stands ? (
-          <Button variant="ghost" tone="muted" size="xs" onClick={talk.takeBack}>
+          <Button variant="ghost" tone="muted" size="xs" onClick={() => talk.takeBack(turn)}>
             {t('agent.undo')}
           </Button>
         ) : null}

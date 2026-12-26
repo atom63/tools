@@ -72,8 +72,8 @@ import { frameCount, frameTime, videoSize } from '../tools/timeline'
 /** What the next drawn frame is for: new text, or the chosen element. */
 type Drawing = { kind: 'text' } | { kind: 'move'; id: string }
 
-/** Controls that use these keys themselves: typing, sliders, lists, menus and groups walked with the arrows. */
-const OWNS_KEYS = 'input, textarea, select, [contenteditable="true"], [role="slider"], [role="combobox"], [role="listbox"], [role="menu"], [role="dialog"], [role="toolbar"], [role="group"]'
+/** Controls that use these keys themselves: typing, sliders, lists, menus and groups walked with the arrows. The bar at an element leaves them to the element. */
+const OWNS_KEYS = 'input, textarea, select, [contenteditable="true"], [role="slider"], [role="combobox"], [role="listbox"], [role="menu"], [role="dialog"], [role="toolbar"], [role="group"]:not(.element-bar)'
 const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
 /** Columns and rows of a text frame when a click draws none, and of a picture dropped on the page. */
 const CLICKED = [6, 2] as const

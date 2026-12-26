@@ -74,6 +74,7 @@ export function WorkFilePage({ path, onHome }: { path: string; onHome: () => voi
           path,
           page: read.page,
           save: current.save,
+          settle: current.settle,
           writeOut: current.writeOut,
           read: async (text) => (await readPageText(path, text)).page,
           listen: (listener) => {

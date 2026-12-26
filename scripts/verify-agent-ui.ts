@@ -98,6 +98,8 @@ const press = async (id: string) => {
   const { x, y, width, height } = await boxOf(page.locator(`.layout-canvas__art [data-element="${id}"]`))
   await page.mouse.click(x + width / 2, y + height / 2)
 }
+/** Chooses an element in the layer list, where a locked one can be reached. */
+const layer = (name: string) => page.locator('.library').getByText(name, { exact: true }).click()
 const within = (inner: { x: number; y: number; width: number; height: number }, outer: { x: number; y: number; width: number; height: number }) =>
   inner.x >= outer.x - 1 && inner.y >= outer.y - 1 && inner.x + inner.width <= outer.x + outer.width + 1 && inner.y + inner.height <= outer.y + outer.height + 1
 
@@ -164,6 +166,10 @@ try {
     await button(bar, '解锁', 'Unlock').waitFor()
     if (await button(bar, '让 agent 改', 'Ask the agent').count()) throw new Error('the agent is offered for a locked element')
     await shot('4-locked')
+    // The bar's own buttons leave the editor's keys alone.
+    await page.keyboard.press('Escape')
+    await bar.waitFor({ state: 'detached', timeout: 3000 })
+    await layer('Open class')
     await button(bar, '解锁', 'Unlock').click()
     await button(bar, '让 agent 改', 'Ask the agent').waitFor()
   })
@@ -195,6 +201,25 @@ try {
     await card.waitFor()
     await page.waitForTimeout(800)
     if (onDisk().elements[1].size !== 110) throw new Error('what was brought back is not in the file')
+  })
+
+  await check('a lock set since does not keep a change from being taken back', async () => {
+    await press('line')
+    await button(bar, '锁定', 'Lock').click()
+    const card = talk.locator('.agent-card')
+    await page.waitForTimeout(300)
+    await button(card, '撤回', 'Take back').click()
+    await talk.getByText(/海报回到之前|poster is as it was/).waitFor()
+    await page.waitForTimeout(800)
+    if (onDisk().elements[1].size !== 60) throw new Error('the change is still there')
+    await button(talk, '恢复', 'Bring back').click()
+    await page.keyboard.press('Escape')
+    await page.waitForTimeout(800)
+    if (onDisk().elements[1].size !== 110) throw new Error('the change did not come back')
+    if ((onDisk().overrides as Record<string, unknown>).line) {
+      await layer('Open class')
+      await button(bar, '解锁', 'Unlock').click()
+    }
   })
 
   await check('what is locked waits for a yes, and then changes', async () => {

@@ -33,6 +33,8 @@ export interface PageSource {
   path: string
   page: AxisPage
   save: (page: AxisPage) => void
+  /** Writes a change that still waits; done once the file has it. */
+  settle: () => Promise<void>
   /** Hears of what changed there: the page is another one, or a photo in it is. Returns the unsubscribe. */
   listen: (onChange: (change: PageChange) => void) => () => void
   /** The page that `text` would be in the file's place; rejects where it is none. */

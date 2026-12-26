@@ -74,6 +74,7 @@ property fails with the fix reverted before committing.
 | Pages of seven tools opened in white and black, not in the colours of their tile | `tool-pages.ts`: a page opened from a tool is in the palette of the picture that opened it, for every preset | fails (`tape`, `sticker`, …) |
 | Overlay Sheet opened as an empty sheet | `tool-pages.ts`: a page opened from a tool that sets the page's words has words to show | fails |
 | Tiles carried a line of caption that the page left out, so Micrographics opened in another arrangement | `tool-pages.ts`: neither a tile nor the page opened from it has a caption | fails |
+| With the glass chosen, a picked photo was laid over the glass as a cut-out | `tool-pages.ts`: a photo picked with a tool chosen goes to the tool, or to the picture it shows under it | fails |
 | Emoji and Arabic vanished from a picture without a word | `tool-pages.ts`: a character no face has is named, however often the picture is drawn, and nothing else is | new code |
 | Hairlines of the ground between the strips of a page shown small | `photo-slice.ts`: strips that did not move apart are one, each runs on under the next, and behind them on a photo lies the photo | fails |
 | A photo that is nearly all white came out as solid ink | `photo-print.ts`: such a photo prints nearly nothing, by five methods | fails (100% ink) |

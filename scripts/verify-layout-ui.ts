@@ -1425,6 +1425,12 @@ try {
   await page.locator('[data-element="pic1"] image').waitFor({ state: 'attached', timeout: 90_000 })
   await page.locator('.layout-canvas__art[data-covered]').waitFor({ state: 'attached' })
   assert.equal(await count(), listed + 1, 'a remixed poster is a page of its own')
+  // The time stands in a frame that runs far off the page: the mark of the choice keeps to the words.
+  const paperBox = (await page.locator('.layout-canvas__page').boundingBox())!
+  await library('Layers')
+  await layerNamed('21:52').first().click()
+  const marked = (await page.locator('.layout-selection__frame').boundingBox())!
+  assert.ok(marked.x >= paperBox.x - 2 && marked.x + marked.width <= paperBox.x + paperBox.width + 2, `the time is marked ${Math.round(marked.width)} px wide on a page of ${Math.round(paperBox.width)}`)
   await page.goto(`${url}#/library`)
   await page.getByRole('searchbox', { name: 'Search posters' }).fill('dense boat')
   assert.deepEqual(await page.locator('.home-tile__name').allTextContents(), ['Last boat', 'Last boat'])

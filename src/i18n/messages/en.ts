@@ -366,6 +366,7 @@ export const en: Messages = {
   'page.library.swap': 'Replace',
   'page.library.upload': 'Upload a photo',
   'page.library.photoSwaps': 'Click to change the photo in {name}.',
+  'page.library.photoUnder': 'Click to change the photo under {name}.',
   'page.library.photoAdds': 'Click to cut out a photo and add it.',
   'page.style.titleSans': 'Sans title',
   'page.style.titleSong': 'Serif title',

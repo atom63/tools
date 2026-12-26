@@ -368,6 +368,7 @@ export const zh = {
   'page.library.swap': '改为替换',
   'page.library.upload': '上传图片',
   'page.library.photoSwaps': '点击换掉「{name}」用的图片。',
+  'page.library.photoUnder': '点击换掉「{name}」下面的照片。',
   'page.library.photoAdds': '点击把图片抠图后放进画面。',
   'page.style.titleSans': '黑体标题',
   'page.style.titleSong': '宋体标题',

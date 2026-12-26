@@ -1,3 +1,4 @@
+import { photoHolder, photoInput } from '../../src/layout-editor/photo'
 import { toolPage } from '../../src/layout-editor/document'
 import { CONFIG_FORMAT } from '../../src/config/types'
 import { configPage, ownName } from '../../src/layout-editor/storage'
@@ -68,6 +69,23 @@ export const properties: Property[] = [
           assert(read.elements.length > 1 && read.elements.at(-1)!.id === id, `${id} opens over nothing`)
         }
       }
+    },
+  },
+  {
+    name: 'a photo picked with a tool chosen goes to a picture that is there, for every tool that takes one or shows one under it',
+    fix: 'with the glass chosen, a picked photo was laid over the glass as a cut-out',
+    check: () => {
+      for (const tool of tools) {
+        const page = toolPage(tool)
+        const holder = photoHolder(page, tool.id)
+        const under = page.elements.slice(0, -1).some((element) => 'tool' in element && photoInput(element.tool))
+        const wanted = photoInput(tool.id) ? tool.id : tool.piece?.under && under ? 'under' : undefined
+        assert(wanted === 'under' ? holder && holder.id !== tool.id && photoInput(holder.tool) : holder?.id === wanted, `${tool.id}: the photo goes to ${holder?.id ?? 'a new picture'}`)
+      }
+      const glass = toolPage(tools.find(({ id }) => id === 'ribbed-glass')!)
+      assert(photoHolder(glass, 'ribbed-glass')?.id === 'photo', 'the photo under the glass is not the one changed')
+      assert(!photoHolder({ elements: glass.elements.toReversed() }, 'ribbed-glass'), 'a photo over the glass is changed')
+      assert(!photoHolder(glass, undefined), 'with nothing chosen a photo is changed')
     },
   },
   {

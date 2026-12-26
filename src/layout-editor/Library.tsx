@@ -30,7 +30,7 @@ import { LIBRARY_ICONS } from './libraryIcons'
 import { carryItem, type LibraryItem } from './libraryItem'
 import { FIRST, picturePresets, type LibraryTab } from './libraryTabs'
 import { WearPanel } from './WearPanel'
-import { photoInput, photoKey } from './photo'
+import { photoHolder, photoInput, photoKey } from './photo'
 import { PagesPanel } from './PagesPanel'
 import { PanelHead } from './PanelHead'
 import type { PageActions } from './pageActions'
@@ -261,13 +261,15 @@ function TextsPanel({ onAdd }: Pick<LibraryProps, 'onAdd'>) {
   )
 }
 
-function PhotosPanel({ uploads, graphic, onPhoto }: LibraryProps & { graphic?: GraphicElement }) {
+function PhotosPanel({ editor, uploads, graphic, onPhoto }: LibraryProps & { graphic?: GraphicElement }) {
   const { t, sample: sampleName, tool: localize } = useI18n()
   const picker = useRef<HTMLInputElement>(null)
-  const input = graphic && photoInput(graphic.tool)
-  const tool = input ? tools.find(({ id }) => id === graphic.tool) : undefined
-  const own = input ? graphic?.inputs?.[input] : undefined
-  const current = tool && input ? (own && typeof own !== 'string' ? photoKey(own) : (tool.presets.find(({ id }) => id === graphic?.preset)?.inputs[input] ?? '')) : ''
+  const holder = photoHolder(editor.page, graphic?.id)
+  const input = holder && photoInput(holder.tool)
+  const tool = tools.find(({ id }) => id === holder?.tool)
+  const own = input ? holder.inputs?.[input] : undefined
+  const chosen = tools.find(({ id }) => id === graphic?.tool)
+  const current = tool && input ? (own && typeof own !== 'string' ? photoKey(own) : (tool.presets.find(({ id }) => id === holder?.preset)?.inputs[input] ?? '')) : ''
   const photos = [...uploads.list, ...SAMPLE_IMAGES.map(({ key, label, thumb }) => ({ key, label: sampleName(key, label), href: `${import.meta.env.BASE_URL}${thumb}` }))]
   return (
     <div className="library-panel">
@@ -292,7 +294,7 @@ function PhotosPanel({ uploads, graphic, onPhoto }: LibraryProps & { graphic?: G
           {t('upload.failed', { error: uploads.error })}
         </p>
       ) : null}
-      <p className="library-note">{tool ? t('page.library.photoSwaps', { name: localize(tool).name }) : t('page.library.photoAdds')}</p>
+      <p className="library-note">{holder && chosen ? t(holder.id === graphic?.id ? 'page.library.photoSwaps' : 'page.library.photoUnder', { name: localize(chosen).name }) : t('page.library.photoAdds')}</p>
       <div className="library-grid">
         {photos.map(({ key, label, href }) => (
           <MediaTile key={key} size="sm" media={<img src={href} alt="" loading="lazy" draggable={false} />} label={label} pressed={key === current} onPressedChange={() => onPhoto(key)} />
